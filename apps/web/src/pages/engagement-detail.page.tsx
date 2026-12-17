@@ -21,6 +21,8 @@ import { RoadmapTab } from './round-roadmap.tab';
 import { IssueTab } from './round-issue.tab';
 import { MatrixTab } from './engagement-matrix.tab';
 import { CompareTab } from './engagement-compare.tab';
+import { ScopeTab } from './engagement-scope.tab';
+import { CoverageTab } from './engagement-coverage.tab';
 
 export function EngagementDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -103,6 +105,8 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
             <TabsTrigger value="narrative">Narrative</TabsTrigger>
             <TabsTrigger value="roadmap">Roadmap</TabsTrigger>
             <TabsTrigger value="issue">Preview &amp; issue</TabsTrigger>
+            <TabsTrigger value="scope">Scope</TabsTrigger>
+            <TabsTrigger value="coverage">Coverage</TabsTrigger>
             <TabsTrigger value="matrix">Status matrix</TabsTrigger>
             <TabsTrigger value="compare">Compare</TabsTrigger>
           </TabsList>
@@ -130,6 +134,12 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
               roundStatus={activeRound.status}
               pdfSha256={activeRound.pdfSha256 ?? null}
             />
+          </TabsContent>
+          <TabsContent value="scope">
+            <ScopeTab engagementId={engagementId} />
+          </TabsContent>
+          <TabsContent value="coverage">
+            <CoverageTab engagementId={engagementId} />
           </TabsContent>
           <TabsContent value="matrix">
             <MatrixTab engagementId={engagementId} />
