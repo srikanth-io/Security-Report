@@ -1,12 +1,29 @@
 {
   "errorCodes": {
+    "VALIDATION_FAILED": "That input is not valid.",
+    "NOT_FOUND": "That record could not be found.",
     "ROUND_NOT_FOUND": "The round could not be found.",
     "ROUND_LOCKED": "This round has been issued and cannot be changed.",
+    "ENGAGEMENT_NOT_FOUND": "The engagement could not be found.",
+    "CLIENT_NOT_FOUND": "The client could not be found.",
+    "CLIENT_SHORTCODE_TAKEN": "That client short code is already in use.",
+    "FINDING_NOT_FOUND": "The finding could not be found.",
     "FINDING_CODE_TAKEN": "That finding code is already in use.",
+    "FINDING_PARENT_INVALID": "The parent finding must belong to the same engagement.",
+    "FINDING_STATUS_TRANSITION_NOT_ALLOWED": "That status change is not allowed from the current state.",
+    "ROUND_ACTIVE_DRAFT_EXISTS": "An active draft round already exists for this engagement.",
+    "ROUND_KIND_NOT_ALLOWED": "That round kind is not allowed right now.",
+    "SNAPSHOT_NOT_FOUND": "No snapshot exists for this finding in this round.",
+    "SNAPSHOT_EVIDENCE_REQUIRED": "At least one evidence file is required for this status.",
     "AUTH_INVALID_CREDENTIALS": "Sign-in failed. Check the password and try again.",
     "AUTH_LOCKED_OUT": "Too many failed attempts. Try again in a few minutes.",
     "AUTH_SESSION_EXPIRED": "Your session has ended. Sign in again.",
+    "AUTH_SETUP_REQUIRED": "No account is set up yet.",
+    "AUTH_SETUP_ALREADY_DONE": "An account is already set up.",
     "CVSS_VECTOR_INVALID": "That CVSS vector is not a valid CVSS v3.1 string.",
-    "EVIDENCE_FILE_MISSING": "The evidence file on disk is missing or unreadable."
+    "EVIDENCE_FILE_MISSING": "The evidence file on disk is missing or unreadable.",
+    "EVIDENCE_TYPE_NOT_ALLOWED": "That file type is not accepted.",
+    "EVIDENCE_TOO_LARGE": "The evidence file is larger than the allowed size.",
+    "EVIDENCE_NO_FILE": "No file was uploaded with this request."
   }
 }
