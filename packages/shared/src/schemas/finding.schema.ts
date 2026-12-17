@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { Cuid } from './common.schema';
-import { Status } from '../enums';
 
 /**
  * A finding exists per engagement. Its identity (code, title) never changes
@@ -13,6 +12,7 @@ export const CreateFinding = z.object({
   owaspTop10: z.string().max(32).optional(),
   owaspApi: z.string().max(32).optional(),
   cweIds: z.array(z.string().max(16)).max(10).default([]),
+  affectedAsset: z.string().max(400).optional(),
   closureCriterion: z.string().max(400).optional(),
 });
 export type CreateFinding = z.infer<typeof CreateFinding>;
@@ -20,7 +20,16 @@ export type CreateFinding = z.infer<typeof CreateFinding>;
 export const UpdateFinding = CreateFinding.partial();
 export type UpdateFinding = z.infer<typeof UpdateFinding>;
 
-const StatusEnum = z.enum(Status as unknown as [string, ...string[]]);
+const StatusEnum = z.enum([
+  'Potential',
+  'Confirmed',
+  'Not Confirmed',
+  'Retest Required',
+  'Retest Failed',
+  'Closed',
+  'False Positive',
+  'Informational',
+]);
 
 const StepInput = z.object({
   order: z.number().int().min(0),
@@ -48,13 +57,11 @@ export const PutFindingSnapshot = z.object({
       'invalid CVSS 3.1 vector',
     ),
   description: z.array(z.string().min(1).max(4000)).min(1),
-  impact: z.string().max(4000).default(''),
-  businessImpact: z.array(z.string().min(1).max(2000)).default([]),
+  impact: z.array(z.string().min(1).max(2000)).default([]),
   expectedResult: z.string().max(2000).optional(),
   actualResult: z.string().max(2000).optional(),
   evidenceIntro: z.string().max(2000).optional(),
   roundNote: z.string().max(2000).optional(),
-  affectedAsset: z.string().max(400).optional(),
   steps: z.array(StepInput).default([]),
   remediation: z.array(RemediationInput).default([]),
 });
