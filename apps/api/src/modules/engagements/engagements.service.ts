@@ -73,6 +73,23 @@ export class EngagementsService {
     return hydrateDetail({ ...row, rounds: [] });
   }
 
+  async remove(id: string) {
+    // §13: "Deleting an engagement [...] that appears in an issued round is
+    // NOT possible." Refuse if any round is issued; cascades handle the rest
+    // (findings, snapshots, evidence rows, roadmap, narrative — all parent-
+    // owned by the engagement via Prisma onDelete: Cascade).
+    const eng = await this.prisma.engagement.findUnique({
+      where: { id },
+      select: { id: true, rounds: { select: { status: true } } },
+    });
+    if (!eng) throw new NotFoundException('ENGAGEMENT_NOT_FOUND');
+    if (eng.rounds.some((r) => r.status === 'issued')) {
+      throw new ConflictException('ENGAGEMENT_HAS_ISSUED_ROUND');
+    }
+    await this.prisma.engagement.delete({ where: { id } });
+    return { ok: true };
+  }
+
   async update(id: string, input: UpdateEngagement) {
     const { windowStart, windowEnd, frameworks, ...rest } = input;
     const data: Record<string, unknown> = { ...rest };

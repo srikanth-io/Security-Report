@@ -157,6 +157,26 @@ export class FindingsService {
       throw err;
     }
   }
+
+  async remove(id: string) {
+    // §13: a draft-only finding can be deleted. A finding that appears in
+    // ANY issued round cannot — its evidence is part of that locked round's
+    // immutable record. The check walks every snapshot and inspects its
+    // round's status.
+    const f = await this.prisma.finding.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        snapshots: { select: { round: { select: { status: true } } } },
+      },
+    });
+    if (!f) throw new NotFoundException('FINDING_NOT_FOUND');
+    if (f.snapshots.some((s) => s.round.status === 'issued')) {
+      throw new ConflictException('FINDING_IN_ISSUED_ROUND');
+    }
+    await this.prisma.finding.delete({ where: { id } });
+    return { ok: true };
+  }
 }
 
 function rehydrate(row: any) {

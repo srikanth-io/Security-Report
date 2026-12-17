@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -38,5 +39,10 @@ export class EngagementsController {
     @Body(zBody(UpdateEngagement)) input: UpdateEngagement,
   ) {
     return this.svc.update(id, input);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.svc.remove(id);
   }
 }

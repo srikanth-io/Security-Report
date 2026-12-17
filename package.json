@@ -9,7 +9,10 @@
     "lint:all": "eslint apps packages --ext .ts,.tsx --max-warnings=0",
     "build": "pnpm -r build",
     "dev:api": "pnpm --filter @vapt/api start:dev",
-    "report:spike": "pnpm --filter @vapt/api report:spike"
+    "report:spike": "pnpm --filter @vapt/api report:spike",
+    "security:audit": "node scripts/security-audit.mjs",
+    "security:secrets": "node scripts/precommit-secrets.mjs",
+    "prepare": "node scripts/install-git-hooks.mjs"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "7.18.0",
@@ -18,5 +21,9 @@
     "eslint-plugin-react": "7.37.2",
     "typescript": "5.5.4",
     "vitest": "^2"
+  },
+  "dependencies": {
+    "express-rate-limit": "^7",
+    "helmet": "^7"
   }
 }

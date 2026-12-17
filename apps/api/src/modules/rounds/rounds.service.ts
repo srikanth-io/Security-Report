@@ -39,6 +39,23 @@ export class RoundsService {
     });
   }
 
+  async remove(roundId: string) {
+    // §13: an issued round is immutable. A draft round can be deleted; its
+    // snapshots, evidence rows, roadmap buckets and narrative are all owned
+    // by the round via Prisma onDelete: Cascade. Evidence FILES on disk are
+    // tied to the round's own snapshots and become orphans; the backup
+    // tool skips missing files, and a GC pass would clean them, so we do
+    // not attempt disk cleanup here to keep the delete atomic.
+    const r = await this.prisma.round.findUnique({
+      where: { id: roundId },
+      select: { id: true, status: true },
+    });
+    if (!r) throw new NotFoundException('ROUND_NOT_FOUND');
+    if (r.status === 'issued') throw new ConflictException('ROUND_LOCKED');
+    await this.prisma.round.delete({ where: { id: roundId } });
+    return { ok: true };
+  }
+
   async get(roundId: string) {
     const r = await this.prisma.round.findUnique({
       where: { id: roundId },

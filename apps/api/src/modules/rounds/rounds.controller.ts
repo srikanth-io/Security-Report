@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -90,6 +91,11 @@ export class RoundsController {
    * is the locked Round row.
    */
   @HttpCode(200)
+  @Delete('rounds/:id')
+  remove(@Param('id') id: string) {
+    return this.svc.remove(id);
+  }
+
   @Post('rounds/:id/issue')
   issue(@Param('id') id: string) {
     return this.issuer.issue(id);

@@ -1,0 +1,192 @@
+{
+  "info": {
+    "_postman_id": "e4e5a9c0-5c29-4f32-9d6c-vapt-collection-001",
+    "name": "VAPT Report Manager API",
+    "description": "Full API surface for the VAPT Report Manager. Collection expects a running backend at {{baseUrl}} (default http://127.0.0.1:3010). Session cookie is managed automatically by Postman after /auth/login. For full bootstrap on a fresh DB: run First-run status, First-run setup, then every other request can proceed. For an already-seeded DB: run Login with password, then anything.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",        "value": "http://127.0.0.1:3010", "type": "string" },
+    { "key": "username",       "value": "srikanth",              "type": "string" },
+    { "key": "password",       "value": "TestPassword123!",      "type": "string" },
+    { "key": "engagementId",   "value": "",                      "type": "string" },
+    { "key": "clientId",       "value": "",                      "type": "string" },
+    { "key": "roundId",        "value": "",                      "type": "string" },
+    { "key": "findingId",      "value": "",                      "type": "string" },
+    { "key": "snapshotId",     "value": "",                      "type": "string" },
+    { "key": "evidenceId",     "value": "",                      "type": "string" },
+    { "key": "libraryId",      "value": "",                      "type": "string" },
+    { "key": "glossaryId",     "value": "",                      "type": "string" },
+    { "key": "referenceId",    "value": "",                      "type": "string" }
+  ],
+  "auth": { "type": "noauth" },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        { "name": "First-run status",             "request": { "method": "GET",    "url": "{{baseUrl}}/api/auth/first-run" } },
+        { "name": "First-run setup",              "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/first-run", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"Srikanth\",\n  \"email\": \"srikanth@example.com\"\n}" } } },
+        { "name": "Login (password)",             "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/login",     "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}" } } },
+        { "name": "Login (with TOTP)",            "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/login",     "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"totp\": \"123456\"\n}" } } },
+        { "name": "Login (with recovery code)",   "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/login",     "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"recoveryCode\": \"paste-recovery-code\"\n}" } } },
+        { "name": "Who am I",                     "request": { "method": "GET",    "url": "{{baseUrl}}/api/auth/me" } },
+        { "name": "Logout",                       "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/logout" } },
+        { "name": "2FA setup (start)",            "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/2fa/setup" } },
+        { "name": "2FA verify (enable)",          "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/2fa/verify",    "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"secret\": \"from-setup-response\",\n  \"code\": \"123456\"\n}" } } },
+        { "name": "2FA disable",                  "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/2fa/disable",   "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"code\": \"123456\"\n}" } } },
+        { "name": "Recovery codes (regenerate)",  "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/recovery-codes" } },
+        { "name": "Passkeys (list)",              "request": { "method": "GET",    "url": "{{baseUrl}}/api/auth/passkeys" } },
+        { "name": "Passkey register-start",       "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/passkeys/register-start", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Laptop\"\n}" } } },
+        { "name": "Passkey register-finish",      "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/passkeys/register-finish","header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"response\": { }\n}" } } },
+        { "name": "Passkey login-start",          "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/passkeys/login-start" } },
+        { "name": "Passkey login-finish",         "request": { "method": "POST",   "url": "{{baseUrl}}/api/auth/passkeys/login-finish",   "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"response\": { }\n}" } } },
+        { "name": "Passkey delete",               "request": { "method": "DELETE", "url": "{{baseUrl}}/api/auth/passkeys/:id" } }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        { "name": "Get profile",     "request": { "method": "GET",    "url": "{{baseUrl}}/api/profile" } },
+        { "name": "Update profile",  "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/profile", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Srikanth\",\n  \"displayName\": \"Sri\",\n  \"email\": \"srikanth@example.com\",\n  \"jobTitle\": \"Security Engineer\",\n  \"organisation\": \"SwiftAnt\",\n  \"timeZone\": \"Asia/Kolkata\",\n  \"reportSignature\": \"Prepared by Srikanth\"\n}" } } },
+        { "name": "Upload avatar",   "request": { "method": "POST",   "url": "{{baseUrl}}/api/profile/avatar", "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": [] }] } } },
+        { "name": "Get avatar",      "request": { "method": "GET",    "url": "{{baseUrl}}/api/profile/avatar" } },
+        { "name": "Delete avatar",   "request": { "method": "DELETE", "url": "{{baseUrl}}/api/profile/avatar" } }
+      ]
+    },
+    {
+      "name": "Clients",
+      "item": [
+        { "name": "List clients",   "request": { "method": "GET",    "url": "{{baseUrl}}/api/clients" } },
+        { "name": "Create client",  "request": { "method": "POST",   "url": "{{baseUrl}}/api/clients", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Acme Insurance\",\n  \"shortCode\": \"ACME\"\n}" } } },
+        { "name": "Update client",  "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/clients/{{clientId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Acme Insurance Ltd\"\n}" } } },
+        { "name": "Delete client",  "request": { "method": "DELETE", "url": "{{baseUrl}}/api/clients/{{clientId}}" } }
+      ]
+    },
+    {
+      "name": "Engagements",
+      "item": [
+        { "name": "List engagements",   "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements" } },
+        { "name": "Get engagement",     "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}" } },
+        { "name": "Create engagement",  "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"title\": \"Acme Web App VAPT\",\n  \"clientReference\": \"ACME-2026-001\",\n  \"platformOperator\": \"Acme\",\n  \"preparedBy\": \"srikanth\",\n  \"targetName\": \"portal.acme.example.com\",\n  \"environment\": \"staging\",\n  \"approach\": \"grey-box\",\n  \"frameworks\": [\"OWASP Top 10:2025\", \"PTES\"],\n  \"classification\": \"Confidential\",\n  \"windowStart\": \"2026-12-01\",\n  \"windowEnd\": \"2026-12-15\"\n}" } } },
+        { "name": "Update engagement",  "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/engagements/{{engagementId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Acme Web App VAPT (updated)\"\n}" } } },
+        { "name": "Delete engagement",  "request": { "method": "DELETE", "url": "{{baseUrl}}/api/engagements/{{engagementId}}" } }
+      ]
+    },
+    {
+      "name": "Engagement details",
+      "item": [
+        { "name": "List assets",           "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/assets" } },
+        { "name": "Add asset",             "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements/{{engagementId}}/assets", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"portal.acme.example.com\",\n  \"url\": \"https://portal.acme.example.com\",\n  \"stackNotes\": \"React 18 + Spring Boot 3\"\n}" } } },
+        { "name": "Update asset",          "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/engagements/{{engagementId}}/assets/:id", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"stackNotes\": \"React 18 + Spring Boot 3.3\"\n}" } } },
+        { "name": "Delete asset",          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/engagements/{{engagementId}}/assets/:id" } },
+        { "name": "List scope notes",      "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/scope-notes" } },
+        { "name": "Add scope note",        "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements/{{engagementId}}/scope-notes", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"kind\": \"exclusion\",\n  \"text\": \"No DoS testing against production\"\n}" } } },
+        { "name": "Update scope note",     "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/engagements/{{engagementId}}/scope-notes/:id", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"text\": \"Rate-limit tests gated to UAT only\"\n}" } } },
+        { "name": "Delete scope note",     "request": { "method": "DELETE", "url": "{{baseUrl}}/api/engagements/{{engagementId}}/scope-notes/:id" } },
+        { "name": "List tools",            "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/tools" } },
+        { "name": "Add tool",              "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements/{{engagementId}}/tools", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Burp Suite Pro\",\n  \"use\": \"intercept + active scan\"\n}" } } },
+        { "name": "Update tool",           "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/engagements/{{engagementId}}/tools/:id", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"use\": \"intercept\"\n}" } } },
+        { "name": "Delete tool",           "request": { "method": "DELETE", "url": "{{baseUrl}}/api/engagements/{{engagementId}}/tools/:id" } },
+        { "name": "List phases",           "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/phases" } },
+        { "name": "Add phase",             "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements/{{engagementId}}/phases", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"order\": 1,\n  \"name\": \"Reconnaissance\",\n  \"status\": \"complete\"\n}" } } },
+        { "name": "Update phase",          "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/engagements/{{engagementId}}/phases/:id", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"in-progress\"\n}" } } },
+        { "name": "Delete phase",          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/engagements/{{engagementId}}/phases/:id" } },
+        { "name": "List test cases",       "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/test-cases" } },
+        { "name": "Add test case",         "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements/{{engagementId}}/test-cases", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"code\": \"TC-001\",\n  \"phaseId\": \"paste-phase-id\",\n  \"owaspRef\": \"A01:2025\",\n  \"result\": \"fail\",\n  \"findingId\": null\n}" } } },
+        { "name": "Update test case",      "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/engagements/{{engagementId}}/test-cases/:id", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"result\": \"pass\"\n}" } } },
+        { "name": "Delete test case",      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/engagements/{{engagementId}}/test-cases/:id" } },
+        { "name": "List test accounts",    "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/test-accounts" } },
+        { "name": "Add test account",      "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements/{{engagementId}}/test-accounts", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"role\": \"broker-admin\",\n  \"tenant\": \"ACME\",\n  \"maskedIdentifier\": \"broker01@acme.test\",\n  \"notes\": \"issued for VAPT window only\"\n}" } } },
+        { "name": "Update test account",   "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/engagements/{{engagementId}}/test-accounts/:id", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"notes\": \"locked post-engagement\"\n}" } } },
+        { "name": "Delete test account",   "request": { "method": "DELETE", "url": "{{baseUrl}}/api/engagements/{{engagementId}}/test-accounts/:id" } },
+        { "name": "List incidents",        "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/incidents" } },
+        { "name": "Add incident",          "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements/{{engagementId}}/incidents", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"date\": \"2026-12-10\",\n  \"description\": \"Test data row created by mistake\",\n  \"cleanupStatus\": \"cleared\"\n}" } } },
+        { "name": "Update incident",       "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/engagements/{{engagementId}}/incidents/:id", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"cleanupStatus\": \"verified\"\n}" } } },
+        { "name": "Delete incident",       "request": { "method": "DELETE", "url": "{{baseUrl}}/api/engagements/{{engagementId}}/incidents/:id" } }
+      ]
+    },
+    {
+      "name": "Rounds",
+      "item": [
+        { "name": "List rounds",           "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/rounds" } },
+        { "name": "Create round",          "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements/{{engagementId}}/rounds", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"kind\": \"initial\",\n  \"testedAppVersion\": \"portal-2.6.0\",\n  \"reportDate\": \"2026-12-15\",\n  \"notes\": \"First iteration\"\n}" } } },
+        { "name": "Get round",             "request": { "method": "GET",    "url": "{{baseUrl}}/api/rounds/{{roundId}}" } },
+        { "name": "Update round",          "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/rounds/{{roundId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Revised round note\"\n}" } } },
+        { "name": "Delete round",          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/rounds/{{roundId}}" } },
+        { "name": "Put narrative",         "request": { "method": "PUT",    "url": "{{baseUrl}}/api/rounds/{{roundId}}/narrative", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"executiveSummary\": \"...\",\n  \"riskRating\": \"High\",\n  \"riskPostureText\": \"...\",\n  \"rootCauses\": \"...\",\n  \"businessConsequences\": \"...\",\n  \"strategicRecommendations\": \"...\",\n  \"conclusion\": \"...\"\n}" } } },
+        { "name": "Put roadmap",           "request": { "method": "PUT",    "url": "{{baseUrl}}/api/rounds/{{roundId}}/roadmap", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"buckets\": [\n    { \"priority\": \"P0\", \"timeline\": \"7 days\", \"items\": [{ \"findingIds\": [\"finding-id\"], \"actionText\": \"Fix the Critical\" }] },\n    { \"priority\": \"P1\", \"timeline\": \"30 days\", \"items\": [] },\n    { \"priority\": \"P2\", \"timeline\": \"90 days\", \"items\": [] }\n  ]\n}" } } },
+        { "name": "Validate round",        "request": { "method": "POST",   "url": "{{baseUrl}}/api/rounds/{{roundId}}/validate" } },
+        { "name": "Issue round",           "request": { "method": "POST",   "url": "{{baseUrl}}/api/rounds/{{roundId}}/issue" } }
+      ]
+    },
+    {
+      "name": "Report",
+      "item": [
+        { "name": "Report HTML (preview)", "request": { "method": "GET", "url": "{{baseUrl}}/api/rounds/{{roundId}}/report.html" } },
+        { "name": "Report PDF",            "request": { "method": "GET", "url": "{{baseUrl}}/api/rounds/{{roundId}}/report.pdf" } }
+      ]
+    },
+    {
+      "name": "Findings & snapshots",
+      "item": [
+        { "name": "List findings",         "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/findings" } },
+        { "name": "Create finding",        "request": { "method": "POST",   "url": "{{baseUrl}}/api/engagements/{{engagementId}}/findings", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Cross-entity staff directory read\",\n  \"shortTitle\": \"Staff dir read\",\n  \"owaspTop10\": \"A01:2025 Broken Access Control\",\n  \"affectedAsset\": \"GET /api/v2/directory/staff?insurerId=OTHER\"\n}" } } },
+        { "name": "Get finding",           "request": { "method": "GET",    "url": "{{baseUrl}}/api/findings/{{findingId}}" } },
+        { "name": "Update finding",        "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/findings/{{findingId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"shortTitle\": \"Directory leak\"\n}" } } },
+        { "name": "Finding history",       "request": { "method": "GET",    "url": "{{baseUrl}}/api/findings/{{findingId}}/history" } },
+        { "name": "Delete finding",        "request": { "method": "DELETE", "url": "{{baseUrl}}/api/findings/{{findingId}}" } },
+        { "name": "List snapshots (round)","request": { "method": "GET",    "url": "{{baseUrl}}/api/rounds/{{roundId}}/snapshots" } },
+        { "name": "Get snapshot",          "request": { "method": "GET",    "url": "{{baseUrl}}/api/rounds/{{roundId}}/findings/{{findingId}}" } },
+        { "name": "Put snapshot",          "request": { "method": "PUT",    "url": "{{baseUrl}}/api/rounds/{{roundId}}/findings/{{findingId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"Confirmed\",\n  \"cvssVector\": \"CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N\",\n  \"description\": [\"The directory endpoint...\"],\n  \"impact\": [\"Credential enumeration + spearphishing at scale.\"],\n  \"expectedResult\": \"Other-tenant read denied.\",\n  \"actualResult\": \"Rows returned for arbitrary insurerId.\",\n  \"steps\": [{\"order\":1,\"text\":\"Login as broker01\",\"command\":null}],\n  \"remediation\": [{\"order\":1,\"priority\":\"immediate\",\"text\":\"Scope by caller tenant\"}],\n  \"roundNote\": null\n}" } } }
+      ]
+    },
+    {
+      "name": "Evidence",
+      "item": [
+        { "name": "Upload evidence",       "request": { "method": "POST",   "url": "{{baseUrl}}/api/snapshots/{{snapshotId}}/evidence", "body": { "mode": "formdata", "formdata": [ { "key": "file", "type": "file", "src": [] }, { "key": "caption", "value": "Before — insurer A row returned to broker of insurer B" }, { "key": "phase",   "value": "before" } ] } } },
+        { "name": "Update evidence",       "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/evidence/{{evidenceId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"caption\": \"updated caption\"\n}" } } },
+        { "name": "Delete evidence",       "request": { "method": "DELETE", "url": "{{baseUrl}}/api/evidence/{{evidenceId}}" } },
+        { "name": "Serve evidence file",   "request": { "method": "GET",    "url": "{{baseUrl}}/api/evidence/{{evidenceId}}/file" } }
+      ]
+    },
+    {
+      "name": "Compare",
+      "item": [
+        { "name": "Status matrix",         "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/matrix" } },
+        { "name": "Round compare",         "request": { "method": "GET",    "url": "{{baseUrl}}/api/engagements/{{engagementId}}/compare?from={{roundId}}&to={{roundId}}" } }
+      ]
+    },
+    {
+      "name": "Library",
+      "item": [
+        { "name": "List library findings", "request": { "method": "GET",    "url": "{{baseUrl}}/api/library/findings" } },
+        { "name": "Get library finding",   "request": { "method": "GET",    "url": "{{baseUrl}}/api/library/findings/{{libraryId}}" } },
+        { "name": "Create library finding","request": { "method": "POST",   "url": "{{baseUrl}}/api/library/findings", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"No server-side password policy\",\n  \"description\": [\"The server accepts short passwords at the API.\"],\n  \"impact\": [\"Credential stuffing becomes trivial.\"],\n  \"remediation\": [{\"priority\":\"immediate\",\"text\":\"Enforce 12+ chars\"}],\n  \"owaspTop10\": \"A07:2025 Identification and Authentication Failures\",\n  \"defaultVector\": \"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N\"\n}" } } },
+        { "name": "Update library finding","request": { "method": "PATCH",  "url": "{{baseUrl}}/api/library/findings/{{libraryId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"No server-side password policy (v2)\"\n}" } } },
+        { "name": "Delete library finding","request": { "method": "DELETE", "url": "{{baseUrl}}/api/library/findings/{{libraryId}}" } },
+        { "name": "Instantiate from library","request": { "method": "POST", "url": "{{baseUrl}}/api/engagements/{{engagementId}}/findings/from-library/{{libraryId}}" } }
+      ]
+    },
+    {
+      "name": "Reference data",
+      "item": [
+        { "name": "List glossary",         "request": { "method": "GET",    "url": "{{baseUrl}}/api/glossary" } },
+        { "name": "Add glossary term",     "request": { "method": "POST",   "url": "{{baseUrl}}/api/glossary", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"term\": \"HSTS\",\n  \"definition\": \"HTTP Strict Transport Security.\"\n}" } } },
+        { "name": "Update glossary term",  "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/glossary/{{glossaryId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"definition\": \"HSTS header for forced HTTPS.\"\n}" } } },
+        { "name": "Delete glossary term",  "request": { "method": "DELETE", "url": "{{baseUrl}}/api/glossary/{{glossaryId}}" } },
+        { "name": "List references",       "request": { "method": "GET",    "url": "{{baseUrl}}/api/references" } },
+        { "name": "Add reference",         "request": { "method": "POST",   "url": "{{baseUrl}}/api/references", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"label\": \"OWASP ASVS 5.0\",\n  \"url\": \"https://owasp.org/ASVS\"\n}" } } },
+        { "name": "Update reference",      "request": { "method": "PATCH",  "url": "{{baseUrl}}/api/references/{{referenceId}}", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"label\": \"OWASP ASVS\"\n}" } } },
+        { "name": "Delete reference",      "request": { "method": "DELETE", "url": "{{baseUrl}}/api/references/{{referenceId}}" } }
+      ]
+    },
+    {
+      "name": "Utility",
+      "item": [
+        { "name": "Score a CVSS vector",   "request": { "method": "POST",   "url": "{{baseUrl}}/api/cvss/score", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"vector\": \"CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N\"\n}" } } },
+        { "name": "List audit entries",    "request": { "method": "GET",    "url": "{{baseUrl}}/api/audit?limit=50" } },
+        { "name": "Create backup",         "request": { "method": "POST",   "url": "{{baseUrl}}/api/backup", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"passphrase\": \"strong-passphrase-here\"\n}" } } }
+      ]
+    }
+  ]
+}

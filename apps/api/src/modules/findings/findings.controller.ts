@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -57,6 +58,11 @@ export class FindingsController {
   @Get('findings/:id/history')
   history(@Param('id') id: string) {
     return this.findings.history(id);
+  }
+
+  @Delete('findings/:id')
+  remove(@Param('id') id: string) {
+    return this.findings.remove(id);
   }
 
   // Snapshots — per-round state
