@@ -19,14 +19,24 @@ export class ReportController {
     res.send(html);
   }
 
-  // GET /api/rounds/:id/report.pdf — draft render or issued file (Phase 0: always a draft render)
+  // GET /api/rounds/:id/report.pdf — live render for a draft, stored
+  // immutable file for an issued round.
   @Get('rounds/:id/report.pdf')
   async pdf(@Param('id') id: string, @Res() res: Response) {
-    const pdf = await this.svc.renderPdf(id);
-    if (!pdf) throw new NotFoundException('ROUND_NOT_FOUND');
+    const result = await this.svc.servePdf(id);
+    if (!result) throw new NotFoundException('ROUND_NOT_FOUND');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="round-${id}.pdf"`);
+    res.setHeader('Content-Length', result.buffer.length);
+    // Issued bytes are frozen; stored hash is echoed so a viewer can
+    // verify the file against the audit trail.
+    if (result.fromDisk && result.sha256) {
+      res.setHeader('X-SHA256', result.sha256);
+      res.setHeader('X-Report-Source', 'issued');
+    } else {
+      res.setHeader('X-Report-Source', 'draft');
+    }
     res.setHeader('Cache-Control', 'no-store');
-    res.send(pdf);
+    res.send(result.buffer);
   }
 }

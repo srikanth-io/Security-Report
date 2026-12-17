@@ -1,8 +1,21 @@
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { renderReportHtml } from '@vapt/report';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportRenderer } from './report.renderer';
 import { ViewModelLoader } from './view-model.loader';
+
+const PDF_DIR = path.resolve(
+  __dirname,
+  '..', '..', '..', '..', '..', 'data', 'pdfs',
+);
+
+export interface RenderedPdf {
+  buffer: Buffer;
+  sha256?: string; // set when served from disk (issued round)
+  fromDisk: boolean;
+}
 
 @Injectable()
 export class ReportService {
@@ -36,10 +49,40 @@ export class ReportService {
   }
 
   async renderPdf(roundIdOrAlias: string): Promise<Buffer | null> {
+    const result = await this.servePdf(roundIdOrAlias);
+    return result?.buffer ?? null;
+  }
+
+  /**
+   * Returns the PDF alongside provenance. An issued round is served
+   * directly from `data/pdfs/<round-id>.pdf` so the bytes — and the
+   * stored SHA-256 — are frozen. A draft is rendered live from the DB
+   * so the preview tracks what the tester is still editing.
+   */
+  async servePdf(roundIdOrAlias: string): Promise<RenderedPdf | null> {
     const roundId = await this.resolveRoundId(roundIdOrAlias);
     if (!roundId) throw new NotFoundException('ROUND_NOT_FOUND');
+
+    const round = await this.prisma.round.findUnique({
+      where: { id: roundId },
+      select: { id: true, status: true, pdfPath: true, pdfSha256: true },
+    });
+    if (!round) throw new NotFoundException('ROUND_NOT_FOUND');
+
+    if (round.status === 'issued' && round.pdfPath && round.pdfSha256) {
+      const absPath = path.join(PDF_DIR, round.pdfPath);
+      try {
+        const buffer = await fs.readFile(absPath);
+        return { buffer, sha256: round.pdfSha256, fromDisk: true };
+      } catch {
+        // The row says we have a PDF but the file is gone. Fall through
+        // to a live render so the tester can see the current state; the
+        // audit log keeps the record of the original issue.
+      }
+    }
+
     const vm = await this.loader.load(roundId);
     if (!vm) throw new NotFoundException('ROUND_NOT_FOUND');
-    return this.renderer.renderTwoPass(vm);
+    return { buffer: await this.renderer.renderTwoPass(vm), fromDisk: false };
   }
 }
