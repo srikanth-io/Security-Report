@@ -12,6 +12,7 @@ import { CompareModule } from './modules/compare/compare.module';
 import { LibraryModule } from './modules/library/library.module';
 import { ReferenceDataModule } from './modules/reference-data/reference-data.module';
 import { BackupModule } from './modules/backup/backup.module';
+import { ProfileModule } from './modules/profile/profile.module';
 import { CvssModule } from './modules/cvss/cvss.module';
 
 @Module({
@@ -32,6 +33,7 @@ import { CvssModule } from './modules/cvss/cvss.module';
     LibraryModule,
     ReferenceDataModule,
     BackupModule,
+    ProfileModule,
     CvssModule,
     ReportModule,
   ],

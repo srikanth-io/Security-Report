@@ -27,6 +27,7 @@ const SECRET_KEYS = new Set([
   'passphrase', // POST /api/backup — the only thing between an attacker
                 // with the backup file and plaintext data. Must never land
                 // in the audit log.
+  'avatarPath', // Full disk path of the current avatar — leaks the layout.
 ]);
 
 @Injectable()
