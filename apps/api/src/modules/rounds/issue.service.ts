@@ -64,36 +64,42 @@ export class IssueService {
     const absPath = path.join(PDF_DIR, filename);
     await fs.writeFile(absPath, pdf, { mode: 0o600 });
 
-    const written = await fs.stat(absPath);
-    if (written.size !== pdf.length) {
-      await fs.unlink(absPath).catch(() => undefined);
-      throw new ConflictException('PDF_WRITE_TRUNCATED');
-    }
-    const sha256 = await sha256OfFile(absPath);
-
-    return this.prisma.$transaction(async (tx) => {
-      // Re-check inside the transaction so two concurrent "issue" calls
-      // can't both write. The second one sees status != "draft" and
-      // ROUND_LOCKED bubbles up.
-      const fresh = await tx.round.findUnique({
-        where: { id: roundId },
-        select: { status: true },
-      });
-      if (fresh?.status !== 'draft') {
-        // Someone else beat us to it — unlink our render.
-        await fs.unlink(absPath).catch(() => undefined);
-        throw new ConflictException('ROUND_LOCKED');
+    // From here on, any failure must unlink the PDF we just wrote so the
+    // row and the disk never disagree. The status-race branch inside the
+    // transaction used to be the only cleanup path; now a Prisma error
+    // in the UPDATE itself (lost connection, FK, anything) also unlinks.
+    try {
+      const written = await fs.stat(absPath);
+      if (written.size !== pdf.length) {
+        throw new ConflictException('PDF_WRITE_TRUNCATED');
       }
-      return tx.round.update({
-        where: { id: roundId },
-        data: {
-          status: 'issued',
-          issuedAt: new Date(),
-          pdfPath: filename,
-          pdfSha256: sha256,
-        },
+      const sha256 = await sha256OfFile(absPath);
+
+      return await this.prisma.$transaction(async (tx) => {
+        // Re-check inside the transaction so two concurrent "issue" calls
+        // can't both write. The second one sees status != "draft" and
+        // ROUND_LOCKED bubbles up (and the orphan unlink runs in catch).
+        const fresh = await tx.round.findUnique({
+          where: { id: roundId },
+          select: { status: true },
+        });
+        if (fresh?.status !== 'draft') {
+          throw new ConflictException('ROUND_LOCKED');
+        }
+        return tx.round.update({
+          where: { id: roundId },
+          data: {
+            status: 'issued',
+            issuedAt: new Date(),
+            pdfPath: filename,
+            pdfSha256: sha256,
+          },
+        });
       });
-    });
+    } catch (err) {
+      await fs.unlink(absPath).catch(() => undefined);
+      throw err;
+    }
   }
 }
 

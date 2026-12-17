@@ -15,6 +15,9 @@ export interface RenderedPdf {
   buffer: Buffer;
   sha256?: string; // set when served from disk (issued round)
   fromDisk: boolean;
+  // true when the round is issued but the stored PDF is missing on
+  // disk and we fell back to a live render.
+  issuedButMissing?: boolean;
 }
 
 @Injectable()
@@ -77,7 +80,16 @@ export class ReportService {
       } catch {
         // The row says we have a PDF but the file is gone. Fall through
         // to a live render so the tester can see the current state; the
-        // audit log keeps the record of the original issue.
+        // audit log keeps the record of the original issue. The
+        // controller advertises this via X-Report-Source so the UI can
+        // badge the preview as "stored file unavailable".
+        const vm = await this.loader.load(roundId);
+        if (!vm) throw new NotFoundException('ROUND_NOT_FOUND');
+        return {
+          buffer: await this.renderer.renderTwoPass(vm),
+          fromDisk: false,
+          issuedButMissing: true,
+        } as RenderedPdf;
       }
     }
 

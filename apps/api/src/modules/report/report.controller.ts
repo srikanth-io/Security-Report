@@ -29,10 +29,14 @@ export class ReportController {
     res.setHeader('Content-Disposition', `inline; filename="round-${id}.pdf"`);
     res.setHeader('Content-Length', result.buffer.length);
     // Issued bytes are frozen; stored hash is echoed so a viewer can
-    // verify the file against the audit trail.
+    // verify the file against the audit trail. "issued-missing" means
+    // the row is issued but the stored PDF is gone on disk — the UI
+    // should show a "stored file unavailable, live preview" badge.
     if (result.fromDisk && result.sha256) {
       res.setHeader('X-SHA256', result.sha256);
       res.setHeader('X-Report-Source', 'issued');
+    } else if (result.issuedButMissing) {
+      res.setHeader('X-Report-Source', 'issued-missing');
     } else {
       res.setHeader('X-Report-Source', 'draft');
     }
