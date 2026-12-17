@@ -8,6 +8,7 @@ import { EngagementsModule } from './modules/engagements/engagements.module';
 import { RoundsModule } from './modules/rounds/rounds.module';
 import { FindingsModule } from './modules/findings/findings.module';
 import { EvidenceModule } from './modules/evidence/evidence.module';
+import { CompareModule } from './modules/compare/compare.module';
 import { CvssModule } from './modules/cvss/cvss.module';
 
 @Module({
@@ -24,6 +25,7 @@ import { CvssModule } from './modules/cvss/cvss.module';
     RoundsModule,
     FindingsModule,
     EvidenceModule,
+    CompareModule,
     CvssModule,
     ReportModule,
   ],

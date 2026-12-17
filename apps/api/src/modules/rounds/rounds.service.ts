@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type {
   CreateRound,
   PutNarrative,
@@ -60,6 +61,13 @@ export class RoundsService {
     // transaction serializes the reads and the create against the same
     // snapshot, which is what CLAUDE.md §6's "only one draft at a time"
     // relies on.
+    //
+    // When kind=retest, we ALSO carry forward the latest snapshot of every
+    // non-closed / non-FP / non-RA finding as status Retest Required, copying
+    // description / impact / steps / remediation / vector so the tester does
+    // not re-type. Previous evidence is not copied: it stays owned by the
+    // previous (locked) round, and the renderer stitches it into the retest
+    // view model as "before" context at render time.
     return this.prisma.$transaction(async (tx) => {
       const engagement = await tx.engagement.findUnique({
         where: { id: engagementId },
@@ -88,7 +96,7 @@ export class RoundsService {
       const nextSeq = (existingRounds[0]?.seq ?? 0) + 1;
       const label = deriveLabel(input.kind, existingRounds);
 
-      return tx.round.create({
+      const newRound = await tx.round.create({
         data: {
           engagementId,
           seq: nextSeq,
@@ -102,7 +110,78 @@ export class RoundsService {
           notes: input.notes,
         },
       });
+
+      if (input.kind === 'retest') {
+        await this.carryForwardSnapshots(tx, engagementId, newRound.id);
+      }
+
+      return newRound;
     });
+  }
+
+  /**
+   * Starting a retest: for every finding whose latest snapshot is not in a
+   * terminal state (Closed / False Positive / Risk Accepted), write a new
+   * snapshot in `newRoundId` with status = "Retest Required" and the
+   * previous snapshot's text, CVSS and remediation copied. Evidence rows
+   * are NOT copied — the previous round keeps them, and the retest view
+   * model stitches them back in as "before" context at render time.
+   */
+  private async carryForwardSnapshots(
+    tx: Prisma.TransactionClient,
+    engagementId: string,
+    newRoundId: string,
+  ) {
+    const findings = await tx.finding.findMany({
+      where: { engagementId },
+      include: {
+        snapshots: {
+          include: { steps: true, remediation: true, round: true },
+        },
+      },
+    });
+
+    const TERMINAL = new Set(['Closed', 'False Positive', 'Risk Accepted']);
+
+    for (const f of findings) {
+      if (!f.snapshots.length) continue;
+      const latest = [...f.snapshots].sort(
+        (a, b) => (b.round?.seq ?? 0) - (a.round?.seq ?? 0),
+      )[0];
+      if (!latest || latest.roundId === newRoundId) continue;
+      if (TERMINAL.has(latest.status)) continue;
+
+      await tx.findingSnapshot.create({
+        data: {
+          findingId: f.id,
+          roundId: newRoundId,
+          status: 'Retest Required',
+          severity: latest.severity,
+          cvssVector: latest.cvssVector,
+          cvssScore: latest.cvssScore,
+          description: latest.description,
+          impact: latest.impact,
+          evidenceIntro: latest.evidenceIntro,
+          expectedResult: latest.expectedResult,
+          actualResult: latest.actualResult,
+          roundNote: null,
+          steps: {
+            create: latest.steps.map((s) => ({
+              order: s.order,
+              text: s.text,
+              command: s.command,
+            })),
+          },
+          remediation: {
+            create: latest.remediation.map((r) => ({
+              order: r.order,
+              priority: r.priority,
+              text: r.text,
+            })),
+          },
+        },
+      });
+    }
   }
 
   async update(roundId: string, input: UpdateRound) {
