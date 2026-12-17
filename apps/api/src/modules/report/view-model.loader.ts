@@ -145,12 +145,22 @@ export class ViewModelLoader {
     });
 
     // Pre-fetch each finding's full history so we can build firstSeen /
-    // lastTested labels and the status-history strip for each one.
+    // lastTested labels, the status-history strip, and - for retest rounds -
+    // stitch previous rounds' evidence onto the current snapshot as "before"
+    // context (CLAUDE.md §6 "carry previous evidence as before evidence").
+    // The previous evidence rows stay owned by the earlier (locked) round
+    // and keep their original roundLabel; they are rendered alongside the
+    // current round's new "after" evidence instead of being duplicated in
+    // the database.
     const findingIds = orderedSnapshots.map((s) => s.findingId);
     const allSnapshots = await this.prisma.findingSnapshot.findMany({
       where: { findingId: { in: findingIds } },
       orderBy: { round: { seq: 'asc' } },
-      include: { round: true, finding: true },
+      include: {
+        round: true,
+        finding: true,
+        evidence: { orderBy: { order: 'asc' } },
+      },
     });
     const historyByFinding = new Map<string, typeof allSnapshots>();
     for (const s of allSnapshots) {
@@ -194,12 +204,13 @@ export class ViewModelLoader {
         })),
         expectedResult: snap.expectedResult ?? undefined,
         actualResult: snap.actualResult ?? undefined,
-        evidence: snap.evidence.map((e) => ({
-          caption: e.caption,
-          phase: e.phase as 'before' | 'after',
-          roundLabel: round.label,
-          filePath: e.filePath,
-        })),
+        // Render-time stitching: earlier rounds' evidence is shown as
+        // "before" context on a retest round, in chronological order,
+        // then this round's own evidence follows. Each row keeps its
+        // originating roundLabel so the figure caption and the status
+        // pill show which round it came from. Nothing is copied in the
+        // DB — the locked earlier rounds still own their rows.
+        evidence: buildEvidenceForFinding(snap, history, round),
         remediation: snap.remediation.map((r) => ({
           priority: r.priority as FindingVM['remediation'][number]['priority'],
           text: r.text,
@@ -292,6 +303,9 @@ export class ViewModelLoader {
     });
 
     // ----------------------------------- evidence register (Appendix C)
+    // Only this round's own evidence enters the register. Rows stitched in
+    // from earlier rounds are context on the finding pages and are already
+    // listed in the earlier rounds' registers.
     const evidenceRegister: EvidenceRegisterRow[] = [];
     let figureN = 1;
     for (const snap of orderedSnapshots) {
@@ -399,6 +413,56 @@ function safeJsonArray(s: string): any[] {
   } catch {
     return [];
   }
+}
+
+/**
+ * Build the renderer-visible evidence list for a snapshot. On a retest round,
+ * prepend the earlier rounds' evidence (in chronological order) so the finding
+ * page shows the before-context the earlier rounds left on record, then the
+ * current round's own evidence. Each row keeps its true roundLabel so the
+ * figure caption shows which round it came from.
+ *
+ * Earlier rounds whose only evidence is "before" from v1.0 are still useful —
+ * they document the vulnerability; the renderer displays them tagged with the
+ * originating round so the reader can tell them apart from this round's work.
+ */
+function buildEvidenceForFinding(
+  current: {
+    evidence: { caption: string; phase: string; filePath: string; order: number }[];
+    roundId: string;
+  },
+  history: { roundId: string; round: { label: string; seq: number }; evidence: { caption: string; phase: string; filePath: string; order: number }[] }[],
+  round: { id: string; label: string; kind: string },
+) {
+  const out: {
+    caption: string;
+    phase: 'before' | 'after';
+    roundLabel: string;
+    filePath: string;
+  }[] = [];
+
+  // Earlier rounds, oldest first; skip the current one.
+  for (const past of history) {
+    if (past.roundId === current.roundId) continue;
+    if (!past.evidence.length) continue;
+    for (const e of past.evidence) {
+      out.push({
+        caption: e.caption,
+        phase: e.phase as 'before' | 'after',
+        roundLabel: past.round.label,
+        filePath: e.filePath,
+      });
+    }
+  }
+  for (const e of current.evidence) {
+    out.push({
+      caption: e.caption,
+      phase: e.phase as 'before' | 'after',
+      roundLabel: round.label,
+      filePath: e.filePath,
+    });
+  }
+  return out;
 }
 
 function historyReason(
