@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { renderReportHtml } from '@vapt/report';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportRenderer } from './report.renderer';
@@ -7,9 +7,9 @@ import { ViewModelLoader } from './view-model.loader';
 @Injectable()
 export class ReportService {
   constructor(
-    private readonly prisma: PrismaService,
-    private readonly loader: ViewModelLoader,
-    private readonly renderer: ReportRenderer,
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(ViewModelLoader) private readonly loader: ViewModelLoader,
+    @Inject(ReportRenderer) private readonly renderer: ReportRenderer,
   ) {}
 
   /**

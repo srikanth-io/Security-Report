@@ -1,10 +1,13 @@
-import { Controller, Get, Param, Res, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Res, NotFoundException } from '@nestjs/common';
 import type { Response } from 'express';
 import { ReportService } from './report.service';
 
+// Reports are sensitive; the global SessionGuard protects these routes.
+// The Phase 0 report:spike CLI bypasses HTTP and talks to ViewModelLoader
+// directly, so it is unaffected.
 @Controller()
 export class ReportController {
-  constructor(private readonly svc: ReportService) {}
+  constructor(@Inject(ReportService) private readonly svc: ReportService) {}
 
   // GET /api/rounds/:id/report.html — live preview (Phase 0: only `sample` resolves)
   @Get('rounds/:id/report.html')

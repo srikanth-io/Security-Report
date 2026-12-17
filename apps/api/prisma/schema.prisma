@@ -332,18 +332,38 @@ model User {
   totpSecret      String?
   totpEnabledAt   DateTime?
 
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+
   passkeys      Passkey[]
   recoveryCodes RecoveryCode[]
+  sessions      Session[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  userAgent  String?
+  ipAddress  String?
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Passkey {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   name         String
-  credentialId String   @unique
-  publicKey    String
-  createdAt    DateTime @default(now())
+  credentialId String    @unique
+  publicKey    String // base64url
+  counter      Int       @default(0)
+  transports   String? // JSON array: ["usb","nfc","ble","internal","hybrid"]
+  createdAt    DateTime  @default(now())
   lastUsedAt   DateTime?
 }
 

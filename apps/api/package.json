@@ -17,13 +17,20 @@
     "@nestjs/core": "10.4.4",
     "@nestjs/platform-express": "10.4.4",
     "@prisma/client": "5.22.0",
+    "@simplewebauthn/server": "10.0.1",
+    "@vapt/content": "workspace:*",
     "@vapt/report": "workspace:*",
     "@vapt/shared": "workspace:*",
+    "argon2": "0.41.1",
+    "cookie-parser": "1.4.6",
+    "otplib": "12.0.1",
     "playwright": "1.47.2",
     "reflect-metadata": "0.2.2",
-    "rxjs": "7.8.1"
+    "rxjs": "7.8.1",
+    "zod": "3.23.8"
   },
   "devDependencies": {
+    "@types/cookie-parser": "1.4.7",
     "@types/node": "20.14.12",
     "prisma": "5.22.0",
     "tsx": "4.19.0",

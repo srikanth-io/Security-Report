@@ -1,0 +1,199 @@
+import { Inject, Injectable, UnauthorizedException, BadRequestException, ConflictException } from '@nestjs/common';
+import * as argon2 from 'argon2';
+import { randomBytes, createHash } from 'node:crypto';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  LOCKOUT_MS,
+  LOCKOUT_THRESHOLD,
+  RECOVERY_CODE_COUNT,
+  SESSION_IDLE_REFRESH_MS,
+  SESSION_TTL_MS,
+} from './auth.config';
+import type { ErrCode } from './auth.types';
+
+function err(code: ErrCode, HttpCtor: typeof UnauthorizedException = UnauthorizedException): never {
+  throw new HttpCtor(code);
+}
+
+@Injectable()
+export class AuthService {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  // ------------------------------------------------------------- first run
+
+  async isFirstRun(): Promise<boolean> {
+    return (await this.prisma.user.count()) === 0;
+  }
+
+  /** Creates the single account. Idempotent only if no user exists yet. */
+  async firstRunSetup(input: {
+    username: string;
+    password: string;
+    fullName?: string;
+    email?: string;
+  }) {
+    if (!(await this.isFirstRun())) {
+      err('AUTH_SETUP_ALREADY_DONE', ConflictException);
+    }
+    const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
+    const user = await this.prisma.user.create({
+      data: {
+        username: input.username,
+        passwordHash,
+        fullName: input.fullName,
+        email: input.email,
+      },
+    });
+    return { userId: user.id, username: user.username };
+  }
+
+  // -------------------------------------------------------------- password
+
+  /** Verify password and apply lockout rules. Returns userId on success. */
+  async verifyPassword(username: string, password: string): Promise<string> {
+    const user = await this.prisma.user.findUnique({ where: { username } });
+    if (!user) {
+      // Constant-time-ish: still run argon2 against a dummy hash so timing does
+      // not leak whether the username exists.
+      await argon2.verify(
+        '$argon2id$v=19$m=65536,t=3,p=4$0000000000000000$0000000000000000000000000000000000000000000',
+        password,
+      ).catch(() => undefined);
+      err('AUTH_INVALID_CREDENTIALS');
+    }
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      err('AUTH_LOCKED_OUT');
+    }
+    const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
+    if (!ok) {
+      await this.onFailedLogin(user.id);
+      err('AUTH_INVALID_CREDENTIALS');
+    }
+    // success: clear the counter
+    if (user.failedLoginAttempts > 0 || user.lockedUntil) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: 0, lockedUntil: null },
+      });
+    }
+    return user.id;
+  }
+
+  private async onFailedLogin(userId: string) {
+    const u = await this.prisma.user.update({
+      where: { id: userId },
+      data: { failedLoginAttempts: { increment: 1 } },
+    });
+    if (u.failedLoginAttempts >= LOCKOUT_THRESHOLD) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { lockedUntil: new Date(Date.now() + LOCKOUT_MS) },
+      });
+    }
+  }
+
+  // -------------------------------------------------------------- sessions
+
+  async createSession(userId: string, meta: { userAgent?: string; ipAddress?: string }) {
+    const session = await this.prisma.session.create({
+      data: {
+        userId,
+        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        userAgent: meta.userAgent,
+        ipAddress: meta.ipAddress,
+      },
+    });
+    return session.id;
+  }
+
+  async readSession(sessionId: string): Promise<{ userId: string } | null> {
+    const s = await this.prisma.session.findUnique({ where: { id: sessionId } });
+    if (!s) return null;
+    if (s.expiresAt <= new Date()) {
+      await this.prisma.session.delete({ where: { id: sessionId } }).catch(() => undefined);
+      return null;
+    }
+    // Idle refresh so an active session's lastSeen stays current without a
+    // DB write per request.
+    if (Date.now() - s.lastSeenAt.getTime() > SESSION_IDLE_REFRESH_MS) {
+      await this.prisma.session.update({
+        where: { id: sessionId },
+        data: { lastSeenAt: new Date() },
+      });
+    }
+    return { userId: s.userId };
+  }
+
+  async destroySession(sessionId: string) {
+    await this.prisma.session.delete({ where: { id: sessionId } }).catch(() => undefined);
+  }
+
+  // ----------------------------------------------------- user profile 'me'
+
+  async getMe(userId: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        displayName: true,
+        email: true,
+        jobTitle: true,
+        organisation: true,
+        timeZone: true,
+        totpEnabledAt: true,
+      },
+    });
+    const passkeyCount = await this.prisma.passkey.count({ where: { userId } });
+    const recoveryCount = await this.prisma.recoveryCode.count({
+      where: { userId, usedAt: null },
+    });
+    return {
+      ...user,
+      totpEnabled: !!user.totpEnabledAt,
+      passkeyCount,
+      recoveryCodesRemaining: recoveryCount,
+    };
+  }
+
+  // ----------------------------------------------- recovery code helpers
+
+  /** Returns the plain codes once so the frontend can show them; only hashes stay stored. */
+  async regenerateRecoveryCodes(userId: string): Promise<string[]> {
+    const codes = Array.from({ length: RECOVERY_CODE_COUNT }, () =>
+      randomBytes(5).toString('hex').toUpperCase().match(/.{1,5}/g)!.join('-'),
+    );
+    await this.prisma.$transaction([
+      this.prisma.recoveryCode.deleteMany({ where: { userId } }),
+      this.prisma.recoveryCode.createMany({
+        data: codes.map((c) => ({
+          userId,
+          codeHash: sha256(c),
+        })),
+      }),
+    ]);
+    return codes;
+  }
+
+  /** Burns a code on success. */
+  async consumeRecoveryCode(userId: string, code: string): Promise<boolean> {
+    const hash = sha256(code.trim().toUpperCase());
+    const row = await this.prisma.recoveryCode.findFirst({
+      where: { userId, codeHash: hash, usedAt: null },
+    });
+    if (!row) return false;
+    await this.prisma.recoveryCode.update({
+      where: { id: row.id },
+      data: { usedAt: new Date() },
+    });
+    return true;
+  }
+}
+
+function sha256(s: string): string {
+  return createHash('sha256').update(s).digest('hex');
+}
+
+// Re-export so the controller can throw with the helper too.
+export { err as _throwAuth };

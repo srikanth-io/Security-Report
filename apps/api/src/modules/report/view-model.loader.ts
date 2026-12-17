@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type {
   AppendixDVM,
   EvidenceRegisterRow,
@@ -24,7 +24,7 @@ import { PrismaService } from '../../prisma/prisma.service';
  */
 @Injectable()
 export class ViewModelLoader {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async load(roundId: string): Promise<ReportViewModel | null> {
     const round = await this.prisma.round.findUnique({
