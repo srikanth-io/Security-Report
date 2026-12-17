@@ -1,28 +1,45 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { renderReportHtml } from '@vapt/report';
+import { PrismaService } from '../../prisma/prisma.service';
 import { ReportRenderer } from './report.renderer';
-import { sampleDmvicMotorR2 } from './sample-data';
+import { ViewModelLoader } from './view-model.loader';
 
 @Injectable()
 export class ReportService {
-  constructor(private readonly renderer: ReportRenderer) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly loader: ViewModelLoader,
+    private readonly renderer: ReportRenderer,
+  ) {}
 
-  /** Phase 0: only "sample" resolves; later this loads a real round from the DB. */
-  private loadViewModel(roundId: string) {
-    if (roundId === 'sample') return sampleDmvicMotorR2;
-    return null;
+  /**
+   * Resolve a round by its DB id. For backwards-compat with the Phase 0
+   * spike, `sample` resolves to the DMVIC Motor R2 round (current draft) so
+   * the existing /report.html and /report.pdf URLs keep working.
+   */
+  private async resolveRoundId(idOrAlias: string): Promise<string | null> {
+    if (idOrAlias !== 'sample') return idOrAlias;
+    const dmvic = await this.prisma.client.findUnique({
+      where: { shortCode: 'DMVIC' },
+      include: { engagements: { include: { rounds: true } } },
+    });
+    const round = dmvic?.engagements[0]?.rounds.find((r) => r.status === 'draft');
+    return round?.id ?? null;
   }
 
-  async renderHtml(roundId: string): Promise<string | null> {
-    const vm = this.loadViewModel(roundId);
+  async renderHtml(roundIdOrAlias: string): Promise<string | null> {
+    const roundId = await this.resolveRoundId(roundIdOrAlias);
+    if (!roundId) return null;
+    const vm = await this.loader.load(roundId);
     if (!vm) return null;
-    // First-pass HTML with empty TOC page numbers for the live preview.
     return renderReportHtml(vm);
   }
 
-  async renderPdf(roundId: string): Promise<Buffer | null> {
-    const vm = this.loadViewModel(roundId);
-    if (!vm) return null;
+  async renderPdf(roundIdOrAlias: string): Promise<Buffer | null> {
+    const roundId = await this.resolveRoundId(roundIdOrAlias);
+    if (!roundId) throw new NotFoundException('ROUND_NOT_FOUND');
+    const vm = await this.loader.load(roundId);
+    if (!vm) throw new NotFoundException('ROUND_NOT_FOUND');
     return this.renderer.renderTwoPass(vm);
   }
 }

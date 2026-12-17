@@ -6,12 +6,17 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "start:dev": "tsx src/main.ts",
-    "report:spike": "tsx src/scripts/report-spike.ts"
+    "report:spike": "tsx src/scripts/report-spike.ts",
+    "db:migrate": "prisma migrate dev --schema prisma/schema.prisma",
+    "db:generate": "prisma generate --schema prisma/schema.prisma",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --schema prisma/schema.prisma --force"
   },
   "dependencies": {
     "@nestjs/common": "10.4.4",
     "@nestjs/core": "10.4.4",
     "@nestjs/platform-express": "10.4.4",
+    "@prisma/client": "5.22.0",
     "@vapt/report": "workspace:*",
     "@vapt/shared": "workspace:*",
     "playwright": "1.47.2",
@@ -20,7 +25,11 @@
   },
   "devDependencies": {
     "@types/node": "20.14.12",
+    "prisma": "5.22.0",
     "tsx": "4.19.0",
     "typescript": "5.5.4"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   }
 }
