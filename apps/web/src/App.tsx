@@ -5,6 +5,10 @@ import { FirstRunPage } from './pages/first-run.page';
 import { AppShell } from './components/app-shell';
 import { DashboardPage } from './pages/dashboard.page';
 import { PlaceholderPage } from './pages/placeholder.page';
+import { ClientsPage } from './pages/clients.page';
+import { ClientDetailPage } from './pages/client-detail.page';
+import { EngagementsPage } from './pages/engagements.page';
+import { NewEngagementPage } from './pages/new-engagement.page';
 
 export function App() {
   const { state } = useSession();
@@ -39,9 +43,10 @@ export function App() {
       <Route path="/login" element={<Navigate to="/" replace />} />
       <Route element={<AppShell />}>
         <Route index element={<DashboardPage />} />
-        <Route path="clients" element={<PlaceholderPage title="Clients" />} />
-        <Route path="engagements" element={<PlaceholderPage title="Engagements" />} />
-        <Route path="engagements/new" element={<PlaceholderPage title="New engagement" />} />
+        <Route path="clients" element={<ClientsPage />} />
+        <Route path="clients/:id" element={<ClientDetailPage />} />
+        <Route path="engagements" element={<EngagementsPage />} />
+        <Route path="engagements/new" element={<NewEngagementPage />} />
         <Route path="engagements/:id/*" element={<PlaceholderPage title="Engagement" />} />
         <Route path="library" element={<PlaceholderPage title="Library" />} />
         <Route path="settings" element={<PlaceholderPage title="Settings" />} />
