@@ -55,8 +55,17 @@ importers:
         specifier: 5.5.4
         version: 5.5.4
 
+  packages/content:
+    devDependencies:
+      typescript:
+        specifier: 5.5.4
+        version: 5.5.4
+
   packages/report:
     dependencies:
+      '@vapt/content':
+        specifier: workspace:*
+        version: link:../content
       '@vapt/shared':
         specifier: workspace:*
         version: link:../shared

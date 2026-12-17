@@ -1,0 +1,44 @@
+{
+  "common": {
+    "appName": "VAPT Report Manager",
+    "appShortName": "Report Manager",
+    "orgName": "SwiftAnt Security"
+  },
+  "report": {
+    "sections": {
+      "cover": "Cover",
+      "documentControl": "Document control",
+      "toc": "Table of contents",
+      "executiveSummary": "Executive summary",
+      "scope": "Scope and methodology",
+      "riskRating": "Risk rating framework",
+      "findingsSummary": "Findings summary",
+      "detailedFindings": "Detailed findings",
+      "roadmap": "Remediation roadmap",
+      "appendixA": "Appendix A",
+      "appendixB": "Appendix B",
+      "appendixC": "Appendix C",
+      "appendixD": "Appendix D"
+    },
+    "sectionNumbers": {
+      "documentControl": "01",
+      "executiveSummary": "02",
+      "scope": "03",
+      "riskRating": "04",
+      "findingsSummary": "05",
+      "detailedFindings": "06",
+      "roadmap": "07",
+      "appendixA": "A",
+      "appendixB": "B",
+      "appendixC": "C",
+      "appendixD": "D"
+    },
+    "roadmapHeading": "Remediation roadmap",
+    "roadmapIntro": "Findings are grouped into priority buckets by their live severity. Critical and high items sit in P0 (seven days), medium items in P1 (thirty days), low and informational items in P2 (ninety days). The tester may move any finding between buckets with a reason recorded in the narrative.",
+    "priorityLabels": {
+      "P0": "P0 — within 7 days",
+      "P1": "P1 — within 30 days",
+      "P2": "P2 — within 90 days"
+    }
+  }
+}

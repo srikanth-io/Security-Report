@@ -230,6 +230,15 @@ export const sampleDmvicMotorR2: ReportViewModel = {
     P1: { timeline: '30 days', items: [{ findingCode: 'F-004', actionText: 'Strip sensitive fields from profile responses.' }] },
     P2: { timeline: '90 days', items: [{ findingCode: 'F-014', actionText: 'Enforce password policy on reset too.' }] },
   },
+  // These fields are populated from the DB by ViewModelLoader; the seed uses
+  // sampleDmvicMotorR2 only for the fields above, so empty stubs suffice here.
+  scope: { assets: [], exclusions: [], constraints: [] },
+  testAccounts: [],
+  incidents: [],
+  glossary: [],
+  references: [],
+  owaspCoverage: [],
+  evidenceRegister: [],
   appendixD: {
     rounds: [
       {

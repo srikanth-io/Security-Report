@@ -71,6 +71,86 @@ async function main() {
           use: t.use,
         })),
       },
+      scopeAssets: {
+        create: [
+          {
+            order: 0,
+            name: 'Motor Insurance Portal web UI',
+            url: 'https://uat.example.com',
+            stackNotes: 'React + .NET 8 behind Azure Front Door',
+          },
+          {
+            order: 1,
+            name: 'Motor API',
+            url: 'https://api.uat.example.com',
+            stackNotes: '.NET 8 Web API, Azure SQL back end',
+          },
+          {
+            order: 2,
+            name: 'Admin portal',
+            url: 'https://admin.uat.example.com',
+            stackNotes: 'Shared backend with the portal, restricted by role',
+          },
+        ],
+      },
+      scopeNotes: {
+        create: [
+          {
+            kind: 'exclusion',
+            text: 'Production tenants are not in scope. The UAT tenant is the only environment under test.',
+          },
+          {
+            kind: 'exclusion',
+            text: 'Denial-of-service testing and load testing are explicitly excluded.',
+          },
+          {
+            kind: 'constraint',
+            text: 'All destructive and CRUD tests were run against the three tester-controlled test accounts only.',
+          },
+          {
+            kind: 'constraint',
+            text: 'Tests were scheduled between 09:00 and 18:00 EAT to match the UAT support window.',
+          },
+        ],
+      },
+      testAccounts: {
+        create: [
+          {
+            role: 'Insurer admin',
+            tenant: 'INS-DEMO',
+            maskedIdentifier: 'ins-admin-***@swiftant.test',
+            notes: 'Primary tester account for the insurer tenant.',
+          },
+          {
+            role: 'Broker admin',
+            tenant: 'BRK-DEMO',
+            maskedIdentifier: 'brk-admin-***@swiftant.test',
+            notes: 'Used for cross-tenant and role-escalation testing.',
+          },
+          {
+            role: 'Read-only agent',
+            tenant: 'BRK-DEMO',
+            maskedIdentifier: 'agent-ro-***@swiftant.test',
+            notes: 'Used to confirm scope of read-only role.',
+          },
+        ],
+      },
+      incidents: {
+        create: [
+          {
+            date: new Date('2026-11-13'),
+            description:
+              'Portal served HTTP 503 for roughly nine minutes during a scheduled background job that overlapped with the test window. Testing was paused; the client confirmed the cause and no retests were lost.',
+            cleanupStatus: 'No action required',
+          },
+          {
+            date: new Date('2026-11-17'),
+            description:
+              'Two notification emails were sent to real broker users as a side effect of the password-reset flow being exercised. Flow was adjusted to use the test-account domain only for the rest of the engagement.',
+            cleanupStatus: 'Users notified; no further action',
+          },
+        ],
+      },
     },
   });
   console.log(`[seed] created engagement ${engagement.id} (${vm.engagement.title})`);
@@ -267,13 +347,49 @@ async function main() {
 
   // ---- fixed text
   await prisma.glossaryTerm.deleteMany({});
-  await prisma.glossaryTerm.create({
-    data: {
-      term: 'CVSS v3.1',
-      definition:
-        'Common Vulnerability Scoring System v3.1, used to compute severity scores from a vector string.',
-    },
-  });
+  for (const [term, definition] of [
+    [
+      'CVSS v3.1',
+      'Common Vulnerability Scoring System v3.1, used to compute severity scores from a vector string.',
+    ],
+    [
+      'VAPT',
+      'Vulnerability Assessment and Penetration Testing. An engagement that both assesses and attempts to exploit defects.',
+    ],
+    [
+      'PTES',
+      'Penetration Testing Execution Standard. Used to organise test phases from pre-engagement through to reporting.',
+    ],
+    [
+      'OWASP Top 10',
+      'A list of the most critical web application security risks, updated periodically by OWASP. The 2025 edition is used in this engagement.',
+    ],
+    [
+      'CWE',
+      'Common Weakness Enumeration. A classification of software and hardware weakness types.',
+    ],
+    [
+      'Retest',
+      'A later round in an engagement that re-runs a finding’s proof of concept to confirm whether the fix holds.',
+    ],
+    [
+      'Reopened',
+      'A finding that was Closed in an earlier round and now reproduces again.',
+    ],
+  ] as const) {
+    await prisma.glossaryTerm.create({ data: { term, definition } });
+  }
+
+  await prisma.reference.deleteMany({});
+  for (const r of [
+    { label: 'OWASP Top 10:2025', url: 'https://owasp.org/Top10/' },
+    { label: 'OWASP API Security Top 10:2023', url: 'https://owasp.org/API-Security/' },
+    { label: 'CVSS v3.1 specification', url: 'https://www.first.org/cvss/v3.1/specification-document' },
+    { label: 'PTES technical guidelines', url: 'http://www.pentest-standard.org/' },
+    { label: 'CWE list', url: 'https://cwe.mitre.org/' },
+  ]) {
+    await prisma.reference.create({ data: r });
+  }
 
   console.log(
     `[seed] done. rounds: ${Object.keys(roundRecords).join(', ')}; findings: ${findingBuckets.size}`,

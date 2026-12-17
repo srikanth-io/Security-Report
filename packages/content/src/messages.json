@@ -1,0 +1,12 @@
+{
+  "errorCodes": {
+    "ROUND_NOT_FOUND": "The round could not be found.",
+    "ROUND_LOCKED": "This round has been issued and cannot be changed.",
+    "FINDING_CODE_TAKEN": "That finding code is already in use.",
+    "AUTH_INVALID_CREDENTIALS": "Sign-in failed. Check the password and try again.",
+    "AUTH_LOCKED_OUT": "Too many failed attempts. Try again in a few minutes.",
+    "AUTH_SESSION_EXPIRED": "Your session has ended. Sign in again.",
+    "CVSS_VECTOR_INVALID": "That CVSS vector is not a valid CVSS v3.1 string.",
+    "EVIDENCE_FILE_MISSING": "The evidence file on disk is missing or unreadable."
+  }
+}

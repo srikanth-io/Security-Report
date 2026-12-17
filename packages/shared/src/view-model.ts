@@ -19,8 +19,15 @@ export interface ReportViewModel {
   severityTotals: SeverityTotals;
   findings: FindingVM[]; // already ordered: severity, then CVSS desc, sub-findings after parent
   narrative: NarrativeVM;
+  scope: ScopeVM;
   methodology: MethodologyVM;
   roadmap: RoadmapVM;
+  testAccounts: TestAccountVM[];
+  incidents: IncidentVM[];
+  glossary: GlossaryEntryVM[];
+  references: ReferenceVM[];
+  owaspCoverage: OwaspCoverageRow[];
+  evidenceRegister: EvidenceRegisterRow[];
   appendixD: AppendixDVM;
 }
 
@@ -124,9 +131,52 @@ export interface NarrativeVM {
   conclusion: string;
 }
 
+export interface ScopeVM {
+  assets: { name: string; url?: string; stackNotes?: string }[];
+  exclusions: string[];
+  constraints: string[];
+}
+
 export interface MethodologyVM {
   phases: { name: string; status: string }[];
   tools: { name: string; use: string }[];
+}
+
+export interface TestAccountVM {
+  role: string;
+  tenant?: string;
+  maskedIdentifier: string;
+  notes?: string;
+}
+
+export interface IncidentVM {
+  date: string;
+  description: string;
+  cleanupStatus: string;
+}
+
+export interface GlossaryEntryVM {
+  term: string;
+  definition: string;
+}
+
+export interface ReferenceVM {
+  label: string;
+  url: string;
+}
+
+export interface OwaspCoverageRow {
+  code: string; // A01:2025 Broken Access Control
+  state: 'tested-with-findings' | 'tested-no-findings' | 'not-tested';
+  findingCount: number;
+}
+
+export interface EvidenceRegisterRow {
+  figureNumber: number;
+  findingCode: string;
+  caption: string;
+  phase: EvidencePhase;
+  roundLabel: string;
 }
 
 export interface RoadmapVM {

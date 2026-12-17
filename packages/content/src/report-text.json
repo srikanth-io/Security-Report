@@ -1,0 +1,88 @@
+{
+  "distribution": "For the named recipients only. Not to be forwarded, copied or disclosed without written consent from SwiftAnt Security.",
+  "retention": "Keep for the remediation and verification cycle. Destroy or archive securely once every finding is closed.",
+  "disclaimer": "This report describes the state of the tested target at the time of the assessment window. Fixes or changes made after that window are not reflected here unless retested in a later round. SwiftAnt Security has no control over the production environment and does not accept liability for issues that arise from changes made outside its authorised scope.",
+
+  "severityBands": {
+    "heading": "Severity bands",
+    "intro": "Severity is derived from the CVSS v3.1 score, never typed by hand. A finding with Informational severity has a score of 0.0.",
+    "rows": [
+      { "name": "Critical", "range": "9.0 – 10.0", "meaning": "Immediate business impact and straightforward to exploit. Fix before any other work." },
+      { "name": "High", "range": "7.0 – 8.9", "meaning": "Significant impact or reliable exploitation path. Fix within the first retest window." },
+      { "name": "Medium", "range": "4.0 – 6.9", "meaning": "Material weakness that requires conditions to exploit or has partial mitigations." },
+      { "name": "Low", "range": "0.1 – 3.9", "meaning": "Limited impact or needs chained conditions. Fix as capacity allows." },
+      { "name": "Informational", "range": "0.0", "meaning": "No direct exploitability. Recorded for awareness and hygiene." }
+    ]
+  },
+
+  "statusDefinitions": {
+    "heading": "Status meanings",
+    "rows": [
+      { "name": "Potential", "meaning": "Logged while testing and not yet reproduced end to end." },
+      { "name": "Confirmed", "meaning": "Reproduced by hand, with steps and at least one evidence file." },
+      { "name": "Not Confirmed", "meaning": "Reported by a third party and not reproducible with the information available." },
+      { "name": "Retest Required", "meaning": "Client has reported a fix for this finding and it is scheduled for retest in this round." },
+      { "name": "Retest Failed", "meaning": "Original behaviour still reproduces in this round. Evidence attached." },
+      { "name": "Closed", "meaning": "Original proof of concept no longer reproduces. After-evidence attached." },
+      { "name": "False Positive", "meaning": "Manual review shows the finding is not exploitable. Reason recorded in the round note." },
+      { "name": "Informational", "meaning": "Recorded for awareness; no direct exploitability." }
+    ]
+  },
+
+  "closureCriterion": "A finding is closed only when the fix is deployed, the original proof of concept no longer reproduces, and the retest evidence is recorded against the finding.",
+
+  "frameworks": {
+    "heading": "Frameworks",
+    "intro": "Findings are scored with CVSS v3.1 and mapped to the frameworks below.",
+    "list": [
+      "OWASP Top 10:2025 — web application risks.",
+      "OWASP API Security Top 10:2023 — API-specific risks.",
+      "CWE — Common Weakness Enumeration, used to tag the root-cause weakness.",
+      "PTES — Penetration Testing Execution Standard, used to organise test phases."
+    ]
+  },
+
+  "riskRating": {
+    "heading": "Risk rating framework",
+    "intro": "CVSS v3.1 is used as the single source of risk magnitude. The overall posture of a round is suggested from the highest live severity, then written up in the risk-posture narrative with the reasoning for any override.",
+    "cvssDescription": "A CVSS v3.1 vector is recorded for every live finding. The score is computed from the vector; neither is typed by hand. Severity bands and status meanings are listed below.",
+    "overridePolicy": "The tester may override the suggested posture with a written reason. All other derived values (counts, severity totals, OWASP coverage, roadmap bucket defaults) are not overridable: changing the input changes the output."
+  },
+
+  "scope": {
+    "exclusionsHeading": "Exclusions",
+    "exclusionsEmpty": "No exclusions were agreed for this engagement.",
+    "constraintsHeading": "Constraints",
+    "constraintsEmpty": "No constraints beyond the standard engagement rules.",
+    "toolsHeading": "Tools used",
+    "phasesHeading": "Test phases",
+    "assetsHeading": "In-scope assets"
+  },
+
+  "appendixA": {
+    "title": "Appendix A",
+    "subtitle": "Test accounts, glossary, OWASP coverage, references",
+    "testAccountsHeading": "A.1 Test accounts",
+    "testAccountsEmpty": "No test accounts were provisioned for this engagement.",
+    "glossaryHeading": "A.2 Glossary",
+    "owaspCoverageHeading": "A.3 OWASP Top 10:2025 coverage",
+    "owaspCoverageIntro": "Each category is marked tested-with-findings, tested-no-findings or not-tested, based on the coverage checklist and the OWASP mapping on each finding.",
+    "referencesHeading": "A.4 References"
+  },
+  "appendixB": {
+    "title": "Appendix B",
+    "subtitle": "Incident log",
+    "empty": "No incidents were recorded during the engagement.",
+    "intro": "An incident is any unexpected state encountered during testing, for example an outage, a tenant disruption or a side effect on a shared service. All incidents are reported to the client at the time and resolved before the engagement closes."
+  },
+  "appendixC": {
+    "title": "Appendix C",
+    "subtitle": "Evidence register",
+    "intro": "Every figure in the report is listed here with its finding, round and phase. Figures are numbered in report order at render time; the numbers reset on every round."
+  },
+  "appendixD": {
+    "title": "Appendix D",
+    "subtitle": "Retest results",
+    "intro": "A finding is closed only when the fix is deployed, the original proof of concept no longer reproduces, and the retest evidence is recorded against the finding."
+  }
+}

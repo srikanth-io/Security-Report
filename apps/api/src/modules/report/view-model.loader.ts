@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type {
   AppendixDVM,
+  EvidenceRegisterRow,
   FindingVM,
+  OwaspCoverageRow,
   ReportViewModel,
   RoadmapBucketVM,
   RoundHistoryRow,
@@ -34,6 +36,10 @@ export class ViewModelLoader {
             phases: { orderBy: { order: 'asc' } },
             tools: { orderBy: { order: 'asc' } },
             rounds: { orderBy: { seq: 'asc' } },
+            scopeAssets: { orderBy: { order: 'asc' } },
+            scopeNotes: true,
+            testAccounts: true,
+            incidents: { orderBy: { date: 'asc' } },
           },
         },
         narrative: true,
@@ -41,6 +47,11 @@ export class ViewModelLoader {
       },
     });
     if (!round) return null;
+
+    const [glossary, references] = await Promise.all([
+      this.prisma.glossaryTerm.findMany({ orderBy: { term: 'asc' } }),
+      this.prisma.reference.findMany({ orderBy: { label: 'asc' } }),
+    ]);
 
     const eng = round.engagement;
 
@@ -266,6 +277,35 @@ export class ViewModelLoader {
         : undefined,
     };
 
+    // ----------------------------------------- OWASP Top 10 coverage (A.3)
+    const owaspCoverage: OwaspCoverageRow[] = owaspCategories.map((cat) => {
+      const matching = currentSnapshots.filter((s) =>
+        (s.finding.owaspTop10 ?? '').startsWith(cat.prefix),
+      );
+      return {
+        code: cat.code,
+        state: matching.length
+          ? 'tested-with-findings'
+          : 'tested-no-findings',
+        findingCount: matching.length,
+      };
+    });
+
+    // ----------------------------------- evidence register (Appendix C)
+    const evidenceRegister: EvidenceRegisterRow[] = [];
+    let figureN = 1;
+    for (const snap of orderedSnapshots) {
+      for (const e of snap.evidence) {
+        evidenceRegister.push({
+          figureNumber: figureN++,
+          findingCode: snap.finding.code,
+          caption: e.caption,
+          phase: e.phase as 'before' | 'after',
+          roundLabel: round.label,
+        });
+      }
+    }
+
     return {
       classification: eng.classification,
       engagement: {
@@ -301,15 +341,56 @@ export class ViewModelLoader {
         riskPostureText: round.narrative?.riskPostureText ?? '',
         conclusion: round.narrative?.conclusion ?? '',
       },
+      scope: {
+        assets: eng.scopeAssets.map((a) => ({
+          name: a.name,
+          url: a.url ?? undefined,
+          stackNotes: a.stackNotes ?? undefined,
+        })),
+        exclusions: eng.scopeNotes
+          .filter((n) => n.kind === 'exclusion')
+          .map((n) => n.text),
+        constraints: eng.scopeNotes
+          .filter((n) => n.kind === 'constraint')
+          .map((n) => n.text),
+      },
       methodology: {
         phases: eng.phases.map((p) => ({ name: p.name, status: p.status })),
         tools: eng.tools.map((t) => ({ name: t.name, use: t.use })),
       },
       roadmap,
+      testAccounts: eng.testAccounts.map((a) => ({
+        role: a.role,
+        tenant: a.tenant ?? undefined,
+        maskedIdentifier: a.maskedIdentifier,
+        notes: a.notes ?? undefined,
+      })),
+      incidents: eng.incidents.map((i) => ({
+        date: i.date.toISOString(),
+        description: i.description,
+        cleanupStatus: i.cleanupStatus,
+      })),
+      glossary: glossary.map((g) => ({ term: g.term, definition: g.definition })),
+      references: references.map((r) => ({ label: r.label, url: r.url })),
+      owaspCoverage,
+      evidenceRegister,
       appendixD,
     };
   }
 }
+
+const owaspCategories: { code: string; prefix: string }[] = [
+  { code: 'A01:2025 Broken Access Control', prefix: 'A01' },
+  { code: 'A02:2025 Cryptographic Failures', prefix: 'A02' },
+  { code: 'A03:2025 Injection', prefix: 'A03' },
+  { code: 'A04:2025 Insecure Design', prefix: 'A04' },
+  { code: 'A05:2025 Security Misconfiguration', prefix: 'A05' },
+  { code: 'A06:2025 Vulnerable and Outdated Components', prefix: 'A06' },
+  { code: 'A07:2025 Identification and Authentication Failures', prefix: 'A07' },
+  { code: 'A08:2025 Software and Data Integrity Failures', prefix: 'A08' },
+  { code: 'A09:2025 Security Logging and Monitoring Failures', prefix: 'A09' },
+  { code: 'A10:2025 Server-Side Request Forgery (SSRF)', prefix: 'A10' },
+];
 
 function safeJsonArray(s: string): any[] {
   try {
