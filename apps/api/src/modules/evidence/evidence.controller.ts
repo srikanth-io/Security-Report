@@ -19,6 +19,31 @@ import { UpdateEvidence, UploadEvidence, EVIDENCE_MAX_BYTES } from '@vapt/shared
 import { zBody } from '../../common/zod-validation.pipe';
 import { EvidenceService } from './evidence.service';
 
+/**
+ * Multipart text fields don't fit the @Body(zBody(Schema)) flow because
+ * multer parses them after the pipe runs. Parse them explicitly here and
+ * rethrow Zod failures in the same shape the pipe uses, so the frontend
+ * sees one error contract for every validation failure.
+ */
+function parseMeta(raw: Record<string, unknown>) {
+  const result = UploadEvidence.safeParse({
+    caption: raw.caption,
+    phase: raw.phase,
+    capturedAt: raw.capturedAt,
+  });
+  if (!result.success) {
+    throw new BadRequestException({
+      message: 'VALIDATION_FAILED',
+      issues: result.error.issues.map((i) => ({
+        path: i.path.join('.'),
+        code: i.code,
+        message: i.message,
+      })),
+    });
+  }
+  return result.data;
+}
+
 @Controller()
 export class EvidenceController {
   constructor(@Inject(EvidenceService) private readonly svc: EvidenceService) {}
@@ -42,13 +67,7 @@ export class EvidenceController {
     @Body() rawBody: Record<string, unknown>,
   ) {
     if (!file) throw new BadRequestException('EVIDENCE_NO_FILE');
-    // Multer streams multipart text fields as strings; parse with Zod so the
-    // phase enum is still enforced.
-    const meta = UploadEvidence.parse({
-      caption: rawBody.caption,
-      phase: rawBody.phase,
-      capturedAt: rawBody.capturedAt,
-    });
+    const meta = parseMeta(rawBody);
     return this.svc.upload(snapshotId, file, meta);
   }
 
@@ -72,12 +91,17 @@ export class EvidenceController {
    */
   @Get('evidence/:id/file')
   async file(@Param('id') id: string, @Res() res: Response) {
-    const { stream, size, mime, sha256 } = await this.svc.openFile(id);
+    const { stream, size, mime, sha256, filename } = await this.svc.openFile(id);
     res.setHeader('Content-Type', mime);
     res.setHeader('Content-Length', size);
     res.setHeader('X-SHA256', sha256);
+    // Belt-and-braces: a locked-down CSP, sniff-off, and an inline
+    // Content-Disposition so a direct hit renders in the pane without
+    // executing anything a lying MIME could imply.
     res.setHeader('Content-Security-Policy', "default-src 'none'");
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+    stream.on('error', () => res.end());
     stream.pipe(res);
   }
 }

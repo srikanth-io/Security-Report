@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { PutFindingSnapshot, Status } from '@vapt/shared';
 import { scoreAndSeverity } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -77,11 +78,6 @@ export class SnapshotsService {
 
     const { score, severity } = scoreAndSeverity(input.cvssVector);
 
-    const previous = await this.previousStatus(finding.id, roundId);
-    if (!isAllowedTransition(previous, input.status)) {
-      throw new ConflictException('FINDING_STATUS_TRANSITION_NOT_ALLOWED');
-    }
-
     const descriptionJson = JSON.stringify(input.description);
     const impactJson = JSON.stringify(input.impact ?? []);
     const stepsCreate = input.steps.map((s) => ({
@@ -95,8 +91,17 @@ export class SnapshotsService {
       text: r.text,
     }));
 
+    let previous: FromStatus = 'New';
+
+    // The state-machine check runs INSIDE the transaction so a concurrent
+    // writer in another request can't race past it: the previousStatus read
+    // and the upsert share one Prisma transaction snapshot.
     const snapshot = await this.prisma.$transaction(async (tx) => {
-      // Upsert the snapshot shell.
+      previous = await this.previousStatus(tx, finding.id, roundId);
+      if (!isAllowedTransition(previous, input.status)) {
+        throw new ConflictException('FINDING_STATUS_TRANSITION_NOT_ALLOWED');
+      }
+
       const snap = await tx.findingSnapshot.upsert({
         where: { findingId_roundId: { findingId, roundId } },
         update: {
@@ -184,26 +189,28 @@ export class SnapshotsService {
    * no snapshot has ever been written for this finding. A snapshot that
    * already exists in the target round is treated as a self-transition
    * (handled by isAllowedTransition returning true on from===to).
+   *
+   * Takes a Prisma tx client so the caller runs it inside a transaction:
+   * state-machine race-free.
    */
   private async previousStatus(
+    tx: Prisma.TransactionClient,
     findingId: string,
     roundId: string,
   ): Promise<FromStatus> {
-    const target = await this.prisma.round.findUnique({
+    const target = await tx.round.findUnique({
       where: { id: roundId },
       select: { seq: true, engagementId: true },
     });
     if (!target) return 'New';
 
-    // If a snapshot exists in the target round, treat its current status as
-    // the previous state — editing a draft snapshot in place.
-    const existing = await this.prisma.findingSnapshot.findUnique({
+    const existing = await tx.findingSnapshot.findUnique({
       where: { findingId_roundId: { findingId, roundId } },
       select: { status: true },
     });
     if (existing) return existing.status as Status;
 
-    const previous = await this.prisma.findingSnapshot.findFirst({
+    const previous = await tx.findingSnapshot.findFirst({
       where: {
         findingId,
         round: { engagementId: target.engagementId, seq: { lt: target.seq } },

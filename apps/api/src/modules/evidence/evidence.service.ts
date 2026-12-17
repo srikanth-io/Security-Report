@@ -73,8 +73,17 @@ export class EvidenceService {
     const filename = base + (EXT_BY_MIME[file.mimetype] ?? '.bin');
     const absPath = path.join(EVIDENCE_DIR, filename);
 
+    // Write first, then hash the FILE (not the buffer) so the stored SHA-256
+    // matches what a later serve or validate step will see on disk. A
+    // short write or a disk failure here throws instead of leaving a row
+    // with a hash the file can't match.
     await fs.writeFile(absPath, file.buffer, { mode: 0o600 });
-    const sha256 = createHash('sha256').update(file.buffer).digest('hex');
+    const sha256 = await sha256OfFile(absPath);
+    const written = await fs.stat(absPath);
+    if (written.size !== file.size) {
+      await fs.unlink(absPath).catch(() => undefined);
+      throw new BadRequestException('EVIDENCE_WRITE_TRUNCATED');
+    }
 
     // Next order number — append to the end of the snapshot.
     const max = await this.prisma.evidence.aggregate({
@@ -135,6 +144,7 @@ export class EvidenceService {
         size: stat.size,
         mime: mimeFromExt(row.filePath),
         sha256: row.sha256,
+        filename: row.filePath,
       };
     } catch (err: any) {
       if (err?.code === 'ENOENT') {
@@ -161,4 +171,11 @@ function mimeFromExt(filename: string): string {
     if (e === ext) return mime;
   }
   return 'application/octet-stream';
+}
+
+async function sha256OfFile(absPath: string): Promise<string> {
+  const hash = createHash('sha256');
+  const stream = createReadStream(absPath);
+  for await (const chunk of stream) hash.update(chunk as Buffer);
+  return hash.digest('hex');
 }

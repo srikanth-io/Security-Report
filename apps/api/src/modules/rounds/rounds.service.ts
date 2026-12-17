@@ -55,49 +55,53 @@ export class RoundsService {
   }
 
   async create(engagementId: string, input: CreateRound) {
-    const engagement = await this.prisma.engagement.findUnique({
-      where: { id: engagementId },
-      select: { id: true, nextFindingSeq: true },
-    });
-    if (!engagement) throw new NotFoundException('ENGAGEMENT_NOT_FOUND');
+    // One transaction so the "no other draft exists" check and the insert
+    // can't be split by another concurrent request. Prisma's default
+    // transaction serializes the reads and the create against the same
+    // snapshot, which is what CLAUDE.md §6's "only one draft at a time"
+    // relies on.
+    return this.prisma.$transaction(async (tx) => {
+      const engagement = await tx.engagement.findUnique({
+        where: { id: engagementId },
+        select: { id: true },
+      });
+      if (!engagement) throw new NotFoundException('ENGAGEMENT_NOT_FOUND');
 
-    const existingRounds = await this.prisma.round.findMany({
-      where: { engagementId },
-      orderBy: { seq: 'desc' },
-      select: { id: true, seq: true, label: true, kind: true, status: true },
-    });
+      const existingRounds = await tx.round.findMany({
+        where: { engagementId },
+        orderBy: { seq: 'desc' },
+        select: { id: true, seq: true, label: true, kind: true, status: true },
+      });
 
-    // Rule 1: only one draft at a time (CLAUDE.md §6).
-    if (existingRounds.some((r) => r.status === 'draft')) {
-      throw new ConflictException('ROUND_ACTIVE_DRAFT_EXISTS');
-    }
+      if (existingRounds.some((r) => r.status === 'draft')) {
+        throw new ConflictException('ROUND_ACTIVE_DRAFT_EXISTS');
+      }
 
-    // Rule 2: kind must be allowed for the current state.
-    const hasInitial = existingRounds.some((r) => r.kind === 'initial');
-    if (input.kind === 'initial' && hasInitial) {
-      throw new ConflictException('ROUND_KIND_NOT_ALLOWED');
-    }
-    if ((input.kind === 'retest' || input.kind === 'correction') && !hasInitial) {
-      throw new ConflictException('ROUND_KIND_NOT_ALLOWED');
-    }
+      const hasInitial = existingRounds.some((r) => r.kind === 'initial');
+      if (input.kind === 'initial' && hasInitial) {
+        throw new ConflictException('ROUND_KIND_NOT_ALLOWED');
+      }
+      if ((input.kind === 'retest' || input.kind === 'correction') && !hasInitial) {
+        throw new ConflictException('ROUND_KIND_NOT_ALLOWED');
+      }
 
-    // Derive seq + label.
-    const nextSeq = (existingRounds[0]?.seq ?? 0) + 1;
-    const label = deriveLabel(input.kind, existingRounds);
+      const nextSeq = (existingRounds[0]?.seq ?? 0) + 1;
+      const label = deriveLabel(input.kind, existingRounds);
 
-    return this.prisma.round.create({
-      data: {
-        engagementId,
-        seq: nextSeq,
-        label,
-        kind: input.kind,
-        status: 'draft',
-        testedAppVersion: input.testedAppVersion,
-        reportDate: input.reportDate
-          ? new Date(`${input.reportDate}T00:00:00.000Z`)
-          : null,
-        notes: input.notes,
-      },
+      return tx.round.create({
+        data: {
+          engagementId,
+          seq: nextSeq,
+          label,
+          kind: input.kind,
+          status: 'draft',
+          testedAppVersion: input.testedAppVersion,
+          reportDate: input.reportDate
+            ? new Date(`${input.reportDate}T00:00:00.000Z`)
+            : null,
+          notes: input.notes,
+        },
+      });
     });
   }
 
