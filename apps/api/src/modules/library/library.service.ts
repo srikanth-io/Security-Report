@@ -8,7 +8,13 @@ import type {
   CreateLibraryFinding,
   UpdateLibraryFinding,
 } from '@vapt/shared';
+import { scoreVector, severityFromScore } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+
+// Baseline when a library template has no defaultVector. AV:N/AC:L/PR:L/UI:N/
+// S:U/C:N/I:N/A:N scores 0.0 (Informational) — safe starting point that the
+// tester refines before promoting out of Potential.
+const BASELINE_VECTOR = 'CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:N';
 
 /**
  * Reusable library of finding templates. Paragraph-style description, impact
@@ -90,20 +96,34 @@ export class LibraryService {
     const [eng, lib] = await Promise.all([
       this.prisma.engagement.findUnique({
         where: { id: engagementId },
-        select: { id: true, nextFindingSeq: true },
+        select: { id: true },
       }),
       this.prisma.libraryFinding.findUnique({ where: { id: libraryId } }),
     ]);
     if (!eng) throw new NotFoundException('ENGAGEMENT_NOT_FOUND');
     if (!lib) throw new NotFoundException('LIBRARY_FINDING_NOT_FOUND');
 
-    const draft = await this.prisma.round.findFirst({
-      where: { engagementId, status: 'draft' },
-      select: { id: true },
-    });
-    if (!draft) throw new ConflictException('ROUND_NOT_FOUND');
+    // §7: CVSS score always computed from the vector. severity derived from
+    // the score. Both land in the snapshot here, not later on first PUT,
+    // so every reader (validator, matrix, preview) sees coherent data.
+    const vector = lib.defaultVector ?? BASELINE_VECTOR;
+    const score = Number(scoreVector(vector).toFixed(1));
+    const severity = severityFromScore(score);
+
+    const remediation = safeParseArray<{ priority: string; text: string }>(lib.remediation);
 
     return this.prisma.$transaction(async (tx) => {
+      // Draft lookup INSIDE the transaction — the ROUND_LOCKED interceptor
+      // does not run on this route (LibraryModule is outside ReportModule),
+      // so without re-reading status here a race between round.issue and
+      // from-library could write a new Finding into a now-issued round.
+      const draft = await tx.round.findFirst({
+        where: { engagementId, status: 'draft' },
+        select: { id: true, status: true },
+      });
+      if (!draft) throw new ConflictException('ROUND_NOT_FOUND');
+      if (draft.status !== 'draft') throw new ConflictException('ROUND_LOCKED');
+
       // Reserve the next code atomically.
       const engUpd = await tx.engagement.update({
         where: { id: engagementId },
@@ -111,8 +131,6 @@ export class LibraryService {
         select: { nextFindingSeq: true },
       });
       const code = `F-${String(engUpd.nextFindingSeq - 1).padStart(3, '0')}`;
-
-      const remediation = safeParseArray<{ priority: string; text: string }>(lib.remediation);
 
       const finding = await tx.finding.create({
         data: {
@@ -128,9 +146,9 @@ export class LibraryService {
             create: {
               roundId: draft.id,
               status: 'Potential',
-              severity: 'Medium',
-              cvssVector: lib.defaultVector ?? 'CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N',
-              cvssScore: 0, // recomputed on first PUT; the vector drives it
+              severity,
+              cvssVector: vector,
+              cvssScore: score,
               description: lib.description,
               impact: lib.impact,
               remediation: {

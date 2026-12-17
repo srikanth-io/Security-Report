@@ -1,4 +1,9 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type {
   CreateGlossaryTerm,
   CreateReference,
@@ -26,7 +31,7 @@ export class ReferenceDataService {
       return await this.prisma.glossaryTerm.create({ data: input });
     } catch (err: any) {
       if (err?.code === 'P2002') {
-        throw new NotFoundException('GLOSSARY_TERM_TAKEN');
+        throw new ConflictException('GLOSSARY_TERM_TAKEN');
       }
       throw err;
     }
@@ -37,7 +42,7 @@ export class ReferenceDataService {
       return await this.prisma.glossaryTerm.update({ where: { id }, data: input });
     } catch (err: any) {
       if (err?.code === 'P2025') throw new NotFoundException('GLOSSARY_TERM_NOT_FOUND');
-      if (err?.code === 'P2002') throw new NotFoundException('GLOSSARY_TERM_TAKEN');
+      if (err?.code === 'P2002') throw new ConflictException('GLOSSARY_TERM_TAKEN');
       throw err;
     }
   }

@@ -24,6 +24,9 @@ const SECRET_KEYS = new Set([
   'cookie',
   'authorization',
   'response', // WebAuthn attestation / assertion payloads
+  'passphrase', // POST /api/backup — the only thing between an attacker
+                // with the backup file and plaintext data. Must never land
+                // in the audit log.
 ]);
 
 @Injectable()
