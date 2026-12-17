@@ -12,9 +12,12 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { SeverityBadge } from '../components/severity-badge';
 import { StatusBadge } from '../components/status-badge';
 import { useToast } from '../providers/toast.provider';
+import { NarrativeTab } from './round-narrative.tab';
+import { RoadmapTab } from './round-roadmap.tab';
 
 export function EngagementDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -91,11 +94,30 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
       </header>
 
       {activeRound && (
-        <FindingsPanel
-          engagementId={engagementId}
-          roundId={activeRound.id}
-          roundLocked={activeRound.status === 'issued'}
-        />
+        <Tabs defaultValue="findings">
+          <TabsList>
+            <TabsTrigger value="findings">Findings</TabsTrigger>
+            <TabsTrigger value="narrative">Narrative</TabsTrigger>
+            <TabsTrigger value="roadmap">Roadmap</TabsTrigger>
+          </TabsList>
+          <TabsContent value="findings">
+            <FindingsPanel
+              engagementId={engagementId}
+              roundId={activeRound.id}
+              roundLocked={activeRound.status === 'issued'}
+            />
+          </TabsContent>
+          <TabsContent value="narrative">
+            <NarrativeTab roundId={activeRound.id} locked={activeRound.status === 'issued'} />
+          </TabsContent>
+          <TabsContent value="roadmap">
+            <RoadmapTab
+              engagementId={engagementId}
+              roundId={activeRound.id}
+              locked={activeRound.status === 'issued'}
+            />
+          </TabsContent>
+        </Tabs>
       )}
       {!activeRound && !rounds.isLoading && (
         <Card>
