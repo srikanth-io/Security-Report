@@ -17,6 +17,7 @@ import {
 } from '@vapt/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { RoundsService } from './rounds.service';
+import { ValidationService } from './validation.service';
 
 /**
  * Rounds live under their engagement for listing and creation, and under
@@ -25,7 +26,10 @@ import { RoundsService } from './rounds.service';
  */
 @Controller()
 export class RoundsController {
-  constructor(@Inject(RoundsService) private readonly svc: RoundsService) {}
+  constructor(
+    @Inject(RoundsService) private readonly svc: RoundsService,
+    @Inject(ValidationService) private readonly validator: ValidationService,
+  ) {}
 
   @Get('engagements/:engagementId/rounds')
   list(@Param('engagementId') engagementId: string) {
@@ -65,5 +69,16 @@ export class RoundsController {
     @Body(zBody(PutRoadmap)) input: PutRoadmap,
   ) {
     return this.svc.putRoadmap(id, input);
+  }
+
+  /**
+   * Pre-issue check. Returns { blocking: [...], warnings: [...] } so the
+   * "Preview and issue" screen can list every missing field without the
+   * frontend reimplementing the rules.
+   */
+  @HttpCode(200)
+  @Post('rounds/:id/validate')
+  validate(@Param('id') id: string) {
+    return this.validator.validate(id);
   }
 }

@@ -24,6 +24,23 @@
     "EVIDENCE_FILE_MISSING": "The evidence file on disk is missing or unreadable.",
     "EVIDENCE_TYPE_NOT_ALLOWED": "That file type is not accepted.",
     "EVIDENCE_TOO_LARGE": "The evidence file is larger than the allowed size.",
-    "EVIDENCE_NO_FILE": "No file was uploaded with this request."
+    "EVIDENCE_NO_FILE": "No file was uploaded with this request.",
+    "EVIDENCE_WRITE_TRUNCATED": "The evidence file did not write correctly to disk.",
+    "ENGAGEMENT_COVER_INCOMPLETE": "The engagement cover is missing required fields.",
+    "NARRATIVE_INCOMPLETE": "The round narrative is missing required sections.",
+    "FINDING_MISSING_DESCRIPTION": "A live finding has no description.",
+    "FINDING_MISSING_IMPACT": "A live finding has no impact bullets.",
+    "FINDING_MISSING_STEPS": "A live finding has no reproduction steps.",
+    "FINDING_MISSING_REMEDIATION": "A live finding has no remediation items.",
+    "FINDING_MISSING_CVSS": "A live finding has no valid CVSS vector.",
+    "FINDING_MISSING_EVIDENCE": "A finding in a confirmed or closed status has no evidence.",
+    "FINDING_EVIDENCE_DISK_MISSING": "An evidence file is referenced but is missing on disk.",
+    "FINDING_PENDING_RETEST": "A finding that was retested still carries the Retest Required status.",
+    "FINDING_NOT_IN_ROADMAP": "A live finding is not assigned to any roadmap bucket.",
+    "SECRET_LIKE_IN_FINDING": "A finding contains text that looks like a password, token or key.",
+    "UNKNOWN_FINDING_REFERENCE": "A finding references another finding code that does not exist.",
+    "FAILED_TEST_CASE_NO_FINDING": "A test case is marked failed but has no linked finding.",
+    "CLOSED_FINDING_NO_AFTER_EVIDENCE": "A closed finding has no after-fix evidence in this round.",
+    "ROUND_HAS_BLOCKING_ISSUES": "The round cannot be issued while blocking checks are failing."
   }
 }
