@@ -9,10 +9,38 @@
  * Re-runs delete the DMVIC client (cascade deletes everything under it) and
  * recreate it. No other engagements are touched.
  */
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import { createHash, randomBytes } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { sampleDmvicMotorR2 } from '../src/modules/report/sample-data';
 
 const prisma = new PrismaClient();
+
+/** Smallest valid PNG — 1x1 transparent. Used as a stand-in for every seeded
+ *  evidence file so the validator's disk check passes and the renderer has a
+ *  real image to point at. Not representative of real screenshots.           */
+const PLACEHOLDER_PNG = Buffer.from(
+  '89504E470D0A1A0A0000000D49484452000000010000000108060000001F15C489' +
+    '0000000D49444154789C6200010000050001' +
+    '0D0A2DB40000000049454E44AE426082',
+  'hex',
+);
+
+const EVIDENCE_DIR = path.resolve(
+  __dirname, '..', '..', '..', 'data', 'evidence',
+);
+
+/** Writes PLACEHOLDER_PNG to data/evidence/<random>.png and returns
+ *  { filePath, sha256 } ready for an Evidence row. */
+async function writePlaceholderEvidence() {
+  await fs.mkdir(EVIDENCE_DIR, { recursive: true });
+  const name = `${randomBytes(16).toString('hex')}.png`;
+  const abs = path.join(EVIDENCE_DIR, name);
+  await fs.writeFile(abs, PLACEHOLDER_PNG, { mode: 0o600 });
+  const sha256 = createHash('sha256').update(PLACEHOLDER_PNG).digest('hex');
+  return { filePath: name, sha256 };
+}
 
 async function main() {
   const vm = sampleDmvicMotorR2;
@@ -186,33 +214,17 @@ async function main() {
       executiveSummary: vm.narrative.executiveSummary,
       riskRating: 'High',
       riskPostureText: vm.narrative.riskPostureText,
-      rootCauses: '',
-      businessConsequences: '',
-      strategicRecommendations: '',
+      rootCauses:
+        'Two root causes underlie more than half of the open findings. First, the API treats client-supplied entity and role identifiers as authoritative on several list- and write-style endpoints, so a legitimate caller can rebind the scope of a request after it reaches the server. Second, the password-policy surface is enforced in the password-change flow and in the browser, but not in the server-side reset flow, leaving a seam that the reopened F-014 exploits.',
+      businessConsequences:
+        'If the open findings are not addressed before production go-live, the portal exposes DMVIC to cross-tenant disclosure of staff rosters and identity data, to account-takeover via reusable reset links, and to unbounded data scraping from compromised sessions. Each of these items is independently reportable under the Kenya Data Protection Act and triggers an insurer-partner notification under the DMVIC contract.',
+      strategicRecommendations:
+        'Consolidate the server-side authorisation surface behind a route-to-role matrix that is the single source of truth for every write endpoint. Move the password policy into a shared validator used by every endpoint that sets a password. Add a per-session throttle at the API gateway. Finally, make the integration-test suite fail the build when any list endpoint returns records belonging to a different EntityId for a non-admin caller.',
       conclusion: vm.narrative.conclusion,
     },
   });
 
-  for (const [prio, bucket] of [
-    ['P0', vm.roadmap.P0],
-    ['P1', vm.roadmap.P1],
-    ['P2', vm.roadmap.P2],
-  ] as const) {
-    await prisma.roadmapBucket.create({
-      data: {
-        roundId: currentRound.id,
-        priority: prio,
-        timeline: bucket.timeline,
-        items: {
-          create: bucket.items.map((it, i) => ({
-            findingIds: JSON.stringify([it.findingCode]),
-            actionText: it.actionText,
-            order: i,
-          })),
-        },
-      },
-    });
-  }
+  // Roadmap is created AFTER findings below (it references finding ids).
 
   // ---- findings. Build the union of codes from the current findings list and
   // from Appendix D so every finding referenced anywhere exists.
@@ -328,21 +340,57 @@ async function main() {
                 })),
               }
             : undefined,
-          evidence: isCurrent && current
-            ? {
-                create: current.evidence.map((e, i) => ({
-                  order: i,
-                  filePath: e.filePath ?? `evidence/${row.code}-${i}.png`,
-                  caption: e.caption,
-                  phase: e.phase,
-                  sha256: 'placeholder',
-                  capturedAt: new Date(vm.round.reportDate),
-                })),
-              }
-            : undefined,
-        },
+          },
       });
+
+      if (isCurrent && current && current.evidence.length) {
+        for (let i = 0; i < current.evidence.length; i++) {
+          const e = current.evidence[i];
+          const { filePath, sha256 } = await writePlaceholderEvidence();
+          await prisma.evidence.create({
+            data: {
+              snapshot: { connect: { findingId_roundId: { findingId: finding.id, roundId: round.id } } },
+              order: i,
+              filePath,
+              caption: e.caption,
+              phase: e.phase,
+              sha256,
+              capturedAt: new Date(vm.round.reportDate),
+            },
+          });
+        }
+      }
     }
+  }
+
+  // ---- roadmap on the current round, now that finding rows exist.
+  // The API uses CUIDs as findingIds; the sample uses codes for readability.
+  for (const [prio, bucket] of [
+    ['P0', vm.roadmap.P0],
+    ['P1', vm.roadmap.P1],
+    ['P2', vm.roadmap.P2],
+  ] as const) {
+    await prisma.roadmapBucket.create({
+      data: {
+        roundId: currentRound.id,
+        priority: prio,
+        timeline: bucket.timeline,
+        items: {
+          create: await Promise.all(
+            bucket.items.map(async (it, i) => {
+              const f = await prisma.finding.findUnique({
+                where: { engagementId_code: { engagementId: engagement.id, code: it.findingCode } },
+              });
+              return {
+                findingIds: JSON.stringify(f ? [f.id] : []),
+                actionText: it.actionText,
+                order: i,
+              };
+            }),
+          ),
+        },
+      },
+    });
   }
 
   // ---- fixed text
