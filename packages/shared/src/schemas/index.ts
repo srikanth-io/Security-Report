@@ -5,3 +5,4 @@ export * from './round.schema';
 export * from './finding.schema';
 export * from './evidence.schema';
 export * from './cvss.schema';
+export * from './library.schema';

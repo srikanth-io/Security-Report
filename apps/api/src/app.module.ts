@@ -9,6 +9,9 @@ import { RoundsModule } from './modules/rounds/rounds.module';
 import { FindingsModule } from './modules/findings/findings.module';
 import { EvidenceModule } from './modules/evidence/evidence.module';
 import { CompareModule } from './modules/compare/compare.module';
+import { LibraryModule } from './modules/library/library.module';
+import { ReferenceDataModule } from './modules/reference-data/reference-data.module';
+import { BackupModule } from './modules/backup/backup.module';
 import { CvssModule } from './modules/cvss/cvss.module';
 
 @Module({
@@ -26,6 +29,9 @@ import { CvssModule } from './modules/cvss/cvss.module';
     FindingsModule,
     EvidenceModule,
     CompareModule,
+    LibraryModule,
+    ReferenceDataModule,
+    BackupModule,
     CvssModule,
     ReportModule,
   ],
