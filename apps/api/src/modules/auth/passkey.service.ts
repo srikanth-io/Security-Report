@@ -1,4 +1,5 @@
 import { Inject, Injectable, BadRequestException, ConflictException, UnauthorizedException } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
@@ -212,6 +213,9 @@ export class PasskeyService {
   }
 }
 
+// Unguessable id that maps a request back to its pending WebAuthn challenge.
+// Math.random is not suitable here — a predictable id lets one client fetch
+// another ceremony's pending challenge within its 60 s TTL.
 function cryptoRandomId(): string {
-  return Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  return randomBytes(16).toString('hex');
 }

@@ -1,4 +1,4 @@
-import { Inject, Injectable, UnauthorizedException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { randomBytes, createHash } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -13,6 +13,23 @@ import type { ErrCode } from './auth.types';
 
 function err(code: ErrCode, HttpCtor: typeof UnauthorizedException = UnauthorizedException): never {
   throw new HttpCtor(code);
+}
+
+/**
+ * A real argon2id hash of a throwaway value, computed once at startup and
+ * reused on unknown-username login attempts. A hand-written placeholder
+ * string would be rejected on parse by argon2, so verify() would short-circuit
+ * and defeat the constant-time intent — the time-to-401 would be measurably
+ * different between "user exists" and "user does not".
+ *
+ * The password it hashes is not a secret: even if an attacker knows it,
+ * verifying it against an unknown username still fails with "user not found".
+ */
+let DECOY_HASH: string | null = null;
+async function getDecoyHash(): Promise<string> {
+  if (DECOY_HASH) return DECOY_HASH;
+  DECOY_HASH = await argon2.hash('decoy-for-constant-time-login', { type: argon2.argon2id });
+  return DECOY_HASH;
 }
 
 @Injectable()
@@ -53,12 +70,10 @@ export class AuthService {
   async verifyPassword(username: string, password: string): Promise<string> {
     const user = await this.prisma.user.findUnique({ where: { username } });
     if (!user) {
-      // Constant-time-ish: still run argon2 against a dummy hash so timing does
-      // not leak whether the username exists.
-      await argon2.verify(
-        '$argon2id$v=19$m=65536,t=3,p=4$0000000000000000$0000000000000000000000000000000000000000000',
-        password,
-      ).catch(() => undefined);
+      // Constant-time-ish: still run a full argon2id verify against a real
+      // pre-computed decoy hash so an attacker cannot tell "unknown username"
+      // from "wrong password" by timing. The verify always fails.
+      await argon2.verify(await getDecoyHash(), password).catch(() => undefined);
       err('AUTH_INVALID_CREDENTIALS');
     }
     if (user.lockedUntil && user.lockedUntil > new Date()) {
