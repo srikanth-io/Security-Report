@@ -1,0 +1,69 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
+import {
+  CreateRound,
+  PutNarrative,
+  PutRoadmap,
+  UpdateRound,
+} from '@vapt/shared';
+import { zBody } from '../../common/zod-validation.pipe';
+import { RoundsService } from './rounds.service';
+
+/**
+ * Rounds live under their engagement for listing and creation, and under
+ * /rounds/:id for everything that modifies one. That matches CLAUDE.md §9
+ * and keeps the URLs short once the UI drills into a specific round.
+ */
+@Controller()
+export class RoundsController {
+  constructor(@Inject(RoundsService) private readonly svc: RoundsService) {}
+
+  @Get('engagements/:engagementId/rounds')
+  list(@Param('engagementId') engagementId: string) {
+    return this.svc.list(engagementId);
+  }
+
+  @Post('engagements/:engagementId/rounds')
+  @HttpCode(201)
+  create(
+    @Param('engagementId') engagementId: string,
+    @Body(zBody(CreateRound)) input: CreateRound,
+  ) {
+    return this.svc.create(engagementId, input);
+  }
+
+  @Get('rounds/:id')
+  get(@Param('id') id: string) {
+    return this.svc.get(id);
+  }
+
+  @Patch('rounds/:id')
+  update(@Param('id') id: string, @Body(zBody(UpdateRound)) input: UpdateRound) {
+    return this.svc.update(id, input);
+  }
+
+  @Put('rounds/:id/narrative')
+  putNarrative(
+    @Param('id') id: string,
+    @Body(zBody(PutNarrative)) input: PutNarrative,
+  ) {
+    return this.svc.putNarrative(id, input);
+  }
+
+  @Put('rounds/:id/roadmap')
+  putRoadmap(
+    @Param('id') id: string,
+    @Body(zBody(PutRoadmap)) input: PutRoadmap,
+  ) {
+    return this.svc.putRoadmap(id, input);
+  }
+}

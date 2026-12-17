@@ -5,6 +5,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { ClientsModule } from './modules/clients/clients.module';
 import { EngagementsModule } from './modules/engagements/engagements.module';
+import { RoundsModule } from './modules/rounds/rounds.module';
 import { CvssModule } from './modules/cvss/cvss.module';
 
 @Module({
@@ -18,6 +19,7 @@ import { CvssModule } from './modules/cvss/cvss.module';
     AuditModule,
     ClientsModule,
     EngagementsModule,
+    RoundsModule,
     CvssModule,
     ReportModule,
   ],
