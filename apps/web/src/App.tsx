@@ -9,6 +9,8 @@ import { ClientsPage } from './pages/clients.page';
 import { ClientDetailPage } from './pages/client-detail.page';
 import { EngagementsPage } from './pages/engagements.page';
 import { NewEngagementPage } from './pages/new-engagement.page';
+import { EngagementDetailPage } from './pages/engagement-detail.page';
+import { FindingEditorPage } from './pages/finding-editor.page';
 
 export function App() {
   const { state } = useSession();
@@ -47,7 +49,9 @@ export function App() {
         <Route path="clients/:id" element={<ClientDetailPage />} />
         <Route path="engagements" element={<EngagementsPage />} />
         <Route path="engagements/new" element={<NewEngagementPage />} />
-        <Route path="engagements/:id/*" element={<PlaceholderPage title="Engagement" />} />
+        <Route path="engagements/:engagementId/rounds/:roundId/findings/:findingId" element={<FindingEditorPage />} />
+        <Route path="engagements/:id" element={<EngagementDetailPage />} />
+        <Route path="engagements/:id/*" element={<EngagementDetailPage />} />
         <Route path="library" element={<PlaceholderPage title="Library" />} />
         <Route path="settings" element={<PlaceholderPage title="Settings" />} />
       </Route>
