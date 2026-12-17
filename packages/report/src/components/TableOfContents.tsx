@@ -1,21 +1,32 @@
 import * as React from 'react';
 import type { ReportViewModel } from '@vapt/shared';
+import { labels } from '@vapt/content';
 import type { PageCtx } from './Report';
 import { Footer } from './Footer';
 
-const ENTRIES: { id: string; label: string; level: 1 | 2 | 3 }[] = [
-  { id: 'document-control', label: '01 · Document control', level: 1 },
-  { id: 'exec-summary', label: '02 · Executive summary', level: 1 },
-  { id: 'scope', label: '03 · Scope and methodology', level: 1 },
-  { id: 'risk-rating', label: '04 · Risk rating framework', level: 1 },
-  { id: 'findings-summary', label: '05 · Findings summary', level: 1 },
-  { id: 'detailed-findings', label: '06 · Detailed findings', level: 1 },
-  { id: 'roadmap', label: '07 · Remediation roadmap', level: 1 },
-  { id: 'appendix-a', label: 'A · Appendix: test accounts, glossary, OWASP coverage', level: 1 },
-  { id: 'appendix-b', label: 'B · Appendix: incident log', level: 1 },
-  { id: 'appendix-c', label: 'C · Appendix: evidence register', level: 1 },
-  { id: 'appendix-d', label: 'D · Appendix: retest results', level: 1 },
-];
+/**
+ * Entries are built from the labels package so every heading number and
+ * section title remains the single source of truth in packages/content.
+ */
+function buildEntries(): { id: string; label: string; level: 1 | 2 | 3 }[] {
+  const L = labels.report;
+  const n = L.sectionNumbers;
+  const s = L.sections;
+  const bullet = ' · ';
+  return [
+    { id: 'document-control', label: `${n.documentControl}${bullet}${s.documentControl}`, level: 1 },
+    { id: 'exec-summary', label: `${n.executiveSummary}${bullet}${s.executiveSummary}`, level: 1 },
+    { id: 'scope', label: `${n.scope}${bullet}${s.scope}`, level: 1 },
+    { id: 'risk-rating', label: `${n.riskRating}${bullet}${s.riskRating}`, level: 1 },
+    { id: 'findings-summary', label: `${n.findingsSummary}${bullet}${s.findingsSummary}`, level: 1 },
+    { id: 'detailed-findings', label: `${n.detailedFindings}${bullet}${s.detailedFindings}`, level: 1 },
+    { id: 'roadmap', label: `${n.roadmap}${bullet}${s.roadmap}`, level: 1 },
+    { id: 'appendix-a', label: `${n.appendixA}${bullet}${s.appendixA}`, level: 1 },
+    { id: 'appendix-b', label: `${n.appendixB}${bullet}${s.appendixB}`, level: 1 },
+    { id: 'appendix-c', label: `${n.appendixC}${bullet}${s.appendixC}`, level: 1 },
+    { id: 'appendix-d', label: `${n.appendixD}${bullet}${s.appendixD}`, level: 1 },
+  ];
+}
 
 export function TableOfContents({
   vm,
@@ -26,7 +37,9 @@ export function TableOfContents({
   ctx: PageCtx;
   tocPages?: Record<string, number>;
 }) {
-  const engagementLine = `SwiftAnt Security · ${vm.engagement.targetName} (${vm.engagement.environment})`;
+  const engagementLine = `${labels.common.orgName} · ${vm.engagement.targetName} (${vm.engagement.environment})`;
+  const L = labels.report;
+  const ENTRIES = buildEntries();
 
   // Each finding also gets a lvl-3 entry under Detailed findings.
   const findingEntries = vm.findings.map((f) => ({
@@ -46,13 +59,17 @@ export function TableOfContents({
       <div className="panel head">
         <div>
           <div className="label spaced" style={{ color: 'var(--ink-2)' }}>
-            <span className="accent" style={{ fontWeight: 500 }}>00</span> · CONTENTS
+            <span className="accent" style={{ fontWeight: 500 }}>
+              {L.sectionNumbers.contents}
+            </span>
+            {' · '}
+            {L.banners.contents}
           </div>
-          <h2 className="title">Table of contents</h2>
+          <h2 className="title">{L.sections.toc}</h2>
         </div>
         <div>
           <div className="big">{all.length}</div>
-          <div>entries</div>
+          <div>{L.stats.entries}</div>
         </div>
       </div>
 

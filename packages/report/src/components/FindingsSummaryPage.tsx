@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { ReportViewModel } from '@vapt/shared';
+import { labels } from '@vapt/content';
 import type { PageCtx } from './Report';
 import { Footer } from './Footer';
 import { severityBarColor, severityClass, statusPillClass } from './util';
@@ -11,8 +12,9 @@ export function FindingsSummaryPage({
   vm: ReportViewModel;
   ctx: PageCtx;
 }) {
-  const engagementLine = `SwiftAnt Security · ${vm.engagement.targetName} (${vm.engagement.environment})`;
+  const engagementLine = `${labels.common.orgName} · ${vm.engagement.targetName} (${vm.engagement.environment})`;
   const sev = vm.severityTotals;
+  const L = labels.report;
   const liveCount =
     sev.Critical + sev.High + sev.Medium + sev.Low + sev.Informational;
 
@@ -24,18 +26,28 @@ export function FindingsSummaryPage({
     { count: sev.Informational, color: 'var(--info)' },
   ].filter((s) => s.count > 0);
 
+  const liveLine = `${L.stats.liveFindingsIn} ${vm.round.label}`;
+  const closedSinceLine =
+    sev.closedSinceInitial != null
+      ? `${sev.closedSinceInitial} ${L.stats.closedSinceInitialNote}`
+      : null;
+
   return (
     <section className="page" data-page="findings-summary" data-heading-id="findings-summary">
       <div className="panel head">
         <div>
           <div className="label spaced" style={{ color: 'var(--ink-2)' }}>
-            <span className="accent" style={{ fontWeight: 500 }}>05</span> · SUMMARY
+            <span className="accent" style={{ fontWeight: 500 }}>
+              {L.sectionNumbers.findingsSummary}
+            </span>
+            {' · '}
+            {L.banners.findingsSummary}
           </div>
-          <h2 className="title">Findings summary</h2>
+          <h2 className="title">{L.sections.findingsSummary}</h2>
         </div>
         <div>
           <div className="big">{liveCount}</div>
-          <div>live findings in {vm.round.label}</div>
+          <div>{liveLine}</div>
         </div>
       </div>
 
@@ -46,15 +58,33 @@ export function FindingsSummaryPage({
           ))}
         </div>
         <div className="legend">
-          <span><b>{sev.Critical}</b> Critical</span>
-          <span><b>{sev.High}</b> High</span>
-          <span><b>{sev.Medium}</b> Medium</span>
-          <span><b>{sev.Low}</b> Low</span>
-          <span><b>{sev.Informational}</b> Informational</span>
-          {sev.closedSinceInitial != null ? (
-            <span style={{ marginLeft: 'auto' }}>
-              {sev.closedSinceInitial} closed since v1.0, see Appendix D
-            </span>
+          <span>
+            <b>{sev.Critical}</b>
+            {' '}
+            {L.severity.Critical}
+          </span>
+          <span>
+            <b>{sev.High}</b>
+            {' '}
+            {L.severity.High}
+          </span>
+          <span>
+            <b>{sev.Medium}</b>
+            {' '}
+            {L.severity.Medium}
+          </span>
+          <span>
+            <b>{sev.Low}</b>
+            {' '}
+            {L.severity.Low}
+          </span>
+          <span>
+            <b>{sev.Informational}</b>
+            {' '}
+            {L.severity.Informational}
+          </span>
+          {closedSinceLine ? (
+            <span style={{ marginLeft: 'auto' }}>{closedSinceLine}</span>
           ) : null}
         </div>
       </div>
@@ -63,12 +93,12 @@ export function FindingsSummaryPage({
         <table className="t">
           <thead>
             <tr>
-              <th scope="col" style={{ width: '9%' }}>ID</th>
-              <th scope="col" style={{ width: '13%' }}>Severity</th>
-              <th scope="col" style={{ width: '14%' }}>CVSS</th>
-              <th scope="col" style={{ width: '38%' }}>Title</th>
-              <th scope="col" style={{ width: '8%' }}>OWASP</th>
-              <th scope="col" style={{ width: '18%' }}>Status</th>
+              <th scope="col" style={{ width: '9%' }}>{L.tables.findingsSummary.id}</th>
+              <th scope="col" style={{ width: '13%' }}>{L.tables.findingsSummary.severity}</th>
+              <th scope="col" style={{ width: '14%' }}>{L.tables.findingsSummary.cvss}</th>
+              <th scope="col" style={{ width: '38%' }}>{L.tables.findingsSummary.title}</th>
+              <th scope="col" style={{ width: '8%' }}>{L.tables.findingsSummary.owasp}</th>
+              <th scope="col" style={{ width: '18%' }}>{L.tables.findingsSummary.status}</th>
             </tr>
           </thead>
           <tbody>

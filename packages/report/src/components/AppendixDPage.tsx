@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { ReportViewModel } from '@vapt/shared';
+import { content, labels } from '@vapt/content';
 import type { PageCtx } from './Report';
 import { Footer } from './Footer';
 import { statusPillClass } from './util';
@@ -11,8 +12,10 @@ export function AppendixDPage({
   vm: ReportViewModel;
   ctx: PageCtx;
 }) {
-  const engagementLine = `SwiftAnt Security · ${vm.engagement.targetName} (${vm.engagement.environment})`;
+  const engagementLine = `${labels.common.orgName} · ${vm.engagement.targetName} (${vm.engagement.environment})`;
   const d = vm.appendixD;
+  const L = labels.report;
+
   if (d.rounds.length === 0) return null; // IF: whole page left out when no retest has happened
 
   const roundLabels = d.rounds.map((r) => r.label).reverse(); // oldest first for the table header
@@ -21,24 +24,30 @@ export function AppendixDPage({
   // Count closed since v1.0 across the current round
   const closedSinceV1 = d.rounds.reduce((n, r) => n + r.closed, 0);
 
+  // Closure-criterion blurb reused from the content package to avoid duplication.
+  const closureCriterion = content.reportText.closureCriterion;
+
   return (
     <section className="page" data-page="appendix-d" data-heading-id="appendix-d">
       <div className="panel head">
         <div>
           <div className="label spaced" style={{ color: 'var(--ink-2)' }}>
-            <span className="accent" style={{ fontWeight: 500 }}>D</span> · APPENDIX
+            <span className="accent" style={{ fontWeight: 500 }}>
+              {L.sectionNumbers.appendixD}
+            </span>
+            {' · '}
+            {L.banners.appendix}
           </div>
-          <h2 className="title">Retest results</h2>
+          <h2 className="title">{L.stats.retestResults}</h2>
         </div>
         <div>
           <div className="big">{closedSinceV1}</div>
-          <div>closed since v1.0</div>
+          <div>{L.stats.closedSinceInitial}</div>
         </div>
       </div>
 
       <p className="note inset" style={{ color: 'var(--ink-2)' }}>
-        A finding is closed only when the fix is deployed, the original proof of concept no longer
-        reproduces, and the retest evidence is recorded against the finding.
+        {closureCriterion}
       </p>
 
       <div className="card stack" style={{ gap: 16 }}>
@@ -48,15 +57,17 @@ export function AppendixDPage({
             { count: r.failed, color: 'var(--high)', label: 'Retest failed', color2: '#8A3A00' },
             { count: r.reopened, color: 'var(--reopen)', label: 'Reopened', color2: '#5A27A6' },
             { count: r.newCount, color: 'var(--crit)', label: 'New', color2: '#9B1238' },
-            { count: r.notRetested, color: '#D5DAE3', label: 'Not retested', color2: 'inherit' },
+            { count: r.notRetested, color: '#D5DAE3', label: L.statusLabels.notRetested, color2: 'inherit' },
           ];
+          const roundHeadline = r.isCurrent
+            ? `This round · ${r.retested} ${L.stats.retestedAgainstBuild} ${r.testedBuild}`
+            : `Previous round · ${r.retested} ${L.stats.retestedAgainstBuild} ${r.testedBuild}`;
           return (
             <div key={r.label} className="round stack">
               <div className="row" style={{ alignItems: 'baseline' }}>
                 <span className={`name ${r.isCurrent ? 'accent' : ''}`}>{r.label}</span>
                 <span className="note" style={{ color: 'var(--ink-2)' }}>
-                  {r.isCurrent ? 'This round · ' : 'Previous round · '}
-                  {r.retested} retested against build {r.testedBuild}
+                  {roundHeadline}
                 </span>
               </div>
               <div className="bar" aria-hidden="true">
@@ -67,7 +78,9 @@ export function AppendixDPage({
               <div className="legend" style={{ gap: 16 }}>
                 {segs.map((s) => (
                   <span key={s.label}>
-                    <b style={{ color: s.color2 }}>{s.count}</b> {s.label}
+                    <b style={{ color: s.color2 }}>{s.count}</b>
+                    {' '}
+                    {s.label}
                   </span>
                 ))}
               </div>
@@ -78,12 +91,12 @@ export function AppendixDPage({
 
       {d.statusByRound.length > 0 ? (
         <div className="card stack" style={{ padding: '14px 18px 6px', gap: 4 }}>
-          <h3>Status by round</h3>
+          <h3>{L.headings.statusByRound}</h3>
           <table className="t">
             <thead>
               <tr>
-                <th scope="col" style={{ width: '10%' }}>ID</th>
-                <th scope="col" style={{ width: '36%' }}>Finding</th>
+                <th scope="col" style={{ width: '10%' }}>{L.tables.retestResults.id}</th>
+                <th scope="col" style={{ width: '36%' }}>{L.tables.retestResults.finding}</th>
                 {headerRounds.map((rl) => (
                   <th
                     key={rl}
@@ -105,14 +118,14 @@ export function AppendixDPage({
                     if (!cell || cell.status === 'Not yet found') {
                       return (
                         <td key={rl}>
-                          <span className="small">Not yet found</span>
+                          <span className="small">{L.statusLabels.notYetFound}</span>
                         </td>
                       );
                     }
                     if (cell.status === 'Not retested') {
                       return (
                         <td key={rl}>
-                          <span className="pill st-none">Not retested</span>
+                          <span className="pill st-none">{L.statusLabels.notRetested}</span>
                         </td>
                       );
                     }
@@ -134,7 +147,10 @@ export function AppendixDPage({
       {d.roundNote ? (
         <div className="round-note reopen">
           <span className="label">
-            ROUND NOTE · {d.roundNote.roundLabel} ·{' '}
+            {L.panels.roundNote}
+            {' · '}
+            {d.roundNote.roundLabel}
+            {' · '}
           </span>
           {d.roundNote.text}
         </div>

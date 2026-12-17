@@ -1,13 +1,14 @@
 import * as React from 'react';
 import type { ReportViewModel } from '@vapt/shared';
-import { content } from '@vapt/content';
+import { content, labels } from '@vapt/content';
 import type { PageCtx } from './Report';
 import { Footer } from './Footer';
 import { formatDate } from './util';
 
 export function AppendixBPage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) {
-  const engagementLine = `SwiftAnt Security · ${vm.engagement.targetName} (${vm.engagement.environment})`;
+  const engagementLine = `${labels.common.orgName} · ${vm.engagement.targetName} (${vm.engagement.environment})`;
   const b = content.reportText.appendixB;
+  const L = labels.report;
 
   // Per the template corrections (CLAUDE.md section 12), an empty incident
   // log drops the whole appendix. No "N/A".
@@ -18,13 +19,17 @@ export function AppendixBPage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }
       <div className="panel head">
         <div>
           <div className="label spaced" style={{ color: 'var(--ink-2)' }}>
-            <span className="accent" style={{ fontWeight: 500 }}>B</span> · APPENDIX
+            <span className="accent" style={{ fontWeight: 500 }}>
+              {L.sectionNumbers.appendixB}
+            </span>
+            {' · '}
+            {L.banners.appendix}
           </div>
           <h2 className="title">{b.subtitle}</h2>
         </div>
         <div>
           <div className="big">{vm.incidents.length}</div>
-          <div>incidents recorded</div>
+          <div>{L.stats.incidentsRecorded}</div>
         </div>
       </div>
 
@@ -36,9 +41,9 @@ export function AppendixBPage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }
         <table className="t">
           <thead>
             <tr>
-              <th scope="col" style={{ width: '16%' }}>Date</th>
-              <th scope="col" style={{ width: '60%' }}>Description</th>
-              <th scope="col" style={{ width: '24%' }}>Cleanup</th>
+              <th scope="col" style={{ width: '16%' }}>{L.tables.incidents.date}</th>
+              <th scope="col" style={{ width: '60%' }}>{L.tables.incidents.description}</th>
+              <th scope="col" style={{ width: '24%' }}>{L.tables.incidents.cleanup}</th>
             </tr>
           </thead>
           <tbody>

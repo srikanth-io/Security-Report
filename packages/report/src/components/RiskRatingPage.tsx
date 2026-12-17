@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { ReportViewModel } from '@vapt/shared';
-import { content } from '@vapt/content';
+import { content, labels } from '@vapt/content';
 import type { PageCtx } from './Report';
 import { Footer } from './Footer';
 
@@ -11,24 +11,28 @@ export function RiskRatingPage({
   vm: ReportViewModel;
   ctx: PageCtx;
 }) {
-  const engagementLine = `SwiftAnt Security · ${vm.engagement.targetName} (${vm.engagement.environment})`;
+  const engagementLine = `${labels.common.orgName} · ${vm.engagement.targetName} (${vm.engagement.environment})`;
   const r = content.reportText.riskRating;
   const bands = content.reportText.severityBands;
-  const statuses = content.reportText.statusDefinitions;
   const fwk = content.reportText.frameworks;
+  const L = labels.report;
 
   return (
     <section className="page" data-page="risk-rating" data-heading-id="risk-rating">
       <div className="panel head">
         <div>
           <div className="label spaced" style={{ color: 'var(--ink-2)' }}>
-            <span className="accent" style={{ fontWeight: 500 }}>04</span> · FRAMEWORK
+            <span className="accent" style={{ fontWeight: 500 }}>
+              {L.sectionNumbers.riskRating}
+            </span>
+            {' · '}
+            {L.banners.riskRating}
           </div>
           <h2 className="title">{r.heading}</h2>
         </div>
         <div>
-          <div className="big">CVSS</div>
-          <div>v3.1</div>
+          <div className="big">{L.stats.cvssLabel}</div>
+          <div>{L.stats.cvssVersion}</div>
         </div>
       </div>
 
@@ -43,9 +47,9 @@ export function RiskRatingPage({
         <table className="t">
           <thead>
             <tr>
-              <th scope="col" style={{ width: '18%' }}>Severity</th>
-              <th scope="col" style={{ width: '18%' }}>Score range</th>
-              <th scope="col" style={{ width: '64%' }}>Meaning</th>
+              <th scope="col" style={{ width: '18%' }}>{L.tables.riskBands.severity}</th>
+              <th scope="col" style={{ width: '18%' }}>{L.tables.riskBands.scoreRange}</th>
+              <th scope="col" style={{ width: '64%' }}>{L.tables.riskBands.meaning}</th>
             </tr>
           </thead>
           <tbody>
@@ -75,7 +79,7 @@ export function RiskRatingPage({
           </ul>
         </div>
         <div className="soft stack" style={{ gap: 6 }}>
-          <div className="label">OVERRIDE POLICY</div>
+          <div className="label">{L.panels.overridePolicy}</div>
           <p className="small">{r.overridePolicy}</p>
         </div>
       </div>

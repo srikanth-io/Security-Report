@@ -1,12 +1,13 @@
 import * as React from 'react';
 import type { ReportViewModel } from '@vapt/shared';
-import { content } from '@vapt/content';
+import { content, labels } from '@vapt/content';
 import type { PageCtx } from './Report';
 import { Footer } from './Footer';
 
 export function ScopePage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) {
-  const engagementLine = `SwiftAnt Security · ${vm.engagement.targetName} (${vm.engagement.environment})`;
+  const engagementLine = `${labels.common.orgName} · ${vm.engagement.targetName} (${vm.engagement.environment})`;
   const s = content.reportText.scope;
+  const L = labels.report;
 
   // Conditional rendering per CLAUDE.md section 11: a table with no rows is
   // left out entirely (heading included).
@@ -16,18 +17,25 @@ export function ScopePage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) {
   const showTools = vm.methodology.tools.length > 0;
   const showPhases = vm.methodology.phases.length > 0;
 
+  // The "test cases across N phases" stat line, built from content keys.
+  const testCasesLine = `${L.stats.testCasesAcross} ${vm.engagement.phaseCount} ${L.stats.phasesWord}`;
+
   return (
     <section className="page" data-page="scope" data-heading-id="scope">
       <div className="panel head">
         <div>
           <div className="label spaced" style={{ color: 'var(--ink-2)' }}>
-            <span className="accent" style={{ fontWeight: 500 }}>03</span> · SCOPE
+            <span className="accent" style={{ fontWeight: 500 }}>
+              {L.sectionNumbers.scope}
+            </span>
+            {' · '}
+            {L.banners.scope}
           </div>
-          <h2 className="title">Scope and methodology</h2>
+          <h2 className="title">{L.sections.scope}</h2>
         </div>
         <div>
           <div className="big">{vm.engagement.testCasesExecuted}</div>
-          <div>test cases across {vm.engagement.phaseCount} phases</div>
+          <div>{testCasesLine}</div>
         </div>
       </div>
 
@@ -37,9 +45,9 @@ export function ScopePage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) {
           <table className="t">
             <thead>
               <tr>
-                <th scope="col" style={{ width: '32%' }}>Asset</th>
-                <th scope="col" style={{ width: '32%' }}>URL</th>
-                <th scope="col" style={{ width: '36%' }}>Stack</th>
+                <th scope="col" style={{ width: '32%' }}>{L.tables.scopeAssets.asset}</th>
+                <th scope="col" style={{ width: '32%' }}>{L.tables.scopeAssets.url}</th>
+                <th scope="col" style={{ width: '36%' }}>{L.tables.scopeAssets.stack}</th>
               </tr>
             </thead>
             <tbody>
@@ -84,8 +92,8 @@ export function ScopePage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) {
           <table className="t">
             <thead>
               <tr>
-                <th scope="col" style={{ width: '70%' }}>Phase</th>
-                <th scope="col" style={{ width: '30%' }}>Status</th>
+                <th scope="col" style={{ width: '70%' }}>{L.tables.methodology.phase}</th>
+                <th scope="col" style={{ width: '30%' }}>{L.tables.methodology.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -106,8 +114,8 @@ export function ScopePage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) {
           <table className="t">
             <thead>
               <tr>
-                <th scope="col" style={{ width: '30%' }}>Tool</th>
-                <th scope="col" style={{ width: '70%' }}>Use</th>
+                <th scope="col" style={{ width: '30%' }}>{L.tables.tools.tool}</th>
+                <th scope="col" style={{ width: '70%' }}>{L.tables.tools.use}</th>
               </tr>
             </thead>
             <tbody>

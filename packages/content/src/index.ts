@@ -1,9 +1,12 @@
 // Every user-facing string in the product lives here, typed by key.
 // A literal string that reaches a component must come from these files.
+// The report ESLint config enforces this with react/jsx-no-literals.
 
 import reportText from './report-text.json';
 import messages from './messages.json';
 import labels from './labels.json';
+
+export { reportText, messages, labels };
 
 export const content = {
   reportText,

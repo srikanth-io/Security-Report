@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { ReportViewModel } from '@vapt/shared';
+import { content, labels } from '@vapt/content';
 import type { PageCtx } from './Report';
 import { Footer } from './Footer';
 import { formatDate } from './util';
@@ -13,7 +14,8 @@ export function DocumentControlPage({
 }) {
   const eng = vm.engagement;
   const round = vm.round;
-  const engagementLine = `SwiftAnt Security · ${eng.targetName} (${eng.environment})`;
+  const engagementLine = `${labels.common.orgName} · ${eng.targetName} (${eng.environment})`;
+  const L = labels.report;
 
   // Each kv row left out when its value is empty
   const rows: Array<[string, string]> = [
@@ -32,13 +34,17 @@ export function DocumentControlPage({
       <div className="panel head">
         <div>
           <div className="label spaced" style={{ color: 'var(--ink-2)' }}>
-            <span className="accent" style={{ fontWeight: 500 }}>01</span> · DOCUMENT
+            <span className="accent" style={{ fontWeight: 500 }}>
+              {L.sectionNumbers.documentControl}
+            </span>
+            {' · '}
+            {L.banners.documentControl}
           </div>
-          <h2 className="title">Document control</h2>
+          <h2 className="title">{L.sections.documentControl}</h2>
         </div>
         <div>
           <div className="big">{round.label}</div>
-          <div>report version</div>
+          <div>{L.stats.reportVersion}</div>
         </div>
       </div>
 
@@ -59,14 +65,14 @@ export function DocumentControlPage({
 
       {vm.versionHistory.length > 0 ? (
         <div className="card stack" style={{ padding: '14px 20px 6px', gap: 4 }}>
-          <h3>Version history</h3>
+          <h3>{L.headings.versionHistory}</h3>
           <table className="t">
             <thead>
               <tr>
-                <th scope="col" style={{ width: '12%' }}>Round</th>
-                <th scope="col" style={{ width: '20%' }}>Date</th>
-                <th scope="col" style={{ width: '18%' }}>Tested build</th>
-                <th scope="col" style={{ width: '50%' }}>Summary</th>
+                <th scope="col" style={{ width: '12%' }}>{L.tables.versionHistory.round}</th>
+                <th scope="col" style={{ width: '20%' }}>{L.tables.versionHistory.date}</th>
+                <th scope="col" style={{ width: '18%' }}>{L.tables.versionHistory.testedBuild}</th>
+                <th scope="col" style={{ width: '50%' }}>{L.tables.versionHistory.summary}</th>
               </tr>
             </thead>
             <tbody>
@@ -85,12 +91,12 @@ export function DocumentControlPage({
 
       <div className="grid-2">
         <div className="soft note">
-          <div className="label" style={{ marginBottom: 4 }}>DISTRIBUTION</div>
-          For the named recipients only. Not to be forwarded, copied or disclosed without written consent from SwiftAnt Security.
+          <div className="label" style={{ marginBottom: 4 }}>{L.panels.distribution}</div>
+          {content.reportText.distribution}
         </div>
         <div className="soft note">
-          <div className="label" style={{ marginBottom: 4 }}>RETENTION</div>
-          Keep for the remediation and verification cycle. Destroy or archive securely once every finding is closed.
+          <div className="label" style={{ marginBottom: 4 }}>{L.panels.retention}</div>
+          {content.reportText.retention}
         </div>
       </div>
 

@@ -1,17 +1,17 @@
 import * as React from 'react';
 import type { ReportViewModel, RoadmapBucketVM } from '@vapt/shared';
-import { content } from '@vapt/content';
+import { labels } from '@vapt/content';
 import type { PageCtx } from './Report';
 import { Footer } from './Footer';
 
 export function RoadmapPage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) {
-  const engagementLine = `SwiftAnt Security · ${vm.engagement.targetName} (${vm.engagement.environment})`;
-  const labels = content.labels.report;
+  const engagementLine = `${labels.common.orgName} · ${vm.engagement.targetName} (${vm.engagement.environment})`;
+  const L = labels.report;
 
   const buckets: [string, RoadmapBucketVM, string][] = [
-    ['P0', vm.roadmap.P0, labels.priorityLabels.P0],
-    ['P1', vm.roadmap.P1, labels.priorityLabels.P1],
-    ['P2', vm.roadmap.P2, labels.priorityLabels.P2],
+    ['P0', vm.roadmap.P0, L.priorityLabels.P0],
+    ['P1', vm.roadmap.P1, L.priorityLabels.P1],
+    ['P2', vm.roadmap.P2, L.priorityLabels.P2],
   ];
   const totalItems = buckets.reduce((n, [, b]) => n + b.items.length, 0);
   if (totalItems === 0) return null; // whole page left out when no items
@@ -21,18 +21,22 @@ export function RoadmapPage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) 
       <div className="panel head">
         <div>
           <div className="label spaced" style={{ color: 'var(--ink-2)' }}>
-            <span className="accent" style={{ fontWeight: 500 }}>07</span> · ROADMAP
+            <span className="accent" style={{ fontWeight: 500 }}>
+              {L.sectionNumbers.roadmap}
+            </span>
+            {' · '}
+            {L.banners.roadmap}
           </div>
-          <h2 className="title">{labels.roadmapHeading}</h2>
+          <h2 className="title">{L.roadmapHeading}</h2>
         </div>
         <div>
           <div className="big">{totalItems}</div>
-          <div>roadmap items</div>
+          <div>{L.stats.roadmapItems}</div>
         </div>
       </div>
 
       <p className="note inset" style={{ color: 'var(--ink-2)' }}>
-        {labels.roadmapIntro}
+        {L.roadmapIntro}
       </p>
 
       {buckets.map(([key, b, label]) =>
@@ -45,8 +49,8 @@ export function RoadmapPage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) 
             <table className="t">
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: '12%' }}>Finding</th>
-                  <th scope="col" style={{ width: '88%' }}>Action</th>
+                  <th scope="col" style={{ width: '12%' }}>{L.tables.roadmap.finding}</th>
+                  <th scope="col" style={{ width: '88%' }}>{L.tables.roadmap.action}</th>
                 </tr>
               </thead>
               <tbody>

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { FindingVM } from '@vapt/shared';
+import { labels } from '@vapt/content';
 import type { PageCtx } from './Report';
 import { Footer } from './Footer';
 import {
@@ -17,9 +18,10 @@ export function FindingPages({
   finding: FindingVM;
   ctx: PageCtx;
 }) {
-  const engagementLine = `SwiftAnt Security · finding ${f.code}`;
+  const engagementLine = `${labels.common.orgName} · finding ${f.code}`;
   const headBg = severityTintBg(f.severity);
   const scoreBg = severityBarColor(f.severity);
+  const L = labels.report;
 
   // Rail items. IF: each left out when empty — see CLAUDE.md §11 conditional rendering.
   const rail: { label: string; value: string }[] = [];
@@ -35,6 +37,14 @@ export function FindingPages({
   const showRemediation = f.remediation.length > 0;
   const showBusinessImpact = (f.businessImpact?.length ?? 0) > 0;
 
+  // The continued-strip caption is built in JS so the connector stays out
+  // of JSXText.
+  const continuedCaption = `${f.shortTitle ?? f.title} · ${L.panels.continued}`;
+
+  // "NOTE FOR <round> · " built as a single JS string.
+  const currentRoundLabel = f.statusHistory?.find((n) => n.isCurrent)?.roundLabel ?? '';
+  const noteForLine = `${L.panels.noteFor} ${currentRoundLabel} · `;
+
   return (
     <>
       <section
@@ -49,7 +59,7 @@ export function FindingPages({
             <span className="vector">{f.cvssVector}</span>
           </div>
           <div className="score">
-            <div className="label">CVSS 3.1</div>
+            <div className="label">{L.panels.cvss31}</div>
             <div className="row" style={{ alignItems: 'baseline', gap: 6 }}>
               <span className="num">{f.cvssScore.toFixed(1)}</span>
               <span className="note" style={{ color: 'var(--muted)' }}>/ 10</span>
@@ -71,35 +81,37 @@ export function FindingPages({
 
         {showHistory ? (
           <div className="card stack" style={{ gap: 12 }}>
-            <div className="label spaced">STATUS HISTORY</div>
+            <div className="label spaced">{L.panels.statusHistory}</div>
             <div className="timeline">
-              {f.statusHistory!.map((n) => (
-                <div key={n.roundLabel} className="node">
-                  <div className="rail">
-                    <span
-                      className="dot"
-                      style={{
-                        background: severityBarColor(
-                          n.status === 'Closed'
-                            ? 'Informational'
-                            : n.status === 'Retest Failed'
-                              ? 'High'
-                              : 'Critical',
-                        ),
-                      }}
-                    />
-                    <span className="line" />
+              {f.statusHistory!.map((n) => {
+                const nodeLine = n.isCurrent
+                  ? `${n.roundLabel} · ${formatDate(n.date)} · this report`
+                  : `${n.roundLabel} · ${formatDate(n.date)}`;
+                return (
+                  <div key={n.roundLabel} className="node">
+                    <div className="rail">
+                      <span
+                        className="dot"
+                        style={{
+                          background: severityBarColor(
+                            n.status === 'Closed'
+                              ? 'Informational'
+                              : n.status === 'Retest Failed'
+                                ? 'High'
+                                : 'Critical',
+                          ),
+                        }}
+                      />
+                      <span className="line" />
+                    </div>
+                    <div className="label">{nodeLine}</div>
+                    <div>
+                      <span className={`pill ${statusPillClass(n.status)}`}>{n.status}</span>
+                    </div>
+                    {n.reason ? <div className="why">{n.reason}</div> : null}
                   </div>
-                  <div className="label">
-                    {n.roundLabel} · {formatDate(n.date)}
-                    {n.isCurrent ? ' · this report' : ''}
-                  </div>
-                  <div>
-                    <span className={`pill ${statusPillClass(n.status)}`}>{n.status}</span>
-                  </div>
-                  {n.reason ? <div className="why">{n.reason}</div> : null}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : null}
@@ -107,14 +119,14 @@ export function FindingPages({
         <div className="two-col">
           <div className="main">
             <div className="stack">
-              <h3>Description</h3>
+              <h3>{L.headings.description}</h3>
               {f.description.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
             </div>
             {showBusinessImpact ? (
               <div className="stack">
-                <h3>Business impact</h3>
+                <h3>{L.headings.businessImpact}</h3>
                 <ul className="points">
                   {f.businessImpact!.map((p, i) => (
                     <li key={i}>{p}</li>
@@ -136,7 +148,7 @@ export function FindingPages({
         {f.roundNote ? (
           <div className="round-note">
             <span className="label" style={{ color: 'var(--ink-2)' }}>
-              NOTE FOR {f.statusHistory?.find((n) => n.isCurrent)?.roundLabel ?? ''} ·{' '}
+              {noteForLine}
             </span>
             {f.roundNote}
           </div>
@@ -149,12 +161,12 @@ export function FindingPages({
         <div className="panel row" style={{ padding: '10px 18px', gap: 12 }}>
           <span className="pill code">{f.code}</span>
           <span className="note" style={{ color: 'var(--ink-2)' }}>
-            {f.shortTitle ?? f.title} · continued
+            {continuedCaption}
           </span>
         </div>
 
         <div className="stack" style={{ gap: 10 }}>
-          <h3 className="inset">Steps to reproduce</h3>
+          <h3 className="inset">{L.headings.stepsToReproduce}</h3>
           {f.steps.map((s) => (
             <div key={s.n} className="step">
               <div className="n">{s.n}</div>
@@ -176,13 +188,13 @@ export function FindingPages({
             <div className="grid-2">
               {f.expectedResult ? (
                 <div className="result">
-                  <div className="label">EXPECTED RESULT</div>
+                  <div className="label">{L.panels.expectedResult}</div>
                   {f.expectedResult}
                 </div>
               ) : null}
               {f.actualResult ? (
                 <div className="result actual">
-                  <div className="label">ACTUAL RESULT</div>
+                  <div className="label">{L.panels.actualResult}</div>
                   {f.actualResult}
                 </div>
               ) : null}
@@ -192,35 +204,37 @@ export function FindingPages({
 
         {showEvidence ? (
           <div className="stack">
-            <h3 className="inset">Evidence</h3>
+            <h3 className="inset">{L.headings.evidence}</h3>
             <div className={f.evidence.length === 1 ? 'stack' : 'grid-2'}>
-              {f.evidence.map((e, i) => (
-                <div key={i} className="figure">
-                  <div className="shot">
-                    {e.filePath ? (
-                      <img src={`file://${e.filePath}`} alt={e.caption} />
-                    ) : (
-                      'Evidence screenshot'
-                    )}
+              {f.evidence.map((e, i) => {
+                const phaseLabel = e.phase === 'after' ? 'After' : 'Before';
+                const figPrefix = e.figureNumber ? `Fig. ${e.figureNumber} ` : '';
+                const captionLine = `${figPrefix}${e.caption}`;
+                return (
+                  <div key={i} className="figure">
+                    <div className="shot">
+                      {e.filePath ? (
+                        <img src={`file://${e.filePath}`} alt={e.caption} />
+                      ) : null}
+                    </div>
+                    <div className="cap">
+                      <span
+                        className={`pill ${e.phase === 'after' ? 'st-closed' : 'st-confirmed'}`}
+                      >
+                        {`${phaseLabel} · ${e.roundLabel}`}
+                      </span>
+                      {captionLine}
+                    </div>
                   </div>
-                  <div className="cap">
-                    <span
-                      className={`pill ${e.phase === 'after' ? 'st-closed' : 'st-confirmed'}`}
-                    >
-                      {e.phase === 'after' ? 'After' : 'Before'} · {e.roundLabel}
-                    </span>
-                    {e.figureNumber ? `Fig. ${e.figureNumber} ` : ''}
-                    {e.caption}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : null}
 
         {showRemediation ? (
           <div className="stack inset" style={{ gap: 10 }}>
-            <h3>Remediation</h3>
+            <h3>{L.headings.remediation}</h3>
             {f.remediation.map((r, i) => (
               <div key={i} className="rem">
                 <div className="when">
