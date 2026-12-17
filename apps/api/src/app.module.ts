@@ -7,6 +7,7 @@ import { ClientsModule } from './modules/clients/clients.module';
 import { EngagementsModule } from './modules/engagements/engagements.module';
 import { RoundsModule } from './modules/rounds/rounds.module';
 import { FindingsModule } from './modules/findings/findings.module';
+import { EvidenceModule } from './modules/evidence/evidence.module';
 import { CvssModule } from './modules/cvss/cvss.module';
 
 @Module({
@@ -22,6 +23,7 @@ import { CvssModule } from './modules/cvss/cvss.module';
     EngagementsModule,
     RoundsModule,
     FindingsModule,
+    EvidenceModule,
     CvssModule,
     ReportModule,
   ],
