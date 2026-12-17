@@ -18,6 +18,7 @@ import {
 import { zBody } from '../../common/zod-validation.pipe';
 import { RoundsService } from './rounds.service';
 import { ValidationService } from './validation.service';
+import { IssueService } from './issue.service';
 
 /**
  * Rounds live under their engagement for listing and creation, and under
@@ -29,6 +30,7 @@ export class RoundsController {
   constructor(
     @Inject(RoundsService) private readonly svc: RoundsService,
     @Inject(ValidationService) private readonly validator: ValidationService,
+    @Inject(IssueService) private readonly issuer: IssueService,
   ) {}
 
   @Get('engagements/:engagementId/rounds')
@@ -80,5 +82,16 @@ export class RoundsController {
   @Post('rounds/:id/validate')
   validate(@Param('id') id: string) {
     return this.validator.validate(id);
+  }
+
+  /**
+   * Issue the round. Runs validate, refuses if there are blocking items,
+   * then renders + writes + hashes + locks in that order. The response
+   * is the locked Round row.
+   */
+  @HttpCode(200)
+  @Post('rounds/:id/issue')
+  issue(@Param('id') id: string) {
+    return this.issuer.issue(id);
   }
 }
