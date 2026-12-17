@@ -4,7 +4,8 @@ import { LoginPage } from './pages/login.page';
 import { FirstRunPage } from './pages/first-run.page';
 import { AppShell } from './components/app-shell';
 import { DashboardPage } from './pages/dashboard.page';
-import { PlaceholderPage } from './pages/placeholder.page';
+import { LibraryPage } from './pages/library.page';
+import { SettingsPage } from './pages/settings.page';
 import { ClientsPage } from './pages/clients.page';
 import { ClientDetailPage } from './pages/client-detail.page';
 import { EngagementsPage } from './pages/engagements.page';
@@ -52,8 +53,8 @@ export function App() {
         <Route path="engagements/:engagementId/rounds/:roundId/findings/:findingId" element={<FindingEditorPage />} />
         <Route path="engagements/:id" element={<EngagementDetailPage />} />
         <Route path="engagements/:id/*" element={<EngagementDetailPage />} />
-        <Route path="library" element={<PlaceholderPage title="Library" />} />
-        <Route path="settings" element={<PlaceholderPage title="Settings" />} />
+        <Route path="library" element={<LibraryPage />} />
+        <Route path="settings" element={<SettingsPage />} />
       </Route>
     </Routes>
   );
