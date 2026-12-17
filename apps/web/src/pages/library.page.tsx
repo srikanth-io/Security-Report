@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Plus, Save, Search, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
@@ -60,11 +60,14 @@ export function LibraryPage() {
     queryFn: () => api.get<LibraryFinding[]>('/library/findings'),
   });
 
-  // When the selection or the list changes, pull the matching record
-  // into local draft state so edits don't lose on refetch. Null id
-  // means "new template".
+  // Hydrate the local draft only when the user changes selection.
+  // react-query's refetchOnWindowFocus can produce a fresh list.data
+  // reference while the user is typing; depending on it here would
+  // overwrite unsaved edits every time the window regained focus.
+  // The ref lets us reach into the current list without re-firing.
+  const listRef = useRef(list.data);
+  listRef.current = list.data;
   useEffect(() => {
-    if (!list.data) return;
     if (selected === null) {
       setDraft(null);
       return;
@@ -73,7 +76,9 @@ export function LibraryPage() {
       setDraft({ id: '__new__', ...EMPTY });
       return;
     }
-    const row = list.data.find((r) => r.id === selected);
+    const rows = listRef.current;
+    if (!rows) return; // first load: the next effect fires when list.data arrives
+    const row = rows.find((r) => r.id === selected);
     if (row) {
       // The server returns undefined for empty arrays/strings; coerce to
       // the editor's expected shape so .join() and .length are safe.
@@ -91,7 +96,29 @@ export function LibraryPage() {
         cvssVector: row.cvssVector ?? '',
       });
     }
-  }, [selected, list.data]);
+  }, [selected]);
+
+  // Separate effect for the first-load case: selection may have been
+  // set before the list arrived (e.g. a deep-link in a future route),
+  // so hydrate once when data lands AND nothing is already drafted.
+  useEffect(() => {
+    if (!list.data || !selected || selected === '__new__' || draft) return;
+    const row = list.data.find((r) => r.id === selected);
+    if (!row) return;
+    setDraft({
+      ...row,
+      description: row.description?.length ? row.description : [''],
+      impact: row.impact?.length ? row.impact : [''],
+      remediation: row.remediation?.length
+        ? row.remediation
+        : [{ order: 1, priority: 'short-term', text: '' }],
+      cweIds: row.cweIds ?? [],
+      shortTitle: row.shortTitle ?? '',
+      owaspTop10: row.owaspTop10 ?? '',
+      owaspApi: row.owaspApi ?? '',
+      cvssVector: row.cvssVector ?? '',
+    });
+  }, [list.data, selected, draft]);
 
   const filtered = useMemo(() => {
     const rows = list.data ?? [];

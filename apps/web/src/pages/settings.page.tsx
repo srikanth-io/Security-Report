@@ -393,9 +393,20 @@ function SecurityPanel() {
 
   const register = useMutation({
     mutationFn: async (name: string) => {
-      const options = await api.post<any>('/auth/passkeys/register-start', { name });
-      const credential = await startRegistration(options);
-      return api.post('/auth/passkeys/register-finish', { response: credential, name });
+      // Backend returns a 3-field envelope; startRegistration wants
+      // only the WebAuthn options object. The challengeId must ride
+      // back with the finish call so the server can look up the
+      // pending challenge it stored.
+      const envelope = await api.post<{ challengeId: string; options: any; passkeyName: string }>(
+        '/auth/passkeys/register-start',
+        { name },
+      );
+      const credential = await startRegistration(envelope.options);
+      return api.post('/auth/passkeys/register-finish', {
+        challengeId: envelope.challengeId,
+        name,
+        response: credential,
+      });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['passkeys'] });
@@ -535,12 +546,17 @@ function TotpSetupDialog({
   const [data, setData] = useState<{ otpauthUri: string; secret: string } | null>(null);
   const [qr, setQr] = useState<string>('');
   const [code, setCode] = useState('');
+  // Backend issues a fresh set of recovery codes when 2FA is first
+  // enabled; show them once (this is the only chance) before letting
+  // the operator close the dialog.
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
 
   useEffect(() => {
     if (!open) {
       setData(null);
       setCode('');
       setQr('');
+      setRecoveryCodes(null);
       return;
     }
     api
@@ -558,11 +574,18 @@ function TotpSetupDialog({
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const verify = useMutation({
-    mutationFn: () => api.post('/auth/2fa/verify', { code }),
-    onSuccess: () => {
+    // Backend wants {secret, code}; the secret ties the verification
+    // to the setup call so an attacker who racks up 6-digit guesses
+    // on a hijacked session can't bind their own authenticator.
+    mutationFn: () =>
+      api.post<{ ok: true; recoveryCodes: string[] }>('/auth/2fa/verify', {
+        secret: data?.secret,
+        code,
+      }),
+    onSuccess: (resp) => {
       push({ title: '2FA enabled' });
       onEnabled();
-      onClose();
+      setRecoveryCodes(resp.recoveryCodes ?? []);
     },
     onError: (e) => {
       const c = e instanceof ApiError ? e.code : 'HTTP_0';
@@ -573,37 +596,65 @@ function TotpSetupDialog({
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Set up two-factor</DialogTitle>
-          <DialogDescription>
-            Scan with any authenticator app, then enter the 6-digit code to confirm.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col items-center gap-4">
-          {qr && <img src={qr} alt="2FA QR code" className="rounded border" />}
-          {data && (
-            <div className="text-center">
-              <p className="text-xs text-muted-foreground mb-1">Or paste the secret manually:</p>
-              <code className="font-mono text-xs bg-muted px-2 py-1 rounded break-all">
-                {data.secret}
-              </code>
+        {recoveryCodes ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Save your recovery codes</DialogTitle>
+              <DialogDescription>
+                Each code works once. Store them off this machine — they are the only way back
+                in if the authenticator is lost, and this is the only time the full list is
+                shown.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-2 p-2 bg-muted rounded">
+              {recoveryCodes.map((c) => (
+                <code key={c} className="font-mono text-sm px-2 py-1 bg-background rounded text-center">
+                  {c}
+                </code>
+              ))}
             </div>
-          )}
-          <Input
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="123456"
-            className="font-mono text-center text-xl w-40 tracking-widest"
-          />
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={() => verify.mutate()} disabled={code.length !== 6 || verify.isPending}>
-            Enable 2FA
-          </Button>
-        </DialogFooter>
+            <DialogFooter>
+              <Button onClick={onClose}>I saved them</Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Set up two-factor</DialogTitle>
+              <DialogDescription>
+                Scan with any authenticator app, then enter the 6-digit code to confirm.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-col items-center gap-4">
+              {qr && <img src={qr} alt="2FA QR code" className="rounded border" />}
+              {data && (
+                <div className="text-center">
+                  <p className="text-xs text-muted-foreground mb-1">Or paste the secret manually:</p>
+                  <code className="font-mono text-xs bg-muted px-2 py-1 rounded break-all">
+                    {data.secret}
+                  </code>
+                </div>
+              )}
+              <Input
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="123456"
+                className="font-mono text-center text-xl w-40 tracking-widest"
+              />
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => verify.mutate()}
+                disabled={code.length !== 6 || verify.isPending || !data?.secret}
+              >
+                Enable 2FA
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
