@@ -308,12 +308,23 @@ model Reference {
 }
 
 model AuditLog {
-  id       String   @id @default(cuid())
-  at       DateTime @default(now())
-  action   String
-  entity   String
-  entityId String
-  diff     String // JSON
+  id            String   @id @default(cuid())
+  at            DateTime @default(now())
+  actorUserId   String?  // null for pre-auth events (first-run, login attempts)
+  actorUsername String?  // snapshotted so deleting a user does not blank history
+  action        String   // POST_login, PATCH_round, DELETE_evidence, …
+  entity        String   // engagement | round | finding | snapshot | evidence | auth | …
+  entityId      String   // "" when the route has no :id
+  method        String
+  path          String
+  statusCode    Int
+  ipAddress     String?
+  userAgent     String?
+  diff          String // JSON — request body with secrets redacted
+
+  @@index([at])
+  @@index([entity, entityId])
+  @@index([actorUserId])
 }
 
 model User {
