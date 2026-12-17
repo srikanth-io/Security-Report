@@ -7,11 +7,18 @@ export class ApiError extends Error {
   code: string;
   status: number;
   issues?: Array<{ path: string; code: string; message: string }>;
-  constructor(code: string, status: number, issues?: ApiError['issues']) {
+  /**
+   * Whole error body from the API (minus Nest's `message` + `statusCode`),
+   * so callers can lift inline payloads like ROUND_HAS_BLOCKING_ISSUES's
+   * blocking/warnings lists without a second round-trip to /validate.
+   */
+  detail?: Record<string, unknown>;
+  constructor(code: string, status: number, issues?: ApiError['issues'], detail?: Record<string, unknown>) {
     super(code);
     this.code = code;
     this.status = status;
     this.issues = issues;
+    this.detail = detail;
   }
 }
 
@@ -54,7 +61,8 @@ async function request<T>(path: string, opts: FetchOpts = {}): Promise<T> {
   const json = text ? safeParse(text) : undefined;
   if (!res.ok) {
     const code = extractCode(json) ?? `HTTP_${res.status}`;
-    throw new ApiError(code, res.status, (json as { issues?: ApiError['issues'] })?.issues);
+    const j = (json as Record<string, unknown>) ?? {};
+    throw new ApiError(code, res.status, j.issues as ApiError['issues'], detailOf(j));
   }
   return (json ?? ({} as T)) as T;
 }
@@ -63,7 +71,14 @@ async function errorFrom(res: Response): Promise<ApiError> {
   const text = await res.text().catch(() => '');
   const json = text ? safeParse(text) : undefined;
   const code = extractCode(json) ?? `HTTP_${res.status}`;
-  return new ApiError(code, res.status, (json as { issues?: ApiError['issues'] })?.issues);
+  const j = (json as Record<string, unknown>) ?? {};
+  return new ApiError(code, res.status, j.issues as ApiError['issues'], detailOf(j));
+}
+
+function detailOf(j: Record<string, unknown>): Record<string, unknown> | undefined {
+  const { message, statusCode, error, issues, ...rest } = j;
+  void message; void statusCode; void error; void issues;
+  return Object.keys(rest).length ? rest : undefined;
 }
 
 function safeParse(s: string): unknown {

@@ -18,6 +18,7 @@ import { StatusBadge } from '../components/status-badge';
 import { useToast } from '../providers/toast.provider';
 import { NarrativeTab } from './round-narrative.tab';
 import { RoadmapTab } from './round-roadmap.tab';
+import { IssueTab } from './round-issue.tab';
 
 export function EngagementDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -99,6 +100,7 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
             <TabsTrigger value="findings">Findings</TabsTrigger>
             <TabsTrigger value="narrative">Narrative</TabsTrigger>
             <TabsTrigger value="roadmap">Roadmap</TabsTrigger>
+            <TabsTrigger value="issue">Preview &amp; issue</TabsTrigger>
           </TabsList>
           <TabsContent value="findings">
             <FindingsPanel
@@ -115,6 +117,14 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
               engagementId={engagementId}
               roundId={activeRound.id}
               locked={activeRound.status === 'issued'}
+            />
+          </TabsContent>
+          <TabsContent value="issue">
+            <IssueTab
+              roundId={activeRound.id}
+              roundLabel={activeRound.label}
+              roundStatus={activeRound.status}
+              pdfSha256={activeRound.pdfSha256 ?? null}
             />
           </TabsContent>
         </Tabs>
