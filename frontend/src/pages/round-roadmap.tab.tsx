@@ -1,16 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Save, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
+import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
-import { cn, codeToText } from '../lib/utils';
+import { codeToText } from '../lib/utils';
 import type { FindingListItem } from '../lib/types';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { isLive } from '../lib/status';
+import { Alert } from '../components/ui/alert';
+import { ConfirmDialog } from '../components/ui/alert-dialog';
+import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
+import { Separator } from '../components/ui/misc';
+import { ErrorState, Field, LockedBanner, PageHeader } from '../components/page';
+import { PageLoader } from '../components/math-loader';
+import { RoadmapCard } from '../components/finding/roadmap-card';
+import { FindingPicker } from '../components/finding/finding-picker';
 import { useToast } from '../providers/toast.provider';
 
 type Priority = 'P0' | 'P1' | 'P2';
+const PRIORITIES: Priority[] = ['P0', 'P1', 'P2'];
 
 type RoadmapItem = {
   findingIds: string[];
@@ -44,24 +55,26 @@ type RoundWithRoadmap = {
   roadmapBuckets: ServerRoadmapBucket[];
 };
 
+type SnapshotRow = { findingId: string; status: string; severity: string };
+
 const DEFAULT_BUCKETS: RoadmapBucket[] = [
   { priority: 'P0', timeline: '7 days', items: [] },
   { priority: 'P1', timeline: '30 days', items: [] },
   { priority: 'P2', timeline: '90 days', items: [] },
 ];
 
-const PRIORITY_LABEL: Record<Priority, string> = {
-  P0: 'P0 — Immediate',
-  P1: 'P1 — Short-term',
-  P2: 'P2 — Long-term',
-};
+// §7: Critical / High → P0, Medium → P1, Low / Informational → P2.
+function suggestedBucket(severity: string): Priority {
+  if (severity === 'Critical' || severity === 'High') return 'P0';
+  if (severity === 'Medium') return 'P1';
+  return 'P2';
+}
 
-const PRIORITY_COLOR: Record<Priority, string> = {
-  P0: 'border-sev-critical/40 bg-sev-critical/5',
-  P1: 'border-sev-medium/40 bg-sev-medium/5',
-  P2: 'border-sev-low/40 bg-sev-low/5',
-};
-
+/**
+ * Remediation roadmap (L16): three buckets. Each bucket holds actions; an
+ * action is its text plus the findings it covers. Save is one PUT with the
+ * whole board.
+ */
 export function RoadmapTab({
   engagementId,
   roundId,
@@ -72,7 +85,8 @@ export function RoadmapTab({
   locked: boolean;
 }) {
   const qc = useQueryClient();
-  const { push } = useToast();
+  const toast = useToast();
+  const t = ui.finding.roadmap;
 
   const round = useQuery({
     queryKey: ['round', roundId],
@@ -84,57 +98,91 @@ export function RoadmapTab({
     queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/findings`),
   });
 
+  // Severity and status of each finding in this round: badges on the cards,
+  // the suggested buckets and the "not in a bucket" notice.
+  const snaps = useQuery({
+    queryKey: ['round-snapshots', roundId],
+    queryFn: () => api.get<SnapshotRow[]>(`/rounds/${roundId}/snapshots`),
+  });
+
   const [buckets, setBuckets] = useState<RoadmapBucket[]>(DEFAULT_BUCKETS);
   const [picker, setPicker] = useState<{ bucket: Priority; item: number } | null>(null);
+  const [removing, setRemoving] = useState<{ bucket: Priority; item: number } | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
 
-  // Hydrate from server once. If the round carries no buckets, we keep the
-  // DEFAULT ones so the user sees a workable board rather than an empty
-  // state — Save writes whatever is currently on screen.
+  // Hydrate from the server once per round. If the round carries no buckets
+  // the defaults stay, so the tester sees a workable board; Save writes
+  // whatever is on screen. A background refetch must not replace edits.
+  const loadedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!round.data) return;
+    if (!round.data || loadedFor.current === roundId) return;
+    loadedFor.current = roundId;
     const server = round.data.roadmapBuckets ?? [];
-    const base: RoadmapBucket[] = ['P0', 'P1', 'P2'].map((p) => {
-      const found = server.find((b) => b.priority === p);
-      return {
-        priority: p as Priority,
-        timeline: found?.timeline ?? DEFAULT_BUCKETS.find((d) => d.priority === p)!.timeline,
-        items: (found?.items ?? []).map((it) => ({
-          findingIds: safeParseStringArray(it.findingIds),
-          actionText: it.actionText,
-          order: it.order,
-        })),
-      };
-    });
-    setBuckets(base);
-  }, [round.data]);
+    setBuckets(
+      PRIORITIES.map((p) => {
+        const found = server.find((b) => b.priority === p);
+        return {
+          priority: p,
+          timeline: found?.timeline ?? DEFAULT_BUCKETS.find((d) => d.priority === p)!.timeline,
+          items: (found?.items ?? []).map((it) => ({
+            findingIds: safeParseStringArray(it.findingIds),
+            actionText: it.actionText,
+            order: it.order,
+          })),
+        };
+      }),
+    );
+    setShowErrors(false);
+  }, [round.data, roundId]);
 
-  const findingByCode = useMemo(() => {
+  const findingById = useMemo(() => {
     const m = new Map<string, FindingListItem>();
     for (const f of findings.data ?? []) m.set(f.id, f);
     return m;
   }, [findings.data]);
 
+  const snapById = useMemo(() => {
+    const m = new Map<string, SnapshotRow>();
+    for (const s of snaps.data ?? []) m.set(s.findingId, s);
+    return m;
+  }, [snaps.data]);
+
   const save = useMutation({
-    mutationFn: () => api.put(`/rounds/${roundId}/roadmap`, {
-      buckets: buckets.map((b) => ({
-        priority: b.priority,
-        timeline: b.timeline,
-        items: b.items.map((it, i) => ({
-          findingIds: it.findingIds,
-          actionText: it.actionText,
-          order: i + 1,
+    mutationFn: () =>
+      api.put(`/rounds/${roundId}/roadmap`, {
+        buckets: buckets.map((b) => ({
+          priority: b.priority,
+          timeline: b.timeline,
+          items: b.items.map((it, i) => ({
+            findingIds: it.findingIds,
+            actionText: it.actionText,
+            order: i + 1,
+          })),
         })),
-      })),
-    }),
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['round', roundId] });
-      push({ title: 'Roadmap saved' });
+      setShowErrors(false);
+      toast.success(t.toast.saved);
     },
     onError: (e) => {
       const code = e instanceof ApiError ? e.code : 'HTTP_0';
-      push({ title: 'Save failed', description: codeToText(code), variant: 'destructive' });
+      toast.error(t.toast.saveFailed, codeToText(code, ui.common.state.genericError));
     },
   });
+
+  const invalid = buckets.some(
+    (b) => !b.timeline.trim() || b.items.some((it) => !it.actionText.trim() || it.findingIds.length === 0),
+  );
+
+  function onSave() {
+    if (invalid) {
+      setShowErrors(true);
+      return;
+    }
+    save.mutate();
+  }
 
   function patchBucket(priority: Priority, patch: Partial<RoadmapBucket>) {
     setBuckets((prev) => prev.map((b) => (b.priority === priority ? { ...b, ...patch } : b)));
@@ -162,92 +210,242 @@ export function RoadmapTab({
     patchBucket(priority, { items: bucket.items.filter((_, i) => i !== index) });
   }
 
-  if (round.isLoading) return <p className="text-sm text-muted-foreground p-8">Loading…</p>;
+  /** Move one finding to another bucket: into its first action, or a new one. */
+  function moveFinding(from: Priority, index: number, id: string, to: Priority) {
+    if (from === to) return;
+    setBuckets((prev) =>
+      prev.map((b) => {
+        if (b.priority === from) {
+          return {
+            ...b,
+            items: b.items.map((it, i) =>
+              i === index ? { ...it, findingIds: it.findingIds.filter((x) => x !== id) } : it,
+            ),
+          };
+        }
+        if (b.priority === to) {
+          if (b.items.length === 0) return { ...b, items: [{ findingIds: [id], actionText: '', order: 0 }] };
+          return {
+            ...b,
+            items: b.items.map((it, i) =>
+              i === 0 && !it.findingIds.includes(id) ? { ...it, findingIds: [...it.findingIds, id] } : it,
+            ),
+          };
+        }
+        return b;
+      }),
+    );
+  }
+
+  /** Put every live finding in the bucket its severity suggests. */
+  function resetToSuggested() {
+    const live = (snaps.data ?? []).filter((s) => isLive(s.status));
+    setBuckets((prev) =>
+      prev.map((b) => {
+        const ids = live.filter((s) => suggestedBucket(s.severity) === b.priority).map((s) => s.findingId);
+        if (ids.length === 0) return { ...b, items: [] };
+        const actionText = b.items
+          .map((it) => it.actionText.trim())
+          .filter(Boolean)
+          .join('\n');
+        return { ...b, items: [{ findingIds: ids, actionText, order: 0 }] };
+      }),
+    );
+    setConfirmReset(false);
+  }
+
+  if (round.isLoading) return <PageLoader label={t.loading} />;
+  if (round.isError || !round.data) return <ErrorState onRetry={() => round.refetch()} />;
+
+  const codeOf = (id: string) => findingById.get(id)?.code ?? id.slice(0, 6);
+
+  // Every live finding must sit in exactly one bucket (§13).
+  const placed = buckets.flatMap((b) => b.items.flatMap((it) => it.findingIds));
+  const placedSet = new Set(placed);
+  const unassigned = (snaps.data ?? []).filter((s) => isLive(s.status) && !placedSet.has(s.findingId));
+  const duplicates = Array.from(new Set(placed.filter((id, i) => placed.indexOf(id) !== i)));
+
+  const removingItem = removing
+    ? buckets.find((b) => b.priority === removing.bucket)?.items[removing.item]
+    : undefined;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          Every live finding must sit in exactly one bucket before the round can be issued.
-        </p>
-        <Button onClick={() => save.mutate()} disabled={locked || save.isPending}>
-          <Save className="h-4 w-4 mr-2" />
-          {save.isPending ? 'Saving…' : 'Save roadmap'}
-        </Button>
-      </div>
+    <div className="flex min-w-0 flex-col gap-4">
+      {locked && <LockedBanner>{t.lockedBanner}</LockedBanner>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {buckets.map((b) => (
-          <Card key={b.priority} className={cn('border-l-4', PRIORITY_COLOR[b.priority])}>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">{PRIORITY_LABEL[b.priority]}</CardTitle>
-                <Input
-                  value={b.timeline}
-                  disabled={locked}
-                  onChange={(e) => patchBucket(b.priority, { timeline: e.target.value })}
-                  className="w-28 h-8 text-xs"
-                  placeholder="7 days"
-                />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {b.items.length === 0 && (
-                <p className="text-xs text-muted-foreground text-center py-4">
-                  No actions in this bucket.
-                </p>
-              )}
-              {b.items.map((it, i) => (
-                <div key={i} className="rounded-md border bg-background p-3 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <Textarea
-                      rows={2}
-                      disabled={locked}
-                      value={it.actionText}
-                      onChange={(e) => patchItem(b.priority, i, { actionText: e.target.value })}
-                      placeholder="Action, in imperative voice."
-                      className="text-sm"
-                    />
-                    {!locked && (
-                      <Button variant="ghost" size="icon" onClick={() => removeItem(b.priority, i)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-1 items-center">
-                    {it.findingIds.map((id) => {
-                      const f = findingByCode.get(id);
-                      return (
-                        <span key={id} className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs font-mono">
-                          {f?.code ?? id.slice(0, 6)}
-                          {!locked && (
-                            <button
-                              type="button"
-                              onClick={() => patchItem(b.priority, i, { findingIds: it.findingIds.filter((x) => x !== id) })}
-                              className="opacity-70 hover:opacity-100"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          )}
-                        </span>
-                      );
-                    })}
-                    {!locked && (
-                      <Button variant="ghost" size="sm" onClick={() => setPicker({ bucket: b.priority, item: i })}>
-                        <Plus className="h-3 w-3 mr-1" /> Add finding
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-              {!locked && (
-                <Button variant="outline" size="sm" onClick={() => addItem(b.priority)}>
-                  <Plus className="h-3 w-3 mr-1" /> Add action
+      <PageHeader
+        size="sm"
+        title={t.title}
+        subtitle={locked ? undefined : t.subtitle}
+        actions={
+          !locked && (
+            <>
+              {(snaps.data ?? []).some((s) => isLive(s.status)) && (
+                <Button variant="outline" size="sm" onClick={() => setConfirmReset(true)}>
+                  {t.reset}
                 </Button>
               )}
-            </CardContent>
-          </Card>
-        ))}
+              <Button size="sm" loading={save.isPending} onClick={onSave}>
+                {t.save}
+              </Button>
+            </>
+          )
+        }
+      />
+
+      {!locked && showErrors && invalid && <Alert variant="error" title={t.errors.summary} />}
+      {!locked && unassigned.length > 0 && (
+        <Alert variant="warning" title={t.unassignedTitle(unassigned.length)}>
+          {t.unassignedBody(unassigned.map((s) => codeOf(s.findingId)).join(', '))}
+        </Alert>
+      )}
+      {!locked && duplicates.length > 0 && (
+        <Alert variant="warning" title={t.duplicateTitle(duplicates.length)}>
+          {t.duplicateBody(duplicates.map(codeOf).join(', '))}
+        </Alert>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {buckets.map((b) => {
+          const count = new Set(b.items.flatMap((it) => it.findingIds)).size;
+          const timelineId = `roadmap-timeline-${b.priority}`;
+          const timelineError = showErrors && !b.timeline.trim();
+          return (
+            <section
+              key={b.priority}
+              aria-label={b.priority}
+              className="flex min-w-0 flex-col gap-2.5 rounded-2xl bg-muted p-3"
+            >
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-display text-base font-semibold">{b.priority}</span>
+                {locked ? (
+                  b.timeline && <Badge dot={false}>{b.timeline}</Badge>
+                ) : (
+                  <Input
+                    id={timelineId}
+                    aria-label={t.timeline(b.priority)}
+                    aria-invalid={timelineError}
+                    value={b.timeline}
+                    maxLength={64}
+                    onChange={(e) => patchBucket(b.priority, { timeline: e.target.value })}
+                    className="h-[30px] w-28 bg-card px-2.5 text-xs"
+                    placeholder={t.timelinePlaceholder}
+                  />
+                )}
+                <span className="text-xs text-muted-foreground">{t.findings(count)}</span>
+              </div>
+              {timelineError && (
+                <div role="alert" className="text-xs text-sev-critical">
+                  {t.errors.timeline}
+                </div>
+              )}
+
+              {b.items.length === 0 && (
+                <div className="px-1 py-3 text-center text-xs text-muted-foreground">{t.emptyBucket}</div>
+              )}
+
+              {b.items.map((it, i) => {
+                const textId = `roadmap-action-${b.priority}-${i}`;
+                const textError = showErrors && !it.actionText.trim();
+                const findingsError = showErrors && it.findingIds.length === 0;
+                return (
+                  <div key={i} className="flex min-w-0 flex-col gap-2.5">
+                    {i > 0 && <Separator />}
+                    {it.findingIds.map((id) => {
+                      const f = findingById.get(id);
+                      return (
+                        <RoadmapCard
+                          key={id}
+                          code={codeOf(id)}
+                          title={f ? f.shortTitle || f.title : undefined}
+                          severity={snapById.get(id)?.severity}
+                          controls={
+                            !locked && (
+                              <>
+                                <Select
+                                  aria-label={t.moveTo(codeOf(id))}
+                                  className="h-[30px] w-20 px-2 text-xs"
+                                  value={b.priority}
+                                  onChange={(e) => moveFinding(b.priority, i, id, e.target.value as Priority)}
+                                >
+                                  {PRIORITIES.map((p) => (
+                                    <option key={p} value={p}>
+                                      {p}
+                                    </option>
+                                  ))}
+                                </Select>
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  aria-label={t.unlink(codeOf(id))}
+                                  onClick={() =>
+                                    patchItem(b.priority, i, { findingIds: it.findingIds.filter((x) => x !== id) })
+                                  }
+                                >
+                                  <X aria-hidden="true" />
+                                </Button>
+                              </>
+                            )
+                          }
+                        />
+                      );
+                    })}
+                    {it.findingIds.length === 0 && locked && (
+                      <div className="px-1 text-xs text-muted-foreground">{t.noFindings}</div>
+                    )}
+                    {findingsError && (
+                      <div role="alert" className="px-1 text-xs text-sev-critical">
+                        {t.errors.findings}
+                      </div>
+                    )}
+                    {!locked && (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Button variant="ghost" size="sm" onClick={() => setPicker({ bucket: b.priority, item: i })}>
+                          <Plus aria-hidden="true" />
+                          {t.addFinding}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            it.actionText.trim() || it.findingIds.length > 0
+                              ? setRemoving({ bucket: b.priority, item: i })
+                              : removeItem(b.priority, i)
+                          }
+                        >
+                          <Trash2 aria-hidden="true" />
+                          {t.removeAction}
+                        </Button>
+                      </div>
+                    )}
+                    <Field label={t.actionText} htmlFor={textId} error={textError ? t.errors.actionText : undefined}>
+                      <Textarea
+                        id={textId}
+                        rows={3}
+                        maxLength={2000}
+                        disabled={locked}
+                        aria-invalid={textError}
+                        value={it.actionText}
+                        onChange={(e) => patchItem(b.priority, i, { actionText: e.target.value })}
+                        placeholder={locked ? undefined : t.actionPlaceholder}
+                        className="bg-card"
+                      />
+                    </Field>
+                  </div>
+                );
+              })}
+
+              {!locked && (
+                <div>
+                  <Button variant="outline" size="sm" onClick={() => addItem(b.priority)}>
+                    <Plus aria-hidden="true" />
+                    {t.addAction}
+                  </Button>
+                </div>
+              )}
+            </section>
+          );
+        })}
       </div>
 
       <FindingPicker
@@ -263,62 +461,29 @@ export function RoadmapTab({
         }}
         onClose={() => setPicker(null)}
       />
-    </div>
-  );
-}
 
-function FindingPicker({
-  open,
-  findings,
-  selected,
-  onToggle,
-  onClose,
-}: {
-  open: boolean;
-  findings: FindingListItem[];
-  selected: string[];
-  onToggle: (id: string) => void;
-  onClose: () => void;
-}) {
-  const [search, setSearch] = useState('');
-  if (!open) return null;
-  const filtered = findings.filter((f) => {
-    const s = search.toLowerCase();
-    return !s || f.code.toLowerCase().includes(s) || f.title.toLowerCase().includes(s);
-  });
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title={t.removeActionConfirmTitle}
+        description={t.removeActionConfirmBody(removingItem?.findingIds.length ?? 0)}
+        confirmLabel={t.removeAction}
+        cancelLabel={ui.common.actions.cancel}
+        onConfirm={() => {
+          if (removing) removeItem(removing.bucket, removing.item);
+          setRemoving(null);
+        }}
+      />
 
-  // Simple right-side drawer, built from plain elements to avoid a new Radix
-  // dependency for one case. Click the overlay or Done to close.
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} aria-hidden />
-      <div className="relative h-full w-full max-w-md bg-background border-l shadow-lg flex flex-col">
-        <div className="flex items-center justify-between p-4 border-b">
-          <div>
-            <h3 className="font-display text-lg font-semibold">Link findings</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">{selected.length} selected</p>
-          </div>
-          <Button variant="outline" size="sm" onClick={onClose}>Done</Button>
-        </div>
-        <div className="p-4 border-b">
-          <Input placeholder="Search by code or title" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-        <div className="flex-1 overflow-y-auto divide-y">
-          {filtered.map((f) => {
-            const on = selected.includes(f.id);
-            return (
-              <label key={f.id} className="flex items-start gap-3 p-3 cursor-pointer hover:bg-muted/50">
-                <input type="checkbox" checked={on} onChange={() => onToggle(f.id)} className="mt-1" />
-                <div className="min-w-0">
-                  <div className="text-xs font-mono text-muted-foreground">{f.code}</div>
-                  <div className="text-sm font-medium truncate">{f.shortTitle ?? f.title}</div>
-                  {f.owaspTop10 && <div className="text-xs text-muted-foreground truncate">{f.owaspTop10}</div>}
-                </div>
-              </label>
-            );
-          })}
-        </div>
-      </div>
+      <ConfirmDialog
+        open={confirmReset}
+        onOpenChange={setConfirmReset}
+        title={t.resetConfirmTitle}
+        description={t.resetConfirmBody}
+        confirmLabel={t.resetConfirm}
+        cancelLabel={ui.common.actions.cancel}
+        onConfirm={resetToSuggested}
+      />
     </div>
   );
 }

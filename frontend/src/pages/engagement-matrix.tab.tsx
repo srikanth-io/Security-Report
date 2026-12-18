@@ -1,17 +1,26 @@
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../lib/api';
-import { cn } from '../lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Link } from 'react-router-dom';
+import { ui } from '@vapt/content';
+import { api, ApiError } from '../lib/api';
+import { codeToText } from '../lib/utils';
+import { isLive, SEVERITY_ORDER } from '../lib/status';
+import type { FindingListItem } from '../lib/types';
+import { Card } from '../components/ui/card';
+import { Checkbox } from '../components/ui/checkbox';
+import { Select } from '../components/ui/select';
+import { Table, TableSkeleton } from '../components/ui/misc';
 import { SeverityBadge } from '../components/severity-badge';
 import { StatusBadge } from '../components/status-badge';
+import { EmptyState, ErrorState, Mono, Muted, PageHeader, Stack } from '../components/page';
 
-type MatrixCell = {
+export type MatrixCell = {
   roundLabel: string;
   roundId: string;
   status: string | null;
 };
 
-type MatrixRow = {
+export type MatrixRow = {
   code: string;
   title: string;
   severity: string;
@@ -19,111 +28,168 @@ type MatrixRow = {
   cells: MatrixCell[];
 };
 
-type MatrixVM = {
+export type MatrixVM = {
   engagementId: string;
   rounds: { id: string; label: string; seq: number; status: string }[];
   rows: MatrixRow[];
 };
 
+const lastStatus = (row: MatrixRow) => [...row.cells].reverse().find((c) => c.status)?.status ?? null;
+
+/** Status of the nearest earlier round that holds the finding. */
+const previousStatus = (row: MatrixRow, index: number) =>
+  [...row.cells.slice(0, index)].reverse().find((c) => c.status)?.status ?? null;
+
 /**
- * Status matrix — every finding in the engagement on the vertical, every
- * round on the horizontal, the snapshot status in each cell. "—" means the
- * finding did not exist in that round yet (null status); the server
- * carries the distinction so the UI shows "never found" rather than
- * misreading the gap as Closed.
+ * Status matrix (L10): every finding down the side, every round across, the
+ * snapshot status in each cell. A cell with no snapshot is left empty: the
+ * finding was not part of that round. A live status after an earlier Closed
+ * is shown as reopened.
  */
 export function MatrixTab({ engagementId }: { engagementId: string }) {
+  const t = ui.engagement.matrix;
+  const [severity, setSeverity] = useState('');
+  const [changedOnly, setChangedOnly] = useState(false);
+  const [hideClosed, setHideClosed] = useState(false);
+
   const q = useQuery({
     queryKey: ['matrix', engagementId],
     queryFn: () => api.get<MatrixVM>(`/engagements/${engagementId}/matrix`),
   });
+  // The matrix rows carry codes only; the finding ids for the links come from here.
+  const findingsQ = useQuery({
+    queryKey: ['findings', engagementId],
+    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/findings`),
+  });
+  const idByCode = useMemo(() => new Map((findingsQ.data ?? []).map((f) => [f.code, f.id])), [findingsQ.data]);
 
-  if (q.isLoading) return <p className="text-sm text-muted-foreground p-8">Loading…</p>;
-  if (q.isError) return <p className="text-sm text-destructive p-8">Matrix unavailable.</p>;
-  if (!q.data) return null;
+  const header = <PageHeader size="sm" title={t.title} subtitle={t.subtitle} />;
+
+  if (q.isLoading) {
+    return (
+      <Stack>
+        {header}
+        <Card className="p-2.5">
+          <TableSkeleton rows={6} label={t.loading} />
+        </Card>
+      </Stack>
+    );
+  }
+  if (q.isError || !q.data) {
+    return (
+      <Stack>
+        {header}
+        <ErrorState
+          message={q.error instanceof ApiError ? codeToText(q.error.code, ui.common.state.loadFailedBody) : undefined}
+          onRetry={() => q.refetch()}
+        />
+      </Stack>
+    );
+  }
 
   const { rounds, rows } = q.data;
 
   if (rounds.length === 0) {
     return (
-      <Card>
-        <CardContent className="p-8 text-sm text-muted-foreground">
-          No rounds yet. Create one from the round selector.
-        </CardContent>
-      </Card>
+      <Stack>
+        {header}
+        <EmptyState title={t.noRoundsTitle} body={t.noRoundsBody} />
+      </Stack>
+    );
+  }
+  if (rows.length === 0) {
+    return (
+      <Stack>
+        {header}
+        <EmptyState title={t.emptyTitle} body={t.emptyBody} />
+      </Stack>
     );
   }
 
+  const shown = rows.filter((row) => {
+    if (severity && row.severity !== severity) return false;
+    if (changedOnly && new Set(row.cells.map((c) => c.status).filter(Boolean)).size < 2) return false;
+    if (hideClosed && lastStatus(row) === 'Closed') return false;
+    return true;
+  });
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Status matrix</CardTitle>
-        <p className="text-xs text-muted-foreground">
-          {rows.length} finding{rows.length === 1 ? '' : 's'} across {rounds.length} round
-          {rounds.length === 1 ? '' : 's'}. “—” means the finding did not exist in that round.
-        </p>
-      </CardHeader>
-      <CardContent className="p-0 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-y bg-muted/40">
-              <th className="sticky left-0 bg-muted/40 text-left py-2 pl-4 pr-3 font-medium w-16">
-                Code
-              </th>
-              <th className="text-left py-2 px-3 font-medium min-w-[280px]">Title</th>
-              <th className="text-left py-2 px-3 font-medium w-28">Severity</th>
-              <th className="text-left py-2 px-3 font-medium w-24">First seen</th>
-              {rounds.map((r) => (
-                <th key={r.id} className="text-left py-2 px-3 font-medium min-w-[140px]">
-                  <div className="flex items-center gap-1">
-                    <span>{r.label}</span>
-                    {r.status === 'issued' && (
-                      <span className="text-[10px] uppercase text-muted-foreground font-mono">
-                        issued
-                      </span>
-                    )}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.code} className="border-b hover:bg-muted/20">
-                <td className="sticky left-0 bg-background py-2 pl-4 pr-3 font-mono text-xs">
-                  {row.code}
-                </td>
-                <td className="py-2 px-3 truncate max-w-[480px]">{row.title}</td>
-                <td className="py-2 px-3">
-                  <SeverityBadge severity={row.severity} />
-                </td>
-                <td className="py-2 px-3 text-xs text-muted-foreground">
-                  {row.firstSeenRoundLabel}
-                </td>
-                {row.cells.map((c) => (
-                  <td key={c.roundId} className={cn('py-2 px-3')}>
-                    {c.status ? (
-                      <StatusBadge status={c.status} />
-                    ) : (
-                      <span className="text-muted-foreground font-mono text-xs">—</span>
-                    )}
-                  </td>
+    <Stack>
+      {header}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="w-[170px]">
+          <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
+            <option value="">{t.allSeverities}</option>
+            {SEVERITY_ORDER.map((s) => (
+              <option key={s} value={s}>
+                {ui.common.severityFull[s]}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Checkbox label={t.changedOnly} checked={changedOnly} onChange={(e) => setChangedOnly(e.target.checked)} />
+        <Checkbox label={t.hideClosed} checked={hideClosed} onChange={(e) => setHideClosed(e.target.checked)} />
+        <Muted className="ml-auto">{t.count(shown.length, rounds.length)}</Muted>
+      </div>
+
+      {shown.length === 0 ? (
+        <EmptyState title={t.noMatchTitle} body={t.noMatchBody} />
+      ) : (
+        <Card className="p-2.5">
+          <Table minWidth={520 + rounds.length * 150}>
+            <thead>
+              <tr>
+                <th scope="col">{t.colId}</th>
+                <th scope="col">{t.colFinding}</th>
+                <th scope="col">{t.colSeverity}</th>
+                <th scope="col">{t.colFirstSeen}</th>
+                {rounds.map((r) => (
+                  <th key={r.id} scope="col">
+                    {r.status === 'draft' ? t.draftColumn(r.label) : r.label}
+                  </th>
                 ))}
               </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td
-                  colSpan={4 + rounds.length}
-                  className="p-8 text-sm text-muted-foreground text-center"
-                >
-                  No findings in this engagement yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </CardContent>
-    </Card>
+            </thead>
+            <tbody>
+              {shown.map((row) => {
+                const id = idByCode.get(row.code);
+                const linkRound = [...row.cells].reverse().find((c) => c.status)?.roundId;
+                return (
+                  <tr key={row.code}>
+                    <th scope="row" className="whitespace-nowrap">
+                      {id && linkRound ? (
+                        <Link
+                          to={`/engagements/${engagementId}/rounds/${linkRound}/findings/${id}`}
+                          className="font-mono text-[13px] font-medium"
+                        >
+                          {row.code}
+                        </Link>
+                      ) : (
+                        <Mono>{row.code}</Mono>
+                      )}
+                    </th>
+                    <td>{row.title}</td>
+                    <td>
+                      <SeverityBadge severity={row.severity} />
+                    </td>
+                    <td>{row.firstSeenRoundLabel && <Mono>{row.firstSeenRoundLabel}</Mono>}</td>
+                    {row.cells.map((c, i) => (
+                      <td key={c.roundId}>
+                        {c.status && (
+                          <StatusBadge
+                            status={c.status}
+                            reopened={isLive(c.status) && previousStatus(row, i) === 'Closed'}
+                          />
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        </Card>
+      )}
+    </Stack>
   );
 }

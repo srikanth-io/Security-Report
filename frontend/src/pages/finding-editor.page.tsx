@@ -1,536 +1,481 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Lock, Plus, Save, Trash2, Upload } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+import { isValidVector } from '@vapt/shared';
+import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
-import { cn, codeToText } from '../lib/utils';
-import type { EvidenceRow, FindingListItem, RemediationItem, Round, Snapshot, Step } from '../lib/types';
-import { FINDING_STATUSES, REMEDIATION_PRIORITIES } from '../lib/types';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { codeToText } from '../lib/utils';
+import type { Engagement, Round } from '../lib/types';
+import { FINDING_STATUSES, OWASP_TOP_10_2025 } from '../lib/types';
+import { statusLabel } from '../lib/status';
+import { Card, SectionCard } from '../components/ui/card';
+import { Alert } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
-import { StatusBadge } from '../components/status-badge';
-import { CvssInput } from '../components/cvss-input';
-import { ArrayEditor } from '../components/array-editor';
+import { ErrorState, Field, FieldGrid, LockedBanner, Mono, Page } from '../components/page';
+import { PageLoader } from '../components/math-loader';
+import { EngagementHeader, engagementTabHref } from '../components/engagement-header';
+import { CvssCalculator } from '../components/cvss-calculator';
+import { HistoryStrip, type HistoryEntry } from '../components/history-strip';
+import { formatDayMonth, formatTime } from '../components/finding/format';
 import { useToast } from '../providers/toast.provider';
-
-// Snapshot payload as the API returns it today (no nested finding / round).
-type RawSnapshot = Omit<Snapshot, 'finding' | 'round'>;
+import { DetailsTab } from './finding/details-tab';
+import { StepsTab } from './finding/steps-tab';
+import { EvidenceTab } from './finding/evidence-tab';
+import { RemediationTab } from './finding/remediation-tab';
+import { useEvidence } from './finding/use-evidence';
+import {
+  parseCwe,
+  toDraft,
+  type Draft,
+  type DraftErrors,
+  type FindingDetail,
+  type HistoryRow,
+  type RawSnapshot,
+} from './finding/types';
 
 export function FindingEditorPage() {
   const { engagementId, roundId, findingId } = useParams<{ engagementId: string; roundId: string; findingId: string }>();
   if (!engagementId || !roundId || !findingId) return <Navigate to="/engagements" replace />;
-  return <FindingEditor engagementId={engagementId} roundId={roundId} findingId={findingId} />;
+  // Keyed so the local draft never leaks from one finding or round to another.
+  return (
+    <FindingEditor
+      key={`${roundId}:${findingId}`}
+      engagementId={engagementId}
+      roundId={roundId}
+      findingId={findingId}
+    />
+  );
 }
+
+type TabKey = 'details' | 'steps' | 'evidence' | 'remediation';
 
 function FindingEditor({ engagementId, roundId, findingId }: { engagementId: string; roundId: string; findingId: string }) {
   const qc = useQueryClient();
-  const { push } = useToast();
+  const toast = useToast();
+  const t = ui.finding;
+  const findingsHref = engagementTabHref(engagementId, 'findings', roundId);
 
-  // Three sources: the snapshot's own payload, the parent finding (for title /
-  // code / asset), and the round (for its draft-vs-issued lock). Backend
-  // doesn't nest them on the snapshot response, so stitch here.
-  const [snapQ, roundsQ, findingsQ] = useQueries({
+  // Five sources: the snapshot for this round, the finding's identity, its
+  // status history, and the engagement + rounds for the shared header and
+  // the draft-vs-issued lock. The API does not nest them, so stitch here.
+  const [snapQ, findingQ, historyQ, roundsQ, engagementQ] = useQueries({
     queries: [
       {
         queryKey: ['snapshot-raw', roundId, findingId],
         queryFn: () => api.get<RawSnapshot>(`/rounds/${roundId}/findings/${findingId}`),
       },
       {
+        queryKey: ['finding', findingId],
+        queryFn: () => api.get<FindingDetail>(`/findings/${findingId}`),
+      },
+      {
+        queryKey: ['finding-history', findingId],
+        queryFn: () => api.get<HistoryRow[]>(`/findings/${findingId}/history`),
+      },
+      {
         queryKey: ['rounds', engagementId],
         queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/rounds`),
       },
       {
-        queryKey: ['findings', engagementId],
-        queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/findings`),
+        queryKey: ['engagement', engagementId],
+        queryFn: () => api.get<Engagement>(`/engagements/${engagementId}`),
       },
     ],
   });
 
-  const snapshot = useMemo<Snapshot | null>(() => {
-    if (!snapQ.data || !roundsQ.data || !findingsQ.data) return null;
-    const round = roundsQ.data.find((r) => r.id === roundId);
-    const finding = findingsQ.data.find((f) => f.id === findingId);
-    if (!round || !finding) return null;
-    return {
-      ...snapQ.data,
-      finding: {
-        id: finding.id,
-        code: finding.code,
-        title: finding.title,
-        shortTitle: finding.shortTitle,
-        owaspTop10: finding.owaspTop10,
-        affectedAsset: finding.affectedAsset ?? null,
-      },
-      round: { id: round.id, label: round.label, status: round.status },
-    };
-  }, [snapQ.data, roundsQ.data, findingsQ.data, roundId, findingId]);
+  const round = roundsQ.data?.find((r) => r.id === roundId);
+  const locked = round?.status === 'issued';
 
-  // Local draft so the user can edit multiple fields across tabs and hit
-  // Save once. React-query cache stays authoritative; we only write back on
-  // save-success.
-  const [draft, setDraft] = useState<Snapshot | null>(null);
-
+  // Local draft so several fields across tabs are saved with one Save. It
+  // is filled once from the server and is not replaced by later refetches
+  // (an evidence upload re-reads the snapshot; typed text must survive it).
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const baseline = useRef<string>('');
   useEffect(() => {
-    if (snapshot) setDraft(snapshot);
-  }, [snapshot]);
+    if (draft || !snapQ.data || !findingQ.data) return;
+    const first = toDraft(snapQ.data, findingQ.data);
+    baseline.current = JSON.stringify(first);
+    setDraft(first);
+  }, [draft, snapQ.data, findingQ.data]);
 
-  const locked = draft?.round.status === 'issued';
+  const [tab, setTab] = useState<TabKey>('details');
+  const [errors, setErrors] = useState<DraftErrors>({});
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const dirty = !!draft && JSON.stringify(draft) !== baseline.current;
+
+  function set(patch: Partial<Draft>) {
+    setDraft((d) => (d ? { ...d, ...patch } : d));
+  }
+
+  function refreshSnapshot() {
+    qc.invalidateQueries({ queryKey: ['snapshot-raw', roundId, findingId] });
+  }
+  const ev = useEvidence({ roundId, findingId, snapshotId: snapQ.data?.id, onChanged: refreshSnapshot });
 
   const save = useMutation({
-    mutationFn: async () => {
-      if (!draft) return;
-      return api.put(`/rounds/${roundId}/findings/${findingId}`, {
-        status: draft.status,
-        cvssVector: draft.cvssVector,
-        description: draft.description.filter((p) => p.trim().length > 0),
-        impact: draft.impact.filter((p) => p.trim().length > 0),
-        expectedResult: draft.expectedResult || undefined,
-        actualResult: draft.actualResult || undefined,
-        roundNote: draft.roundNote || undefined,
-        steps: draft.steps.map((s, i) => ({
+    mutationFn: async (d: Draft) => {
+      const was = JSON.parse(baseline.current) as Draft;
+      // Identity fields live on the finding, not the snapshot. An emptied
+      // optional field is sent as '' so it is cleared; an untouched empty
+      // one is left out.
+      const opt = (next: string, prev: string) => next.trim() || (prev ? '' : undefined);
+      const identityChanged =
+        d.title !== was.title ||
+        d.shortTitle !== was.shortTitle ||
+        d.affectedAsset !== was.affectedAsset ||
+        d.owaspTop10 !== was.owaspTop10 ||
+        d.owaspApi !== was.owaspApi ||
+        d.cwe !== was.cwe ||
+        d.closureCriterion !== was.closureCriterion;
+      if (identityChanged) {
+        await api.patch(`/findings/${findingId}`, {
+          title: d.title.trim(),
+          shortTitle: opt(d.shortTitle, was.shortTitle),
+          affectedAsset: opt(d.affectedAsset, was.affectedAsset),
+          owaspTop10: opt(d.owaspTop10, was.owaspTop10),
+          owaspApi: opt(d.owaspApi, was.owaspApi),
+          cweIds: parseCwe(d.cwe),
+          closureCriterion: opt(d.closureCriterion, was.closureCriterion),
+        });
+      }
+      await api.put(`/rounds/${roundId}/findings/${findingId}`, {
+        status: d.status,
+        cvssVector: d.cvssVector,
+        description: d.description.filter((p) => p.trim().length > 0),
+        impact: d.impact.filter((p) => p.trim().length > 0),
+        expectedResult: d.expectedResult || undefined,
+        actualResult: d.actualResult || undefined,
+        roundNote: d.roundNote || undefined,
+        steps: d.steps.map((s, i) => ({
           order: i + 1,
           text: s.text,
           command: s.command || undefined,
         })),
-        remediation: draft.remediation.map((r, i) => ({
+        remediation: d.remediation.map((r, i) => ({
           order: i + 1,
           priority: r.priority,
           text: r.text,
         })),
       });
+      return d;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['snapshot-raw', roundId, findingId] });
-      qc.invalidateQueries({ queryKey: ['findings', engagementId, roundId] });
-      push({ title: 'Snapshot saved' });
+    onSuccess: (d) => {
+      baseline.current = JSON.stringify(d);
+      setSavedAt(new Date());
+      refreshSnapshot();
+      qc.invalidateQueries({ queryKey: ['findings', engagementId] });
+      qc.invalidateQueries({ queryKey: ['finding', findingId] });
+      qc.invalidateQueries({ queryKey: ['finding-history', findingId] });
+      toast.success(t.editor.toast.saved);
     },
     onError: (e) => {
       const code = e instanceof ApiError ? e.code : 'HTTP_0';
-      const text = codeToText(code, 'Couldn’t save the snapshot.');
-      push({ title: 'Save failed', description: text, variant: 'destructive' });
+      // The identity PATCH may have gone through before the snapshot PUT failed.
+      qc.invalidateQueries({ queryKey: ['finding', findingId] });
+      toast.error(t.editor.toast.saveFailed, codeToText(code, t.editor.toast.saveFailedBody));
     },
   });
 
-  if (snapQ.isLoading || roundsQ.isLoading || findingsQ.isLoading || !draft) {
-    return <div className="p-8 text-sm text-muted-foreground">Loading…</div>;
-  }
-  if (snapQ.isError || roundsQ.isError || findingsQ.isError) {
-    return <div className="p-8 text-sm text-destructive">Couldn’t load this snapshot.</div>;
+  function onSave() {
+    if (!draft) return;
+    const v = t.editor.validation;
+    const next: DraftErrors = {};
+    if (!draft.title.trim()) next.title = v.title;
+    if (!draft.description.some((p) => p.trim())) next.description = v.description;
+    if (!isValidVector(draft.cvssVector)) next.cvss = v.cvss;
+    if (draft.steps.some((s) => !s.text.trim())) next.steps = v.step;
+    if (draft.remediation.some((r) => !r.text.trim())) next.remediation = v.remediation;
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+    save.mutate(draft);
   }
 
+  const history = useMemo<HistoryEntry[]>(() => {
+    const rows = historyQ.data ?? [];
+    const dates = new Map((roundsQ.data ?? []).map((r) => [r.id, r.issuedAt ?? r.reportDate]));
+    return rows.map((h, i) => ({
+      roundId: h.round.id,
+      label: h.round.label,
+      date: formatDayMonth(dates.get(h.round.id)) || undefined,
+      // The current round shows what is on screen, saved or not.
+      status: h.round.id === roundId && draft ? draft.status : h.status,
+      reopened: i > 0 && rows[i - 1].status === 'Closed' && h.status === 'Confirmed',
+      current: h.round.id === roundId,
+      to: h.round.id === roundId ? undefined : `/engagements/${engagementId}/rounds/${h.round.id}/findings/${findingId}`,
+    }));
+  }, [historyQ.data, roundsQ.data, roundId, draft, engagementId, findingId]);
+
+  const crumbs = [
+    ui.common.crumbs.engagements,
+    engagementQ.data?.title ?? '',
+    ui.common.crumbs.findings,
+    findingQ.data?.code ?? '',
+  ];
+  const back = { to: findingsHref, label: ui.common.back.findings };
+  const header = engagementQ.data && roundsQ.data && (
+    <EngagementHeader
+      engagementId={engagementId}
+      title={engagementQ.data.title}
+      meta={[engagementQ.data.client?.name, engagementQ.data.clientReference, engagementQ.data.environment]}
+      rounds={roundsQ.data}
+      roundId={roundId}
+      activeTab="findings"
+    />
+  );
+
+  const queries = [snapQ, findingQ, historyQ, roundsQ, engagementQ];
+  if (queries.some((q) => q.isError) || (roundsQ.data && !round)) {
+    return (
+      <Page back={back} crumbs={crumbs} header={header}>
+        <ErrorState message={t.editor.loadFailed} onRetry={() => queries.forEach((q) => q.refetch())} />
+      </Page>
+    );
+  }
+  if (!draft || !round || !findingQ.data || !snapQ.data) {
+    return (
+      <Page back={back} crumbs={crumbs} header={header}>
+        <PageLoader label={t.editor.loading} />
+      </Page>
+    );
+  }
+
+  const code = findingQ.data.code;
+  const evidence = snapQ.data.evidence ?? [];
+  const currentSeq = historyQ.data?.find((h) => h.round.id === roundId)?.round.seq ?? round.seq;
+  const earlierRounds = (historyQ.data ?? []).filter((h) => h.round.seq < currentSeq);
+  const tabProps = { draft, set, locked, errors };
+  const errorList = Object.values(errors);
+
+  const statusOptions: string[] = (FINDING_STATUSES as readonly string[]).includes(draft.status)
+    ? [...FINDING_STATUSES]
+    : [draft.status, ...FINDING_STATUSES];
+  const owaspOptions = !draft.owaspTop10 || OWASP_TOP_10_2025.includes(draft.owaspTop10)
+    ? OWASP_TOP_10_2025
+    : [draft.owaspTop10, ...OWASP_TOP_10_2025];
+  const showMapping = !locked || !!draft.owaspTop10 || !!draft.owaspApi || !!draft.cwe;
+
   return (
-    <div className="p-8 space-y-6 max-w-5xl">
-      <header>
-        <Link to={`/engagements/${engagementId}`} className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
-          <ArrowLeft className="h-3 w-3" /> Back to engagement
-        </Link>
-        <div className="flex items-center justify-between mt-1 gap-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-xs text-muted-foreground">{draft.finding.code}</span>
-              <StatusBadge status={draft.status} />
-              <span className="text-xs text-muted-foreground">Round {draft.round.label}</span>
-              {locked && (
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <Lock className="h-3 w-3" /> Read-only
-                </span>
+    <Page back={back} crumbs={crumbs} header={header}>
+      {locked && <LockedBanner>{t.editor.lockedBanner(round.label)}</LockedBanner>}
+
+      <div className="flex flex-wrap items-start gap-5">
+        {/* Left: title, tabs, tab body */}
+        <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to={findingsHref} className="text-[13px] text-muted-foreground">
+                {ui.common.crumbs.findings}
+              </Link>
+              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+              <Mono>{code}</Mono>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {!locked && dirty && <span className="text-xs text-muted-foreground">{t.editor.unsaved}</span>}
+              {!locked && !dirty && savedAt && (
+                <span className="text-xs text-muted-foreground">{t.editor.saved(formatTime(savedAt))}</span>
+              )}
+              <Button asChild variant="outline" size="sm">
+                <Link to={engagementTabHref(engagementId, 'preview', roundId)}>{t.editor.previewInReport}</Link>
+              </Button>
+              {!locked && (
+                <Button size="sm" loading={save.isPending} onClick={onSave}>
+                  {t.editor.save}
+                </Button>
               )}
             </div>
-            <h1 className="font-display text-2xl font-semibold mt-1 truncate">{draft.finding.title}</h1>
-            {draft.finding.affectedAsset && (
-              <p className="text-xs font-mono text-muted-foreground mt-1 truncate">{draft.finding.affectedAsset}</p>
-            )}
           </div>
-          <Button disabled={locked || save.isPending} onClick={() => save.mutate()}>
-            <Save className="h-4 w-4 mr-2" />
-            {save.isPending ? 'Saving…' : 'Save'}
-          </Button>
-        </div>
-      </header>
 
-      <Tabs defaultValue="details">
-        <TabsList>
-          <TabsTrigger value="details">Details</TabsTrigger>
-          <TabsTrigger value="evidence">Evidence ({draft.evidence.length})</TabsTrigger>
-          <TabsTrigger value="remediation">Remediation ({draft.remediation.length})</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="details">
-          <DetailsTab draft={draft} setDraft={setDraft} locked={!!locked} />
-        </TabsContent>
-        <TabsContent value="evidence">
-          <EvidenceTab
-            snapshotId={snapshotKey(draft)}
-            evidence={draft.evidence}
-            onChanged={() => qc.invalidateQueries({ queryKey: ['snapshot-raw', roundId, findingId] })}
-            locked={!!locked}
-          />
-        </TabsContent>
-        <TabsContent value="remediation">
-          <RemediationTab
-            items={draft.remediation}
-            onChange={(next) => setDraft({ ...draft, remediation: next })}
-            locked={!!locked}
-          />
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
-}
-
-function snapshotKey(s: Snapshot): string {
-  // The evidence endpoint POSTs to /snapshots/:id/evidence, where :id is the
-  // FindingSnapshot row id. Historical note: the loader currently returns
-  // findingId + roundId rather than the snapshot's own id as `id`. If the
-  // backend starts returning `id`, swap this to `s.id`.
-  // For now the server accepts either the composite path /rounds/:r/findings/:f
-  // or a snapshot-id endpoint — the upload controller uses the latter and
-  // we don't have the id client-side. Workaround: use the snapshot create
-  // alternative (POST to /rounds/:r/findings/:f/evidence) if provided; else
-  // fetch /rounds/:r/snapshots and resolve the id from the pair.
-  return `${s.roundId}:${s.findingId}`;
-}
-
-function DetailsTab({
-  draft,
-  setDraft,
-  locked,
-}: {
-  draft: Snapshot;
-  setDraft: (next: Snapshot) => void;
-  locked: boolean;
-}) {
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <Card className="lg:col-span-2">
-        <CardHeader><CardTitle className="text-lg">Narrative</CardTitle></CardHeader>
-        <CardContent className="space-y-5">
-          <div className="space-y-2">
-            <Label>Description</Label>
-            <ArrayEditor
-              value={draft.description}
-              onChange={(v) => setDraft({ ...draft, description: v })}
-              disabled={locked}
-              placeholder="What the issue is, where you observed it."
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Business impact</Label>
-            <ArrayEditor
-              value={draft.impact}
-              onChange={(v) => setDraft({ ...draft, impact: v })}
-              disabled={locked}
-              placeholder="What an attacker can do and the downstream consequence."
-            />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="exp">Expected result</Label>
-              <Textarea id="exp" rows={3} disabled={locked} value={draft.expectedResult ?? ''} onChange={(e) => setDraft({ ...draft, expectedResult: e.target.value })} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="act">Actual result</Label>
-              <Textarea id="act" rows={3} disabled={locked} value={draft.actualResult ?? ''} onChange={(e) => setDraft({ ...draft, actualResult: e.target.value })} />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label>Steps to reproduce</Label>
-            <StepsEditor steps={draft.steps} onChange={(next) => setDraft({ ...draft, steps: next })} locked={locked} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="rnote">Round note (optional)</Label>
-            <Textarea id="rnote" rows={2} disabled={locked} value={draft.roundNote ?? ''} onChange={(e) => setDraft({ ...draft, roundNote: e.target.value })} placeholder="Shown in the finding header for this round only." />
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="space-y-6">
-        <Card>
-          <CardHeader><CardTitle className="text-lg">Status & scoring</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Select
-                value={draft.status}
-                onChange={(e) => setDraft({ ...draft, status: e.target.value })}
-                disabled={locked}
-              >
-                {FINDING_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                Transitions the API refuses return <code className="font-mono">FINDING_STATUS_TRANSITION_NOT_ALLOWED</code>.
-              </p>
-            </div>
-            <CvssInput
-              value={draft.cvssVector}
-              onChange={(v) => setDraft({ ...draft, cvssVector: v })}
-              disabled={locked}
-            />
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-function StepsEditor({ steps, onChange, locked }: { steps: Step[]; onChange: (next: Step[]) => void; locked: boolean }) {
-  const rows = steps.length ? steps : [{ order: 1, text: '', command: '' }];
-  function update(i: number, patch: Partial<Step>) {
-    const list = [...rows];
-    list[i] = { ...list[i], ...patch };
-    onChange(list);
-  }
-  function add() { onChange([...rows, { order: rows.length + 1, text: '', command: '' }]); }
-  function remove(i: number) {
-    const list = rows.filter((_, j) => j !== i);
-    onChange(list.length ? list : [{ order: 1, text: '', command: '' }]);
-  }
-  return (
-    <div className="space-y-3">
-      {rows.map((s, i) => (
-        <div key={i} className="grid grid-cols-[2rem_1fr_auto] gap-2 items-start">
-          <div className="pt-2 text-xs text-muted-foreground font-mono">{i + 1}.</div>
-          <div className="space-y-1.5">
-            <Textarea
-              rows={2}
-              disabled={locked}
-              value={s.text}
-              placeholder="What the tester does"
-              onChange={(e) => update(i, { text: e.target.value })}
-            />
-            <Input
-              disabled={locked}
-              value={s.command ?? ''}
-              placeholder="Optional command or request (prints as monospace)"
-              className="font-mono text-xs"
-              onChange={(e) => update(i, { command: e.target.value })}
-            />
-          </div>
-          {!locked && (
-            <Button type="button" variant="ghost" size="icon" onClick={() => remove(i)}>
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
+          {errorList.length > 0 && (
+            <Alert variant="error" title={t.editor.validation.summary}>
+              <ul className="m-0 list-disc pl-4">
+                {errorList.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            </Alert>
           )}
-        </div>
-      ))}
-      {!locked && (
-        <Button type="button" variant="outline" size="sm" onClick={add}>
-          <Plus className="h-3 w-3 mr-1" /> Add step
-        </Button>
-      )}
-    </div>
-  );
-}
 
-function EvidenceTab({
-  snapshotId,
-  evidence,
-  onChanged,
-  locked,
-}: {
-  snapshotId: string;
-  evidence: EvidenceRow[];
-  onChanged: () => void;
-  locked: boolean;
-}) {
-  const { push } = useToast();
-  const [caption, setCaption] = useState('');
-  const [phase, setPhase] = useState<'before' | 'after'>('after');
-  const [file, setFile] = useState<File | null>(null);
-
-  // The API needs the numeric snapshot id, which the loader doesn't return.
-  // Resolve it on demand from /rounds/:roundId/snapshots.
-  const [roundIdFromKey, findingIdFromKey] = useMemo(() => {
-    const parts = snapshotId.split(':');
-    return [parts[0], parts[1]] as const;
-  }, [snapshotId]);
-
-  const upload = useMutation({
-    mutationFn: async () => {
-      if (!file) throw new ApiError('EVIDENCE_NO_FILE', 400);
-      const snaps = await api.get<Array<{ id: string; findingId: string }>>(`/rounds/${roundIdFromKey}/snapshots`);
-      const row = snaps.find((s) => s.findingId === findingIdFromKey);
-      if (!row) throw new ApiError('SNAPSHOT_NOT_FOUND', 404);
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('caption', caption || file.name);
-      fd.append('phase', phase);
-      return api.upload(`/snapshots/${row.id}/evidence`, fd);
-    },
-    onSuccess: () => {
-      push({ title: 'Evidence uploaded' });
-      setCaption(''); setFile(null);
-      onChanged();
-    },
-    onError: (e) => {
-      const code = e instanceof ApiError ? e.code : 'HTTP_0';
-      push({ title: 'Upload failed', description: codeToText(code), variant: 'destructive' });
-    },
-  });
-
-  const updateRow = useMutation({
-    mutationFn: (v: { id: string; caption?: string; phase?: 'before' | 'after' }) =>
-      api.patch(`/evidence/${v.id}`, { caption: v.caption, phase: v.phase }),
-    onSuccess: onChanged,
-    onError: (e) => {
-      const code = e instanceof ApiError ? e.code : 'HTTP_0';
-      push({ title: 'Couldn’t update evidence', description: codeToText(code), variant: 'destructive' });
-    },
-  });
-
-  const del = useMutation({
-    mutationFn: (id: string) => api.del(`/evidence/${id}`),
-    onSuccess: () => { push({ title: 'Evidence removed' }); onChanged(); },
-    onError: (e) => {
-      const code = e instanceof ApiError ? e.code : 'HTTP_0';
-      push({ title: 'Delete failed', description: codeToText(code), variant: 'destructive' });
-    },
-  });
-
-  return (
-    <div className="space-y-6">
-      {!locked && (
-        <Card>
-          <CardHeader><CardTitle className="text-lg">Upload</CardTitle></CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-3">
-              <Input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Caption (printed under the figure)" />
-              <Select value={phase} onChange={(e) => setPhase(e.target.value as 'before' | 'after')} className="w-32">
-                <option value="before">Before</option>
-                <option value="after">After</option>
-              </Select>
+          <Card className="flex flex-col gap-4 p-[22px]">
+            <Field label={t.identity.title} htmlFor="finding-title" error={errors.title}>
               <Input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,application/pdf,video/mp4"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="file:mr-3 file:border-0 file:bg-muted file:px-3 file:py-1 file:text-xs"
+                id="finding-title"
+                maxLength={200}
+                disabled={locked}
+                value={draft.title}
+                aria-invalid={!!errors.title}
+                onChange={(e) => set({ title: e.target.value })}
               />
-            </div>
-            <Button disabled={!file || upload.isPending} onClick={() => upload.mutate()}>
-              <Upload className="h-4 w-4 mr-2" />
-              {upload.isPending ? 'Uploading…' : 'Upload evidence'}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader><CardTitle className="text-lg">On record</CardTitle></CardHeader>
-        <CardContent>
-          {evidence.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-8">No evidence on this snapshot yet.</p>
-          )}
-          {evidence.length > 0 && (
-            <div className="divide-y">
-              {evidence.map((e) => (
-                <div key={e.id} className="py-3 grid grid-cols-[auto_1fr_auto_auto] gap-3 items-center">
-                  <span className={cn(
-                    'text-[10px] uppercase font-mono px-2 py-0.5 rounded',
-                    e.phase === 'before' ? 'bg-muted text-foreground' : 'bg-primary/10 text-primary',
-                  )}>
-                    {e.phase}
-                  </span>
-                  <Input
-                    defaultValue={e.caption}
-                    disabled={locked}
-                    onBlur={(ev) => ev.target.value !== e.caption && updateRow.mutate({ id: e.id, caption: ev.target.value })}
-                    className="text-sm"
-                  />
-                  <Select
-                    defaultValue={e.phase}
-                    disabled={locked}
-                    onChange={(ev) => updateRow.mutate({ id: e.id, phase: ev.target.value as 'before' | 'after' })}
-                    className="w-28"
-                  >
-                    <option value="before">before</option>
-                    <option value="after">after</option>
-                  </Select>
-                  <div className="flex items-center gap-1">
-                    <Button asChild variant="ghost" size="sm">
-                      <a href={`/api/evidence/${e.id}/file`} target="_blank" rel="noopener noreferrer">View</a>
-                    </Button>
-                    {!locked && (
-                      <Button variant="ghost" size="icon" onClick={() => del.mutate(e.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function RemediationTab({
-  items,
-  onChange,
-  locked,
-}: {
-  items: RemediationItem[];
-  onChange: (next: RemediationItem[]) => void;
-  locked: boolean;
-}) {
-  const rows = items.length ? items : [];
-  function update(i: number, patch: Partial<RemediationItem>) {
-    const list = [...rows];
-    list[i] = { ...list[i], ...patch };
-    onChange(list);
-  }
-  function add() {
-    onChange([...rows, { order: rows.length + 1, priority: 'immediate', text: '' }]);
-  }
-  function remove(i: number) {
-    onChange(rows.filter((_, j) => j !== i));
-  }
-
-  return (
-    <Card>
-      <CardHeader><CardTitle className="text-lg">Remediation actions</CardTitle></CardHeader>
-      <CardContent className="space-y-3">
-        {rows.length === 0 && (
-          <p className="text-sm text-muted-foreground text-center py-8">
-            No remediation actions yet. Add one below — required to issue a round.
-          </p>
-        )}
-        {rows.map((r, i) => (
-          <div key={i} className="grid grid-cols-[2rem_8rem_1fr_auto] gap-2 items-start">
-            <div className="pt-2 text-xs text-muted-foreground font-mono">{i + 1}.</div>
-            <Select
-              value={r.priority}
-              disabled={locked}
-              onChange={(e) => update(i, { priority: e.target.value as RemediationItem['priority'] })}
-            >
-              {REMEDIATION_PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
-            </Select>
-            <Textarea
-              rows={2}
-              disabled={locked}
-              value={r.text}
-              onChange={(e) => update(i, { text: e.target.value })}
-              placeholder="What to do, in imperative voice."
-            />
-            {!locked && (
-              <Button type="button" variant="ghost" size="icon" onClick={() => remove(i)}>
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
+            </Field>
+            {(!locked || !!draft.shortTitle || !!draft.affectedAsset) && (
+              <FieldGrid>
+                {(!locked || !!draft.shortTitle) && (
+                  <Field label={t.identity.shortTitle} htmlFor="finding-short-title">
+                    <Input
+                      id="finding-short-title"
+                      maxLength={80}
+                      disabled={locked}
+                      value={draft.shortTitle}
+                      onChange={(e) => set({ shortTitle: e.target.value })}
+                    />
+                  </Field>
+                )}
+                {(!locked || !!draft.affectedAsset) && (
+                  <Field label={t.identity.affectedAsset} htmlFor="finding-asset">
+                    <Input
+                      id="finding-asset"
+                      maxLength={400}
+                      disabled={locked}
+                      placeholder={t.identity.affectedAssetPlaceholder}
+                      value={draft.affectedAsset}
+                      onChange={(e) => set({ affectedAsset: e.target.value })}
+                    />
+                  </Field>
+                )}
+              </FieldGrid>
             )}
-          </div>
-        ))}
-        {!locked && (
-          <Button type="button" variant="outline" size="sm" onClick={add}>
-            <Plus className="h-3 w-3 mr-1" /> Add remediation
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+          </Card>
+
+          <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="flex min-w-0 flex-col">
+            <div>
+              <TabsList aria-label={t.editor.tabsLabel}>
+                <TabsTrigger value="details">{t.editor.tabs.details}</TabsTrigger>
+                <TabsTrigger value="steps">{t.editor.tabs.steps}</TabsTrigger>
+                <TabsTrigger value="evidence">{t.editor.tabs.evidence(evidence.length)}</TabsTrigger>
+                <TabsTrigger value="remediation">{t.editor.tabs.remediation(draft.remediation.length)}</TabsTrigger>
+              </TabsList>
+            </div>
+            <TabsContent value="details" className="flex flex-col gap-4">
+              <DetailsTab {...tabProps} />
+            </TabsContent>
+            <TabsContent value="steps" className="flex flex-col gap-4">
+              <StepsTab
+                {...tabProps}
+                roundLabel={round.label}
+                evidence={evidence}
+                uploadingName={ev.uploadingName}
+                onUpload={ev.uploadFiles}
+                onOpenEvidence={() => setTab('evidence')}
+              />
+            </TabsContent>
+            <TabsContent value="evidence" className="flex flex-col gap-4">
+              <EvidenceTab
+                findingId={findingId}
+                findingCode={code}
+                roundLabel={round.label}
+                evidence={evidence}
+                earlierRounds={earlierRounds}
+                locked={locked}
+                ev={ev}
+              />
+            </TabsContent>
+            <TabsContent value="remediation" className="flex flex-col gap-4">
+              <RemediationTab {...tabProps} />
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* Right: status, scoring, mapping, history */}
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+          <Card className="flex flex-col gap-3 p-[22px]">
+            <Field
+              label={t.status.label(round.label)}
+              htmlFor="finding-status"
+              hint={locked ? undefined : t.status.hint}
+            >
+              <Select
+                id="finding-status"
+                value={draft.status}
+                disabled={locked}
+                onChange={(e) => set({ status: e.target.value })}
+              >
+                {statusOptions.map((s) => (
+                  <option key={s} value={s}>
+                    {statusLabel(s)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {(!locked || !!draft.roundNote) && (
+              <Field label={t.status.note(round.label)} htmlFor="finding-round-note">
+                <Textarea
+                  id="finding-round-note"
+                  rows={2}
+                  disabled={locked}
+                  placeholder={t.status.notePlaceholder}
+                  value={draft.roundNote}
+                  onChange={(e) => set({ roundNote: e.target.value })}
+                />
+              </Field>
+            )}
+          </Card>
+
+          <CvssCalculator
+            value={draft.cvssVector}
+            onChange={(v) => set({ cvssVector: v })}
+            disabled={locked}
+            error={errors.cvss}
+          />
+
+          {showMapping && (
+            <SectionCard title={t.mapping.title}>
+              <div className="flex min-w-0 flex-col gap-3">
+                {(!locked || !!draft.owaspTop10) && (
+                  <Field label={t.mapping.owaspTop10} htmlFor="finding-owasp">
+                    <Select
+                      id="finding-owasp"
+                      value={draft.owaspTop10}
+                      disabled={locked}
+                      onChange={(e) => set({ owaspTop10: e.target.value })}
+                    >
+                      <option value="">{t.mapping.none}</option>
+                      {owaspOptions.map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                )}
+                {(!locked || !!draft.owaspApi) && (
+                  <Field label={t.mapping.owaspApi} htmlFor="finding-owasp-api">
+                    <Input
+                      id="finding-owasp-api"
+                      maxLength={32}
+                      disabled={locked}
+                      placeholder={t.mapping.owaspApiPlaceholder}
+                      value={draft.owaspApi}
+                      onChange={(e) => set({ owaspApi: e.target.value })}
+                    />
+                  </Field>
+                )}
+                {(!locked || !!draft.cwe) && (
+                  <Field label={t.mapping.cwe} htmlFor="finding-cwe" hint={locked ? undefined : t.mapping.cweHint}>
+                    <Input
+                      id="finding-cwe"
+                      mono
+                      disabled={locked}
+                      placeholder={t.mapping.cwePlaceholder}
+                      value={draft.cwe}
+                      onChange={(e) => set({ cwe: e.target.value })}
+                    />
+                  </Field>
+                )}
+              </div>
+            </SectionCard>
+          )}
+
+          {history.length > 0 && (
+            <SectionCard title={t.history.title}>
+              <HistoryStrip entries={history} />
+            </SectionCard>
+          )}
+        </div>
+      </div>
+    </Page>
   );
 }

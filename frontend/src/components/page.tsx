@@ -1,0 +1,295 @@
+import * as React from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronLeft, FileText, Lock } from 'lucide-react';
+import { ui } from '@vapt/content';
+import { cn } from '../lib/utils';
+import { Card } from './ui/card';
+import { Alert } from './ui/alert';
+import { Button } from './ui/button';
+import { Label } from './ui/label';
+
+// Layout pieces shared by every signed-in screen. A screen file should hold
+// layout and data wiring only; the look lives here and in components/ui.
+
+/** Back button (LC48): outline, chevron-left, names the real parent. */
+export function BackButton({ to, children }: { to: string; children: React.ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card pl-2.5 pr-3.5 text-[13px] font-semibold text-foreground no-underline"
+    >
+      <ChevronLeft aria-hidden="true" className="h-[15px] w-[15px]" />
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * The line under the navbar: optional back button, then the breadcrumb.
+ * Top-level destinations pass only `crumbs`; every sub-page passes `back`.
+ */
+export function PageTrail({
+  back,
+  crumbs,
+}: {
+  back?: { to: string; label: string };
+  crumbs: string[];
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 pt-[18px] text-[13px] text-muted-foreground">
+      {back && <BackButton to={back.to}>{back.label}</BackButton>}
+      <span>{crumbs.filter(Boolean).join(' / ')}</span>
+    </div>
+  );
+}
+
+/** Page title block: Space Grotesk 24px title, muted subtitle, actions right. */
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  size = 'md',
+}: {
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  actions?: React.ReactNode;
+  size?: 'md' | 'lg' | 'sm';
+}) {
+  const Tag = size === 'sm' ? 'h2' : 'h1';
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <Tag
+          className={cn(
+            'm-0 font-display',
+            size === 'lg' && 'text-[32px] font-bold tracking-[-0.03em]',
+            size === 'md' && 'text-2xl font-semibold tracking-[-0.01em]',
+            size === 'sm' && 'text-lg font-semibold',
+          )}
+        >
+          {title}
+        </Tag>
+        {subtitle && (
+          <div className={cn('text-muted-foreground', size === 'sm' ? 'text-[13px]' : 'text-sm')}>{subtitle}</div>
+        )}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+    </div>
+  );
+}
+
+/** Vertical stack of page blocks with the standard 16px gap. */
+export function Stack({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn('flex min-w-0 flex-col gap-4', className)} {...props} />;
+}
+
+/** Stat card (LC28): label, big Space Grotesk number, small note. */
+export function StatCard({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
+  return (
+    <Card className="p-[18px]">
+      <div className="text-[13px] text-muted-foreground">{label}</div>
+      <div className="font-display text-[30px] font-bold leading-[1.2]">{value}</div>
+      {note && <div className="text-xs text-muted-foreground">{note}</div>}
+    </Card>
+  );
+}
+
+/** Empty state (LC26): icon, what is missing, one or two actions. */
+export function EmptyState({
+  icon,
+  title,
+  body,
+  actions,
+  size = 'md',
+}: {
+  icon?: React.ReactNode;
+  title: string;
+  body?: string;
+  actions?: React.ReactNode;
+  size?: 'md' | 'lg';
+}) {
+  return (
+    <div
+      className={cn(
+        'flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input text-center',
+        size === 'lg' ? 'px-8 py-14' : 'p-8',
+      )}
+    >
+      <span className={cn('text-muted-foreground', size === 'lg' ? '[&_svg]:size-8' : '[&_svg]:size-7')}>
+        {icon ?? <FileText aria-hidden="true" />}
+      </span>
+      <div className={size === 'lg' ? 'font-display text-lg font-semibold' : 'font-medium'}>{title}</div>
+      {body && <div className="max-w-[380px] text-sm text-muted-foreground">{body}</div>}
+      {actions && <div className="flex flex-wrap items-center justify-center gap-3">{actions}</div>}
+    </div>
+  );
+}
+
+/** Error state for a list or form that failed to load. */
+export function ErrorState({ message, onRetry }: { message?: string; onRetry?: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <Alert variant="error" title={ui.common.state.loadFailedTitle} className="w-full">
+        {message ?? ui.common.state.loadFailedBody}
+      </Alert>
+      {onRetry && (
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          {ui.common.actions.retry}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Key value list (LC40). Rows with an empty value are left out. */
+export function KeyValueList({
+  rows,
+  className,
+}: {
+  rows: Array<{ label: string; value: React.ReactNode; mono?: boolean }>;
+  className?: string;
+}) {
+  const shown = rows.filter((r) => r.value !== null && r.value !== undefined && r.value !== '');
+  if (shown.length === 0) return null;
+  return (
+    <dl className={cn('m-0 flex flex-col gap-2', className)}>
+      {shown.map((r) => (
+        <div key={r.label} className="flex items-center justify-between gap-3">
+          <dt className="text-[13px] text-muted-foreground">{r.label}</dt>
+          <dd className={cn('m-0 text-right', r.mono && 'font-mono text-[13px]')}>{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Locked banner (LC39): shown on every screen of an issued round. */
+export function LockedBanner({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-state-ok/[0.12] px-3.5 py-2.5 text-state-ok">
+      <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <span className="min-w-[200px] flex-1 text-sm">{children}</span>
+      {actions}
+    </div>
+  );
+}
+
+/**
+ * Form field: visible label above, control, then helper or error text.
+ * Pass the control as children and give it the same `id` as `htmlFor`.
+ */
+export function Field({
+  label,
+  htmlFor,
+  hint,
+  error,
+  children,
+  className,
+}: {
+  label: string;
+  htmlFor: string;
+  hint?: React.ReactNode;
+  error?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+      <Label htmlFor={htmlFor}>{label}</Label>
+      {children}
+      {error ? (
+        <div role="alert" className="text-xs text-sev-critical">
+          {error}
+        </div>
+      ) : (
+        hint && <div className="text-xs text-muted-foreground">{hint}</div>
+      )}
+    </div>
+  );
+}
+
+/** Two-column field grid used inside form cards. */
+export function FieldGrid({ cols = 2, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { cols?: 2 | 3 | 4 }) {
+  const c = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }[cols];
+  return <div className={cn('grid gap-4', c, className)} {...props} />;
+}
+
+/** Monospace text for codes, IDs, vectors, hashes, hosts and commands. */
+export function Mono({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
+  return <span className={cn('font-mono text-[13px]', className)} {...props} />;
+}
+
+/** Secondary 13px text. */
+export function Muted({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
+  return <span className={cn('text-[13px] text-muted-foreground', className)} {...props} />;
+}
+
+/** Pagination footer (LC13): "Showing x of y" + Previous / Next. */
+export function Pager({
+  shown,
+  total,
+  page,
+  pageCount,
+  onPage,
+}: {
+  shown: number;
+  total: number;
+  page: number;
+  pageCount: number;
+  onPage: (page: number) => void;
+}) {
+  if (total === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <Muted>{ui.common.state.showing(shown, total)}</Muted>
+      {pageCount > 1 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" size="sm" disabled={page <= 0} onClick={() => onPage(page - 1)}>
+            {ui.common.actions.previous}
+          </Button>
+          <Button variant="outline" size="sm" disabled={page >= pageCount - 1} onClick={() => onPage(page + 1)}>
+            {ui.common.actions.next}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Wordmark (LC46): text only, the dot in the secondary colour. */
+export function Wordmark({ size = 18 }: { size?: number }) {
+  return (
+    <span
+      className="whitespace-nowrap font-display font-bold tracking-[-0.03em] text-foreground"
+      style={{ fontSize: size }}
+    >
+      {ui.common.brand.first}
+      <span className="text-muted-foreground">.</span>
+      {ui.common.brand.second}
+    </span>
+  );
+}
+
+/**
+ * Page frame: trail (back button + breadcrumb) then the content column.
+ * `header` is for the engagement header card, which sits between the two.
+ */
+export function Page({
+  back,
+  crumbs,
+  header,
+  children,
+}: {
+  back?: { to: string; label: string };
+  crumbs: string[];
+  header?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <PageTrail back={back} crumbs={crumbs} />
+      {header && <div className="pt-3.5">{header}</div>}
+      <div className="flex flex-col gap-5 pb-9 pt-5">{children}</div>
+    </>
+  );
+}

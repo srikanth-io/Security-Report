@@ -1,20 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Save } from 'lucide-react';
+import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import type { Round } from '../lib/types';
+import { isLive, SEVERITY_ORDER } from '../lib/status';
+import { SectionCard } from '../components/ui/card';
+import { Alert } from '../components/ui/alert';
+import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Button } from '../components/ui/button';
-import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
+import { ErrorState, Field, LockedBanner } from '../components/page';
+import { PageLoader } from '../components/math-loader';
+import { SectionNav } from '../components/finding/section-nav';
+import { formatTime } from '../components/finding/format';
 import { useToast } from '../providers/toast.provider';
-
-type RoundWithNarrative = {
-  id: string;
-  status: 'draft' | 'issued';
-  narrative: Narrative | null;
-};
 
 type Narrative = {
   executiveSummary: string;
@@ -24,6 +25,15 @@ type Narrative = {
   businessConsequences: string;
   strategicRecommendations: string;
   conclusion: string;
+};
+
+type RoundWithNarrative = {
+  id: string;
+  seq: number;
+  label: string;
+  status: 'draft' | 'issued';
+  narrative: Partial<Narrative> | null;
+  engagement?: { id: string; title: string };
 };
 
 const EMPTY: Narrative = {
@@ -36,37 +46,101 @@ const EMPTY: Narrative = {
   conclusion: '',
 };
 
-const RISK_RATINGS = ['Critical', 'High', 'Medium', 'Low', 'Informational'];
+const RISK_RATINGS = ['Critical', 'High', 'Medium', 'Low', 'Informational'] as const;
+
+// The text sections, in the order they print. The rating lives beside them
+// in the risk posture card.
+const SECTIONS = [
+  'executiveSummary',
+  'riskPostureText',
+  'rootCauses',
+  'businessConsequences',
+  'strategicRecommendations',
+  'conclusion',
+] as const;
+type SectionKey = (typeof SECTIONS)[number];
+
+function fill(n: Partial<Narrative> | null | undefined): Narrative {
+  const out = { ...EMPTY };
+  if (!n) return out;
+  for (const k of Object.keys(EMPTY) as Array<keyof Narrative>) {
+    const v = n[k];
+    if (typeof v === 'string') out[k] = v;
+  }
+  return out;
+}
+
+function ratingLabel(r: string): string {
+  return (ui.common.severityFull as Record<string, string>)[r] ?? r;
+}
 
 /**
- * Round narrative editor. Seven fields that drive the executive-summary and
- * conclusion sections of the printed report; the backend enforces them at
- * issue time (NARRATIVE_INCOMPLETE). Save is one PUT.
+ * Round narrative editor (L15). Seven fields that drive the executive
+ * summary and conclusion sections of the printed report; the backend
+ * enforces them at issue time (NARRATIVE_INCOMPLETE). Save is one PUT.
  */
 export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boolean }) {
   const qc = useQueryClient();
-  const { push } = useToast();
+  const toast = useToast();
+  const t = ui.finding.narrative;
 
   const q = useQuery({
     queryKey: ['round', roundId],
     queryFn: () => api.get<RoundWithNarrative>(`/rounds/${roundId}`),
   });
 
-  const [draft, setDraft] = useState<Narrative>(EMPTY);
+  // Live severities of this round, for the suggested rating.
+  const snaps = useQuery({
+    queryKey: ['round-snapshots', roundId],
+    queryFn: () => api.get<Array<{ findingId: string; status: string; severity: string }>>(`/rounds/${roundId}/snapshots`),
+  });
 
+  // The round before this one, for "Copy from".
+  const engagementId = q.data?.engagement?.id;
+  const rounds = useQuery({
+    queryKey: ['rounds', engagementId],
+    queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/rounds`),
+    enabled: !!engagementId && !locked,
+  });
+  const currentSeq = q.data?.seq;
+  const previous =
+    currentSeq === undefined
+      ? undefined
+      : (rounds.data ?? [])
+          .filter((r) => r.seq < currentSeq)
+          .sort((a, b) => b.seq - a.seq)[0];
+  const previousQ = useQuery({
+    queryKey: ['round', previous?.id],
+    queryFn: () => api.get<RoundWithNarrative>(`/rounds/${previous!.id}`),
+    enabled: !!previous,
+  });
+
+  const [draft, setDraft] = useState<Narrative>(EMPTY);
+  const [active, setActive] = useState<SectionKey>('executiveSummary');
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const [confirmCopy, setConfirmCopy] = useState(false);
+
+  // Fill the draft once per round. A background refetch must not replace
+  // text that is being typed.
+  const loadedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (q.data) setDraft(q.data.narrative ?? EMPTY);
-  }, [q.data]);
+    if (!q.data || loadedFor.current === roundId) return;
+    loadedFor.current = roundId;
+    setDraft(fill(q.data.narrative));
+    setSavedAt(null);
+    setActive('executiveSummary');
+  }, [q.data, roundId]);
 
   const save = useMutation({
     mutationFn: () => api.put(`/rounds/${roundId}/narrative`, draft),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['round', roundId] });
-      push({ title: 'Narrative saved' });
+      setSavedAt(new Date());
+      toast.success(t.toast.saved);
     },
     onError: (e) => {
       const code = e instanceof ApiError ? e.code : 'HTTP_0';
-      push({ title: 'Save failed', description: codeToText(code), variant: 'destructive' });
+      toast.error(t.toast.saveFailed, codeToText(code, ui.common.state.genericError));
     },
   });
 
@@ -74,69 +148,124 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
     setDraft((prev) => ({ ...prev, [key]: next }));
   }
 
-  if (q.isLoading) return <p className="text-sm text-muted-foreground p-8">Loading…</p>;
+  if (q.isLoading) return <PageLoader label={t.loading} />;
+  if (q.isError || !q.data) return <ErrorState onRetry={() => q.refetch()} />;
+
+  const section = t.sections[active];
+  const previousText = fill(previousQ.data?.narrative)[active];
+  const canCopy = !locked && !!previous && previousText.trim().length > 0;
+
+  const live = (snaps.data ?? []).filter((s) => isLive(s.status));
+  const suggested = SEVERITY_ORDER.find((sev) => live.some((s) => s.severity === sev));
+  const overridden = !!suggested && draft.riskRating !== suggested;
+  const ratingOptions: string[] = (RISK_RATINGS as readonly string[]).includes(draft.riskRating)
+    ? [...RISK_RATINGS]
+    : [draft.riskRating, ...RISK_RATINGS];
+
+  function copyFromPrevious() {
+    field(active, previousText);
+    setConfirmCopy(false);
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-end">
-        <Button onClick={() => save.mutate()} disabled={locked || save.isPending}>
-          <Save className="h-4 w-4 mr-2" />
-          {save.isPending ? 'Saving…' : 'Save narrative'}
-        </Button>
+    <div className="flex flex-col gap-4">
+      {locked && <LockedBanner>{t.lockedBanner}</LockedBanner>}
+
+      <div className="flex flex-wrap items-start gap-5">
+        <div className="min-w-[200px] flex-[0_1_240px]">
+          <SectionNav
+            label={t.nav}
+            doneLabel={t.filled}
+            missingLabel={t.missing}
+            active={active}
+            onSelect={setActive}
+            items={SECTIONS.map((key) => ({
+              key,
+              label: t.sections[key].label,
+              done: draft[key].trim().length > 0,
+            }))}
+          />
+        </div>
+
+        <div className="min-w-0 flex-[3_1_520px]">
+          <SectionCard
+            title={section.label}
+            description={section.hint}
+            action={
+              !locked && (
+                <div className="flex flex-wrap items-center gap-3">
+                  {savedAt && <span className="text-xs text-muted-foreground">{t.saved(formatTime(savedAt))}</span>}
+                  {canCopy && previous && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => (draft[active].trim() ? setConfirmCopy(true) : copyFromPrevious())}
+                    >
+                      {t.copyFrom(previous.label)}
+                    </Button>
+                  )}
+                  <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>
+                    {t.save}
+                  </Button>
+                </div>
+              )
+            }
+          >
+            <Textarea
+              key={active}
+              aria-label={section.label}
+              rows={14}
+              maxLength={4000}
+              className="min-h-[300px] leading-[1.7]"
+              disabled={locked}
+              placeholder={locked ? undefined : section.placeholder}
+              value={draft[active]}
+              onChange={(e) => field(active, e.target.value)}
+            />
+          </SectionCard>
+        </div>
+
+        <div className="min-w-0 flex-[1_1_240px]">
+          <SectionCard title={t.risk.title}>
+            <div className="flex min-w-0 flex-col gap-2.5">
+              <Field label={t.risk.rating} htmlFor="narrative-risk-rating">
+                <Select
+                  id="narrative-risk-rating"
+                  disabled={locked}
+                  value={draft.riskRating}
+                  onChange={(e) => field('riskRating', e.target.value)}
+                >
+                  {ratingOptions.map((r) => (
+                    <option key={r} value={r}>
+                      {ratingLabel(r)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {snaps.data && (
+                <span className="text-xs text-muted-foreground">
+                  {suggested ? t.risk.suggested(ratingLabel(suggested)) : t.risk.noLive}
+                </span>
+              )}
+              {overridden && !locked && (
+                <Alert variant="warning" title={t.risk.overriddenTitle}>
+                  {t.risk.overriddenBody}
+                </Alert>
+              )}
+            </div>
+          </SectionCard>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="text-lg">Executive summary & conclusion</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Executive summary</Label>
-              <Textarea rows={6} disabled={locked} value={draft.executiveSummary} onChange={(e) => field('executiveSummary', e.target.value)} placeholder="One-paragraph headline for the decision-maker." />
-            </div>
-            <div className="space-y-2">
-              <Label>Conclusion</Label>
-              <Textarea rows={4} disabled={locked} value={draft.conclusion} onChange={(e) => field('conclusion', e.target.value)} placeholder="Closing paragraph that restates posture and next steps." />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><CardTitle className="text-lg">Risk posture</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Risk rating</Label>
-              <Select disabled={locked} value={draft.riskRating} onChange={(e) => field('riskRating', e.target.value)}>
-                {RISK_RATINGS.map((r) => <option key={r} value={r}>{r}</option>)}
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                Suggested from the highest live severity. Override with the narrative below.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label>Risk posture narrative</Label>
-              <Textarea rows={5} disabled={locked} value={draft.riskPostureText} onChange={(e) => field('riskPostureText', e.target.value)} placeholder="Justify the rating; call out the drivers." />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader><CardTitle className="text-lg">Analysis</CardTitle></CardHeader>
-        <CardContent className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <Label>Root causes</Label>
-            <Textarea rows={6} disabled={locked} value={draft.rootCauses} onChange={(e) => field('rootCauses', e.target.value)} placeholder="Why these findings cluster — missing controls, legacy design, process gaps." />
-          </div>
-          <div className="space-y-2">
-            <Label>Business consequences</Label>
-            <Textarea rows={6} disabled={locked} value={draft.businessConsequences} onChange={(e) => field('businessConsequences', e.target.value)} placeholder="Financial, regulatory, reputational outcomes if left unfixed." />
-          </div>
-          <div className="space-y-2">
-            <Label>Strategic recommendations</Label>
-            <Textarea rows={6} disabled={locked} value={draft.strategicRecommendations} onChange={(e) => field('strategicRecommendations', e.target.value)} placeholder="Program-level actions (training, control baselines, SSDLC changes)." />
-          </div>
-        </CardContent>
-      </Card>
+      <ConfirmDialog
+        open={confirmCopy}
+        onOpenChange={setConfirmCopy}
+        title={previous ? t.copyConfirmTitle(previous.label) : ''}
+        description={t.copyConfirmBody}
+        confirmLabel={t.copyConfirm}
+        cancelLabel={ui.common.actions.cancel}
+        onConfirm={copyFromPrevious}
+      />
     </div>
   );
 }

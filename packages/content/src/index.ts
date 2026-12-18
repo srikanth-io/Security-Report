@@ -6,7 +6,9 @@ import reportText from './report-text.json';
 import messages from './messages.json';
 import labels from './labels.json';
 
-export { reportText, messages, labels };
+import { ui } from './ui';
+
+export { reportText, messages, labels, ui };
 
 export const content = {
   reportText,

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { startAuthentication } from '@simplewebauthn/browser';
 import { api, ApiError } from '../lib/api';
 
 export type Me = {
@@ -20,7 +21,10 @@ type SessionState =
 type Ctx = {
   state: SessionState;
   refresh: () => Promise<void>;
-  loginPassword: (username: string, password: string, extra?: { totp?: string; recoveryCode?: string }) => Promise<void>;
+  /** Resolves `requiresSecondFactor` when the password was right but a code is still needed. */
+  loginPassword: (username: string, password: string, extra?: { totp?: string; recoveryCode?: string }) => Promise<{ requiresSecondFactor: boolean }>;
+  /** Discoverable-credential WebAuthn sign-in. */
+  loginPasskey: () => Promise<void>;
   logout: () => Promise<void>;
   firstRun: (input: { username: string; password: string; fullName?: string; email?: string }) => Promise<void>;
 };
@@ -58,7 +62,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const loginPassword = useCallback<Ctx['loginPassword']>(async (username, password, extra = {}) => {
-    await api.post('/auth/login', { username, password, ...extra });
+    const res = await api.post<{ requiresSecondFactor?: boolean }>('/auth/login', { username, password, ...extra });
+    if (res?.requiresSecondFactor) return { requiresSecondFactor: true };
+    await refresh();
+    return { requiresSecondFactor: false };
+  }, [refresh]);
+
+  const loginPasskey = useCallback(async () => {
+    const start = await api.post<{ challengeId: string; options: Parameters<typeof startAuthentication>[0] }>('/auth/passkeys/login-start');
+    const response = await startAuthentication(start.options);
+    await api.post('/auth/passkeys/login-finish', { challengeId: start.challengeId, response });
     await refresh();
   }, [refresh]);
 
@@ -72,7 +85,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await refresh();
   }, [refresh]);
 
-  const value = useMemo<Ctx>(() => ({ state, refresh, loginPassword, logout, firstRun }), [state, refresh, loginPassword, logout, firstRun]);
+  const value = useMemo<Ctx>(() => ({ state, refresh, loginPassword, loginPasskey, logout, firstRun }), [state, refresh, loginPassword, loginPasskey, logout, firstRun]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

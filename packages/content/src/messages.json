@@ -41,6 +41,14 @@
     "UNKNOWN_FINDING_REFERENCE": "A finding references another finding code that does not exist.",
     "FAILED_TEST_CASE_NO_FINDING": "A test case is marked failed but has no linked finding.",
     "CLOSED_FINDING_NO_AFTER_EVIDENCE": "A closed finding has no after-fix evidence in this round.",
-    "ROUND_HAS_BLOCKING_ISSUES": "The round cannot be issued while blocking checks are failing."
+    "ROUND_HAS_BLOCKING_ISSUES": "The round cannot be issued while blocking checks are failing.",
+    "AUTH_TOTP_INVALID": "That code is not valid. Check the authenticator app and try again.",
+    "AUTH_RECOVERY_INVALID": "That recovery code is not valid or has already been used.",
+    "AUTH_TOTP_NOT_SET": "Two-factor authentication is not set up.",
+    "AUTH_TOTP_ALREADY_SET": "Two-factor authentication is already on.",
+    "AUTH_PASSKEY_UNKNOWN": "That passkey is not registered on this instance.",
+    "AUTH_PASSKEY_VERIFY_FAILED": "The passkey could not be verified.",
+    "AUTH_PASSKEY_NAME_TAKEN": "A passkey with that name already exists.",
+    "AUTH_CHALLENGE_EXPIRED": "The sign-in request expired. Try again."
   }
 }

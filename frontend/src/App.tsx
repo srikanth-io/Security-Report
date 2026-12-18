@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useSession } from './providers/session.provider';
 import { LoginPage } from './pages/login.page';
 import { FirstRunPage } from './pages/first-run.page';
+import { PageLoader } from './components/math-loader';
 import { AppShell } from './components/app-shell';
 import { DashboardPage } from './pages/dashboard.page';
 import { LibraryPage } from './pages/library.page';
@@ -11,6 +12,8 @@ import { ClientDetailPage } from './pages/client-detail.page';
 import { EngagementsPage } from './pages/engagements.page';
 import { NewEngagementPage } from './pages/new-engagement.page';
 import { EngagementDetailPage } from './pages/engagement-detail.page';
+import { KitPage } from './pages/kit.page';
+import { SearchPage } from './pages/search.page';
 import { FindingEditorPage } from './pages/finding-editor.page';
 
 export function App() {
@@ -18,8 +21,8 @@ export function App() {
 
   if (state.status === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
-        Loading…
+      <div className="flex min-h-screen items-center justify-center">
+        <PageLoader />
       </div>
     );
   }
@@ -55,6 +58,9 @@ export function App() {
         <Route path="engagements/:id/*" element={<EngagementDetailPage />} />
         <Route path="library" element={<LibraryPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings/:section" element={<SettingsPage />} />
+        <Route path="search" element={<SearchPage />} />
+        <Route path="kit" element={<KitPage />} />
       </Route>
     </Routes>
   );

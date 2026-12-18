@@ -1,10 +1,15 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
-import { codeToText } from '../lib/utils';
+import { cn, codeToText } from '../lib/utils';
 import { Button } from './ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { SectionCard } from './ui/card';
+import { ConfirmDialog } from './ui/alert-dialog';
+import { Table, TableSkeleton } from './ui/misc';
+import { EmptyState, ErrorState, Pager } from './page';
+import { RowMenu } from './engagement/row-menu';
 import { useToast } from '../providers/toast.provider';
 
 type Row = { id: string } & Record<string, unknown>;
@@ -26,11 +31,13 @@ export type FieldSpec<T extends Row> = {
   initial?: unknown;
 };
 
+const PAGE_SIZE = 25;
+
 /**
- * Generic engagement-detail list editor. All six scope + coverage
- * sub-panels share this shape: fetch a list, add a row at the top, edit
- * a row in place, delete a row — one component covers them all. Each
- * concrete section wires up its own field specs and endpoint segment.
+ * Generic list editor: fetch a list, add a row at the top, edit a row in
+ * place, delete a row. Each concrete section wires up its own field specs
+ * and endpoint segment. A list with a single field renders without the
+ * header row, as a plain list of entries.
  */
 export function InlineList<T extends Row>({
   title,
@@ -53,7 +60,7 @@ export function InlineList<T extends Row>({
   listQueryKey: unknown[];
   fields: FieldSpec<T>[];
   empty: string;
-  /** A short label for Delete-confirm toast and placeholder text. */
+  /** A short label for the delete confirmation. */
   rowSummary?: (row: T) => string;
   disabled?: boolean;
   /** Optional trailing columns for computed cells (per-row badges). */
@@ -71,8 +78,9 @@ export function InlineList<T extends Row>({
    */
   listFilter?: (row: T) => boolean;
 }) {
+  const t = ui.engagement.inlineList;
   const qc = useQueryClient();
-  const { push } = useToast();
+  const toast = useToast();
 
   const q = useQuery({
     queryKey: listQueryKey,
@@ -83,6 +91,8 @@ export function InlineList<T extends Row>({
   const [draft, setDraft] = useState<Partial<T>>({});
   const [adding, setAdding] = useState(false);
   const [addDraft, setAddDraft] = useState<Partial<T>>({});
+  const [pendingDelete, setPendingDelete] = useState<T | null>(null);
+  const [page, setPage] = useState(0);
 
   function reset() {
     setEditing(null);
@@ -91,19 +101,18 @@ export function InlineList<T extends Row>({
     setAddDraft({});
   }
 
-  function toast(code: string, title: string) {
-    push({ title, description: codeToText(code), variant: 'destructive' });
-  }
+  const fail = (e: unknown, heading: string) =>
+    toast.error(heading, codeToText(e instanceof ApiError ? e.code : 'HTTP_0', ui.common.state.genericError));
 
   const create = useMutation({
     mutationFn: (input: Partial<T>) =>
       api.post<T>('/' + endpoint, { ...defaultsOnCreate, ...input }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: listQueryKey });
-      push({ title: `${title} added` });
+      toast.success(t.added(title));
       reset();
     },
-    onError: (e) => toast(e instanceof ApiError ? e.code : 'HTTP_0', 'Add failed'),
+    onError: (e) => fail(e, t.addFailed),
   });
 
   const update = useMutation({
@@ -111,19 +120,23 @@ export function InlineList<T extends Row>({
       api.patch<T>(`/${endpoint}/${id}`, input),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: listQueryKey });
-      push({ title: `${title} saved` });
+      toast.success(t.saved(title));
       reset();
     },
-    onError: (e) => toast(e instanceof ApiError ? e.code : 'HTTP_0', 'Save failed'),
+    onError: (e) => fail(e, t.saveFailed),
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => api.del(`/${endpoint}/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: listQueryKey });
-      push({ title: `${title} removed` });
+      toast.success(t.removed(title));
+      setPendingDelete(null);
     },
-    onError: (e) => toast(e instanceof ApiError ? e.code : 'HTTP_0', 'Remove failed'),
+    onError: (e) => {
+      fail(e, t.removeFailed);
+      setPendingDelete(null);
+    },
   });
 
   function startAdd() {
@@ -143,152 +156,186 @@ export function InlineList<T extends Row>({
   }
 
   const rows = (q.data ?? []).filter((r) => (listFilter ? listFilter(r) : true));
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageRows = rows.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
+
+  // A filter change can leave the current page past the end.
+  useEffect(() => {
+    if (page !== safePage) setPage(safePage);
+  }, [page, safePage]);
+
+  const plainList = fields.length === 1 && !extraColumns?.length;
+  const showTable = adding || rows.length > 0;
+
+  const cell = (key: string, first: boolean, children: ReactNode, className?: string) =>
+    first ? (
+      <th key={key} scope="row" className={className}>
+        {children}
+      </th>
+    ) : (
+      <td key={key} className={className}>
+        {children}
+      </td>
+    );
+
+  const editActions = (onSave: () => void, saving: boolean) => (
+    <div className="flex items-center justify-end gap-2">
+      <Button size="sm" onClick={onSave} loading={saving}>
+        {t.save}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={reset} disabled={saving}>
+        {t.cancel}
+      </Button>
+    </div>
+  );
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-base">{title}</CardTitle>
-            {description && (
-              <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
-            )}
-          </div>
-          {!disabled && !adding && (
-            <Button variant="outline" size="sm" onClick={startAdd}>
-              <Plus className="h-3 w-3 mr-1" /> Add
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-y bg-muted/30">
-              {fields.map((f) => (
-                <th key={f.key} className={`text-left py-2 px-3 font-medium ${f.width ?? ''}`}>
-                  {f.label}
-                </th>
-              ))}
-              {extraColumns?.map((c) => (
-                <th key={c.label} className={`text-left py-2 px-3 font-medium ${c.width ?? ''}`}>
-                  {c.label}
-                </th>
-              ))}
-              <th className="w-24 py-2 px-3 text-right" />
-            </tr>
-          </thead>
-          <tbody>
-            {adding && (
-              <tr className="border-b bg-primary/5">
+    <SectionCard
+      title={title}
+      description={description}
+      action={
+        !disabled &&
+        !adding && (
+          <Button variant="outline" size="sm" onClick={startAdd}>
+            <Plus aria-hidden="true" />
+            {t.add}
+          </Button>
+        )
+      }
+    >
+      {q.isLoading && <TableSkeleton label={t.loading} />}
+      {q.isError && <ErrorState onRetry={() => q.refetch()} />}
+      {q.data && !showTable && <EmptyState title={empty} />}
+      {q.data && showTable && (
+        <div className="flex flex-col gap-4">
+          <Table minWidth={plainList ? 0 : 640}>
+            <thead className={cn(plainList && 'sr-only')}>
+              <tr>
                 {fields.map((f) => (
-                  <td key={f.key} className="py-2 px-3 align-top">
-                    {f.renderEditor(
-                      (addDraft as Record<string, unknown>)[f.key],
-                      (v) => setAddDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
-                      null,
-                    )}
-                  </td>
+                  <th key={f.key} scope="col" className={f.width}>
+                    {f.label}
+                  </th>
                 ))}
                 {extraColumns?.map((c) => (
-                  <td key={c.label} className="py-2 px-3 align-top text-muted-foreground text-xs">
-                    —
-                  </td>
+                  <th key={c.label} scope="col" className={c.width}>
+                    {c.label}
+                  </th>
                 ))}
-                <td className="py-2 px-3 text-right align-top space-x-1 whitespace-nowrap">
-                  <Button
-                    size="sm"
-                    onClick={() => create.mutate(stripEmpty(addDraft))}
-                    disabled={create.isPending}
-                  >
-                    <Save className="h-3 w-3 mr-1" /> Save
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={reset}>
-                    Cancel
-                  </Button>
-                </td>
+                <th scope="col" className="w-12">
+                  <span className="sr-only">{t.actions}</span>
+                </th>
               </tr>
-            )}
-            {rows.map((row) => {
-              const isEditing = editing === row.id;
-              return (
-                <tr key={row.id} className="border-b hover:bg-muted/20">
-                  {fields.map((f) => (
-                    <td key={f.key} className="py-2 px-3 align-top">
-                      {isEditing
-                        ? f.renderEditor(
-                            (draft as Record<string, unknown>)[f.key],
-                            (v) => setDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
-                            row,
-                          )
-                        : f.renderCell
-                        ? f.renderCell(row)
-                        : renderDefault(row[f.key])}
-                    </td>
-                  ))}
-                  {extraColumns?.map((c) => (
-                    <td key={c.label} className="py-2 px-3 align-top">
-                      {c.render(row)}
-                    </td>
-                  ))}
-                  <td className="py-2 px-3 text-right align-top whitespace-nowrap">
-                    {isEditing ? (
-                      <>
-                        <Button
-                          size="sm"
-                          onClick={() => update.mutate({ id: row.id, input: stripEmpty(draft) })}
-                          disabled={update.isPending}
-                        >
-                          <Save className="h-3 w-3 mr-1" /> Save
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={reset}>
-                          Cancel
-                        </Button>
-                      </>
-                    ) : (
-                      !disabled && (
-                        <>
-                          <Button size="sm" variant="ghost" onClick={() => startEdit(row)}>
-                            Edit
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              const label = rowSummary ? rowSummary(row) : title;
-                              if (confirm(`Remove ${label}?`)) remove.mutate(row.id);
-                            }}
-                          >
-                            <Trash2 className="h-3 w-3 text-destructive" />
-                          </Button>
-                        </>
-                      )
-                    )}
+            </thead>
+            <tbody>
+              {adding && (
+                <tr>
+                  {fields.map((f, i) =>
+                    cell(
+                      f.key,
+                      i === 0,
+                      <div role="group" aria-label={f.label}>
+                        {f.renderEditor(
+                          (addDraft as Record<string, unknown>)[f.key],
+                          (v) => setAddDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
+                          null,
+                        )}
+                      </div>,
+                      'align-top',
+                    ),
+                  )}
+                  {extraColumns?.map((c) => <td key={c.label} />)}
+                  <td className="whitespace-nowrap align-top">
+                    {editActions(() => create.mutate(stripEmpty(addDraft)), create.isPending)}
                   </td>
                 </tr>
-              );
-            })}
-            {rows.length === 0 && !adding && (
-              <tr>
-                <td
-                  colSpan={fields.length + (extraColumns?.length ?? 0) + 1}
-                  className="py-6 px-3 text-sm text-muted-foreground text-center"
-                >
-                  {empty}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </CardContent>
-    </Card>
+              )}
+              {pageRows.map((row) => {
+                const isEditing = editing === row.id;
+                return (
+                  <tr key={row.id}>
+                    {fields.map((f, i) =>
+                      cell(
+                        f.key,
+                        i === 0,
+                        isEditing ? (
+                          <div role="group" aria-label={f.label}>
+                            {f.renderEditor(
+                              (draft as Record<string, unknown>)[f.key],
+                              (v) => setDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
+                              row,
+                            )}
+                          </div>
+                        ) : f.renderCell ? (
+                          f.renderCell(row)
+                        ) : (
+                          renderDefault(row[f.key])
+                        ),
+                        isEditing ? 'align-top' : undefined,
+                      ),
+                    )}
+                    {extraColumns?.map((c) => <td key={c.label}>{c.render(row)}</td>)}
+                    <td className={cn('whitespace-nowrap text-right', isEditing && 'align-top')}>
+                      {isEditing
+                        ? editActions(
+                            () => update.mutate({ id: row.id, input: stripEmpty(draft) }),
+                            update.isPending,
+                          )
+                        : !disabled && (
+                            <RowMenu
+                              label={ui.common.actions.rowActions}
+                              items={[
+                                {
+                                  label: t.edit,
+                                  icon: <Pencil aria-hidden="true" />,
+                                  onSelect: () => startEdit(row),
+                                },
+                                {
+                                  label: t.delete,
+                                  icon: <Trash2 aria-hidden="true" />,
+                                  destructive: true,
+                                  onSelect: () => setPendingDelete(row),
+                                },
+                              ]}
+                            />
+                          )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+          {pageCount > 1 && (
+            <Pager
+              shown={pageRows.length}
+              total={rows.length}
+              page={safePage}
+              pageCount={pageCount}
+              onPage={setPage}
+            />
+          )}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+        title={t.confirmTitle(
+          (pendingDelete && rowSummary ? rowSummary(pendingDelete) : '') || t.confirmFallback,
+        )}
+        description={t.confirmBody}
+        confirmLabel={t.delete}
+        cancelLabel={t.cancel}
+        loading={remove.isPending}
+        onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)}
+      />
+    </SectionCard>
   );
 }
 
+// Empty values render nothing: no dash, no placeholder.
 function renderDefault(v: unknown): ReactNode {
-  if (v === null || v === undefined || v === '') {
-    return <span className="text-muted-foreground text-xs">—</span>;
-  }
+  if (v === null || v === undefined || v === '') return null;
   return String(v);
 }
 

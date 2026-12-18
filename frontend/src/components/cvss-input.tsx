@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
-import { scoreVector, severityFromScore } from '@vapt/shared';
+import { useId, useMemo } from 'react';
+import { isValidVector, scoreVector, severityFromScore } from '@vapt/shared';
+import { ui } from '@vapt/content';
 import { Input } from './ui/input';
-import { Label } from './ui/label';
+import { Field } from './page';
 import { SeverityBadge } from './severity-badge';
 
-// Live CVSS v3.1 preview. The score and severity are always derived from
-// the vector (§7): editing the vector updates the badge; the score field
-// is read-only on screen and the server recomputes on save.
+// Live CVSS v3.1 preview for a typed vector. The score and severity are
+// always derived from the vector (§7): editing the vector updates the badge;
+// the score is never typed and the server recomputes it on save.
 export function CvssInput({
   value,
   onChange,
@@ -16,33 +17,34 @@ export function CvssInput({
   onChange: (next: string) => void;
   disabled?: boolean;
 }) {
+  const id = useId();
+  const t = ui.finding.cvss;
   const { score, severity, valid } = useMemo(() => {
-    try {
-      const s = scoreVector(value);
-      return { score: s, severity: severityFromScore(s), valid: true };
-    } catch {
-      return { score: 0, severity: 'Informational', valid: false };
-    }
+    if (!isValidVector(value)) return { score: 0, severity: 'Informational', valid: false };
+    const s = scoreVector(value);
+    return { score: s, severity: severityFromScore(s), valid: true };
   }, [value]);
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor="cvss-vector">CVSS v3.1 vector</Label>
+    <Field label={t.vectorLabel} htmlFor={id} error={!valid && value ? t.invalid : undefined}>
       <Input
-        id="cvss-vector"
+        id={id}
+        mono
         value={value}
         onChange={(e) => onChange(e.target.value.trim())}
-        placeholder="CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
-        className="font-mono text-xs"
+        placeholder={t.vectorPlaceholder}
         disabled={disabled}
         spellCheck={false}
+        aria-invalid={!valid && !!value}
       />
-      <div className="flex items-center justify-between">
-        <SeverityBadge severity={valid ? severity : 'Informational'} />
-        <div className="text-xs font-mono text-muted-foreground">
-          {valid ? score.toFixed(1) : <span className="text-destructive">invalid vector</span>}
+      {valid && (
+        <div className="flex items-center gap-3">
+          <span className="font-display text-lg font-bold" aria-label={t.scoreLabel(score.toFixed(1))}>
+            {score.toFixed(1)}
+          </span>
+          <SeverityBadge severity={severity} />
         </div>
-      </div>
-    </div>
+      )}
+    </Field>
   );
 }

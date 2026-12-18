@@ -1,36 +1,54 @@
-// Theme provider — persists light/dark in localStorage and toggles the
-// .dark class on <html>. Single user, single device → localStorage is fine;
-// nothing leaves 127.0.0.1.
+// Theme provider — toggles the .dark class on <html>. Default follows the
+// OS; an explicit choice is remembered on this device (localStorage).
+// TODO(backend): the design asks for the choice to live in user settings on
+// the API. /profile has no theme field yet, so it stays local for now.
 import { createContext, useContext, useEffect, useState } from 'react';
 
 type Theme = 'light' | 'dark';
-type ThemeContextShape = { theme: Theme; toggle: () => void; set: (t: Theme) => void };
+export type ThemeChoice = Theme | 'system';
+type ThemeContextShape = {
+  theme: Theme;
+  choice: ThemeChoice;
+  toggle: () => void;
+  set: (t: ThemeChoice) => void;
+};
 
 const KEY = 'vapt-theme';
 const ThemeContext = createContext<ThemeContextShape | null>(null);
 
-function readStored(): Theme {
-  if (typeof window === 'undefined') return 'light';
+const systemTheme = (): Theme =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+function readStored(): ThemeChoice {
+  if (typeof window === 'undefined') return 'system';
   const v = window.localStorage.getItem(KEY);
-  if (v === 'light' || v === 'dark') return v;
-  // First visit: honour the OS preference so the app doesn't feel brittle on
-  // a dark-mode machine. Still overridable by the toggle.
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return v === 'light' || v === 'dark' ? v : 'system';
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(readStored);
+  const [choice, setChoice] = useState<ThemeChoice>(readStored);
+  const [system, setSystem] = useState<Theme>(systemTheme);
+  const theme = choice === 'system' ? system : choice;
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    const on = () => setSystem(mq.matches ? 'dark' : 'light');
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
 
   useEffect(() => {
     const el = document.documentElement;
     el.classList.toggle('dark', theme === 'dark');
     el.style.colorScheme = theme;
-    window.localStorage.setItem(KEY, theme);
-  }, [theme]);
+    if (choice === 'system') window.localStorage.removeItem(KEY);
+    else window.localStorage.setItem(KEY, choice);
+  }, [theme, choice]);
 
   return (
     <ThemeContext.Provider
-      value={{ theme, toggle: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), set: setTheme }}
+      value={{ theme, choice, toggle: () => setChoice(theme === 'dark' ? 'light' : 'dark'), set: setChoice }}
     >
       {children}
     </ThemeContext.Provider>

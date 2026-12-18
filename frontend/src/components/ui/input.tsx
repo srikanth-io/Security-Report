@@ -1,15 +1,21 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 
-export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, type, ...props }, ref) => (
+// Shared control surface (LC04–LC06): muted fill, no visible border until
+// focus, 12px radius, 2px accent focus ring, red border when aria-invalid.
+export const controlClass =
+  'w-full rounded-lg border border-transparent bg-muted px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-destructive';
+
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  mono?: boolean;
+}
+
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ className, type, mono, ...props }, ref) => (
     <input
       type={type}
       ref={ref}
-      className={cn(
-        'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
-        className,
-      )}
+      className={cn(controlClass, 'h-10', mono && 'font-mono text-[13px]', className)}
       {...props}
     />
   ),

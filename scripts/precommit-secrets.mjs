@@ -38,6 +38,9 @@ const EXCLUDE = [
   /\.tar\.gz\.enc$/,
   // The scanner itself holds the patterns — it would match itself.
   /^scripts\/precommit-secrets\.mjs$/,
+  // UI translation files — labels like `password: 'Password'` are not secrets
+  // and this folder is contract-bound to hold user-facing text only (§15).
+  /^packages\/content\/src\/ui\//,
 ];
 
 function stagedFiles() {

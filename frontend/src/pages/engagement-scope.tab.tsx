@@ -1,7 +1,13 @@
-import { api } from '../lib/api';
+import { ui } from '@vapt/content';
 import { InlineList, type FieldSpec } from '../components/inline-list';
 import { Input } from '../components/ui/input';
+import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
+import { Alert } from '../components/ui/alert';
+import { Badge, type Tone } from '../components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { Mono, Stack } from '../components/page';
+import { formatDate } from './engagement/format';
 
 type Asset = { id: string; name: string; url?: string | null; stackNotes?: string | null };
 type ScopeNote = { id: string; kind: 'exclusion' | 'constraint'; text: string };
@@ -14,145 +20,56 @@ type TestAccount = {
   notes?: string | null;
 };
 type Incident = { id: string; date: string; description: string; cleanupStatus: string };
+export type Phase = {
+  id: string;
+  order: number;
+  name: string;
+  description?: string | null;
+  status: 'pending' | 'in-progress' | 'done' | 'skipped';
+};
+
+const PHASE_STATUSES: Phase['status'][] = ['pending', 'in-progress', 'done', 'skipped'];
+const PHASE_TONE: Record<Phase['status'], Tone> = {
+  pending: 'neutral',
+  'in-progress': 'low',
+  done: 'ok',
+  skipped: 'neutral',
+};
+
+const SECTIONS = ['assets', 'exclusions', 'tools', 'phases', 'accounts', 'incidents'] as const;
+
+const text = (v: unknown) => (v as string) ?? '';
 
 /**
- * Scope & methodology. Six sections stacked top to bottom, each driven
- * by the generic InlineList. Per CLAUDE.md §8 the backend splits
- * exclusions and constraints into one ScopeNote table keyed on `kind`;
- * we split them visually using the InlineList's listFilter and
- * defaultsOnCreate so the tester doesn't have to pick kind on every add.
+ * Scope and methodology (L08, L08b, L08c). One segmented control, one list
+ * per section, each driven by the generic InlineList. The backend keeps
+ * exclusions and constraints in one ScopeNote table keyed on `kind`; they are
+ * split here with listFilter + defaultsOnCreate so the kind is never typed.
  */
 export function ScopeTab({ engagementId }: { engagementId: string }) {
-  // keep api live for future endpoints below
-  void api;
+  const t = ui.engagement.scope;
 
   const assetFields: FieldSpec<Asset>[] = [
     {
       key: 'name',
-      label: 'Asset',
-      width: 'w-56',
+      label: t.assets.name,
       renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="Portal login" />
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.assets.namePlaceholder} />
       ),
     },
     {
       key: 'url',
-      label: 'URL',
-      width: 'w-80',
-      renderCell: (r) =>
-        r.url ? <span className="font-mono text-xs">{r.url}</span> : <span className="text-muted-foreground text-xs">—</span>,
+      label: t.assets.url,
+      renderCell: (r) => (r.url ? <Mono>{r.url}</Mono> : null),
       renderEditor: (v, onChange) => (
-        <Input
-          value={(v as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="https://portal.example.com/login"
-          className="font-mono text-xs"
-        />
+        <Input mono value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.assets.urlPlaceholder} />
       ),
     },
     {
       key: 'stackNotes',
-      label: 'Stack / notes',
+      label: t.assets.stack,
       renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="Nginx, React, Node, PostgreSQL" />
-      ),
-    },
-  ];
-
-  const toolFields: FieldSpec<Tool>[] = [
-    {
-      key: 'name',
-      label: 'Tool',
-      width: 'w-56',
-      renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="Burp Suite Pro" />
-      ),
-    },
-    {
-      key: 'use',
-      label: 'Used for',
-      renderEditor: (v, onChange) => (
-        <Input
-          value={(v as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Intercepting proxy, repeater, intruder"
-        />
-      ),
-    },
-  ];
-
-  const accountFields: FieldSpec<TestAccount>[] = [
-    {
-      key: 'role',
-      label: 'Role',
-      width: 'w-40',
-      renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="broker-admin" />
-      ),
-    },
-    {
-      key: 'tenant',
-      label: 'Tenant',
-      width: 'w-40',
-      renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="Tenant A" />
-      ),
-    },
-    {
-      key: 'maskedIdentifier',
-      label: 'Identifier (masked)',
-      width: 'w-56',
-      renderCell: (r) => <span className="font-mono text-xs">{r.maskedIdentifier}</span>,
-      renderEditor: (v, onChange) => (
-        <Input
-          value={(v as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="svc.broker-admin.****@example.com"
-          className="font-mono text-xs"
-        />
-      ),
-    },
-    {
-      key: 'notes',
-      label: 'Notes',
-      renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="2FA disabled for the test window" />
-      ),
-    },
-  ];
-
-  const incidentFields: FieldSpec<Incident>[] = [
-    {
-      key: 'date',
-      label: 'Date',
-      width: 'w-32',
-      renderCell: (r) => <span className="font-mono text-xs">{r.date?.slice(0, 10)}</span>,
-      renderEditor: (v, onChange) => (
-        <Input
-          type="date"
-          value={((v as string) ?? '').slice(0, 10)}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      ),
-    },
-    {
-      key: 'description',
-      label: 'Description',
-      renderEditor: (v, onChange) => (
-        <Textarea
-          rows={2}
-          value={(v as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="500 responses observed for 3 minutes on /api/quote; restored by the target team."
-        />
-      ),
-    },
-    {
-      key: 'cleanupStatus',
-      label: 'Cleanup',
-      width: 'w-40',
-      renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="Nothing to clean up" />
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.assets.stackPlaceholder} />
       ),
     },
   ];
@@ -160,83 +77,250 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
   const noteFields: FieldSpec<ScopeNote>[] = [
     {
       key: 'text',
-      label: 'Text',
+      label: t.note.text,
       renderEditor: (v, onChange) => (
         <Textarea
           rows={2}
-          value={(v as string) ?? ''}
+          aria-label={t.note.text}
+          value={text(v)}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Short sentence stating the rule."
+          placeholder={t.note.placeholder}
         />
       ),
     },
   ];
 
+  const toolFields: FieldSpec<Tool>[] = [
+    {
+      key: 'name',
+      label: t.tools.name,
+      renderEditor: (v, onChange) => (
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.tools.namePlaceholder} />
+      ),
+    },
+    {
+      key: 'use',
+      label: t.tools.use,
+      renderEditor: (v, onChange) => (
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.tools.usePlaceholder} />
+      ),
+    },
+  ];
+
+  const phaseFields: FieldSpec<Phase>[] = [
+    {
+      key: 'name',
+      label: t.phases.name,
+      // The order is assigned by the API when the phase is created.
+      renderCell: (r) => (
+        <span className="flex items-baseline gap-2.5">
+          <Mono className="text-muted-foreground">{r.order}</Mono>
+          {r.name}
+        </span>
+      ),
+      renderEditor: (v, onChange) => (
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.phases.namePlaceholder} />
+      ),
+    },
+    {
+      key: 'description',
+      label: t.phases.detail,
+      renderEditor: (v, onChange) => (
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.phases.detailPlaceholder} />
+      ),
+    },
+    {
+      key: 'status',
+      label: t.phases.status,
+      width: 'w-44',
+      initial: 'pending',
+      renderCell: (r) => (
+        <Badge tone={PHASE_TONE[r.status] ?? 'neutral'}>{t.phases.statusLabel[r.status] ?? r.status}</Badge>
+      ),
+      renderEditor: (v, onChange) => (
+        <Select value={text(v) || 'pending'} onChange={(e) => onChange(e.target.value)}>
+          {PHASE_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {t.phases.statusLabel[s]}
+            </option>
+          ))}
+        </Select>
+      ),
+    },
+  ];
+
+  const accountFields: FieldSpec<TestAccount>[] = [
+    {
+      key: 'role',
+      label: t.accounts.role,
+      renderEditor: (v, onChange) => (
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.accounts.rolePlaceholder} />
+      ),
+    },
+    {
+      key: 'tenant',
+      label: t.accounts.tenant,
+      renderEditor: (v, onChange) => (
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.accounts.tenantPlaceholder} />
+      ),
+    },
+    {
+      key: 'maskedIdentifier',
+      label: t.accounts.identifier,
+      renderCell: (r) => <Mono>{r.maskedIdentifier}</Mono>,
+      renderEditor: (v, onChange) => (
+        <Input
+          mono
+          value={text(v)}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={t.accounts.identifierPlaceholder}
+        />
+      ),
+    },
+    {
+      key: 'notes',
+      label: t.accounts.notes,
+      renderEditor: (v, onChange) => (
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.accounts.notesPlaceholder} />
+      ),
+    },
+  ];
+
+  const incidentFields: FieldSpec<Incident>[] = [
+    {
+      key: 'date',
+      label: t.incidents.date,
+      width: 'w-40',
+      renderCell: (r) => <span className="whitespace-nowrap">{formatDate(r.date)}</span>,
+      renderEditor: (v, onChange) => (
+        <Input type="date" value={text(v).slice(0, 10)} onChange={(e) => onChange(e.target.value)} />
+      ),
+    },
+    {
+      key: 'description',
+      label: t.incidents.what,
+      renderEditor: (v, onChange) => (
+        <Textarea
+          rows={2}
+          value={text(v)}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={t.incidents.whatPlaceholder}
+        />
+      ),
+    },
+    {
+      key: 'cleanupStatus',
+      label: t.incidents.cleanup,
+      width: 'w-56',
+      renderCell: (r) => (r.cleanupStatus ? <Badge>{r.cleanupStatus}</Badge> : null),
+      renderEditor: (v, onChange) => (
+        <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.incidents.cleanupPlaceholder} />
+      ),
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <InlineList<Asset>
-        title="In-scope assets"
-        description="Hosts, URLs, APIs and other targets covered by this engagement."
-        endpoint={`engagements/${engagementId}/assets`}
-        listQueryKey={['assets', engagementId]}
-        fields={assetFields}
-        empty="No assets yet."
-        rowSummary={(r) => r.name}
-      />
+    <Tabs defaultValue="assets" className="flex min-w-0 flex-col gap-4">
+      <div>
+        <TabsList aria-label={t.sections}>
+          {SECTIONS.map((s) => (
+            <TabsTrigger key={s} value={s}>
+              {t.tabs[s]}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
 
-      <InlineList<ScopeNote>
-        title="Exclusions"
-        description="Out of scope. Printed before the methodology."
-        endpoint={`engagements/${engagementId}/scope-notes`}
-        listQueryKey={['scope-notes', engagementId]}
-        fields={noteFields}
-        defaultsOnCreate={{ kind: 'exclusion' }}
-        listFilter={(r) => r.kind === 'exclusion'}
-        empty="No exclusions recorded."
-        rowSummary={(r) => r.text.slice(0, 40)}
-      />
+      <TabsContent value="assets" className="mt-0">
+        <InlineList<Asset>
+          title={t.assets.title}
+          description={t.assets.description}
+          endpoint={`engagements/${engagementId}/assets`}
+          listQueryKey={['assets', engagementId]}
+          fields={assetFields}
+          empty={t.assets.empty}
+          rowSummary={(r) => r.name}
+        />
+      </TabsContent>
 
-      <InlineList<ScopeNote>
-        title="Constraints"
-        description="Rules of engagement: windows, deny-lists, caveats."
-        endpoint={`engagements/${engagementId}/scope-notes`}
-        listQueryKey={['scope-notes', engagementId]}
-        fields={noteFields}
-        defaultsOnCreate={{ kind: 'constraint' }}
-        listFilter={(r) => r.kind === 'constraint'}
-        empty="No constraints recorded."
-        rowSummary={(r) => r.text.slice(0, 40)}
-      />
+      <TabsContent value="exclusions" className="mt-0">
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <InlineList<ScopeNote>
+            title={t.exclusions.title}
+            description={t.exclusions.description}
+            endpoint={`engagements/${engagementId}/scope-notes`}
+            listQueryKey={['scope-notes', engagementId]}
+            fields={noteFields}
+            defaultsOnCreate={{ kind: 'exclusion' }}
+            listFilter={(r) => r.kind === 'exclusion'}
+            empty={t.exclusions.empty}
+            rowSummary={(r) => r.text.slice(0, 40)}
+          />
+          <InlineList<ScopeNote>
+            title={t.constraints.title}
+            description={t.constraints.description}
+            endpoint={`engagements/${engagementId}/scope-notes`}
+            listQueryKey={['scope-notes', engagementId]}
+            fields={noteFields}
+            defaultsOnCreate={{ kind: 'constraint' }}
+            listFilter={(r) => r.kind === 'constraint'}
+            empty={t.constraints.empty}
+            rowSummary={(r) => r.text.slice(0, 40)}
+          />
+        </div>
+      </TabsContent>
 
-      <InlineList<Tool>
-        title="Tools used"
-        description="Appears in Appendix A for auditability."
-        endpoint={`engagements/${engagementId}/tools`}
-        listQueryKey={['tools', engagementId]}
-        fields={toolFields}
-        empty="No tools recorded."
-        rowSummary={(r) => r.name}
-      />
+      <TabsContent value="tools" className="mt-0">
+        <InlineList<Tool>
+          title={t.tools.title}
+          description={t.tools.description}
+          endpoint={`engagements/${engagementId}/tools`}
+          listQueryKey={['tools', engagementId]}
+          fields={toolFields}
+          empty={t.tools.empty}
+          rowSummary={(r) => r.name}
+        />
+      </TabsContent>
 
-      <InlineList<TestAccount>
-        title="Test accounts"
-        description="Only the masked identifier is stored; real credentials stay out of the tool."
-        endpoint={`engagements/${engagementId}/test-accounts`}
-        listQueryKey={['test-accounts', engagementId]}
-        fields={accountFields}
-        empty="No test accounts configured."
-        rowSummary={(r) => r.role}
-      />
+      <TabsContent value="phases" className="mt-0">
+        <InlineList<Phase>
+          title={t.phases.title}
+          description={t.phases.description}
+          endpoint={`engagements/${engagementId}/phases`}
+          listQueryKey={['phases', engagementId]}
+          fields={phaseFields}
+          empty={t.phases.empty}
+          rowSummary={(r) => r.name}
+        />
+      </TabsContent>
 
-      <InlineList<Incident>
-        title="Incident log"
-        description="Anything unexpected during testing, with cleanup status. Printed as Appendix B when non-empty."
-        endpoint={`engagements/${engagementId}/incidents`}
-        listQueryKey={['incidents', engagementId]}
-        fields={incidentFields}
-        empty="No incidents logged."
-        rowSummary={(r) => r.date?.slice(0, 10)}
-      />
-    </div>
+      <TabsContent value="accounts" className="mt-0">
+        <InlineList<TestAccount>
+          title={t.accounts.title}
+          description={t.accounts.description}
+          endpoint={`engagements/${engagementId}/test-accounts`}
+          listQueryKey={['test-accounts', engagementId]}
+          fields={accountFields}
+          empty={t.accounts.empty}
+          rowSummary={(r) => r.role}
+        />
+      </TabsContent>
+
+      <TabsContent value="incidents" className="mt-0">
+        <Stack>
+          <Alert variant="info" title={t.incidents.alertTitle}>
+            {t.incidents.alertBody}
+          </Alert>
+          <InlineList<Incident>
+            title={t.incidents.title}
+            endpoint={`engagements/${engagementId}/incidents`}
+            listQueryKey={['incidents', engagementId]}
+            fields={incidentFields}
+            empty={t.incidents.empty}
+            rowSummary={(r) => formatDate(r.date)}
+          />
+        </Stack>
+      </TabsContent>
+    </Tabs>
   );
 }

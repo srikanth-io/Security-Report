@@ -6,6 +6,17 @@ import { App } from './App';
 import { SessionProvider } from './providers/session.provider';
 import { ToastProvider } from './providers/toast.provider';
 import { ThemeProvider } from './providers/theme.provider';
+import { TooltipProvider } from './components/ui/tooltip';
+// Fonts are self-hosted so the app works offline and never leaves 127.0.0.1.
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
 import './styles/globals.css';
 
 const query = new QueryClient({
@@ -21,7 +32,9 @@ createRoot(document.getElementById('root')!).render(
         <BrowserRouter>
           <ToastProvider>
             <SessionProvider>
-              <App />
+              <TooltipProvider>
+                <App />
+              </TooltipProvider>
             </SessionProvider>
           </ToastProvider>
         </BrowserRouter>

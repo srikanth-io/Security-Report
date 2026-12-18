@@ -1,0 +1,314 @@
+import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { BookOpen, ChevronRight, Download, Plus } from 'lucide-react';
+import { ui } from '@vapt/content';
+import { api, ApiError } from '../../lib/api';
+import { codeToText } from '../../lib/utils';
+import { SEVERITY_ORDER, statusLabel } from '../../lib/status';
+import type { FindingListItem, Round } from '../../lib/types';
+import { FINDING_STATUSES } from '../../lib/types';
+import { Button } from '../../components/ui/button';
+import { Card } from '../../components/ui/card';
+import { Checkbox } from '../../components/ui/checkbox';
+import { Input } from '../../components/ui/input';
+import { Select } from '../../components/ui/select';
+import { Table, TableSkeleton } from '../../components/ui/misc';
+import { Tooltip } from '../../components/ui/tooltip';
+import { SeverityBadge } from '../../components/severity-badge';
+import { StatusBadge } from '../../components/status-badge';
+import { EmptyState, ErrorState, LockedBanner, Mono, Muted, Pager, Stack } from '../../components/page';
+import { AddFindingDialog, FromLibraryDialog } from './finding-dialogs';
+import { formatDate, owaspShort } from './format';
+
+type SnapshotLite = { findingId: string; status: string; severity: string; cvssScore: number; cvssVector: string };
+type Row = FindingListItem & { firstSeenRoundId?: string | null; snapshot: SnapshotLite | null };
+
+const PAGE_SIZE = 10;
+
+const severityRank = (s: string | undefined) => {
+  const i = SEVERITY_ORDER.indexOf(s as (typeof SEVERITY_ORDER)[number]);
+  return i === -1 ? SEVERITY_ORDER.length : i;
+};
+
+/**
+ * Findings list for one round (L12; L12b when the round is issued). Order is
+ * severity, then score descending; findings with no snapshot in this round
+ * come last.
+ */
+export function FindingsTab({
+  engagementId,
+  round,
+  nextCode,
+  onStartCorrection,
+}: {
+  engagementId: string;
+  round: Round;
+  /** Code the API assigns to the next finding, e.g. F-034. */
+  nextCode: string;
+  onStartCorrection: () => void;
+}) {
+  const t = ui.engagement.findings;
+  const roundId = round.id;
+  const locked = round.status === 'issued';
+  const isRetest = round.kind === 'retest';
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [severity, setSeverity] = useState('');
+  const [status, setStatus] = useState('');
+  const [retestedOnly, setRetestedOnly] = useState(false);
+  const [page, setPage] = useState(0);
+
+  const list = useQuery({
+    queryKey: ['findings', engagementId, roundId],
+    queryFn: async (): Promise<Row[]> => {
+      const [findings, snapshots] = await Promise.all([
+        api.get<Array<FindingListItem & { firstSeenRoundId?: string | null }>>(
+          `/engagements/${engagementId}/findings`,
+        ),
+        api.get<SnapshotLite[]>(`/rounds/${roundId}/snapshots`),
+      ]);
+      const byFinding = new Map(snapshots.map((s) => [s.findingId, s]));
+      return findings
+        .map((f) => ({ ...f, snapshot: byFinding.get(f.id) ?? null }))
+        .sort(
+          (a, b) =>
+            Number(!a.snapshot) - Number(!b.snapshot) ||
+            severityRank(a.snapshot?.severity) - severityRank(b.snapshot?.severity) ||
+            (b.snapshot?.cvssScore ?? 0) - (a.snapshot?.cvssScore ?? 0) ||
+            a.code.localeCompare(b.code),
+        );
+    },
+  });
+
+  // In a retest round: new here, carried forward with a result, or still waiting.
+  const roundState = (f: Row): 'new' | 'retested' | 'notRetested' | null => {
+    if (!f.snapshot) return null;
+    if (f.firstSeenRoundId === roundId) return 'new';
+    return f.snapshot.status === 'Retest Required' ? 'notRetested' : 'retested';
+  };
+
+  const needle = search.trim().toLowerCase();
+  const filtered = (list.data ?? []).filter((f) => {
+    if (needle && !f.code.toLowerCase().includes(needle) && !f.title.toLowerCase().includes(needle)) return false;
+    if (severity && f.snapshot?.severity !== severity) return false;
+    if (status && f.snapshot?.status !== status) return false;
+    if (retestedOnly && roundState(f) !== 'retested') return false;
+    return true;
+  });
+
+  useEffect(() => setPage(0), [needle, severity, status, retestedOnly, roundId]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageRows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const filtering = !!needle || !!severity || !!status || retestedOnly;
+  const total = list.data?.length ?? 0;
+
+  function clearFilters() {
+    setSearch('');
+    setSeverity('');
+    setStatus('');
+    setRetestedOnly(false);
+  }
+
+  return (
+    <Stack>
+      {locked && (
+        <LockedBanner
+          actions={
+            <>
+              <Button asChild variant="outline" size="sm">
+                <a href={`/api/rounds/${roundId}/report.pdf`} download>
+                  <Download aria-hidden="true" />
+                  {t.downloadPdf}
+                </a>
+              </Button>
+              <Button variant="outline" size="sm" onClick={onStartCorrection}>
+                {t.startCorrection}
+              </Button>
+            </>
+          }
+        >
+          {round.issuedAt ? t.lockedOn(round.label, formatDate(round.issuedAt)) : t.locked(round.label)}
+        </LockedBanner>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-[260px]">
+            <Input
+              type="search"
+              aria-label={t.search}
+              placeholder={t.searchPlaceholder}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="w-[160px]">
+            <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
+              <option value="">{t.allSeverities}</option>
+              {SEVERITY_ORDER.map((s) => (
+                <option key={s} value={s}>
+                  {ui.common.severityFull[s]}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="w-[170px]">
+            <Select aria-label={t.statusFilter} value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="">{t.allStatuses}</option>
+              {FINDING_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {statusLabel(s)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          {isRetest && (
+            <Checkbox
+              label={t.retestedOnly}
+              checked={retestedOnly}
+              onChange={(e) => setRetestedOnly(e.target.checked)}
+            />
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {!locked && (
+            <Button variant="outline" onClick={() => setLibraryOpen(true)}>
+              <BookOpen aria-hidden="true" />
+              {t.fromLibrary}
+            </Button>
+          )}
+          <Button onClick={() => setAddOpen(true)} disabled={locked}>
+            <Plus aria-hidden="true" />
+            {t.addFinding}
+          </Button>
+        </div>
+      </div>
+
+      {list.isLoading && (
+        <Card className="p-2.5">
+          <TableSkeleton rows={6} label={t.loading} />
+        </Card>
+      )}
+      {list.isError && (
+        <ErrorState
+          message={
+            list.error instanceof ApiError ? codeToText(list.error.code, ui.common.state.loadFailedBody) : undefined
+          }
+          onRetry={() => list.refetch()}
+        />
+      )}
+      {list.data && total === 0 && (
+        <EmptyState
+          title={t.emptyTitle}
+          body={locked ? t.emptyLockedBody : t.emptyBody}
+          actions={
+            !locked && (
+              <>
+                <Button onClick={() => setAddOpen(true)}>
+                  <Plus aria-hidden="true" />
+                  {t.addFinding}
+                </Button>
+                <Button variant="outline" onClick={() => setLibraryOpen(true)}>
+                  {t.fromLibrary}
+                </Button>
+              </>
+            )
+          }
+        />
+      )}
+      {total > 0 && filtered.length === 0 && (
+        <EmptyState
+          title={t.noMatchTitle}
+          body={t.noMatchBody}
+          actions={
+            filtering && (
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                {t.clearFilters}
+              </Button>
+            )
+          }
+        />
+      )}
+      {filtered.length > 0 && (
+        <>
+          <Card className="p-2.5">
+            <Table minWidth={860}>
+              <thead>
+                <tr>
+                  <th scope="col">{t.colId}</th>
+                  <th scope="col">{t.colSeverity}</th>
+                  <th scope="col">{t.colCvss}</th>
+                  <th scope="col">{t.colTitle}</th>
+                  <th scope="col">{t.colOwasp}</th>
+                  <th scope="col">{t.colStatus}</th>
+                  {isRetest && <th scope="col">{t.colRound}</th>}
+                  <th scope="col" className="w-12">
+                    <span className="sr-only">{t.colActions}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((f) => {
+                  const href = `/engagements/${engagementId}/rounds/${roundId}/findings/${f.id}`;
+                  const state = roundState(f);
+                  return (
+                    <tr key={f.id}>
+                      <th scope="row" className="whitespace-nowrap">
+                        <Link to={href} className="font-mono text-[13px] font-medium">
+                          {f.code}
+                        </Link>
+                      </th>
+                      <td>{f.snapshot && <SeverityBadge severity={f.snapshot.severity} />}</td>
+                      <td>{f.snapshot && <Mono>{f.snapshot.cvssScore.toFixed(1)}</Mono>}</td>
+                      <td>{f.shortTitle ?? f.title}</td>
+                      <td>{f.owaspTop10 && <Mono title={f.owaspTop10}>{owaspShort(f.owaspTop10)}</Mono>}</td>
+                      <td>
+                        {f.snapshot ? <StatusBadge status={f.snapshot.status} /> : <Muted>{t.notInRound}</Muted>}
+                      </td>
+                      {isRetest && (
+                        <td>
+                          {state === 'retested' && <span className="text-[13px]">{t.retested}</span>}
+                          {state === 'new' && <span className="text-[13px]">{t.isNew}</span>}
+                          {state === 'notRetested' && <Muted>{t.notRetested}</Muted>}
+                        </td>
+                      )}
+                      <td className="text-right">
+                        <Tooltip label={t.open(f.code)}>
+                          <Button asChild variant="ghost" size="icon-sm">
+                            <Link to={href} aria-label={t.open(f.code)}>
+                              <ChevronRight aria-hidden="true" />
+                            </Link>
+                          </Button>
+                        </Tooltip>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          </Card>
+          <Pager
+            shown={pageRows.length}
+            total={filtered.length}
+            page={page}
+            pageCount={pageCount}
+            onPage={setPage}
+          />
+        </>
+      )}
+
+      <AddFindingDialog open={addOpen} engagementId={engagementId} roundId={roundId} onClose={() => setAddOpen(false)} />
+      <FromLibraryDialog
+        open={libraryOpen}
+        engagementId={engagementId}
+        roundId={roundId}
+        nextCode={nextCode}
+        onClose={() => setLibraryOpen(false)}
+      />
+    </Stack>
+  );
+}

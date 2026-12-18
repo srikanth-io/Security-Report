@@ -2,15 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=1440, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- CSP is enforced server-side via helmet in prod; set a conservative
          default here for the dev server. 'unsafe-inline' only for the Vite
-         HMR client, removed in build. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' ws: http://127.0.0.1:3010;" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <title>VAPT Report Manager</title>
+         HMR client, removed in build. Fonts are self-hosted (@fontsource),
+         so nothing is fetched from outside 127.0.0.1. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ws: http://127.0.0.1:3010;" />
+    <title>Security Report</title>
   </head>
   <body>
     <div id="root"></div>

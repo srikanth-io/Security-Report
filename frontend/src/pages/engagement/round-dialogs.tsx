@@ -1,0 +1,323 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ui } from '@vapt/content';
+import { api, ApiError } from '../../lib/api';
+import { codeToText } from '../../lib/utils';
+import { SEVERITY_ORDER } from '../../lib/status';
+import type { Round } from '../../lib/types';
+import { Alert } from '../../components/ui/alert';
+import { Button } from '../../components/ui/button';
+import { CardDescription, CardTitle } from '../../components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/dialog';
+import { Input } from '../../components/ui/input';
+import { Table, TableSkeleton } from '../../components/ui/misc';
+import { Textarea } from '../../components/ui/textarea';
+import { SeverityBadge } from '../../components/severity-badge';
+import { StatusBadge } from '../../components/status-badge';
+import { EmptyState, ErrorState, Field, Mono } from '../../components/page';
+import { useToast } from '../../providers/toast.provider';
+import { correctionSource, nextCorrectionLabel, nextRetestLabel, todayIso } from './format';
+
+export type RoundSnapshot = {
+  findingId: string;
+  status: string;
+  severity: string;
+  cvssScore: number;
+  cvssVector: string;
+  finding: { id: string; code: string; title: string; shortTitle: string | null; owaspTop10: string | null };
+};
+
+/** Statuses a retest does not carry forward (rounds.service TERMINAL). */
+const TERMINAL = ['Closed', 'False Positive', 'Risk Accepted'];
+
+const errorText = (e: unknown, fallback: string) =>
+  codeToText(e instanceof ApiError ? e.code : 'HTTP_0', fallback);
+
+/**
+ * Start correction (L07a). The API copies the latest round that is not itself
+ * a correction, with its findings, narrative and roadmap, into a new draft.
+ */
+export function StartCorrectionDialog({
+  open,
+  engagementId,
+  rounds,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  engagementId: string;
+  rounds: Round[];
+  onClose: () => void;
+  onCreated: (roundId: string) => void;
+}) {
+  const t = ui.engagement.correction;
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [reportDate, setReportDate] = useState<string>(todayIso());
+  const [notes, setNotes] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setReportDate(todayIso());
+      setNotes('');
+      setErr(null);
+    }
+  }, [open]);
+
+  const source = correctionSource(rounds);
+  const draft = rounds.find((r) => r.status === 'draft');
+  const sourceLabel = source?.label ?? '';
+  const nextLabel = source ? nextCorrectionLabel(rounds, source) : '';
+
+  const create = useMutation({
+    mutationFn: () =>
+      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/rounds`, {
+        kind: 'correction',
+        reportDate: reportDate || undefined,
+        notes: notes || undefined,
+      }),
+    onSuccess: (round) => {
+      qc.invalidateQueries({ queryKey: ['rounds', engagementId] });
+      qc.invalidateQueries({ queryKey: ['matrix', engagementId] });
+      toast.success(t.created(round.label), t.createdBody(sourceLabel));
+      onCreated(round.id);
+      onClose();
+    },
+    onError: (e) => setErr(errorText(e, t.failed)),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t.title(sourceLabel)}</DialogTitle>
+          <DialogDescription>{t.body(sourceLabel, nextLabel)}</DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            create.mutate();
+          }}
+          className="flex flex-col gap-4"
+          noValidate
+        >
+          <Field label={t.reason} htmlFor="sc-notes">
+            <Textarea
+              id="sc-notes"
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              maxLength={2000}
+            />
+          </Field>
+          <Field label={t.reportDate} htmlFor="sc-date" hint={t.reportDateHint}>
+            <Input id="sc-date" type="date" value={reportDate} onChange={(e) => setReportDate(e.target.value)} />
+          </Field>
+          {draft && (
+            <Alert variant="info" title={t.draftTitle(draft.label)}>
+              {t.draftBody(draft.label)}
+            </Alert>
+          )}
+          {err && (
+            <Alert variant="error" title={err} />
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose}>
+              {ui.common.actions.cancel}
+            </Button>
+            <Button type="submit" loading={create.isPending} disabled={!source || !!draft}>
+              {t.submit(nextLabel)}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Start retest (L14), as a wide dialog: the live findings that will be
+ * carried forward on the left, the new round's details on the right. The API
+ * carries every live finding forward as Retest Required.
+ */
+export function StartRetestDialog({
+  open,
+  engagementId,
+  rounds,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  engagementId: string;
+  rounds: Round[];
+  onClose: () => void;
+  onCreated: (roundId: string) => void;
+}) {
+  const t = ui.engagement.retest;
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [testedAppVersion, setTestedAppVersion] = useState('');
+  const [reportDate, setReportDate] = useState<string>(todayIso());
+  const [notes, setNotes] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setTestedAppVersion('');
+      setReportDate(todayIso());
+      setNotes('');
+      setErr(null);
+    }
+  }, [open]);
+
+  const latest = useMemo(() => [...rounds].sort((a, b) => b.seq - a.seq)[0] ?? null, [rounds]);
+  const nextLabel = nextRetestLabel(rounds);
+
+  const snapshotsQ = useQuery({
+    queryKey: ['round-snapshots', latest?.id],
+    queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${latest?.id}/snapshots`),
+    enabled: open && !!latest,
+  });
+
+  const live = useMemo(
+    () =>
+      (snapshotsQ.data ?? [])
+        .filter((s) => !TERMINAL.includes(s.status))
+        .sort(
+          (a, b) =>
+            SEVERITY_ORDER.indexOf(a.severity as (typeof SEVERITY_ORDER)[number]) -
+              SEVERITY_ORDER.indexOf(b.severity as (typeof SEVERITY_ORDER)[number]) ||
+            b.cvssScore - a.cvssScore,
+        ),
+    [snapshotsQ.data],
+  );
+
+  const create = useMutation({
+    mutationFn: () =>
+      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/rounds`, {
+        kind: 'retest',
+        testedAppVersion: testedAppVersion || undefined,
+        reportDate: reportDate || undefined,
+        notes: notes || undefined,
+      }),
+    onSuccess: (round) => {
+      qc.invalidateQueries({ queryKey: ['rounds', engagementId] });
+      qc.invalidateQueries({ queryKey: ['matrix', engagementId] });
+      toast.success(t.created(round.label), t.createdBody(round.label));
+      onCreated(round.id);
+      onClose();
+    },
+    onError: (e) => setErr(errorText(e, t.failed)),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-[1040px]">
+        <DialogHeader>
+          <DialogTitle>{t.title(nextLabel)}</DialogTitle>
+          <DialogDescription>{t.body}</DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            create.mutate();
+          }}
+          className="flex flex-col gap-4"
+          noValidate
+        >
+          <div className="flex flex-wrap items-start gap-5">
+            <section className="min-w-0 flex-[2_1_480px] rounded-2xl border border-border p-[18px]">
+              <div className="mb-3.5">
+                <CardTitle>{t.listTitle(latest?.label ?? '')}</CardTitle>
+                {snapshotsQ.data && <CardDescription>{t.listCount(live.length)}</CardDescription>}
+              </div>
+              {snapshotsQ.isLoading && <TableSkeleton rows={5} label={t.listLoading} />}
+              {snapshotsQ.isError && <ErrorState onRetry={() => snapshotsQ.refetch()} />}
+              {snapshotsQ.data && live.length === 0 && <EmptyState title={t.listEmpty} />}
+              {live.length > 0 && (
+                <div className="max-h-[380px] overflow-y-auto">
+                  <Table minWidth={480}>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t.colId}</th>
+                        <th scope="col">{t.colFinding}</th>
+                        <th scope="col">{t.colSeverity}</th>
+                        <th scope="col">{t.colStatus(latest?.label ?? '')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {live.map((s) => (
+                        <tr key={s.findingId}>
+                          <th scope="row">
+                            <Mono>{s.finding.code}</Mono>
+                          </th>
+                          <td>{s.finding.shortTitle ?? s.finding.title}</td>
+                          <td>
+                            <SeverityBadge severity={s.severity} />
+                          </td>
+                          <td>
+                            <StatusBadge status={s.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              )}
+            </section>
+
+            <section className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
+              <CardTitle>{t.detailsTitle}</CardTitle>
+              <Field label={t.label} htmlFor="sr-label" hint={t.labelHint}>
+                <Input id="sr-label" mono value={nextLabel} disabled readOnly />
+              </Field>
+              <Field label={t.build} htmlFor="sr-build" hint={t.buildHint}>
+                <Input
+                  id="sr-build"
+                  value={testedAppVersion}
+                  onChange={(e) => setTestedAppVersion(e.target.value)}
+                  placeholder={t.buildPlaceholder}
+                  maxLength={64}
+                />
+              </Field>
+              <Field label={t.date} htmlFor="sr-date">
+                <Input id="sr-date" type="date" value={reportDate} onChange={(e) => setReportDate(e.target.value)} />
+              </Field>
+              <Field label={t.note} htmlFor="sr-notes">
+                <Textarea
+                  id="sr-notes"
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={2000}
+                />
+              </Field>
+              {snapshotsQ.data && (
+                <Alert variant="info" title={t.moveTitle(live.length)}>
+                  {t.moveBody}
+                </Alert>
+              )}
+            </section>
+          </div>
+          {err && <Alert variant="error" title={err} />}
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose}>
+              {ui.common.actions.cancel}
+            </Button>
+            <Button type="submit" loading={create.isPending}>
+              {t.submit(nextLabel)}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

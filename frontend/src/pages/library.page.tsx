@@ -1,421 +1,661 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+// Library (screens 05 and 05a). The grid lists reusable finding templates;
+// `?template=<id>` (or `?template=new`) opens the template editor as a
+// sub-page of the library. A template is copied into an engagement's draft
+// round through POST /engagements/:id/findings/from-library/:libraryId.
+import { useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Plus, Save, Search, Trash2 } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { BookOpen, Plus, Trash2 } from 'lucide-react';
+import { scoreVector, severityFromScore } from '@vapt/shared';
+import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
-import { codeToText, cn } from '../lib/utils';
+import { codeToText } from '../lib/utils';
+import { SEVERITY_ORDER } from '../lib/status';
 import { OWASP_TOP_10_2025, REMEDIATION_PRIORITIES } from '../lib/types';
+import type { EngagementListItem } from '../lib/types';
 import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
 import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
+import { Badge } from '../components/ui/badge';
+import { Alert } from '../components/ui/alert';
+import { ConfirmDialog } from '../components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
+import { Skeleton } from '../components/ui/misc';
+import { EmptyState, ErrorState, Field, Muted, Page, PageHeader, Stack } from '../components/page';
+import { PageLoader } from '../components/math-loader';
+import { SeverityBadge } from '../components/severity-badge';
 import { ArrayEditor } from '../components/array-editor';
 import { CvssInput } from '../components/cvss-input';
+import { optionLabel } from '../components/home/format';
 import { useToast } from '../providers/toast.provider';
 
-type Remediation = { order: number; priority: 'immediate' | 'short-term' | 'long-term'; text: string };
+const t = ui.home.library;
+
+type Priority = 'immediate' | 'short-term' | 'long-term';
+type Remediation = { order?: number; priority: Priority; text: string };
 
 type LibraryFinding = {
   id: string;
   title: string;
-  shortTitle?: string | null;
   description: string[];
   impact: string[];
   remediation: Remediation[];
   owaspTop10?: string | null;
   owaspApi?: string | null;
-  cweIds: string[];
-  cvssVector?: string | null;
+  cweIds?: string[] | null;
+  defaultVector?: string | null;
 };
 
-const EMPTY: Omit<LibraryFinding, 'id'> = {
-  title: '',
-  shortTitle: '',
-  description: [''],
-  impact: [''],
-  remediation: [{ order: 1, priority: 'short-term', text: '' }],
-  owaspTop10: '',
-  owaspApi: '',
-  cweIds: [],
-  cvssVector: '',
-};
+const NEW = 'new';
+const editorHref = (id: string) => `/library?template=${encodeURIComponent(id)}`;
 
-/**
- * Library of reusable finding templates (CLAUDE.md §10 item 5).
- * Left column lists every template with search; right column is the
- * editor. Save wiring is one PATCH or POST; Delete is one call. Each
- * template is copied into a target engagement+round via POST
- * /engagements/:id/findings/from-library/:libraryId.
- */
+/** Severity is always derived from the vector; null when there is no valid vector. */
+function severityOf(vector: string | null | undefined): string | null {
+  if (!vector) return null;
+  try {
+    return severityFromScore(scoreVector(vector));
+  } catch {
+    return null;
+  }
+}
+
+/** "A02" from "A02:2025 Security Misconfiguration". */
+const owaspCode = (value: string | null | undefined) => (value ? value.split(':')[0]!.trim() : null);
+
 export function LibraryPage() {
-  const qc = useQueryClient();
-  const { push } = useToast();
-  const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
-  const [draft, setDraft] = useState<LibraryFinding | null>(null);
+  const [params] = useSearchParams();
+  const template = params.get('template');
 
   const list = useQuery({
     queryKey: ['library'],
     queryFn: () => api.get<LibraryFinding[]>('/library/findings'),
   });
 
-  // Hydrate the local draft only when the user changes selection.
-  // react-query's refetchOnWindowFocus can produce a fresh list.data
-  // reference while the user is typing; depending on it here would
-  // overwrite unsaved edits every time the window regained focus.
-  // The ref lets us reach into the current list without re-firing.
-  const listRef = useRef(list.data);
-  listRef.current = list.data;
-  useEffect(() => {
-    if (selected === null) {
-      setDraft(null);
-      return;
-    }
-    if (selected === '__new__') {
-      setDraft({ id: '__new__', ...EMPTY });
-      return;
-    }
-    const rows = listRef.current;
-    if (!rows) return; // first load: the next effect fires when list.data arrives
-    const row = rows.find((r) => r.id === selected);
-    if (row) {
-      // The server returns undefined for empty arrays/strings; coerce to
-      // the editor's expected shape so .join() and .length are safe.
-      setDraft({
-        ...row,
-        description: row.description?.length ? row.description : [''],
-        impact: row.impact?.length ? row.impact : [''],
-        remediation: row.remediation?.length
-          ? row.remediation
-          : [{ order: 1, priority: 'short-term', text: '' }],
-        cweIds: row.cweIds ?? [],
-        shortTitle: row.shortTitle ?? '',
-        owaspTop10: row.owaspTop10 ?? '',
-        owaspApi: row.owaspApi ?? '',
-        cvssVector: row.cvssVector ?? '',
-      });
-    }
-  }, [selected]);
+  if (template) {
+    return (
+      <TemplateEditor
+        key={template}
+        id={template}
+        rows={list.data}
+        loading={list.isLoading}
+        failed={list.isError}
+        onRetry={() => list.refetch()}
+      />
+    );
+  }
+  return <LibraryGrid rows={list.data ?? []} loading={list.isLoading} failed={list.isError} onRetry={() => list.refetch()} />;
+}
 
-  // Separate effect for the first-load case: selection may have been
-  // set before the list arrived (e.g. a deep-link in a future route),
-  // so hydrate once when data lands AND nothing is already drafted.
-  useEffect(() => {
-    if (!list.data || !selected || selected === '__new__' || draft) return;
-    const row = list.data.find((r) => r.id === selected);
-    if (!row) return;
-    setDraft({
-      ...row,
-      description: row.description?.length ? row.description : [''],
-      impact: row.impact?.length ? row.impact : [''],
-      remediation: row.remediation?.length
-        ? row.remediation
-        : [{ order: 1, priority: 'short-term', text: '' }],
-      cweIds: row.cweIds ?? [],
-      shortTitle: row.shortTitle ?? '',
-      owaspTop10: row.owaspTop10 ?? '',
-      owaspApi: row.owaspApi ?? '',
-      cvssVector: row.cvssVector ?? '',
-    });
-  }, [list.data, selected, draft]);
+// ─── Grid (05) ───────────────────────────────────────────────────────────────
+
+function LibraryGrid({
+  rows,
+  loading,
+  failed,
+  onRetry,
+}: {
+  rows: LibraryFinding[];
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  const [search, setSearch] = useState('');
+  const [owasp, setOwasp] = useState('');
+  const [severity, setSeverity] = useState('');
+  const [using, setUsing] = useState<LibraryFinding | null>(null);
 
   const filtered = useMemo(() => {
-    const rows = list.data ?? [];
     const s = search.trim().toLowerCase();
-    if (!s) return rows;
     return rows.filter(
       (r) =>
-        r.title.toLowerCase().includes(s) ||
-        (r.shortTitle ?? '').toLowerCase().includes(s) ||
-        (r.owaspTop10 ?? '').toLowerCase().includes(s),
+        (!s ||
+          r.title.toLowerCase().includes(s) ||
+          (r.owaspTop10 ?? '').toLowerCase().includes(s) ||
+          (r.cweIds ?? []).some((c) => c.toLowerCase().includes(s))) &&
+        (!owasp || owaspCode(r.owaspTop10) === owasp) &&
+        (!severity || severityOf(r.defaultVector) === severity),
     );
-  }, [list.data, search]);
+  }, [rows, search, owasp, severity]);
+
+  const newTemplate = (
+    <Button asChild>
+      <Link to={editorHref(NEW)} className="no-underline">
+        <Plus aria-hidden="true" />
+        {t.newTemplate}
+      </Link>
+    </Button>
+  );
+
+  return (
+    <Page crumbs={[ui.common.crumbs.home, ui.common.crumbs.library]}>
+      <Stack>
+        <PageHeader title={t.title} subtitle={t.subtitle} actions={newTemplate} />
+
+        {loading ? (
+          <div role="status" aria-label={t.loading} className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+            {Array.from({ length: 6 }, (_, i) => (
+              <Skeleton key={i} className="h-[150px] rounded-2xl" />
+            ))}
+          </div>
+        ) : failed ? (
+          <ErrorState onRetry={onRetry} />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            size="lg"
+            icon={<BookOpen aria-hidden="true" />}
+            title={t.empty.title}
+            body={t.empty.body}
+            actions={newTemplate}
+          />
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-[280px] max-w-full">
+                <Input
+                  type="search"
+                  aria-label={t.searchLabel}
+                  placeholder={t.searchPlaceholder}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div className="w-[180px]">
+                <Select aria-label={t.owaspFilter} value={owasp} onChange={(e) => setOwasp(e.target.value)}>
+                  <option value="">{t.allOwasp}</option>
+                  {OWASP_TOP_10_2025.map((c) => (
+                    <option key={c} value={owaspCode(c)!}>
+                      {owaspCode(c)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="w-[160px]">
+                <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                  <option value="">{t.allSeverities}</option>
+                  {SEVERITY_ORDER.map((s) => (
+                    <option key={s} value={s}>
+                      {ui.common.severityFull[s]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Muted>{t.count(filtered.length)}</Muted>
+            </div>
+
+            {filtered.length === 0 ? (
+              <EmptyState
+                title={t.noMatch.title}
+                body={t.noMatch.body}
+                actions={
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearch('');
+                      setOwasp('');
+                      setSeverity('');
+                    }}
+                  >
+                    {t.noMatch.clear}
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+                {filtered.map((row) => (
+                  <LibraryCard key={row.id} row={row} onUse={() => setUsing(row)} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </Stack>
+
+      <UseInEngagementDialog template={using} onClose={() => setUsing(null)} />
+    </Page>
+  );
+}
+
+/** Library card (LC42): severity and OWASP badges, title, CWE line, two actions. */
+function LibraryCard({ row, onUse }: { row: LibraryFinding; onUse: () => void }) {
+  const severity = severityOf(row.defaultVector);
+  const code = owaspCode(row.owaspTop10);
+  const cwe = (row.cweIds ?? []).join(', ');
+  return (
+    <Card className="flex min-w-0 flex-col gap-2.5 p-[18px]">
+      {(severity || code) && (
+        <div className="flex flex-wrap items-center gap-3">
+          {severity && <SeverityBadge severity={severity} />}
+          {code && <Badge>{code}</Badge>}
+        </div>
+      )}
+      <div className="font-medium">{row.title}</div>
+      {cwe && <span className="text-xs text-muted-foreground">{cwe}</span>}
+      <div className="mt-auto flex flex-wrap items-center gap-3">
+        <Button variant="outline" size="sm" onClick={onUse}>
+          {t.use}
+        </Button>
+        <Button asChild variant="ghost" size="sm">
+          <Link to={editorHref(row.id)} className="no-underline">
+            {ui.common.actions.edit}
+          </Link>
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function UseInEngagementDialog({ template, onClose }: { template: LibraryFinding | null; onClose: () => void }) {
+  const d = t.useDialog;
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [engagementId, setEngagementId] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const engagements = useQuery({
+    queryKey: ['engagements'],
+    queryFn: () => api.get<EngagementListItem[]>('/engagements'),
+    enabled: !!template,
+  });
+
+  function close() {
+    setError(null);
+    onClose();
+  }
+
+  const add = useMutation({
+    mutationFn: () =>
+      api.post<{ code?: string }>(`/engagements/${engagementId}/findings/from-library/${template!.id}`),
+    onSuccess: (finding) => {
+      const engagement = engagements.data?.find((e) => e.id === engagementId);
+      qc.invalidateQueries({ queryKey: ['findings', engagementId] });
+      qc.invalidateQueries({ queryKey: ['snapshots'] });
+      qc.invalidateQueries({ queryKey: ['engagements'] });
+      toast.success(
+        finding.code ? d.added(finding.code) : d.addedPlain,
+        engagement ? d.addedBody(engagement.title) : undefined,
+      );
+      close();
+    },
+    onError: (e) => {
+      const code = e instanceof ApiError ? e.code : null;
+      setError(code === 'ROUND_NOT_FOUND' ? d.noDraft : codeToText(code, d.failedBody));
+    },
+  });
+
+  return (
+    <Dialog open={!!template} onOpenChange={(o) => !o && !add.isPending && close()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{d.title}</DialogTitle>
+          {template && <DialogDescription>{d.description(template.title)}</DialogDescription>}
+        </DialogHeader>
+        {engagements.isError ? (
+          <ErrorState onRetry={() => engagements.refetch()} />
+        ) : (
+          <Field
+            label={d.engagement}
+            htmlFor="library-use-engagement"
+            hint={engagements.data?.length === 0 ? d.none : undefined}
+          >
+            {engagements.isLoading ? (
+              <Skeleton className="h-10 rounded-lg" />
+            ) : (
+              <Select
+                id="library-use-engagement"
+                value={engagementId}
+                onChange={(e) => {
+                  setEngagementId(e.target.value);
+                  setError(null);
+                }}
+              >
+                <option value="">{d.placeholder}</option>
+                {engagements.data?.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {d.option(e.title, e.client.name)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
+        {error && <Alert variant="error" title={d.failed}>{error}</Alert>}
+        <DialogFooter>
+          <Button variant="outline" onClick={close} disabled={add.isPending}>
+            {ui.common.actions.cancel}
+          </Button>
+          <Button disabled={!engagementId} loading={add.isPending} onClick={() => add.mutate()}>
+            {d.confirm}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Editor (05a) ────────────────────────────────────────────────────────────
+
+function TemplateEditor({
+  id,
+  rows,
+  loading,
+  failed,
+  onRetry,
+}: {
+  id: string;
+  rows: LibraryFinding[] | undefined;
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  const e = t.editor;
+  const isNew = id === NEW;
+  const row = isNew ? null : rows?.find((r) => r.id === id) ?? null;
+  const back = { to: '/library', label: ui.common.back.library };
+  const crumbs = [ui.common.crumbs.home, ui.common.crumbs.library, isNew ? e.newCrumb : row?.title ?? e.editTitle];
+
+  if (isNew) return <TemplateForm initial={null} back={back} crumbs={crumbs} />;
+  if (loading) {
+    return (
+      <Page back={back} crumbs={crumbs}>
+        <PageLoader label={e.loading} />
+      </Page>
+    );
+  }
+  if (failed) {
+    return (
+      <Page back={back} crumbs={crumbs}>
+        <ErrorState onRetry={onRetry} />
+      </Page>
+    );
+  }
+  if (!row) {
+    return (
+      <Page back={back} crumbs={crumbs}>
+        <EmptyState size="lg" icon={<BookOpen aria-hidden="true" />} title={e.notFoundTitle} body={e.notFoundBody} />
+      </Page>
+    );
+  }
+  // The form copies the row once, on mount, so a background refetch of the
+  // list never overwrites what is being typed.
+  return <TemplateForm initial={row} back={back} crumbs={crumbs} />;
+}
+
+function TemplateForm({
+  initial,
+  back,
+  crumbs,
+}: {
+  initial: LibraryFinding | null;
+  back: { to: string; label: string };
+  crumbs: string[];
+}) {
+  const e = t.editor;
+  const qc = useQueryClient();
+  const toast = useToast();
+  const navigate = useNavigate();
+
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [description, setDescription] = useState<string[]>(initial?.description?.length ? initial.description : ['']);
+  const [impact, setImpact] = useState<string[]>(initial?.impact?.length ? initial.impact : ['']);
+  const [remediation, setRemediation] = useState<Remediation[]>(
+    initial?.remediation?.length ? initial.remediation : [{ priority: 'short-term', text: '' }],
+  );
+  const [owaspTop10, setOwaspTop10] = useState(initial?.owaspTop10 ?? '');
+  const [owaspApi, setOwaspApi] = useState(initial?.owaspApi ?? '');
+  const [cwe, setCwe] = useState((initial?.cweIds ?? []).join(', '));
+  const [vector, setVector] = useState(initial?.defaultVector ?? '');
+  const [submitted, setSubmitted] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const clean = {
+    description: description.map((p) => p.trim()).filter(Boolean),
+    impact: impact.map((p) => p.trim()).filter(Boolean),
+    remediation: remediation.filter((r) => r.text.trim()),
+  };
+  const errors = {
+    title: title.trim().length >= 2 ? null : e.titleRequired,
+    description: clean.description.length > 0 ? null : e.descriptionRequired,
+    impact: clean.impact.length > 0 ? null : e.impactRequired,
+    remediation: clean.remediation.length > 0 ? null : e.remediationRequired,
+  };
+  const valid = Object.values(errors).every((x) => !x);
 
   const save = useMutation({
-    mutationFn: async (input: Omit<LibraryFinding, 'id'> & { id?: string }) => {
+    mutationFn: () => {
       const body = {
-        title: input.title,
-        shortTitle: input.shortTitle || undefined,
-        description: input.description.filter((p) => p.trim()),
-        impact: input.impact.filter((p) => p.trim()),
-        remediation: input.remediation
-          .filter((r) => r.text.trim())
-          .map((r, i) => ({ ...r, order: i + 1 })),
-        owaspTop10: input.owaspTop10 || undefined,
-        owaspApi: input.owaspApi || undefined,
-        cweIds: input.cweIds,
-        cvssVector: input.cvssVector || undefined,
+        title: title.trim(),
+        description: clean.description,
+        impact: clean.impact,
+        remediation: clean.remediation.map((r) => ({ priority: r.priority, text: r.text.trim() })),
+        owaspTop10: owaspTop10 || undefined,
+        owaspApi: owaspApi.trim() || undefined,
+        cweIds: cwe
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        defaultVector: vector.trim() || undefined,
       };
-      if (input.id && input.id !== '__new__') {
-        return api.patch<LibraryFinding>(`/library/findings/${input.id}`, body);
-      }
-      return api.post<LibraryFinding>('/library/findings', body);
+      return initial
+        ? api.patch<LibraryFinding>(`/library/findings/${initial.id}`, body)
+        : api.post<LibraryFinding>('/library/findings', body);
     },
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['library'] });
-      setSelected(data.id);
-      push({ title: 'Template saved' });
+      toast.success(e.saved, data.title);
+      navigate('/library');
     },
-    onError: (e) => {
-      const code = e instanceof ApiError ? e.code : 'HTTP_0';
-      push({ title: 'Save failed', description: codeToText(code), variant: 'destructive' });
+    onError: (err) => {
+      toast.error(e.saveFailed, codeToText(err instanceof ApiError ? err.code : null, e.saveFailedBody));
     },
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => api.del(`/library/findings/${id}`),
+    mutationFn: () => api.del(`/library/findings/${initial!.id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['library'] });
-      setSelected(null);
-      setDraft(null);
-      push({ title: 'Template removed' });
+      toast.success(e.removed, initial?.title);
+      navigate('/library');
     },
-    onError: (e) => {
-      const code = e instanceof ApiError ? e.code : 'HTTP_0';
-      push({ title: 'Remove failed', description: codeToText(code), variant: 'destructive' });
+    onError: (err) => {
+      setConfirmDelete(false);
+      toast.error(e.removeFailed, codeToText(err instanceof ApiError ? err.code : null, e.removeFailedBody));
     },
   });
 
-  function field<K extends keyof LibraryFinding>(key: K, value: LibraryFinding[K]) {
-    setDraft((prev) => (prev ? { ...prev, [key]: value } : prev));
+  function setItem(i: number, patch: Partial<Remediation>) {
+    setRemediation((list) => list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   }
 
+  const owaspOptions =
+    owaspTop10 && !OWASP_TOP_10_2025.includes(owaspTop10) ? [owaspTop10, ...OWASP_TOP_10_2025] : OWASP_TOP_10_2025;
+
   return (
-    <div className="space-y-4 h-full flex flex-col">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-semibold flex items-center gap-2">
-            <BookOpen className="h-6 w-6" /> Library
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Reusable finding templates. Instantiate from the Findings panel on any draft round.
-          </p>
-        </div>
-        <Button onClick={() => setSelected('__new__')}>
-          <Plus className="h-4 w-4 mr-2" /> New template
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 flex-1 min-h-0">
-        <Card className="flex flex-col min-h-0">
-          <CardHeader className="pb-3">
-            <div className="relative">
-              <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search templates"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-          </CardHeader>
-          <CardContent className="p-0 flex-1 overflow-y-auto">
-            {list.isLoading ? (
-              <p className="text-sm text-muted-foreground p-4">Loading…</p>
-            ) : filtered.length === 0 ? (
-              <p className="text-sm text-muted-foreground p-6 text-center">
-                {search ? 'No matches.' : 'No templates yet. Create your first one.'}
-              </p>
-            ) : (
-              <ul className="divide-y">
-                {filtered.map((t) => (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelected(t.id)}
-                      className={cn(
-                        'w-full text-left px-4 py-3 hover:bg-muted/40',
-                        selected === t.id && 'bg-primary/10',
-                      )}
-                    >
-                      <div className="font-medium truncate">{t.title}</div>
-                      <div className="text-xs text-muted-foreground truncate mt-0.5">
-                        {t.owaspTop10 ?? 'No OWASP mapping'}
-                        {t.cvssVector && ` · ${t.cvssVector}`}
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        {draft ? (
-          <Card className="flex flex-col min-h-0">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-lg">
-                {draft.id === '__new__' ? 'New template' : 'Edit template'}
-              </CardTitle>
-              <div className="flex items-center gap-2">
-                {draft.id !== '__new__' && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      if (confirm(`Remove "${draft.title}"?`)) remove.mutate(draft.id);
-                    }}
-                    disabled={remove.isPending}
-                  >
-                    <Trash2 className="h-4 w-4 mr-1 text-destructive" /> Delete
-                  </Button>
-                )}
-                <Button onClick={() => save.mutate(draft)} disabled={save.isPending || !draft.title.trim()}>
-                  <Save className="h-4 w-4 mr-2" /> {save.isPending ? 'Saving…' : 'Save'}
+    <Page back={back} crumbs={crumbs}>
+      <Stack>
+        <PageHeader
+          title={initial ? e.editTitle : e.newTitle}
+          subtitle={initial ? e.subtitle : undefined}
+          actions={
+            <>
+              {initial && (
+                <Button variant="ghost" onClick={() => setConfirmDelete(true)}>
+                  <Trash2 aria-hidden="true" />
+                  {ui.common.actions.delete}
                 </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="flex-1 overflow-y-auto space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <Label>Title</Label>
-                  <Input value={draft.title} onChange={(e) => field('title', e.target.value)} placeholder="Session token accepted after logout" />
-                </div>
-                <div className="space-y-1">
-                  <Label>Short title (optional)</Label>
-                  <Input
-                    value={draft.shortTitle ?? ''}
-                    onChange={(e) => field('shortTitle', e.target.value)}
-                    placeholder="Stale session after logout"
-                  />
-                </div>
-              </div>
+              )}
+              <Button asChild variant="outline">
+                <Link to="/library" className="no-underline">
+                  {ui.common.actions.cancel}
+                </Link>
+              </Button>
+              <Button
+                loading={save.isPending}
+                onClick={() => {
+                  setSubmitted(true);
+                  if (valid) save.mutate();
+                }}
+              >
+                {e.save}
+              </Button>
+            </>
+          }
+        />
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-1">
-                  <Label>OWASP Top 10:2025</Label>
-                  <Select value={draft.owaspTop10 ?? ''} onChange={(e) => field('owaspTop10', e.target.value)}>
-                    <option value="">— none —</option>
-                    {OWASP_TOP_10_2025.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="space-y-1">
-                  <Label>OWASP API (optional)</Label>
-                  <Input
-                    value={draft.owaspApi ?? ''}
-                    onChange={(e) => field('owaspApi', e.target.value)}
-                    placeholder="API4:2023"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label>CWE IDs (comma-sep)</Label>
-                  <Input
-                    value={draft.cweIds.join(', ')}
-                    onChange={(e) =>
-                      field(
-                        'cweIds',
-                        e.target.value
-                          .split(',')
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      )
-                    }
-                    placeholder="CWE-384, CWE-613"
-                    className="font-mono text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <Label>Default CVSS vector (optional)</Label>
-                <CvssInput value={draft.cvssVector ?? ''} onChange={(v) => field('cvssVector', v)} />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Description paragraphs</Label>
-                <ArrayEditor
-                  value={draft.description}
-                  onChange={(next) => field('description', next)}
-                  placeholder="One paragraph of description."
+        <div className="flex flex-wrap items-start gap-5">
+          <Card className="min-w-0 flex-[2_1_520px] p-[22px]">
+            <Stack>
+              <Field label={e.title} htmlFor="tpl-title" error={submitted && errors.title}>
+                <Input
+                  id="tpl-title"
+                  value={title}
+                  onChange={(ev) => setTitle(ev.target.value)}
+                  placeholder={e.titlePlaceholder}
+                  aria-invalid={submitted && !!errors.title}
                 />
-              </div>
+              </Field>
 
-              <div className="space-y-2">
-                <Label>Business impact paragraphs</Label>
-                <ArrayEditor
-                  value={draft.impact}
-                  onChange={(next) => field('impact', next)}
-                  placeholder="Why this matters to the business."
-                />
-              </div>
+              <Group label={e.description} error={submitted && errors.description}>
+                <ArrayEditor value={description} onChange={setDescription} placeholder={e.descriptionPlaceholder} />
+              </Group>
 
-              <div className="space-y-2">
-                <Label>Remediation</Label>
-                <div className="space-y-2">
-                  {draft.remediation.map((r, i) => (
-                    <div key={i} className="flex gap-2 items-start">
-                      <span className="text-muted-foreground font-mono text-xs pt-2 w-6 text-right">
-                        {i + 1}.
+              <Group label={e.impact} error={submitted && errors.impact}>
+                <ArrayEditor value={impact} onChange={setImpact} placeholder={e.impactPlaceholder} />
+              </Group>
+
+              <Group label={e.remediation} error={submitted && errors.remediation}>
+                <div className="flex flex-col gap-2">
+                  {remediation.map((r, i) => (
+                    <div key={i} className="flex flex-wrap items-start gap-2">
+                      <span aria-hidden="true" className="w-5 pt-2.5 text-right font-mono text-xs text-muted-foreground">
+                        {i + 1}
                       </span>
                       <Select
+                        aria-label={e.remediationPriority(i + 1)}
+                        className="w-[140px]"
                         value={r.priority}
-                        onChange={(e) => {
-                          const next = [...draft.remediation];
-                          next[i] = { ...r, priority: e.target.value as Remediation['priority'] };
-                          field('remediation', next);
-                        }}
-                        className="w-32"
+                        onChange={(ev) => setItem(i, { priority: ev.target.value as Priority })}
                       >
-                        {REMEDIATION_PRIORITIES.map((p) => (
+                        {(REMEDIATION_PRIORITIES.includes(r.priority)
+                          ? REMEDIATION_PRIORITIES
+                          : [r.priority, ...REMEDIATION_PRIORITIES]
+                        ).map((p) => (
                           <option key={p} value={p}>
-                            {p}
+                            {optionLabel('priority', p)}
                           </option>
                         ))}
                       </Select>
                       <Textarea
+                        aria-label={e.remediationText(i + 1)}
+                        className="min-w-[200px] flex-1"
                         rows={2}
                         value={r.text}
-                        onChange={(e) => {
-                          const next = [...draft.remediation];
-                          next[i] = { ...r, text: e.target.value };
-                          field('remediation', next);
-                        }}
-                        placeholder="What to do, in imperative voice."
+                        onChange={(ev) => setItem(i, { text: ev.target.value })}
+                        placeholder={e.remediationPlaceholder}
                       />
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          const next = draft.remediation.filter((_, j) => j !== i);
-                          field('remediation', next);
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                      {remediation.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={e.removeRemediation(i + 1)}
+                          onClick={() => setRemediation((list) => list.filter((_, j) => j !== i))}
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </Button>
+                      )}
                     </div>
                   ))}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      field('remediation', [
-                        ...draft.remediation,
-                        { order: draft.remediation.length + 1, priority: 'short-term', text: '' },
-                      ])
-                    }
-                  >
-                    <Plus className="h-3 w-3 mr-1" /> Add remediation
-                  </Button>
+                  <div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setRemediation((list) => [...list, { priority: 'short-term', text: '' }])}
+                    >
+                      <Plus aria-hidden="true" />
+                      {e.addRemediation}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
+              </Group>
+            </Stack>
           </Card>
-        ) : (
-          <Card className="flex items-center justify-center p-12">
-            <div className="text-center max-w-sm">
-              <BookOpen className="h-10 w-10 mx-auto mb-3 text-muted-foreground/70" />
-              <p className="text-sm text-muted-foreground">
-                Pick a template on the left to edit, or create a new one above.
-              </p>
+
+          <Card className="min-w-0 flex-[1_1_280px] p-[22px]">
+            <div className="flex flex-col gap-3">
+              <Field label={e.owaspTop10} htmlFor="tpl-owasp">
+                <Select id="tpl-owasp" value={owaspTop10} onChange={(ev) => setOwaspTop10(ev.target.value)}>
+                  <option value="">{e.owaspNone}</option>
+                  {owaspOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={e.owaspApi} htmlFor="tpl-owasp-api">
+                <Input
+                  id="tpl-owasp-api"
+                  value={owaspApi}
+                  onChange={(ev) => setOwaspApi(ev.target.value)}
+                  placeholder={e.owaspApiPlaceholder}
+                />
+              </Field>
+              <Field label={e.cwe} htmlFor="tpl-cwe" hint={e.cweHint}>
+                <Input
+                  id="tpl-cwe"
+                  mono
+                  value={cwe}
+                  onChange={(ev) => setCwe(ev.target.value)}
+                  placeholder={e.cwePlaceholder}
+                  spellCheck={false}
+                />
+              </Field>
+              <Group label={e.vector}>
+                <CvssInput value={vector} onChange={setVector} />
+              </Group>
             </div>
           </Card>
-        )}
+        </div>
+      </Stack>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={(o) => !remove.isPending && setConfirmDelete(o)}
+        title={e.removeTitle(initial?.title ?? '')}
+        description={e.removeBody}
+        confirmLabel={e.removeConfirm}
+        cancelLabel={ui.common.actions.cancel}
+        loading={remove.isPending}
+        icon={<Trash2 aria-hidden="true" />}
+        onConfirm={() => remove.mutate()}
+      />
+    </Page>
+  );
+}
+
+/** Labelled group for editors that render their own controls (ArrayEditor, CvssInput). */
+function Group({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5">
+      <div id={id} className="text-xs font-semibold tracking-[0.02em] text-muted-foreground">
+        {label}
       </div>
+      {children}
+      {error && (
+        <div role="alert" className="text-xs text-sev-critical">
+          {error}
+        </div>
+      )}
     </div>
   );
 }

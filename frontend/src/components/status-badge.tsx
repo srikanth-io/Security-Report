@@ -1,21 +1,49 @@
-import { cn } from '../lib/utils';
+import { Lock } from 'lucide-react';
+import { ui } from '@vapt/content';
+import { Badge } from './ui/badge';
+import { statusLabel, statusTone, testResultTone } from '../lib/status';
 
-const byStatus: Record<string, string> = {
-  Potential: 'bg-muted text-foreground',
-  Confirmed: 'bg-sev-critical/10 text-sev-critical',
-  'Not Confirmed': 'bg-muted text-foreground',
-  'Retest Required': 'bg-sev-medium/15 text-foreground',
-  'Retest Failed': 'bg-sev-high/15 text-sev-high',
-  Closed: 'bg-st-closed/10 text-st-closed',
-  'False Positive': 'bg-muted text-muted-foreground',
-  Informational: 'bg-sev-info/20 text-foreground',
-  'Risk Accepted': 'bg-st-reopened/15 text-st-reopened',
-};
-
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
+// Status badge (LC03): dot + label. `reopened` marks a finding that was
+// Closed in an earlier round and is live again.
+export function StatusBadge({
+  status,
+  reopened,
+  className,
+}: {
+  status: string;
+  reopened?: boolean;
+  className?: string;
+}) {
+  const key = reopened ? 'Reopened' : status;
   return (
-    <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium', byStatus[status] ?? 'bg-muted text-foreground', className)}>
-      {status}
-    </span>
+    <Badge tone={statusTone[key] ?? 'neutral'} className={className}>
+      {statusLabel(key)}
+    </Badge>
   );
+}
+
+/** Round state: Draft, Issued, or the locked "Issued · read-only" marker. */
+export function RoundBadge({ status, locked }: { status: 'draft' | 'issued'; locked?: boolean }) {
+  if (status === 'draft') return <Badge tone="med">{ui.common.round.draft}</Badge>;
+  if (locked) {
+    return (
+      <Badge tone="ok" icon={<Lock aria-hidden="true" />}>
+        {ui.common.round.issuedReadOnly}
+      </Badge>
+    );
+  }
+  return <Badge tone="ok">{ui.common.round.issued}</Badge>;
+}
+
+/** Evidence tag: Before · v1.0 / After · R2. */
+export function PhaseBadge({ phase, round }: { phase: 'before' | 'after'; round?: string }) {
+  const p = ui.common.evidencePhase;
+  const text = round ? p[phase](round) : phase === 'before' ? p.beforePlain : p.afterPlain;
+  return <Badge tone={phase === 'before' ? 'crit' : 'ok'}>{text}</Badge>;
+}
+
+/** Coverage test-case result. */
+export function ResultBadge({ result }: { result: string }) {
+  const label = (ui.common.testResult as Record<string, string>)[result] ?? result;
+  return <Badge tone={testResultTone[result] ?? 'neutral'}>{label}</Badge>;
 }

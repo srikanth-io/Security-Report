@@ -227,7 +227,7 @@ All frames exist in `VAPT Report Manager app UI - Light.html` at 1440 px width, 
 16. Roadmap
 17. Preview and issue (+ Round issued)
 
-**Navigation:** left sidebar for the global group; inside an engagement, a round selector at the top plus tabs for engagement and round screens. An issued round opens every round screen in **read-only** with a clear locked marker.
+**Navigation:** floating top navbar for the global group (the older mockup's sidebar is superseded by `security-report-ui.html`); inside an engagement, a round selector at the top plus tabs for engagement and round screens. An issued round opens every round screen in **read-only** with a clear locked marker.
 
 ---
 
@@ -372,22 +372,31 @@ There are **two palettes**, intentionally different:
 - **App palette** — drives the on-screen chrome (dashboard, forms, tables). Lives in `frontend/src/styles/globals.css`. Muted severity colours so content stays the loudest thing on screen.
 - **Print palette** — drives the generated PDF. Lives in `packages/report/.../print.css` (ported from `VAPT-report-template.html`). Vivid severity colours for paper.
 
-### App palette (v2 — Dec 2026 refresh)
+### App palette (v2, matte black — source: `security-report-ui.html`)
 
-**Light theme:**
-- `--background: #FFFFFF` · `--foreground: #09090B` · `--card: #FFFFFF` · `--muted: #F4F4F5` · `--muted-foreground: #63636B` · `--border: #E4E4E7`
-- `--primary: #2F5BFF` · `--accent: #EFEFF1` · `--surface: #FAFAFA` (top-nav + sidebar bg)
-- `--destructive: #DC2626`
+Matte black and neutral grey. **There is no blue and no brand hue anywhere**; colour appears only in severity and status badges. Tokens are stored as RGB channels in `globals.css` and mapped to the shadcn names in `tailwind.config.ts`.
 
-**Dark theme** (`.dark`):
-- `--background: #09090B` · `--foreground: #FAFAFA` · `--card: #0F0F12` · `--muted: #27272A` · `--muted-foreground: #A1A1AA` · `--border: #27272A`
-- `--primary: #4F73FF` · `--surface: #0C0C0E`
+| Token | Light | Dark | Tailwind name | Use |
+|---|---|---|---|---|
+| `--bg` | `#F3F3F2` | `#0C0C0C` | `background` | Page background |
+| `--fg` | `#161616` | `#F2F2F0` | `foreground` | Text |
+| `--card` | `#FFFFFF` | `#161616` | `card` | Cards, navbar, dialogs |
+| `--muted` | `#EEEEEC` | `#212121` | `muted` | Input fill, table header, skeleton |
+| `--mfg` | `#5F5F5C` | `#A3A3A0` | `muted-foreground` | Secondary text |
+| `--bd` | `#EAEAE8` | `#242424` | `border` | Row dividers |
+| `--bd2` | `#D9D9D6` | `#353535` | `input` | Control borders, loader track |
+| `--pri` / `--pfg` | `#161616` / `#FFFFFF` | `#F2F2F0` / `#161616` | `primary` | Primary button, active tab, focus ring, loader stroke |
+| `--acc` | `#E7E7E4` | `#2A2A2A` | `accent` | Active engagement tab |
+| `--panel` | `#161616` | `#1C1C1C` | `panel` | Sign-in brand panel |
+| `--dest` | `#DC2626` | `#DC2626` | `destructive` | Destructive button |
+| `--c-crit` | `#B3123A` | `#FF8FA8` | `sev-critical` | Critical, Confirmed, errors |
+| `--c-high` | `#A14400` | `#FFB07A` | `sev-high` | High, Retest failed, warnings |
+| `--c-med` | `#7A5E00` | `#F4CC4A` | `sev-medium` | Medium, Draft, Potential |
+| `--c-low` | `#4A5361` | `#B4BCC8` | `sev-low` | Low, Retest required |
+| `--c-ok` | `#11603A` | `#6FD3A0` | `state-ok` | Closed, Issued, success |
+| `--c-pur` | `#5A27A6` | `#C3A1F5` | `state-reopen` | Reopened |
 
-**Severity + state (app):**
-- Light: Critical `#B3123A` · High `#A14400` · Medium `#7A5E00` · Low `#0F4C8A` · Informational muted grey · OK `#11603A` · Reopen `#5A27A6`
-- Dark lifts each one for contrast (`#FF8FA8` / `#FFB07A` / `#F4CC4A` / `#8FC0F5` / `#6FD3A0` / `#C3A1F5`)
-
-Pills use `color-mix(... 15%)` fills with full-colour text — exposed as `.pill-sev-critical`, `.pill-sev-high`, `.pill-sev-medium`, `.pill-sev-low`, `.pill-sev-info`, `.pill-state-ok`, `.pill-state-reopen`.
+Cards (`.surface`): soft shadow and no border in light; 1px border and no shadow in dark. Badges are tinted, never solid: tone-coloured text on a 13% tint with a 6px dot (`components/ui/badge.tsx`; severity/status → tone map in `lib/status.ts`).
 
 ### Print palette (unchanged — matches `VAPT-report-template.html`)
 - Critical `#C81E4A` · High `#F08A3C` · Medium `#F4CC4A` · Low `#7FB2EC` · Informational `#B8BFCA`
@@ -397,7 +406,7 @@ Pills use `color-mix(... 15%)` fills with full-colour text — exposed as `.pill
 ### Shared across both palettes
 **Fonts:** Body — Inter 400/500/600 · Display — Space Grotesk 500/600/700 · Mono — JetBrains Mono 400/500 (commands, round labels, CVSS vectors, short codes).
 
-**App chrome** (from `VAPT Report Manager app UI - Light.html`): horizontal top nav with brand "Security Report" (Space Grotesk bold), three nav items (Dashboard · Clients · Library), global search, theme toggle, profile avatar menu. Content container 1200px max-width, 32 px side padding, breadcrumb line under the header. Cards: 1 px border, `border-radius: 0.625rem` (10 px), `--card` fill. Controls: 36 px tall, 6 px radius. Pills: `border-radius: 999px`, padding `1px 9px`, 12 px/500 text.
+**App chrome** (from `security-report-ui.html`; build rules in `security-report-ui-prompt.md`): no sidebar. A floating top navbar inside the 1200px container — text wordmark `Security.Report`, grouped nav (Dashboard · Clients · Library), search, theme toggle, avatar. Settings and Sign out live only in the profile menu. Every sub-page starts with an outline back button naming its parent, then the breadcrumb (`<Page>` in `components/page.tsx`). Engagement screens share one header card (name, round selector, tab row). Radius scale, semi-rounded and never pill: badge 9px · button/nav link 10px · input 12px · alert 14px · navbar 16px · card/dialog 18px · hero card 22px. Controls 40px high (small 34px). Fonts are self-hosted (`@fontsource`). Loaders are parametric curves (`components/math-loader.tsx`); toasts and the snackbar run on `sonner`. UI strings live in `packages/content/src/ui/*.ts`. `/kit` shows every shared component.
 
 **Print chrome** (from `VAPT-report-template.html`): A4 page = 794 × 1123 px at 96 dpi. `.panel` + `.card` 16 px radius, grid utilities `.grid-2`/`.grid-3`/`.grid-5`. Keep token names intact when porting.
 
@@ -461,4 +470,5 @@ When the user's request bumps into any of these, **ask** rather than picking sil
 | `VAPT Report Manager product guide and business logic.docx` | You need the business rule, workflow stage, screen list, release plan |
 | `VAPT Report Tool technical spec.docx` | You need the exact table/field, API route, phase scope, security control |
 | `VAPT-report-template.html` | You need the report structure, class names, CSS tokens, or the exact 118-page layout |
-| `VAPT Report Manager app UI - Light.html` | You need to see a specific screen frame — open in a browser; 1440 px light-theme mockups for all 50 views |
+| `VAPT Report Manager app UI - Light.html` | Superseded for visuals by `security-report-ui.html`; still useful as the original screen inventory |
+| `security-report-ui.html` + `security-report-ui-prompt.md` | **Current UI source of truth** (v2, matte black): every screen and component in light and dark, plus the frontend build rules |

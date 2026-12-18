@@ -1,21 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Minus,
-  PlusCircle,
-  RefreshCcw,
-  TrendingUp,
-} from 'lucide-react';
-import { api } from '../lib/api';
-import { cn } from '../lib/utils';
-import type { Round } from '../lib/types';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Label } from '../components/ui/label';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { ui } from '@vapt/content';
+import { api, ApiError } from '../lib/api';
+import { codeToText } from '../lib/utils';
+import type { FindingListItem, Round } from '../lib/types';
+import { Alert } from '../components/ui/alert';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
 import { Select } from '../components/ui/select';
+import { Skeleton } from '../components/ui/misc';
 import { SeverityBadge } from '../components/severity-badge';
 import { StatusBadge } from '../components/status-badge';
+import { EmptyState, ErrorState, Field, Mono, Muted, Stack } from '../components/page';
 
 type CompareItem = {
   code: string;
@@ -46,266 +45,198 @@ type CompareVM = {
   scoreChanged: CompareItem[];
 };
 
+type Change = CompareItem & { reopened: boolean };
+
+const INITIAL_SHOWN = 6;
+
 /**
- * Round-to-round diff. Picks From (earlier) and To (later) from the
- * engagement's round list — the backend validates the ids and returns
- * five grouped lists plus a summary. "unchanged" is a count only; we
- * don't render the list because it's usually the large majority and
- * carrying it to the client wastes bytes — happy to break it out if
- * the user wants a drill-in later.
+ * Round-to-round diff (L11). Picks From and To from the engagement's rounds;
+ * the API returns grouped lists plus a summary. Each changed finding is one
+ * card with its status change and, when the score moved, its CVSS change.
+ * Unchanged findings are a count only.
  */
 export function CompareTab({ engagementId }: { engagementId: string }) {
+  const t = ui.engagement.compare;
   const roundsQ = useQuery({
     queryKey: ['rounds', engagementId],
     queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/rounds`),
   });
+  // Compare items carry codes only; the finding ids for the links come from here.
+  const findingsQ = useQuery({
+    queryKey: ['findings', engagementId],
+    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/findings`),
+  });
+  const idByCode = useMemo(() => new Map((findingsQ.data ?? []).map((f) => [f.code, f.id])), [findingsQ.data]);
 
   const [fromId, setFromId] = useState<string>('');
   const [toId, setToId] = useState<string>('');
+  const [showAll, setShowAll] = useState(false);
 
-  // Default to the earliest round as From and latest as To once we know
-  // what's available. The backend returns rounds sorted by seq, so the
-  // list is in chronological order.
+  // Default to the earliest round as From and the latest as To. The API
+  // returns rounds sorted by seq, so the list is in chronological order.
   useEffect(() => {
     if (!roundsQ.data || roundsQ.data.length < 2) return;
     if (!fromId) setFromId(roundsQ.data[0].id);
     if (!toId) setToId(roundsQ.data[roundsQ.data.length - 1].id);
   }, [roundsQ.data, fromId, toId]);
 
+  const sameRound = !!fromId && fromId === toId;
+
   const compareQ = useQuery({
     queryKey: ['compare', engagementId, fromId, toId],
-    queryFn: () =>
-      api.get<CompareVM>(
-        `/engagements/${engagementId}/compare?from=${fromId}&to=${toId}`,
-      ),
-    enabled: !!fromId && !!toId && fromId !== toId,
+    queryFn: () => api.get<CompareVM>(`/engagements/${engagementId}/compare?from=${fromId}&to=${toId}`),
+    enabled: !!fromId && !!toId && !sameRound,
   });
 
-  const rounds = roundsQ.data ?? [];
-  const sameRound = fromId === toId;
+  // One card per finding: reopened first, then closed, new, still open. A
+  // score change on a still-open finding shows on that finding's card.
+  const changes = useMemo<Change[]>(() => {
+    const d = compareQ.data;
+    if (!d) return [];
+    const seen = new Set<string>();
+    const out: Change[] = [];
+    const push = (items: CompareItem[], reopened = false) => {
+      for (const it of items) {
+        if (seen.has(it.code)) continue;
+        seen.add(it.code);
+        out.push({ ...it, reopened });
+      }
+    };
+    push(d.reopened, true);
+    push(d.closed);
+    push(d.newFindings);
+    push(d.stillOpen.filter((it) => it.fromStatus !== it.toStatus || it.fromScore !== it.toScore));
+    push(d.scoreChanged);
+    return out;
+  }, [compareQ.data]);
 
   if (roundsQ.isLoading) {
-    return <p className="text-sm text-muted-foreground p-8">Loading…</p>;
-  }
-  if (rounds.length < 2) {
     return (
-      <Card>
-        <CardContent className="p-8 text-sm text-muted-foreground">
-          Need at least two rounds to compare. Create a retest round first.
-        </CardContent>
-      </Card>
+      <div role="status" aria-label={t.loadingRounds} className="flex gap-3">
+        <Skeleton className="h-10 w-[180px]" />
+        <Skeleton className="h-10 w-[180px]" />
+      </div>
     );
   }
+  if (roundsQ.isError) return <ErrorState onRetry={() => roundsQ.refetch()} />;
+
+  const rounds = roundsQ.data ?? [];
+  if (rounds.length < 2) return <EmptyState title={t.needTwoTitle} body={t.needTwoBody} />;
+
+  const roundOptions = rounds.map((r) => (
+    <option key={r.id} value={r.id}>
+      {ui.common.round.option(r.label, r.status === 'issued' ? ui.common.round.issued : ui.common.round.draft)}
+    </option>
+  ));
+  const s = compareQ.data?.summary;
+  const visible = showAll ? changes : changes.slice(0, INITIAL_SHOWN);
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Compare rounds</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto] gap-4 items-end">
-            <div className="space-y-1">
-              <Label>From</Label>
-              <Select value={fromId} onChange={(e) => setFromId(e.target.value)}>
-                {rounds.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label} {r.status === 'issued' ? '(issued)' : '(draft)'}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="hidden md:flex items-center pb-2 text-muted-foreground">
-              <RefreshCcw className="h-4 w-4" />
-            </div>
-            <div className="space-y-1">
-              <Label>To</Label>
-              <Select value={toId} onChange={(e) => setToId(e.target.value)}>
-                {rounds.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label} {r.status === 'issued' ? '(issued)' : '(draft)'}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="hidden md:block" />
-          </div>
-          {sameRound && (
-            <p className="text-xs text-destructive mt-3">
-              Pick two different rounds to see the diff.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+    <Stack>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label={t.from} htmlFor="compare-from" className="w-[180px]">
+          <Select id="compare-from" value={fromId} onChange={(e) => setFromId(e.target.value)}>
+            {roundOptions}
+          </Select>
+        </Field>
+        <Field label={t.to} htmlFor="compare-to" className="w-[180px]">
+          <Select id="compare-to" value={toId} onChange={(e) => setToId(e.target.value)}>
+            {roundOptions}
+          </Select>
+        </Field>
+      </div>
 
-      {compareQ.isLoading && !compareQ.data && (
-        <p className="text-sm text-muted-foreground p-4">Computing diff…</p>
-      )}
-      {compareQ.isError && (
-        <p className="text-sm text-destructive p-4">Compare unavailable.</p>
+      {sameRound && (
+        <Alert variant="warning" title={t.sameTitle}>
+          {t.sameBody}
+        </Alert>
       )}
 
-      {compareQ.data && (
+      {compareQ.isLoading && !sameRound && (
+        <div role="status" aria-label={t.loading} className="flex flex-col gap-4">
+          <Skeleton className="h-6 w-80" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+        </div>
+      )}
+      {compareQ.isError && !sameRound && (
+        <ErrorState
+          message={
+            compareQ.error instanceof ApiError
+              ? codeToText(compareQ.error.code, ui.common.state.loadFailedBody)
+              : undefined
+          }
+          onRetry={() => compareQ.refetch()}
+        />
+      )}
+
+      {s && !sameRound && (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-            <Stat label="New" count={compareQ.data.summary.newFindings} tone="warn" Icon={PlusCircle} />
-            <Stat label="Closed" count={compareQ.data.summary.closed} tone="ok" Icon={CheckCircle2} />
-            <Stat
-              label="Re-opened"
-              count={compareQ.data.summary.reopened}
-              tone="reopen"
-              Icon={AlertCircle}
-            />
-            <Stat
-              label="Still open"
-              count={compareQ.data.summary.stillOpen}
-              tone="warn"
-              Icon={AlertCircle}
-            />
-            <Stat
-              label="Score changed"
-              count={compareQ.data.summary.scoreChanged}
-              tone="info"
-              Icon={TrendingUp}
-            />
-            <Stat
-              label="Unchanged"
-              count={compareQ.data.summary.unchanged}
-              tone="muted"
-              Icon={Minus}
-            />
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge tone="ok">{t.summary.closed(s.closed)}</Badge>
+            <Badge tone="pur">{t.summary.reopened(s.reopened)}</Badge>
+            <Badge tone="crit">{t.summary.added(s.newFindings)}</Badge>
+            <Badge tone="high">{t.summary.stillOpen(s.stillOpen)}</Badge>
+            <Badge tone="low">{t.summary.scoreChanged(s.scoreChanged)}</Badge>
+            <Badge tone="neutral">{t.summary.unchanged(s.unchanged)}</Badge>
           </div>
 
-          <Section
-            title="New in To"
-            empty="No new findings."
-            items={compareQ.data.newFindings}
-            showScore={false}
-          />
-          <Section
-            title="Closed in To"
-            empty="Nothing closed."
-            items={compareQ.data.closed}
-            showScore={false}
-          />
-          <Section
-            title="Re-opened in To"
-            empty="No re-openings."
-            items={compareQ.data.reopened}
-            showScore={false}
-          />
-          <Section
-            title="Still open"
-            empty="Nothing still open."
-            items={compareQ.data.stillOpen}
-            showScore={false}
-          />
-          <Section
-            title="Score changed"
-            empty="No score changes."
-            items={compareQ.data.scoreChanged}
-            showScore
-          />
+          {changes.length === 0 && <EmptyState title={t.emptyTitle} body={t.emptyBody(s.unchanged + s.stillOpen)} />}
+
+          {visible.map((it) => {
+            const id = idByCode.get(it.code);
+            const scoreMoved =
+              it.fromScore !== undefined && it.toScore !== undefined && it.fromScore !== it.toScore;
+            return (
+              <Card key={it.code} className="p-[18px]">
+                <div className="flex flex-wrap items-center gap-3">
+                  {id ? (
+                    <Link
+                      to={`/engagements/${engagementId}/rounds/${toId}/findings/${id}`}
+                      className="font-mono text-[13px] font-medium"
+                    >
+                      {it.code}
+                    </Link>
+                  ) : (
+                    <Mono className="font-medium">{it.code}</Mono>
+                  )}
+                  <span className="font-medium">{it.title}</span>
+                  <SeverityBadge severity={it.severity} />
+                </div>
+                <div className="mt-3 flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-3 text-[13px]">
+                    <span className="w-[110px] shrink-0 text-muted-foreground">{t.status}</span>
+                    {it.fromStatus ? <StatusBadge status={it.fromStatus} /> : <Muted>{t.notInRound}</Muted>}
+                    <ArrowRight role="img" aria-label={t.changedTo} className="h-4 w-4 text-muted-foreground" />
+                    {it.toStatus ? (
+                      <StatusBadge status={it.toStatus} reopened={it.reopened} />
+                    ) : (
+                      <Muted>{t.notInRound}</Muted>
+                    )}
+                  </div>
+                  {scoreMoved && (
+                    <div className="flex flex-wrap items-center gap-3 text-[13px]">
+                      <span className="w-[110px] shrink-0 text-muted-foreground">{t.cvss}</span>
+                      <Mono className="text-muted-foreground">{it.fromScore?.toFixed(1)}</Mono>
+                      <ArrowRight role="img" aria-label={t.changedTo} className="h-4 w-4 text-muted-foreground" />
+                      <Mono>{it.toScore?.toFixed(1)}</Mono>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
+
+          {changes.length > INITIAL_SHOWN && (
+            <div className="flex flex-wrap items-center gap-3">
+              {!showAll && <Muted>{t.more(changes.length - INITIAL_SHOWN)}</Muted>}
+              <Button variant="outline" size="sm" onClick={() => setShowAll((v) => !v)}>
+                {showAll ? t.showFewer : t.showAll}
+              </Button>
+            </div>
+          )}
         </>
       )}
-    </div>
-  );
-}
-
-function Stat({
-  label,
-  count,
-  tone,
-  Icon,
-}: {
-  label: string;
-  count: number;
-  tone: 'ok' | 'warn' | 'reopen' | 'info' | 'muted';
-  Icon: React.ComponentType<{ className?: string }>;
-}) {
-  const color =
-    tone === 'ok'
-      ? 'text-ok'
-      : tone === 'warn'
-      ? 'text-sev-medium'
-      : tone === 'reopen'
-      ? 'text-reopen'
-      : tone === 'info'
-      ? 'text-primary'
-      : 'text-muted-foreground';
-  return (
-    <Card>
-      <CardContent className="p-4 flex items-center gap-3">
-        <Icon className={cn('h-5 w-5', color)} />
-        <div>
-          <div className="text-xs text-muted-foreground">{label}</div>
-          <div className={cn('text-2xl font-display font-semibold', color)}>{count}</div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Section({
-  title,
-  empty,
-  items,
-  showScore,
-}: {
-  title: string;
-  empty: string;
-  items: CompareItem[];
-  showScore: boolean;
-}) {
-  return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2">
-          {title}
-          <span className="text-xs text-muted-foreground font-sans font-normal">
-            {items.length}
-          </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="p-0">
-        {items.length === 0 ? (
-          <p className="text-xs text-muted-foreground px-4 pb-4">{empty}</p>
-        ) : (
-          <table className="w-full text-sm">
-            <tbody>
-              {items.map((it) => (
-                <tr key={it.code} className="border-t hover:bg-muted/20">
-                  <td className="py-2 pl-4 pr-3 font-mono text-xs w-16">{it.code}</td>
-                  <td className="py-2 px-3">{it.title}</td>
-                  <td className="py-2 px-3 w-28">
-                    <SeverityBadge severity={it.severity} />
-                  </td>
-                  <td className="py-2 px-3 w-32">
-                    {it.fromStatus ? (
-                      <StatusBadge status={it.fromStatus} />
-                    ) : (
-                      <span className="text-muted-foreground text-xs">not present</span>
-                    )}
-                  </td>
-                  <td className="py-2 px-3 w-4 text-muted-foreground">→</td>
-                  <td className="py-2 pr-4 pl-3 w-32">
-                    {it.toStatus ? (
-                      <StatusBadge status={it.toStatus} />
-                    ) : (
-                      <span className="text-muted-foreground text-xs">not present</span>
-                    )}
-                  </td>
-                  {showScore && (
-                    <td className="py-2 pr-4 pl-3 w-28 font-mono text-xs text-muted-foreground">
-                      {it.fromScore ?? '—'} → {it.toScore ?? '—'}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </CardContent>
-    </Card>
+    </Stack>
   );
 }

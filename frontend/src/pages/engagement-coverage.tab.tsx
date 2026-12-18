@@ -1,19 +1,18 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { ui } from '@vapt/content';
 import { api } from '../lib/api';
-import { cn } from '../lib/utils';
 import type { FindingListItem } from '../lib/types';
 import { InlineList, type FieldSpec } from '../components/inline-list';
+import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Select } from '../components/ui/select';
-
-type Phase = {
-  id: string;
-  order: number;
-  name: string;
-  description?: string | null;
-  status: 'pending' | 'in-progress' | 'done' | 'skipped';
-};
+import { Progress, Skeleton } from '../components/ui/misc';
+import { ResultBadge } from '../components/status-badge';
+import { Mono, Stack } from '../components/page';
+import { owaspShort } from './engagement/format';
+import type { Phase } from './engagement-scope.tab';
 
 type TestCase = {
   id: string;
@@ -25,32 +24,23 @@ type TestCase = {
   findingId?: string | null;
 };
 
-const PHASE_STATUSES: Phase['status'][] = ['pending', 'in-progress', 'done', 'skipped'];
 const TEST_RESULTS: TestCase['result'][] = ['pass', 'fail', 'not-tested', 'n/a'];
 
-const STATUS_TONE: Record<Phase['status'], string> = {
-  pending: 'bg-muted text-muted-foreground',
-  'in-progress': 'bg-primary/15 text-primary',
-  done: 'bg-ok/15 text-ok',
-  skipped: 'bg-sev-informational/20 text-muted-foreground',
-};
-
-const RESULT_TONE: Record<TestCase['result'], string> = {
-  pass: 'bg-ok/15 text-ok',
-  fail: 'bg-destructive/15 text-destructive',
-  'not-tested': 'bg-muted text-muted-foreground',
-  'n/a': 'bg-sev-informational/20 text-muted-foreground',
-};
+// The API stores "not-tested"; the shared result labels are keyed "not tested".
+const resultKey = (r: string) => (r === 'not-tested' ? 'not tested' : r);
+const resultLabel = (r: string) => (ui.common.testResult as Record<string, string>)[resultKey(r)] ?? r;
 
 /**
- * Coverage checklist. Two stacked sections: the methodology phases
- * (ordered, each with a status) and the test cases that live under
- * them. A test case can be linked to a finding — when it fails and the
- * tester has already logged the issue — and shown with the OWASP
- * category it maps to (feeds the Appendix A OWASP coverage table at
- * render time).
+ * Coverage checklist (L09): how much of the checklist was run, then the test
+ * cases with search and filters. A case can be linked to the finding it
+ * produced; the OWASP reference feeds the derived coverage tables.
  */
-export function CoverageTab({ engagementId }: { engagementId: string }) {
+export function CoverageTab({ engagementId, roundId }: { engagementId: string; roundId?: string }) {
+  const t = ui.engagement.coverage;
+  const [search, setSearch] = useState('');
+  const [phaseFilter, setPhaseFilter] = useState('');
+  const [resultFilter, setResultFilter] = useState('');
+
   const phasesQ = useQuery({
     queryKey: ['phases', engagementId],
     queryFn: () => api.get<Phase[]>(`/engagements/${engagementId}/phases`),
@@ -59,118 +49,59 @@ export function CoverageTab({ engagementId }: { engagementId: string }) {
     queryKey: ['findings', engagementId],
     queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/findings`),
   });
+  // Same key and endpoint as the list below, so the summary follows every edit.
+  const casesQ = useQuery({
+    queryKey: ['test-cases', engagementId],
+    queryFn: () => api.get<TestCase[]>(`/engagements/${engagementId}/test-cases`),
+  });
 
-  const phaseById = useMemo(() => {
-    const m = new Map<string, Phase>();
-    for (const p of phasesQ.data ?? []) m.set(p.id, p);
-    return m;
-  }, [phasesQ.data]);
+  const phaseById = useMemo(() => new Map((phasesQ.data ?? []).map((p) => [p.id, p])), [phasesQ.data]);
+  const findingById = useMemo(() => new Map((findingsQ.data ?? []).map((f) => [f.id, f])), [findingsQ.data]);
 
-  const findingById = useMemo(() => {
-    const m = new Map<string, FindingListItem>();
-    for (const f of findingsQ.data ?? []) m.set(f.id, f);
-    return m;
-  }, [findingsQ.data]);
+  const summary = useMemo(() => {
+    const all = casesQ.data ?? [];
+    const count = (r: TestCase['result']) => all.filter((c) => c.result === r).length;
+    const notTested = count('not-tested');
+    return { total: all.length, run: all.length - notTested, failed: count('fail'), passed: count('pass'), na: count('n/a') };
+  }, [casesQ.data]);
 
-  const phaseFields: FieldSpec<Phase>[] = [
-    {
-      key: 'order',
-      label: '#',
-      width: 'w-16',
-      renderCell: (r) => <span className="font-mono text-xs">{r.order}</span>,
-      renderEditor: (v, onChange) => (
-        <Input
-          type="number"
-          value={(v as number) ?? 0}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="w-16"
-        />
-      ),
-    },
-    {
-      key: 'name',
-      label: 'Phase',
-      width: 'w-64',
-      renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="Reconnaissance" />
-      ),
-    },
-    {
-      key: 'description',
-      label: 'Description',
-      renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="Passive + active enumeration" />
-      ),
-    },
-    {
-      key: 'status',
-      label: 'Status',
-      width: 'w-36',
-      renderCell: (r) => (
-        <span
-          className={cn(
-            'inline-block rounded px-2 py-0.5 text-xs capitalize',
-            STATUS_TONE[r.status] ?? 'bg-muted text-muted-foreground',
-          )}
-        >
-          {r.status}
-        </span>
-      ),
-      renderEditor: (v, onChange) => (
-        <Select value={(v as string) ?? 'pending'} onChange={(e) => onChange(e.target.value)}>
-          {PHASE_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </Select>
-      ),
-      initial: 'pending',
-    },
-  ];
+  const needle = search.trim().toLowerCase();
+  const matches = (r: TestCase) =>
+    (!needle || r.code.toLowerCase().includes(needle) || r.title.toLowerCase().includes(needle)) &&
+    (!phaseFilter || r.phaseId === phaseFilter) &&
+    (!resultFilter || r.result === resultFilter);
 
-  const testCaseFields: FieldSpec<TestCase>[] = [
+  const fields: FieldSpec<TestCase>[] = [
     {
       key: 'code',
-      label: 'Code',
+      label: t.code,
       width: 'w-28',
-      renderCell: (r) => <span className="font-mono text-xs">{r.code}</span>,
+      renderCell: (r) => <Mono>{r.code}</Mono>,
       renderEditor: (v, onChange) => (
-        <Input
-          value={(v as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="BAC-012"
-          className="font-mono text-xs"
-        />
+        <Input mono value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={t.codePlaceholder} />
       ),
     },
     {
       key: 'title',
-      label: 'Test case',
+      label: t.name,
       renderEditor: (v, onChange) => (
-        <Input
-          value={(v as string) ?? ''}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Vertical privilege escalation on /admin"
-        />
+        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={t.namePlaceholder} />
       ),
     },
     {
       key: 'phaseId',
-      label: 'Phase',
-      width: 'w-56',
-      renderCell: (r) =>
-        r.phaseId && phaseById.get(r.phaseId) ? (
-          <span className="text-xs">{phaseById.get(r.phaseId)!.name}</span>
-        ) : (
-          <span className="text-muted-foreground text-xs">—</span>
-        ),
+      label: t.phase,
+      width: 'w-52',
+      renderCell: (r) => {
+        const p = r.phaseId ? phaseById.get(r.phaseId) : undefined;
+        return p ? <span className="text-[13px]">{t.phaseOption(p.order, p.name)}</span> : null;
+      },
       renderEditor: (v, onChange) => (
         <Select value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
-          <option value="">— unassigned —</option>
+          <option value="">{t.unassigned}</option>
           {(phasesQ.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>
-              {p.order}. {p.name}
+              {t.phaseOption(p.order, p.name)}
             </option>
           ))}
         </Select>
@@ -178,60 +109,54 @@ export function CoverageTab({ engagementId }: { engagementId: string }) {
     },
     {
       key: 'owaspRef',
-      label: 'OWASP',
-      width: 'w-40',
-      renderCell: (r) =>
-        r.owaspRef ? <span className="text-xs">{r.owaspRef}</span> : <span className="text-muted-foreground text-xs">—</span>,
+      label: t.owasp,
+      width: 'w-28',
+      renderCell: (r) => (r.owaspRef ? <Mono title={r.owaspRef}>{owaspShort(r.owaspRef)}</Mono> : null),
       renderEditor: (v, onChange) => (
-        <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder="A01:2025" />
+        <Input mono value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={t.owaspPlaceholder} />
       ),
     },
     {
       key: 'result',
-      label: 'Result',
-      width: 'w-32',
-      renderCell: (r) => (
-        <span
-          className={cn(
-            'inline-block rounded px-2 py-0.5 text-xs capitalize',
-            RESULT_TONE[r.result] ?? 'bg-muted text-muted-foreground',
-          )}
-        >
-          {r.result}
-        </span>
-      ),
+      label: t.result,
+      width: 'w-36',
+      initial: 'not-tested',
+      renderCell: (r) => <ResultBadge result={resultKey(r.result)} />,
       renderEditor: (v, onChange) => (
         <Select value={(v as string) ?? 'not-tested'} onChange={(e) => onChange(e.target.value)}>
           {TEST_RESULTS.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {resultLabel(s)}
             </option>
           ))}
         </Select>
       ),
-      initial: 'not-tested',
     },
     {
       key: 'findingId',
-      label: 'Linked finding',
-      width: 'w-56',
+      label: t.finding,
+      width: 'w-44',
       renderCell: (r) => {
-        if (!r.findingId) return <span className="text-muted-foreground text-xs">—</span>;
-        const f = findingById.get(r.findingId);
-        return f ? (
-          <span className="font-mono text-xs">
-            {f.code} <span className="text-muted-foreground font-sans">· {f.shortTitle ?? f.title}</span>
-          </span>
+        const f = r.findingId ? findingById.get(r.findingId) : undefined;
+        if (!f) return null;
+        return roundId ? (
+          <Link
+            to={`/engagements/${engagementId}/rounds/${roundId}/findings/${f.id}`}
+            title={f.shortTitle ?? f.title}
+            className="font-mono text-[13px] font-medium"
+          >
+            {f.code}
+          </Link>
         ) : (
-          <span className="text-muted-foreground text-xs">unknown</span>
+          <Mono title={f.shortTitle ?? f.title}>{f.code}</Mono>
         );
       },
       renderEditor: (v, onChange) => (
         <Select value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
-          <option value="">— unlinked —</option>
+          <option value="">{t.unlinked}</option>
           {(findingsQ.data ?? []).map((f) => (
             <option key={f.id} value={f.id}>
-              {f.code} · {f.shortTitle ?? f.title}
+              {t.findingOption(f.code, f.shortTitle ?? f.title)}
             </option>
           ))}
         </Select>
@@ -240,26 +165,69 @@ export function CoverageTab({ engagementId }: { engagementId: string }) {
   ];
 
   return (
-    <div className="space-y-6">
-      <InlineList<Phase>
-        title="Methodology phases"
-        description="Ordered phases carried into the scope section of the report; status chips roll up to Appendix A."
-        endpoint={`engagements/${engagementId}/phases`}
-        listQueryKey={['phases', engagementId]}
-        fields={phaseFields}
-        empty="No phases set up yet. Add one — for example 'Reconnaissance', 'Authentication', 'Authorization'."
-        rowSummary={(r) => r.name}
-      />
+    <Stack>
+      {casesQ.isLoading && (
+        <Card className="p-[18px]" role="status" aria-label={t.loading}>
+          <Skeleton className="mb-2 h-4 w-64" />
+          <Skeleton className="h-2 w-full" />
+        </Card>
+      )}
+      {summary.total > 0 && (
+        <Card className="p-[18px]">
+          <div className="mb-1.5 flex flex-wrap justify-between gap-x-4 text-[13px]">
+            <span className="font-medium">{t.run(summary.run, summary.total)}</span>
+            <span className="text-muted-foreground">{t.breakdown(summary.failed, summary.passed, summary.na)}</span>
+          </div>
+          <Progress label={t.progress} value={(summary.run / summary.total) * 100} />
+        </Card>
+      )}
+
+      {summary.total > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-[260px]">
+            <Input
+              type="search"
+              aria-label={t.search}
+              placeholder={t.search}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          {(phasesQ.data?.length ?? 0) > 0 && (
+            <div className="w-[220px]">
+              <Select aria-label={t.phaseFilter} value={phaseFilter} onChange={(e) => setPhaseFilter(e.target.value)}>
+                <option value="">{t.allPhases}</option>
+                {phasesQ.data?.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {t.phaseOption(p.order, p.name)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+          <div className="w-[160px]">
+            <Select aria-label={t.resultFilter} value={resultFilter} onChange={(e) => setResultFilter(e.target.value)}>
+              <option value="">{t.allResults}</option>
+              {TEST_RESULTS.map((r) => (
+                <option key={r} value={r}>
+                  {resultLabel(r)}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+      )}
 
       <InlineList<TestCase>
-        title="Test cases"
-        description="The coverage checklist. Each fail without a linked finding becomes a warning on validate; failures with a finding feed the OWASP coverage figure."
+        title={t.title}
+        description={t.description}
         endpoint={`engagements/${engagementId}/test-cases`}
         listQueryKey={['test-cases', engagementId]}
-        fields={testCaseFields}
-        empty="No test cases yet."
+        fields={fields}
+        listFilter={matches}
+        empty={summary.total > 0 ? t.noMatch : t.empty}
         rowSummary={(r) => r.code}
       />
-    </div>
+    </Stack>
   );
 }
