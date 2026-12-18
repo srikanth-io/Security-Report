@@ -21,8 +21,8 @@ export function AppendixDPage({
   const roundLabels = d.rounds.map((r) => r.label).reverse(); // oldest first for the table header
   const headerRounds = [...roundLabels];
 
-  // Count closed since v1.0 across the current round
-  const closedSinceV1 = d.rounds.reduce((n, r) => n + r.closed, 0);
+  // Closed since the initial round: findings Closed as of the current round.
+  const closedSinceV1 = (d.rounds.find((r) => r.isCurrent) ?? d.rounds[0])?.closed ?? 0;
 
   // Closure-criterion blurb reused from the content package to avoid duplication.
   const closureCriterion = content.reportText.closureCriterion;

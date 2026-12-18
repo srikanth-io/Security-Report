@@ -14,6 +14,7 @@ import { ReferenceDataModule } from './modules/reference-data/reference-data.mod
 import { BackupModule } from './modules/backup/backup.module';
 import { ProfileModule } from './modules/profile/profile.module';
 import { CvssModule } from './modules/cvss/cvss.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 @Module({
   // AuthModule installs the global SessionGuard so every route needs @Public()
@@ -35,6 +36,7 @@ import { CvssModule } from './modules/cvss/cvss.module';
     BackupModule,
     ProfileModule,
     CvssModule,
+    DashboardModule,
     ReportModule,
   ],
 })

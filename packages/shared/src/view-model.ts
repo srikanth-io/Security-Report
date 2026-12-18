@@ -128,6 +128,10 @@ export interface RemediationVM {
 export interface NarrativeVM {
   executiveSummary: string;
   riskPostureText: string;
+  riskRating?: string;
+  rootCauses?: string;
+  businessConsequences?: string;
+  strategicRecommendations?: string;
   conclusion: string;
 }
 

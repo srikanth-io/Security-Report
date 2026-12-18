@@ -9,7 +9,6 @@
     "build": "pnpm -r build",
     "lint": "eslint packages/report/src --ext .ts,.tsx --max-warnings=0",
     "lint:all": "eslint backend frontend packages --ext .ts,.tsx --max-warnings=0",
-    "report:spike": "pnpm --filter @vapt/api report:spike",
     "security:audit": "node scripts/security-audit.mjs",
     "security:secrets": "node scripts/precommit-secrets.mjs",
     "prepare": "node scripts/install-git-hooks.mjs"

@@ -3,13 +3,13 @@ import type { Response } from 'express';
 import { ReportService } from './report.service';
 
 // Reports are sensitive; the global SessionGuard protects these routes.
-// The Phase 0 report:spike CLI bypasses HTTP and talks to ViewModelLoader
+// The report CLI bypasses HTTP and talks to ViewModelLoader
 // directly, so it is unaffected.
 @Controller()
 export class ReportController {
   constructor(@Inject(ReportService) private readonly svc: ReportService) {}
 
-  // GET /api/rounds/:id/report.html — live preview (Phase 0: only `sample` resolves)
+  // GET /api/rounds/:id/report.html — live preview
   //
   // The preview is designed to be framed by the SPA on the same host
   // (the Preview & issue screen). The global helmet CSP sets

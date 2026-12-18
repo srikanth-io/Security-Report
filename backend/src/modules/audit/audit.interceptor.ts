@@ -109,7 +109,7 @@ const CUID_LIKE = /^[a-z0-9]{10,}$/i;
 /**
  * /api/engagements/abc123           → entity=engagement entityId=abc123
  * /api/engagements/abc123/rounds/d4 → entity=round      entityId=d4
- * /api/rounds/sample/report.pdf     → entity=round      entityId=sample
+ * /api/rounds/d4/report.pdf           → entity=round      entityId=d4
  * /api/auth/login                   → entity=auth       entityId=""
  * /api/auth/passkeys/x              → entity=passkey    entityId=x
  */
@@ -131,7 +131,7 @@ function classify(path: string): { entity: string; entityId: string } {
   for (let i = parts.length - 1; i >= 0; i--) {
     const seg = parts[i];
     if (seg === 'report.html' || seg === 'report.pdf' || seg.includes('.')) continue;
-    if (CUID_LIKE.test(seg) || seg === 'sample') {
+    if (CUID_LIKE.test(seg)) {
       const entity = singular(resource(i - 1));
       return { entity, entityId: seg };
     }

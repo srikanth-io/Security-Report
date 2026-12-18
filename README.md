@@ -26,7 +26,6 @@ Other handy scripts:
 ```bash
 pnpm dev:backend         # backend only (NestJS, :3010)
 pnpm dev:frontend        # frontend only (Vite, :3011)
-pnpm report:spike        # renders a sample DMVIC Motor R2 PDF to backend/out/
 pnpm build               # type-checks and builds every workspace
 pnpm lint                # fails on literal user-facing strings in report components
 ```

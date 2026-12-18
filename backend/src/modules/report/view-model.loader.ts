@@ -19,8 +19,7 @@ import { PrismaService } from '../../prisma/prisma.service';
  *
  * This is the step that proves the API is no longer a scaffold: the same
  * ReportViewModel shape that packages/report consumes now comes from SQLite,
- * not a TypeScript literal. The hardcoded sample is kept in `sample-data.ts`
- * only as a fixture for the seed.
+ * not a TypeScript literal.
  */
 @Injectable()
 export class ViewModelLoader {
@@ -93,13 +92,10 @@ export class ViewModelLoader {
       severityTotals[s.severity as Severity] += 1;
     }
 
-    // closedSinceInitial = count of snapshots with status Closed across every
-    // round up to and including the current one.
+    // closedSinceInitial = findings Closed as of the current round. Counting
+    // across every round would count a finding once per round it was closed in.
     const closedCount = await this.prisma.findingSnapshot.count({
-      where: {
-        round: { engagementId: eng.id },
-        status: 'Closed',
-      },
+      where: { roundId: round.id, status: 'Closed' },
     });
 
     // -------------------------------------------------- version history table

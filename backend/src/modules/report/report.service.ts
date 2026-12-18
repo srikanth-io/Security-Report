@@ -28,31 +28,14 @@ export class ReportService {
     @Inject(ReportRenderer) private readonly renderer: ReportRenderer,
   ) {}
 
-  /**
-   * Resolve a round by its DB id. For backwards-compat with the Phase 0
-   * spike, `sample` resolves to the DMVIC Motor R2 round (current draft) so
-   * the existing /report.html and /report.pdf URLs keep working.
-   */
-  private async resolveRoundId(idOrAlias: string): Promise<string | null> {
-    if (idOrAlias !== 'sample') return idOrAlias;
-    const dmvic = await this.prisma.client.findUnique({
-      where: { shortCode: 'DMVIC' },
-      include: { engagements: { include: { rounds: true } } },
-    });
-    const round = dmvic?.engagements[0]?.rounds.find((r) => r.status === 'draft');
-    return round?.id ?? null;
-  }
-
-  async renderHtml(roundIdOrAlias: string): Promise<string | null> {
-    const roundId = await this.resolveRoundId(roundIdOrAlias);
-    if (!roundId) return null;
+  async renderHtml(roundId: string): Promise<string | null> {
     const vm = await this.loader.load(roundId);
     if (!vm) return null;
     return renderReportHtml(vm);
   }
 
-  async renderPdf(roundIdOrAlias: string): Promise<Buffer | null> {
-    const result = await this.servePdf(roundIdOrAlias);
+  async renderPdf(roundId: string): Promise<Buffer | null> {
+    const result = await this.servePdf(roundId);
     return result?.buffer ?? null;
   }
 
@@ -62,9 +45,7 @@ export class ReportService {
    * stored SHA-256 — are frozen. A draft is rendered live from the DB
    * so the preview tracks what the tester is still editing.
    */
-  async servePdf(roundIdOrAlias: string): Promise<RenderedPdf | null> {
-    const roundId = await this.resolveRoundId(roundIdOrAlias);
-    if (!roundId) throw new NotFoundException('ROUND_NOT_FOUND');
+  async servePdf(roundId: string): Promise<RenderedPdf | null> {
 
     const round = await this.prisma.round.findUnique({
       where: { id: roundId },
