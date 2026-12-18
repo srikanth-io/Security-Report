@@ -43,21 +43,3 @@ export function Separator({ className }: { className?: string }) {
   return <div role="separator" className={cn('h-px bg-border', className)} />;
 }
 
-/** Table wrapper (LC29): scrolls inside its card below the container width. */
-export function Table({
-  children,
-  className,
-  minWidth = 640,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  minWidth?: number;
-}) {
-  return (
-    <div className="overflow-x-auto">
-      <table className={cn('t', className)} style={{ minWidth }}>
-        {children}
-      </table>
-    </div>
-  );
-}

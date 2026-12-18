@@ -196,6 +196,7 @@ export const settings = {
       time: 'Time',
       actor: 'Actor',
       action: 'Action',
+      method: 'Method',
       entity: 'Entity',
       request: 'Request',
       status: 'Status',

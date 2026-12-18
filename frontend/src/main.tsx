@@ -7,6 +7,7 @@ import { SessionProvider } from './providers/session.provider';
 import { ToastProvider } from './providers/toast.provider';
 import { ThemeProvider } from './providers/theme.provider';
 import { TooltipProvider } from './components/ui/tooltip';
+import { ApiLoadingOverlay } from './components/api-loading-overlay';
 // Fonts are self-hosted so the app works offline and never leaves 127.0.0.1.
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -29,14 +30,15 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <QueryClientProvider client={query}>
-        <BrowserRouter>
-          <ToastProvider>
-            <SessionProvider>
-              <TooltipProvider>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <TooltipProvider>
+            <ToastProvider>
+              <SessionProvider>
                 <App />
-              </TooltipProvider>
-            </SessionProvider>
-          </ToastProvider>
+                <ApiLoadingOverlay />
+              </SessionProvider>
+            </ToastProvider>
+          </TooltipProvider>
         </BrowserRouter>
       </QueryClientProvider>
     </ThemeProvider>

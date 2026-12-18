@@ -3,6 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
 import { Input, type InputProps } from './ui/input';
+import { Button } from './ui/button';
 
 // Password field with an eye toggle that shows or hides the typed value.
 // The toggle stays in the tab order so keyboard users can reach it.
@@ -20,16 +21,18 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, InputProps>(
           className={cn('pr-11', className)}
           {...props}
         />
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           aria-label={label}
           aria-pressed={visible}
           title={label}
           onClick={() => setVisible((v) => !v)}
-          className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
         >
-          {visible ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
-        </button>
+          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+        </Button>
       </div>
     );
   },

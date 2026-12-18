@@ -6,6 +6,9 @@ import { SectionCard } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { SeverityBadge } from './severity-badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
+import { Tooltip } from './ui/tooltip';
 
 // CVSS calculator (LC34): one segmented row per CVSS 3.1 base metric. The
 // vector is the only input; score and severity are derived from it on every
@@ -100,34 +103,28 @@ export function CvssCalculator({
               <span id={`${vectorId}-${key}`} className="w-24 shrink-0 text-xs text-muted-foreground">
                 {t.metrics[key]}
               </span>
-              <div
-                role="radiogroup"
+              <ToggleGroup
+                type="single"
+                value={metrics[key] ?? ''}
+                onValueChange={(v) => {
+                  if (v && !disabled) pick(key, v as never);
+                }}
                 aria-labelledby={`${vectorId}-${key}`}
-                className="flex flex-1 gap-0.5 rounded-lg bg-muted p-0.5"
+                className="flex flex-1 gap-0.5 p-0.5"
               >
-                {values.map((v) => {
-                  const active = metrics[key] === v;
-                  return (
-                    <button
-                      key={v}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
+                {values.map((v) => (
+                  <Tooltip key={v} label={names[v]}>
+                    <ToggleGroupItem
+                      value={v}
                       aria-label={names[v]}
-                      title={names[v]}
                       disabled={disabled}
-                      onClick={() => pick(key, v)}
-                      className={cn(
-                        'h-7 flex-1 rounded-sm text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed',
-                        active ? 'bg-primary text-primary-foreground' : 'bg-transparent text-foreground',
-                        disabled && !active && 'opacity-60',
-                      )}
+                      className="h-7 w-full flex-1 rounded-sm px-0 text-xs font-medium text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-none"
                     >
                       {v}
-                    </button>
-                  );
-                })}
-              </div>
+                    </ToggleGroupItem>
+                  </Tooltip>
+                ))}
+              </ToggleGroup>
             </div>
           );
         })}
@@ -142,11 +139,13 @@ export function CvssCalculator({
 
         {!disabled && (
           <div className="flex flex-col gap-2 pt-2">
-            <div>
-              <Button variant="outline" size="sm" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
-                {editing ? t.hideVector : t.editVector}
-              </Button>
-            </div>
+            <Collapsible open={editing} onOpenChange={setEditing} className="flex flex-col gap-2">
+              <CollapsibleTrigger asChild>
+                <Button variant="outline" size="sm" className="self-start">
+                  {editing ? t.hideVector : t.editVector}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="flex flex-col gap-2">
             {editing && (
               <>
                 <Input
@@ -165,6 +164,8 @@ export function CvssCalculator({
                 )}
               </>
             )}
+              </CollapsibleContent>
+            </Collapsible>
           </div>
         )}
       </div>

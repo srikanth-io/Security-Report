@@ -13,15 +13,18 @@ import { Checkbox } from '../components/ui/checkbox';
 import { Switch } from '../components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { Alert } from '../components/ui/alert';
-import { Skeleton, Progress, Table } from '../components/ui/misc';
+import { Skeleton, Progress } from '../components/ui/misc';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { SeverityBadge } from '../components/severity-badge';
 import { StatusBadge, RoundBadge, PhaseBadge, ResultBadge } from '../components/status-badge';
-import { MathLoader, WaveLoader, JobLoader } from '../components/math-loader';
+import { MathLoader, JobLoader } from '../components/math-loader';
 import { OtpInput } from '../components/otp-input';
 import { useToast } from '../providers/toast.provider';
 import { SEVERITY_ORDER } from '../lib/status';
+import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group';
+import { Label } from '../components/ui/label';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
 
 const t = ui.kit;
 const STATUSES = ['Potential', 'Confirmed', 'Retest Required', 'Retest Failed', 'Closed', 'Reopened', 'Not Confirmed', 'False Positive'];
@@ -102,8 +105,16 @@ export function KitPage() {
         <SectionCard title={t.sections.choice}>
           <div className="flex flex-wrap items-center gap-6">
             <Checkbox label={t.choice.checkbox} defaultChecked />
-            <Checkbox type="radio" name="kit-r" label={t.choice.radioA} defaultChecked />
-            <Checkbox type="radio" name="kit-r" label={t.choice.radioB} />
+            <RadioGroup defaultValue="a" aria-label={t.choice.radioA} className="flex flex-row gap-6">
+              <div className="flex items-center gap-2 text-sm">
+                <RadioGroupItem id="kit-ra" value="a" />
+                <Label htmlFor="kit-ra">{t.choice.radioA}</Label>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <RadioGroupItem id="kit-rb" value="b" />
+                <Label htmlFor="kit-rb">{t.choice.radioB}</Label>
+              </div>
+            </RadioGroup>
             <div className="flex items-center gap-2.5">
               <Switch checked={on} onCheckedChange={setOn} aria-label={t.choice.switch} />
               <span>{t.choice.switch}</span>
@@ -144,7 +155,7 @@ export function KitPage() {
             </Button>
             <Button
               variant="outline"
-              onClick={() => toast.snackbar(t.feedback.snack, { action: { label: ui.common.actions.undo, onClick: () => undefined } })}
+              onClick={() => toast.snackbar(t.feedback.snack)}
             >
               {t.feedback.snackbar}
             </Button>
@@ -154,8 +165,7 @@ export function KitPage() {
         <SectionCard title={t.sections.loaders}>
           <Stack>
             <div className="grid grid-cols-3 gap-4">
-              <div className="flex flex-col items-start gap-2.5"><MathLoader size={120} /><div className="text-[13px] font-semibold">{t.loaders.rose}</div></div>
-              <div className="flex flex-col items-start gap-2.5"><div className="flex h-[60px] items-center"><WaveLoader /></div><div className="text-[13px] font-semibold">{t.loaders.wave}</div></div>
+              <div className="flex flex-col items-start gap-2.5"><MathLoader size={120} /><div className="text-[13px] font-semibold">{t.loaders.spiral}</div></div>
             </div>
             <JobLoader label={t.loaders.job} detail={t.loaders.jobDetail} />
           </Stack>
@@ -180,24 +190,24 @@ export function KitPage() {
 
         <SectionCard title={t.sections.table} pad="xs">
           <Table>
-            <thead>
-              <tr>
-                <th scope="col">{t.table.id}</th>
-                <th scope="col">{t.table.severity}</th>
-                <th scope="col">{t.table.title}</th>
-                <th scope="col">{t.table.status}</th>
-              </tr>
-            </thead>
-            <tbody>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{t.table.id}</TableHead>
+                <TableHead scope="col">{t.table.severity}</TableHead>
+                <TableHead scope="col">{t.table.title}</TableHead>
+                <TableHead scope="col">{t.table.status}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {SEVERITY_ORDER.slice(0, 3).map((s, i) => (
-                <tr key={s}>
-                  <th scope="row"><Mono>{`F-00${i + 1}`}</Mono></th>
-                  <td><SeverityBadge severity={s} /></td>
-                  <td>{t.table.sampleTitle}</td>
-                  <td><StatusBadge status={STATUSES[i + 1]!} /></td>
-                </tr>
+                <TableRow key={s}>
+                  <TableHead scope="row"><Mono>{`F-00${i + 1}`}</Mono></TableHead>
+                  <TableCell><SeverityBadge severity={s} /></TableCell>
+                  <TableCell>{t.table.sampleTitle}</TableCell>
+                  <TableCell><StatusBadge status={STATUSES[i + 1]!} /></TableCell>
+                </TableRow>
               ))}
-            </tbody>
+            </TableBody>
           </Table>
         </SectionCard>
 

@@ -60,6 +60,24 @@ export const home = {
       title: 'Engagements',
       sorted: 'Sorted by last update',
     },
+    engagementChart: {
+      title: 'Live findings per engagement',
+      description: 'Top engagements by live findings.',
+      empty: 'Engagement totals appear here once you add one.',
+    },
+    graphToggle: { trend: 'Show trend by month', severity: 'Show severity split' },
+    trend: {
+      title: 'Findings by month',
+      description: 'Findings in each round, grouped by the month of its report date.',
+      empty: 'No rounds in the last six months.',
+      failed: 'Could not load the trend.',
+    },
+    breakdown: {
+      title: 'Live findings by severity',
+      description: 'Counted from each engagement\u2019s current round.',
+      empty: 'No live findings right now.',
+      total: (n: number) => `${n} live`,
+    },
     activity: {
       title: 'Recent activity',
       loading: 'Loading recent activity',

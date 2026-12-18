@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ui } from '@vapt/content';
-import { Table, Skeleton } from '../ui/misc';
+import { Skeleton } from '../ui/misc';
 import { Mono, Muted } from '../page';
 import { SeverityBadge } from '../severity-badge';
 import { RoundBadge } from '../status-badge';
 import { COUNTED_SEVERITIES, type EngagementRow } from './use-engagement-rows';
 import { optionLabel, relativeTime } from './format';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/table';
 
 const t = ui.home.engagementTable;
 
@@ -36,31 +37,31 @@ export function EngagementsTable({
 
   return (
     <Table>
-      <thead>
-        <tr>
-          <th scope="col" className="w-[26%]">{t.engagement}</th>
-          {show('client') && <th scope="col">{t.client}</th>}
-          {show('environment') && <th scope="col">{t.environment}</th>}
-          <th scope="col">{t.round}</th>
-          <th scope="col">{t.status}</th>
-          {show('liveFindings') && <th scope="col">{t.liveFindings}</th>}
-          {showUpdated && <th scope="col">{t.updated}</th>}
-        </tr>
-      </thead>
-      <tbody>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col" className="w-[26%]">{t.engagement}</TableHead>
+          {show('client') && <TableHead scope="col">{t.client}</TableHead>}
+          {show('environment') && <TableHead scope="col">{t.environment}</TableHead>}
+          <TableHead scope="col">{t.round}</TableHead>
+          <TableHead scope="col">{t.status}</TableHead>
+          {show('liveFindings') && <TableHead scope="col">{t.liveFindings}</TableHead>}
+          {showUpdated && <TableHead scope="col">{t.updated}</TableHead>}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {rows.map(({ engagement, round, counts, stamp }) => {
           const waiting = detailsLoading && !round;
           return (
-            <tr key={engagement.id}>
-              <th scope="row" className="font-medium">
+            <TableRow key={engagement.id}>
+              <TableHead scope="row" className="font-medium">
                 <Link to={`/engagements/${engagement.id}`}>{engagement.title}</Link>
-              </th>
-              {show('client') && <td>{engagement.client.name}</td>}
-              {show('environment') && <td>{optionLabel('environment', engagement.environment)}</td>}
-              <td>{waiting ? pending : round && <Mono>{round.label}</Mono>}</td>
-              <td>{waiting ? pending : round && <RoundBadge status={round.status} />}</td>
+              </TableHead>
+              {show('client') && <TableCell>{engagement.client.name}</TableCell>}
+              {show('environment') && <TableCell>{optionLabel('environment', engagement.environment)}</TableCell>}
+              <TableCell>{waiting ? pending : round && <Mono>{round.label}</Mono>}</TableCell>
+              <TableCell>{waiting ? pending : round && <RoundBadge status={round.status} />}</TableCell>
               {show('liveFindings') && (
-                <td>
+                <TableCell>
                   {waiting
                     ? pending
                     : round && (
@@ -70,17 +71,17 @@ export function EngagementsTable({
                           ))}
                         </div>
                       )}
-                </td>
+                </TableCell>
               )}
               {showUpdated && (
-                <td>
+                <TableCell>
                   <Muted>{relativeTime(stamp)}</Muted>
-                </td>
+                </TableCell>
               )}
-            </tr>
+            </TableRow>
           );
         })}
-      </tbody>
+      </TableBody>
     </Table>
   );
 }

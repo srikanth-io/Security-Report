@@ -2,12 +2,12 @@ import type { ComponentType } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { BookOpen, History, Link2, UserRound } from 'lucide-react';
 import { ui } from '@vapt/content';
-import { cn } from '../lib/utils';
 import { Page, PageHeader } from '../components/page';
 import { GlossarySection } from './settings/glossary';
 import { ReferencesSection } from './settings/references';
 import { AccountSection } from './settings/account';
 import { AuditSection } from './settings/audit';
+import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 
 // Settings frame (L06, LC47): page title, section navigation on the left,
 // the active section on the right. The section lives in the URL
@@ -49,27 +49,23 @@ export function SettingsPage() {
         <PageHeader size="lg" title={t.title} />
         <div className="flex flex-wrap items-start gap-7">
           <div className="w-[210px] shrink-0">
-            <nav aria-label={t.navLabel} className="flex flex-col gap-1">
-              {SECTIONS.map(({ id, icon: Icon }) => {
-                const current = id === active.id;
-                return (
-                  <Link
+            <Tabs value={active.id} orientation="vertical" aria-label={t.navLabel}>
+              <TabsList className="flex h-auto w-full flex-col items-stretch gap-1 border-0 p-0">
+                {SECTIONS.map(({ id, icon: Icon }) => (
+                  <TabsTrigger
                     key={id}
-                    to={sectionHref(id)}
-                    aria-current={current ? 'page' : undefined}
-                    className={cn(
-                      'flex h-10 items-center gap-2.5 rounded-md px-3.5 text-sm no-underline transition-colors',
-                      current
-                        ? 'bg-primary font-semibold text-primary-foreground'
-                        : 'font-medium text-muted-foreground hover:bg-muted hover:text-foreground',
-                    )}
+                    value={id}
+                    asChild
+                    className="h-10 justify-start gap-2.5 rounded-md px-3.5 font-medium text-muted-foreground after:hidden hover:bg-muted hover:text-foreground data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-primary-foreground"
                   >
-                    <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-                    {t.nav[id]}
-                  </Link>
-                );
-              })}
-            </nav>
+                    <Link to={sectionHref(id)} className="no-underline">
+                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                      {t.nav[id]}
+                    </Link>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
           </div>
           <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
             <View />

@@ -2,12 +2,13 @@ import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
-import { WaveLoader } from '../math-loader';
+import { MathLoader } from '../math-loader';
+import { Tooltip } from './tooltip';
 
 // Button (LC01). 40px default, 34px small, 10px radius, 600 weight.
 // `loading` swaps the leading icon for the wave loader and disables the button.
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -34,34 +35,39 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
+  /** Styled tooltip text. Defaults to `title`, or `aria-label` on icon-only buttons. */
+  tooltip?: React.ReactNode;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading = false, disabled, children, type, ...props }, ref) => {
-    if (asChild) {
+  ({ className, variant, size, asChild = false, loading = false, disabled, children, type, tooltip, title, ...props }, ref) => {
+    if (asChild && import.meta.env.DEV && loading) {
       // asChild forwards styles to an arbitrary element (usually a Link or <a>),
       // which has no `disabled` or loader slot — so the busy UI can't render.
-      // Forward aria-busy / aria-disabled so screen readers still get the state,
-      // and warn in dev if the combo is used, so the trap is visible.
-      if (import.meta.env.DEV && loading) {
-        // eslint-disable-next-line no-console
-        console.warn(
-          '[Button] `loading` is ignored when `asChild` is set — no loader or disabled state will render on the child. Render a plain Button for loading state, or handle it inside the child element.',
-        );
-      }
-      return (
-        <Slot
-          className={cn(buttonVariants({ variant, size, className }))}
-          ref={ref}
-          aria-busy={loading || undefined}
-          aria-disabled={disabled || loading || undefined}
-          {...props}
-        >
-          {children}
-        </Slot>
+      // eslint-disable-next-line no-console
+      console.warn(
+        '[Button] `loading` is ignored when `asChild` is set — no loader or disabled state will render on the child. Render a plain Button for loading state, or handle it inside the child element.',
       );
     }
-    return (
+
+    // Every icon-only button gets a styled tooltip, so its meaning is visible
+    // on hover. The native title is replaced by the styled one, not duplicated.
+    const iconOnly = size === 'icon' || size === 'icon-sm';
+    const tip = tooltip ?? title ?? (iconOnly ? (props['aria-label'] as string | undefined) : undefined);
+
+    const node = asChild ? (
+      // asChild forwards styles to an arbitrary element (usually a Link or <a>).
+      // Forward aria-busy / aria-disabled so screen readers still get the state.
+      <Slot
+        className={cn(buttonVariants({ variant, size, className }))}
+        ref={ref}
+        aria-busy={loading || undefined}
+        aria-disabled={disabled || loading || undefined}
+        {...props}
+      >
+        {children}
+      </Slot>
+    ) : (
       <button
         type={type ?? 'button'}
         className={cn(buttonVariants({ variant, size, className }))}
@@ -70,10 +76,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={loading || undefined}
         {...props}
       >
-        {loading && <WaveLoader size="sm" />}
+        {loading && <MathLoader size={16} />}
         {children}
       </button>
     );
+
+    return tip ? <Tooltip label={tip}>{node}</Tooltip> : node;
   },
 );
 Button.displayName = 'Button';

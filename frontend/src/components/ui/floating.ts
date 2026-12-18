@@ -1,0 +1,45 @@
+import * as React from 'react';
+
+// Positions a floating list (dropdown, calendar) under or above its anchor with
+// position: fixed, so it is never clipped by a scrolling dialog or card. It
+// opens upward when there is not enough room below. Used with a portal.
+
+export const FLOATING_ATTR = 'data-floating-list';
+
+export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: boolean, height: number) {
+  const [style, setStyle] = React.useState<React.CSSProperties>({});
+
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    // Bring the anchor into the middle of the screen when there is no room
+    // below it, so the list opens below the field instead of above.
+    const first = anchor.current;
+    if (first && window.innerHeight - first.getBoundingClientRect().bottom < height + 12) {
+      first.scrollIntoView({ block: 'center' });
+    }
+    const place = () => {
+      const el = anchor.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - r.bottom;
+      // Above only when the screen cannot fit the list below, even after scrolling.
+      const up = spaceBelow < height + 12 && r.top > spaceBelow;
+      setStyle({
+        position: 'fixed',
+        left: r.left,
+        width: r.width,
+        zIndex: 80,
+        ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, anchor, height]);
+
+  return style;
+}

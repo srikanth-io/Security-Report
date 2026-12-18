@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
-import { WaveLoader } from './math-loader';
+import { Spinner } from './ui/spinner';
 
 // File drop (LC32): drag a file in, paste one from the clipboard, or browse.
 // Shows the accepted types and the size limit. Type and size are the
@@ -86,7 +86,7 @@ export function FileDrop({
     >
       {busy ? (
         <>
-          <WaveLoader size="sm" label={t.uploading(uploadingName)} />
+          <Spinner size={20} label={t.uploading(uploadingName)} />
           <span className="max-w-full truncate text-foreground">{t.uploading(uploadingName)}</span>
         </>
       ) : (

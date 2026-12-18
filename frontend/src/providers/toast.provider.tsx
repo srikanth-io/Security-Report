@@ -1,14 +1,15 @@
 import { useMemo, type ReactNode } from 'react';
 import { Toaster, toast } from 'sonner';
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide-react';
+import { Tooltip } from '../components/ui/tooltip';
 import { ui } from '@vapt/content';
-import { WaveLoader } from '../components/math-loader';
+import { Spinner } from '../components/ui/spinner';
 
 // Toaster and snackbar (LC22, LC51), both on sonner.
 //   Toast    — result of something the user just did. Bottom-right stack,
 //              max three. Success and info close after 4s; errors stay.
-//   Snackbar — one short line with one optional action (almost always Undo).
-//              Bottom-centre, inverted colours, one at a time, 5s.
+//   Snackbar — one short line with one optional action.
+//              Bottom-centre, same card style as toasts, one at a time, 5s.
 // Never use either for validation (under the field) or a persisting state
 // (an Alert in the page).
 
@@ -19,7 +20,7 @@ const ICON = {
   error: <CircleX className="h-4 w-4 text-sev-critical" aria-hidden="true" />,
   warning: <TriangleAlert className="h-4 w-4 text-sev-high" aria-hidden="true" />,
   info: <Info className="h-4 w-4 text-foreground" aria-hidden="true" />,
-  loading: <WaveLoader size="sm" />,
+  loading: <Spinner size={18} />,
 };
 
 function card(kind: keyof typeof ICON, title: string, description: string | undefined, id: string | number) {
@@ -27,7 +28,7 @@ function card(kind: keyof typeof ICON, title: string, description: string | unde
   return (
     <div
       role={sticky ? 'alert' : 'status'}
-      className="flex w-[340px] max-w-full items-start gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3 text-foreground shadow-pop"
+      className="toast-enter flex w-[340px] max-w-full items-start gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3 text-foreground shadow-pop"
     >
       <span className="mt-0.5 shrink-0">{ICON[kind]}</span>
       <div className="min-w-0 flex-1">
@@ -35,14 +36,14 @@ function card(kind: keyof typeof ICON, title: string, description: string | unde
         {description && <div className="text-[13px] text-muted-foreground">{description}</div>}
       </div>
       {sticky && (
-        <button
+        <Tooltip label={ui.common.actions.dismiss}><button
           type="button"
           aria-label={ui.common.actions.dismiss}
           onClick={() => toast.dismiss(id)}
           className="rounded p-0.5 text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        </button></Tooltip>
       )}
     </div>
   );
@@ -62,13 +63,13 @@ function snackbar(message: string, opts: SnackbarOptions = {}) {
     (t) => (
       <div
         role="status"
-        className="inline-flex max-w-full items-center gap-3.5 rounded-lg bg-primary py-3 pl-[18px] pr-3.5 text-sm text-primary-foreground shadow-snack"
+        className="snackbar-enter inline-flex max-w-full items-center gap-3 rounded-xl border border-border bg-card py-3 pl-3.5 pr-3 text-sm text-foreground shadow-pop"
       >
         <span className="min-w-0 flex-1">{message}</span>
         {opts.action && (
           <button
             type="button"
-            className="px-1 text-[13px] font-bold underline"
+            className="rounded px-1 text-[13px] font-semibold text-primary hover:underline"
             onClick={() => {
               opts.action!.onClick();
               toast.dismiss(t);
@@ -77,14 +78,14 @@ function snackbar(message: string, opts: SnackbarOptions = {}) {
             {opts.action.label}
           </button>
         )}
-        <button
+        <Tooltip label={ui.common.actions.dismiss}><button
           type="button"
           aria-label={ui.common.actions.dismiss}
-          className="inline-flex p-1 opacity-70"
+          className="inline-flex rounded p-1 text-muted-foreground hover:text-foreground"
           onClick={() => toast.dismiss(t)}
         >
           <X className="h-[15px] w-[15px]" aria-hidden="true" />
-        </button>
+        </button></Tooltip>
       </div>
     ),
     { id: 'snackbar', position: 'bottom-center', duration: 5000 },

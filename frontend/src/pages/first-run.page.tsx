@@ -21,6 +21,7 @@ import {
   trim,
   usernameError,
 } from '../lib/auth-form';
+import { Checkbox } from '../components/ui/checkbox';
 
 const t = ui.common.auth.firstRun;
 
@@ -165,26 +166,26 @@ export function FirstRunPage() {
         </Field>
         <PasswordRules id="su-password-rules" password={values.password} />
 
-        <label className="mt-1 flex items-start gap-2 text-[13px]">
-          <input
-            type="checkbox"
-            className="mt-0.5 h-4 w-4 shrink-0 accent-[rgb(var(--pri))]"
-            checked={accepted}
-            onChange={(e) => { setAccepted(e.target.checked); if (e.target.checked) setShowTermsError(false); }}
-            aria-describedby={showTermsError ? 'su-terms-error' : undefined}
-          />
-          <span className="text-muted-foreground">
-            {t.terms.prefix}
-            <Link to="/terms" className="underline underline-offset-2">
-              {t.terms.tos}
-            </Link>
-            {t.terms.and}
-            <Link to="/privacy" className="underline underline-offset-2">
-              {t.terms.privacy}
-            </Link>
-            {t.terms.suffix}
-          </span>
-        </label>
+        <Checkbox
+          className="mt-1 items-start"
+          labelClassName="text-[13px] leading-normal"
+          checked={accepted}
+          onChange={(e) => { setAccepted(e.target.checked); if (e.target.checked) setShowTermsError(false); }}
+          aria-describedby={showTermsError ? 'su-terms-error' : undefined}
+          label={
+            <span className="text-muted-foreground">
+              {t.terms.prefix}
+              <Link to="/terms" className="underline underline-offset-2">
+                {t.terms.tos}
+              </Link>
+              {t.terms.and}
+              <Link to="/privacy" className="underline underline-offset-2">
+                {t.terms.privacy}
+              </Link>
+              {t.terms.suffix}
+            </span>
+          }
+        />
         {showTermsError && (
           <div id="su-terms-error" role="alert" className="text-xs text-sev-critical">
             {t.terms.error}

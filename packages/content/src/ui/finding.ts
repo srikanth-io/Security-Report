@@ -181,6 +181,7 @@ export const finding = {
   history: {
     title: 'History',
     current: 'This round',
+    columns: { round: 'Round', date: 'Date', status: 'Status' },
   },
   arrayEditor: {
     add: 'Add paragraph',
@@ -347,6 +348,12 @@ export const finding = {
     previewFrame: (round: string) => `Round ${round} report preview`,
     refresh: 'Refresh',
     openNewTab: 'Open in new tab',
+    zoomOut: 'Zoom out',
+    zoomIn: 'Zoom in',
+    fitWidth: 'Fit width',
+    expand: 'Full preview',
+    zoomLabel: (pct: number) => `${pct}%`,
+    pageOf: (page: number, total: number) => (total ? `Page ${page} / ${total}` : '—'),
     issuedTitle: (round: string) => `Round ${round} is issued`,
     issuedBody: 'The round is locked. Corrections need a correction round.',
     downloadPdf: 'Download PDF',

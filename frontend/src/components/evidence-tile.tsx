@@ -3,6 +3,7 @@ import { ui } from '@vapt/content';
 import type { EvidenceRow } from '../lib/types';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
+import { Tooltip } from './ui/tooltip';
 import { Input } from './ui/input';
 import { Select } from './ui/select';
 import { PhaseBadge } from './status-badge';
@@ -85,6 +86,7 @@ export function EvidenceTile({
   const p = ui.common.evidencePhase;
 
   const thumb = onView ? (
+    <Tooltip label={`${ui.common.actions.view}: ${evidence.caption}`}>
     <button
       type="button"
       onClick={onView}
@@ -93,6 +95,7 @@ export function EvidenceTile({
     >
       <EvidenceThumb evidence={evidence} className={compact ? 'h-24' : 'h-[130px]'} />
     </button>
+    </Tooltip>
   ) : (
     <EvidenceThumb evidence={evidence} className={compact ? 'h-24' : 'h-[130px]'} />
   );
@@ -133,9 +136,9 @@ export function EvidenceTile({
         }}
       />
       {evidence.sha256 && (
-        <div className="font-mono text-xs text-muted-foreground" title={evidence.sha256}>
-          {t.sha(shortHash(evidence.sha256))}
-        </div>
+        <Tooltip label={evidence.sha256}>
+          <div className="font-mono text-xs text-muted-foreground">{t.sha(shortHash(evidence.sha256))}</div>
+        </Tooltip>
       )}
       <div className="flex flex-wrap items-center gap-3">
         {onView && (

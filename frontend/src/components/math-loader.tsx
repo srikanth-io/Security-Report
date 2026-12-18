@@ -2,46 +2,32 @@ import * as React from 'react';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
 
-// Rose-orbit loader: a rose curve r = 4 − s·cos(3θ) traced by a trail of
-// 140 particles that fades behind the head. The curve rotates slowly and
-// its petal depth pulses. Drawn per frame with refs, not React state.
+// Spiral loader: an Archimedean spiral traced by 140 particles whose trail
+// fades behind the head. No stroke and no pulse: the shape is steady and only
+// the dots move. Drawn per frame with refs, not React state.
 // Respects prefers-reduced-motion by drawing one still frame.
 
 const PARTICLES = 140;
-const TRAIL_SPAN = 0.43;
-const DURATION_MS = 5200;
-const ROTATION_MS = 50000;
-const PULSE_MS = 10000;
-const STROKE = 7.5;
-const ORBIT_R = 4;
-const DETAIL = 1;
-const PETALS = 3;
-const SCALE = 5.5;
+const TRAIL_SPAN = 0.12;
+const DURATION_MS = 2400;
+const TURNS = 4;
+const BASE_R = 2;
+const RADIUS_AMP = 2;
+const DEPTH = 2.4 * 0.76; // fixed mid-level depth: no pulse
+const SCALE = 1.8;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 type Pt = { x: number; y: number };
 
-function point(progress: number, detail: number): Pt {
+// theta = TURNS·t, r = BASE_R + (1 − cos t)·(RADIUS_AMP + DEPTH)
+function point(progress: number): Pt {
   const t = progress * Math.PI * 2;
-  const r = ORBIT_R - DETAIL * detail * Math.cos(PETALS * t);
-  return { x: 50 + Math.cos(t) * r * SCALE, y: 50 + Math.sin(t) * r * SCALE };
+  const theta = t * TURNS;
+  const r = BASE_R + (1 - Math.cos(t)) * (RADIUS_AMP + DEPTH);
+  return { x: 50 + Math.cos(theta) * r * SCALE, y: 50 + Math.sin(theta) * r * SCALE };
 }
 
 const wrap = (p: number) => ((p % 1) + 1) % 1;
-
-function detailScale(time: number): number {
-  const a = ((time % PULSE_MS) / PULSE_MS) * Math.PI * 2;
-  return 0.52 + ((Math.sin(a + 0.55) + 1) / 2) * 0.48;
-}
-
-function trackPath(detail: number, steps = 480): string {
-  let d = '';
-  for (let i = 0; i <= steps; i++) {
-    const p = point(i / steps, detail);
-    d += `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)} `;
-  }
-  return d.trim();
-}
 
 export function MathLoader({
   size = 96,
@@ -53,12 +39,10 @@ export function MathLoader({
   className?: string;
 }) {
   const groupRef = React.useRef<SVGGElement>(null);
-  const pathRef = React.useRef<SVGPathElement>(null);
 
   React.useEffect(() => {
     const group = groupRef.current;
-    const track = pathRef.current;
-    if (!group || !track) return;
+    if (!group) return;
 
     const dots: SVGCircleElement[] = Array.from({ length: PARTICLES }, () => {
       const c = document.createElementNS(SVG_NS, 'circle');
@@ -72,15 +56,10 @@ export function MathLoader({
     let raf = 0;
 
     const draw = (now: number) => {
-      const time = now - start;
-      const progress = (time % DURATION_MS) / DURATION_MS;
-      const detail = detailScale(time);
-      const rotation = -((time % ROTATION_MS) / ROTATION_MS) * 360;
-      group.setAttribute('transform', `rotate(${rotation.toFixed(2)} 50 50)`);
-      track.setAttribute('d', trackPath(detail));
+      const progress = ((now - start) % DURATION_MS) / DURATION_MS;
       for (let i = 0; i < PARTICLES; i++) {
         const tail = i / (PARTICLES - 1);
-        const p = point(wrap(progress - tail * TRAIL_SPAN), detail);
+        const p = point(wrap(progress - tail * TRAIL_SPAN));
         const fade = Math.pow(1 - tail, 0.56);
         const node = dots[i];
         node.setAttribute('cx', p.x.toFixed(2));
@@ -106,44 +85,9 @@ export function MathLoader({
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" aria-hidden="true" style={{ overflow: 'visible' }}>
-        <g ref={groupRef}>
-          <path
-            ref={pathRef}
-            stroke="currentColor"
-            strokeWidth={STROKE}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity={0.1}
-          />
-        </g>
+        <g ref={groupRef} />
       </svg>
     </div>
-  );
-}
-
-/** Five dots on a sine wave. `sm` fits inside a button; `md` stands alone. */
-export function WaveLoader({
-  size = 'md',
-  label = ui.common.state.loading,
-  className,
-}: {
-  size?: 'sm' | 'md';
-  label?: string;
-  className?: string;
-}) {
-  const dot = size === 'sm' ? 4 : 8;
-  const amp = size === 'sm' ? 3 : 7;
-  return (
-    <span
-      role="status"
-      aria-label={label}
-      className={cn('inline-flex items-center', size === 'sm' ? 'h-4 gap-[3px]' : 'h-7 gap-1.5', className)}
-      style={{ ['--wv-amp' as string]: `${amp}px` }}
-    >
-      {[0, 1, 2, 3, 4].map((i) => (
-        <span key={i} className="wv" style={{ width: dot, height: dot, animationDelay: `${-1.2 + i * 0.12}s` }} />
-      ))}
-    </span>
   );
 }
 

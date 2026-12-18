@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { ui } from '@vapt/content';
 import type { Round } from '../lib/types';
-import { cn } from '../lib/utils';
 import { Select } from './ui/select';
 import { RoundBadge } from './status-badge';
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 
 // Engagement header card: shared by every engagement screen and the finding
 // editor. Name, "[Client] · reference · environment", the round selector
@@ -79,21 +79,22 @@ export function EngagementHeader({
           </div>
         )}
       </div>
-      <nav aria-label={t.engagementTabs.nav} className="flex flex-wrap gap-0.5">
-        {ENGAGEMENT_TABS.map((key) => (
-          <Link
-            key={key}
-            to={engagementTabHref(engagementId, key, roundId || undefined)}
-            aria-current={key === activeTab ? 'page' : undefined}
-            className={cn(
-              'inline-flex h-[34px] items-center rounded-md px-3.5 text-[13px] font-semibold no-underline',
-              key === activeTab ? 'bg-accent text-primary' : 'text-muted-foreground',
-            )}
-          >
-            {t.engagementTabs[key]}
-          </Link>
-        ))}
-      </nav>
+      <Tabs value={activeTab}>
+        <TabsList aria-label={t.engagementTabs.nav} className="max-w-full flex-wrap gap-1 rounded-xl border-0 bg-muted p-1">
+          {ENGAGEMENT_TABS.map((key) => (
+            <TabsTrigger
+              key={key}
+              value={key}
+              asChild
+              className="h-[34px] rounded-md px-3.5 text-[13px] font-semibold text-muted-foreground after:hidden hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+            >
+              <Link to={engagementTabHref(engagementId, key, roundId || undefined)} className="no-underline">
+                {t.engagementTabs[key]}
+              </Link>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
     </div>
   );
 }

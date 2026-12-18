@@ -2,13 +2,12 @@ import * as React from 'react';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { cn } from '../../lib/utils';
 
-// Segmented tabs (LC11): one grouped container on the card surface, the
-// active item takes the primary button colours.
+// Underline tabs: no box. The active tab is bold with a primary bar under it.
 export const Tabs = TabsPrimitive.Root;
 
-export const tabsListClass = 'surface inline-flex flex-wrap gap-0.5 rounded-lg p-1';
+export const tabsListClass = 'inline-flex flex-wrap items-end gap-6 border-b border-border';
 export const tabsTriggerClass =
-  'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md px-3.5 text-[13px] font-semibold text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground';
+  'relative inline-flex h-10 items-center justify-center whitespace-nowrap rounded-sm px-0.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 data-[state=active]:font-semibold data-[state=active]:text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:rounded-full data-[state=active]:after:bg-primary';
 
 export const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,

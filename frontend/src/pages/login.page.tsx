@@ -14,7 +14,7 @@ import { Alert } from '../components/ui/alert';
 import { Field } from '../components/page';
 import { AuthLayout, OrDivider } from '../components/auth-layout';
 import { OtpInput } from '../components/otp-input';
-import { WaveLoader } from '../components/math-loader';
+import { Spinner } from '../components/ui/spinner';
 import { ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import { requiredError, trim } from '../lib/auth-form';
@@ -185,7 +185,7 @@ export function LoginPage() {
             <div className="text-[13px] text-muted-foreground">
               {passkeyFailed ? t.passkey.failedBody : t.passkey.waitingBody}
             </div>
-            {!passkeyFailed && <WaveLoader label={t.passkey.waiting} />}
+            {!passkeyFailed && <Spinner size={32} label={t.passkey.waiting} />}
           </div>
           <Button variant="outline" onClick={passkey}>{t.passkey.retry}</Button>
           <Button variant="link" className="self-start" onClick={toPassword}>{t.passkey.fallback}</Button>

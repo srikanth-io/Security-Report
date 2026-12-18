@@ -9,10 +9,11 @@ import type { FindingListItem } from '../lib/types';
 import { Card } from '../components/ui/card';
 import { Checkbox } from '../components/ui/checkbox';
 import { Select } from '../components/ui/select';
-import { Table, TableSkeleton } from '../components/ui/misc';
+import { TableSkeleton } from '../components/ui/misc';
 import { SeverityBadge } from '../components/severity-badge';
 import { StatusBadge } from '../components/status-badge';
 import { EmptyState, ErrorState, Mono, Muted, PageHeader, Stack } from '../components/page';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
 
 export type MatrixCell = {
   roundLabel: string;
@@ -136,27 +137,27 @@ export function MatrixTab({ engagementId }: { engagementId: string }) {
         <EmptyState title={t.noMatchTitle} body={t.noMatchBody} />
       ) : (
         <Card className="p-2.5">
-          <Table minWidth={520 + rounds.length * 150}>
-            <thead>
-              <tr>
-                <th scope="col">{t.colId}</th>
-                <th scope="col">{t.colFinding}</th>
-                <th scope="col">{t.colSeverity}</th>
-                <th scope="col">{t.colFirstSeen}</th>
+          <Table style={{ minWidth: 520 + rounds.length * 150 }}>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{t.colId}</TableHead>
+                <TableHead scope="col">{t.colFinding}</TableHead>
+                <TableHead scope="col">{t.colSeverity}</TableHead>
+                <TableHead scope="col">{t.colFirstSeen}</TableHead>
                 {rounds.map((r) => (
-                  <th key={r.id} scope="col">
+                  <TableHead key={r.id} scope="col">
                     {r.status === 'draft' ? t.draftColumn(r.label) : r.label}
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {shown.map((row) => {
                 const id = idByCode.get(row.code);
                 const linkRound = [...row.cells].reverse().find((c) => c.status)?.roundId;
                 return (
-                  <tr key={row.code}>
-                    <th scope="row" className="whitespace-nowrap">
+                  <TableRow key={row.code}>
+                    <TableHead scope="row" className="whitespace-nowrap">
                       {id && linkRound ? (
                         <Link
                           to={`/engagements/${engagementId}/rounds/${linkRound}/findings/${id}`}
@@ -167,26 +168,26 @@ export function MatrixTab({ engagementId }: { engagementId: string }) {
                       ) : (
                         <Mono>{row.code}</Mono>
                       )}
-                    </th>
-                    <td>{row.title}</td>
-                    <td>
+                    </TableHead>
+                    <TableCell>{row.title}</TableCell>
+                    <TableCell>
                       <SeverityBadge severity={row.severity} />
-                    </td>
-                    <td>{row.firstSeenRoundLabel && <Mono>{row.firstSeenRoundLabel}</Mono>}</td>
+                    </TableCell>
+                    <TableCell>{row.firstSeenRoundLabel && <Mono>{row.firstSeenRoundLabel}</Mono>}</TableCell>
                     {row.cells.map((c, i) => (
-                      <td key={c.roundId}>
+                      <TableCell key={c.roundId}>
                         {c.status && (
                           <StatusBadge
                             status={c.status}
                             reopened={isLive(c.status) && previousStatus(row, i) === 'Closed'}
                           />
                         )}
-                      </td>
+                      </TableCell>
                     ))}
-                  </tr>
+                  </TableRow>
                 );
               })}
-            </tbody>
+            </TableBody>
           </Table>
         </Card>
       )}

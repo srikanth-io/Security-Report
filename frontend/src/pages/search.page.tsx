@@ -10,11 +10,12 @@ import { api } from '../lib/api';
 import type { Client } from '../lib/types';
 import { SectionCard } from '../components/ui/card';
 import { Alert } from '../components/ui/alert';
-import { Table, TableSkeleton } from '../components/ui/misc';
+import { TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Muted, Page, PageHeader, Stack } from '../components/page';
 import { StatusBadge } from '../components/status-badge';
 import { engagementTabHref } from '../components/engagement-header';
 import { useEngagementRows } from '../components/home/use-engagement-rows';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
 
 const t = ui.home.search;
 
@@ -159,32 +160,32 @@ export function SearchPage() {
             {findingHits.length > 0 && (
               <SectionCard title={t.findings.title} description={t.matches(findingHits.length)}>
                 <Table>
-                  <thead>
-                    <tr>
-                      <th scope="col" className="w-[10%]">{t.findings.id}</th>
-                      <th scope="col" className="w-[46%]">{t.findings.name}</th>
-                      <th scope="col" className="w-[24%]">{t.findings.engagement}</th>
-                      <th scope="col" className="w-[20%]">{t.findings.status}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col" className="w-[10%]">{t.findings.id}</TableHead>
+                      <TableHead scope="col" className="w-[46%]">{t.findings.name}</TableHead>
+                      <TableHead scope="col" className="w-[24%]">{t.findings.engagement}</TableHead>
+                      <TableHead scope="col" className="w-[20%]">{t.findings.status}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {findingHits.map((f) => (
-                      <tr key={f.id}>
-                        <th scope="row" className="font-medium">
+                      <TableRow key={f.id}>
+                        <TableHead scope="row" className="font-medium">
                           <Link to={f.to} className="font-mono text-[13px]">
                             <Highlight text={f.code} term={term} />
                           </Link>
-                        </th>
-                        <td>
+                        </TableHead>
+                        <TableCell>
                           <Highlight text={f.title} term={term} />
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell>
                           <Muted>{f.engagement}</Muted>
-                        </td>
-                        <td>{f.status && <StatusBadge status={f.status} />}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell>{f.status && <StatusBadge status={f.status} />}</TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
+                  </TableBody>
                 </Table>
               </SectionCard>
             )}

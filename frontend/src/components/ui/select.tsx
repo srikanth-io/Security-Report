@@ -1,7 +1,9 @@
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { controlClass } from './input';
+import { FLOATING_ATTR, useFloating } from './floating';
 
 // Styled dropdown that keeps the native <select> call shape: children are
 // <option> elements, onChange receives an event whose target.value is the
@@ -52,6 +54,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     const wrapRef = React.useRef<HTMLDivElement>(null);
     const btnRef = React.useRef<HTMLButtonElement | null>(null);
     const listRef = React.useRef<HTMLUListElement>(null);
+    const listStyle = useFloating(btnRef, open, 256);
 
     const setRefs = React.useCallback(
       (node: HTMLButtonElement | null) => {
@@ -88,7 +91,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     React.useEffect(() => {
       if (!open) return;
       const onDown = (e: MouseEvent) => {
-        if (!wrapRef.current?.contains(e.target as Node)) close();
+        const target = e.target as Node;
+        if (!wrapRef.current?.contains(target) && !listRef.current?.contains(target)) close();
       };
       document.addEventListener('mousedown', onDown);
       return () => document.removeEventListener('mousedown', onDown);
@@ -166,12 +170,15 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
 
         {name && <input type="hidden" name={name} value={current} />}
 
-        {open && (
+        {open &&
+          createPortal(
           <ul
             ref={listRef}
             id={listId}
             role="listbox"
-            className="surface absolute left-0 top-full z-50 mt-1.5 max-h-64 min-w-full w-max max-w-[min(90vw,420px)] overflow-auto rounded-lg p-1 shadow-lg"
+            {...{ [FLOATING_ATTR]: '' }}
+            style={listStyle}
+            className="surface max-h-64 overflow-auto rounded-lg p-1 shadow-lg"
           >
             {options.map((opt, i) => {
               const isSelected = i === selectedIndex;
@@ -199,7 +206,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                 </li>
               );
             })}
-          </ul>
+          </ul>,
+          document.body,
         )}
       </div>
     );

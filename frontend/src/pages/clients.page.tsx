@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import * as Menu from '@radix-ui/react-dropdown-menu';
 import { MoreHorizontal, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
@@ -13,12 +12,14 @@ import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
-import { Skeleton, Table, TableSkeleton } from '../components/ui/misc';
+import { Skeleton, TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Mono, Muted, Page, PageHeader, Stack } from '../components/page';
 import { ClientFormDialog } from '../components/home/client-form-dialog';
 import { useEngagementRows, type EngagementRow } from '../components/home/use-engagement-rows';
 import { relativeTime } from '../components/home/format';
 import { useToast } from '../providers/toast.provider';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/dropdown-menu';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
 
 const t = ui.home.clients;
 
@@ -102,44 +103,44 @@ export function ClientsPage() {
         ) : (
           <Card className="p-2.5">
             <Table>
-              <thead>
-                <tr>
-                  <th scope="col" className="w-[34%]">{t.columns.name}</th>
-                  <th scope="col" className="w-[14%]">{t.columns.code}</th>
-                  <th scope="col" className="w-[16%]">{t.columns.engagements}</th>
-                  <th scope="col" className="w-[22%]">{t.columns.lastReport}</th>
-                  <th scope="col" className="w-[14%]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col" className="w-[34%]">{t.columns.name}</TableHead>
+                  <TableHead scope="col" className="w-[14%]">{t.columns.code}</TableHead>
+                  <TableHead scope="col" className="w-[16%]">{t.columns.engagements}</TableHead>
+                  <TableHead scope="col" className="w-[22%]">{t.columns.lastReport}</TableHead>
+                  <TableHead scope="col" className="w-[14%]">
                     <span className="sr-only">{t.columns.actions}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filtered.map((c) => (
-                  <tr key={c.id}>
-                    <th scope="row" className="font-medium">
+                  <TableRow key={c.id}>
+                    <TableHead scope="row" className="font-medium">
                       <Link to={`/clients/${c.id}`}>{c.name}</Link>
-                    </th>
-                    <td>
+                    </TableHead>
+                    <TableCell>
                       <Mono>{c.shortCode}</Mono>
-                    </td>
-                    <td>{c._count?.engagements ?? 0}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{c._count?.engagements ?? 0}</TableCell>
+                    <TableCell>
                       {engagements.isLoading || engagements.detailsLoading ? (
                         <Skeleton className="h-4 w-24" />
                       ) : (
                         <Muted>{lastReport(engagements.rows, c.id)}</Muted>
                       )}
-                    </td>
-                    <td className="text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <RowMenu
                         label={t.rowActions(c.name)}
                         onEdit={() => setMode({ kind: 'edit', client: c })}
                         onDelete={() => setMode({ kind: 'delete', client: c })}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
+              </TableBody>
             </Table>
           </Card>
         )}
@@ -177,29 +178,24 @@ function lastReport(rows: EngagementRow[], clientId: string): string | null {
   return when ? t.lastReport.issued(latest.round!.label, when) : t.lastReport.issuedNoDate(latest.round!.label);
 }
 
-const menuItem =
-  'flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-[highlighted]:bg-muted [&_svg]:size-4';
-
 function RowMenu({ label, onEdit, onDelete }: { label: string; onEdit: () => void; onDelete: () => void }) {
   return (
-    <Menu.Root>
-      <Menu.Trigger asChild>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-sm" aria-label={label}>
           <MoreHorizontal aria-hidden="true" />
         </Button>
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content align="end" sideOffset={6} className="surface z-50 min-w-[160px] rounded-xl p-1.5 shadow-menu">
-          <Menu.Item className={menuItem} onSelect={onEdit}>
-            <Pencil aria-hidden="true" />
-            {ui.common.actions.edit}
-          </Menu.Item>
-          <Menu.Item className={`${menuItem} text-sev-critical`} onSelect={onDelete}>
-            <Trash2 aria-hidden="true" />
-            {ui.common.actions.delete}
-          </Menu.Item>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent sideOffset={6} className="min-w-[160px]">
+        <DropdownMenuItem onSelect={onEdit}>
+          <Pencil aria-hidden="true" />
+          {ui.common.actions.edit}
+        </DropdownMenuItem>
+        <DropdownMenuItem destructive onSelect={onDelete}>
+          <Trash2 aria-hidden="true" />
+          {ui.common.actions.delete}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

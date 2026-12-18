@@ -3,6 +3,7 @@ import { ui } from '@vapt/content';
 import type { EvidenceRow } from '../../lib/types';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
+import { Tooltip } from '../ui/tooltip';
 import { Input } from '../ui/input';
 import { Field, KeyValueList, Mono } from '../page';
 import { PhaseBadge } from '../status-badge';
@@ -107,7 +108,7 @@ export function EvidenceViewer({
                 {
                   label: t.viewer.hash,
                   value: item.evidence.sha256 ? (
-                    <Mono title={item.evidence.sha256}>{shortHash(item.evidence.sha256)}</Mono>
+                    <Tooltip label={item.evidence.sha256}><Mono>{shortHash(item.evidence.sha256)}</Mono></Tooltip>
                   ) : (
                     ''
                   ),

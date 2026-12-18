@@ -16,8 +16,9 @@ export const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
+    data-motion="backdrop"
     className={cn(
-      'fixed inset-0 z-50 bg-black/45 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+      'fixed inset-0 z-50 bg-black/45',
       className,
     )}
     {...props}
@@ -28,15 +29,21 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 export const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+>(({ className, children, onInteractOutside, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      data-motion="modal"
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100vh-64px)] w-[calc(100%-64px)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-card p-6 text-foreground shadow-dialog duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+        'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100vh-64px)] w-[calc(100%-64px)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-card p-6 text-foreground shadow-dialog duration-200',
         className,
       )}
+      onInteractOutside={(e) => {
+        // Dropdown and calendar lists are portalled outside the dialog; clicks in them must not close it.
+        if ((e.target as HTMLElement | null)?.closest?.('[data-floating-list]')) e.preventDefault();
+        onInteractOutside?.(e);
+      }}
       {...props}
     >
       {children}

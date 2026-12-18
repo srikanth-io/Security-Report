@@ -38,6 +38,13 @@ export const common = {
     settings: 'Back to settings',
     signIn: 'Back to sign in',
   },
+  dates: {
+    placeholder: 'Pick a date',
+    today: 'Today',
+    clear: 'Clear',
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
+  },
   actions: {
     save: 'Save',
     cancel: 'Cancel',

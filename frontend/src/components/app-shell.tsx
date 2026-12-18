@@ -5,14 +5,18 @@
 // own back button and breadcrumb through <Page>.
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import * as Menu from '@radix-ui/react-dropdown-menu';
 import { BookOpen, Home, LogOut, Moon, Search, Settings, Sun, Users } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { useSession } from '../providers/session.provider';
 import { useTheme } from '../providers/theme.provider';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
+import { Tooltip } from './ui/tooltip';
+import { Input } from './ui/input';
 import { Wordmark } from './page';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { Avatar, AvatarFallback } from './ui/avatar';
+import { Kbd } from './ui/kbd';
 
 const t = ui.common;
 
@@ -23,13 +27,17 @@ const nav = [
 ];
 
 export function AppShell() {
+  const location = useLocation();
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <div className="sticky top-0 z-40">
         <TopNav />
       </div>
       <main className="mx-auto w-full max-w-page flex-1 px-8">
-        <Outlet />
+        {/* Keyed by path so every route change plays the entry animation. */}
+        <div key={location.pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
     </div>
   );
@@ -105,15 +113,19 @@ function GlobalSearch() {
       }}
     >
       <Search aria-hidden="true" className="pointer-events-none absolute left-[13px] top-3 h-4 w-4 text-muted-foreground" />
-      <input
+      <Input
         ref={ref}
         type="search"
         aria-label={t.nav.search}
         placeholder={t.nav.search}
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="pl-9 pr-16"
       />
+      <span className="pointer-events-none absolute right-2.5 top-2.5 hidden items-center gap-1 sm:flex" aria-hidden="true">
+        <Kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}</Kbd>
+        <Kbd>K</Kbd>
+      </span>
     </form>
   );
 }
@@ -150,55 +162,52 @@ function ProfileMenu() {
     'flex h-10 cursor-pointer items-center gap-2.5 rounded-md px-3 text-sm font-medium text-foreground outline-none data-[highlighted]:bg-muted';
 
   return (
-    <Menu.Root>
-      <Menu.Trigger asChild>
+    <DropdownMenu>
+      <Tooltip label={t.nav.openProfile}>
+      <DropdownMenuTrigger asChild>
         <button
           type="button"
           aria-label={t.nav.openProfile}
-          className="h-[38px] w-[38px] flex-none rounded-full bg-primary text-xs font-bold text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card data-[state=open]:shadow-[0_0_0_3px_rgb(var(--acc))]"
+          className="flex-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card data-[state=open]:shadow-[0_0_0_3px_rgb(var(--acc))]"
         >
-          {initials}
+          <Avatar className="size-[38px]">
+            <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">{initials}</AvatarFallback>
+          </Avatar>
         </button>
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content
-          align="end"
-          sideOffset={12}
-          aria-label={t.profile.menu}
-          className="surface z-50 w-[290px] rounded-3xl p-2.5 shadow-menu"
+      </DropdownMenuTrigger>
+      </Tooltip>
+      <DropdownMenuContent align="end" sideOffset={12} aria-label={t.profile.menu} className="w-[290px] rounded-3xl p-2.5 shadow-menu">
+        <div className="flex items-center gap-3 p-2.5">
+          <Avatar className="size-[42px]">
+            <AvatarFallback className="bg-primary text-sm font-bold text-primary-foreground">{initials}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold">{name}</div>
+            {me?.fullName && <div className="truncate text-xs text-muted-foreground">{me.username}</div>}
+          </div>
+        </div>
+        <div className="my-1 flex flex-col gap-1.5 rounded-xl bg-muted p-3">
+          <div className="text-xs font-semibold text-muted-foreground">{t.profile.device}</div>
+          <div className="flex justify-between gap-3 text-[13px]">
+            <span className="text-muted-foreground">{t.profile.address}</span>
+            <span className="font-mono text-xs">{t.profile.addressValue}</span>
+          </div>
+        </div>
+        <DropdownMenuItem className={item} onSelect={() => navigate('/settings')}>
+          <Settings aria-hidden="true" className="h-4 w-4" />
+          {t.profile.settings}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className={item}
+          onSelect={async () => {
+            await logout();
+            navigate('/login', { replace: true });
+          }}
         >
-          <div className="flex items-center gap-3 p-2.5">
-            <div className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-              {initials}
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold">{name}</div>
-              {me?.fullName && <div className="truncate text-xs text-muted-foreground">{me.username}</div>}
-            </div>
-          </div>
-          <div className="my-1 flex flex-col gap-1.5 rounded-xl bg-muted p-3">
-            <div className="text-xs font-semibold text-muted-foreground">{t.profile.device}</div>
-            <div className="flex justify-between gap-3 text-[13px]">
-              <span className="text-muted-foreground">{t.profile.address}</span>
-              <span className="font-mono text-xs">{t.profile.addressValue}</span>
-            </div>
-          </div>
-          <Menu.Item className={item} onSelect={() => navigate('/settings')}>
-            <Settings aria-hidden="true" className="h-4 w-4" />
-            {t.profile.settings}
-          </Menu.Item>
-          <Menu.Item
-            className={item}
-            onSelect={async () => {
-              await logout();
-              navigate('/login', { replace: true });
-            }}
-          >
-            <LogOut aria-hidden="true" className="h-4 w-4" />
-            {t.profile.signOut}
-          </Menu.Item>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>
+          <LogOut aria-hidden="true" className="h-4 w-4" />
+          {t.profile.signOut}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

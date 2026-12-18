@@ -7,6 +7,7 @@ import { Card } from './ui/card';
 import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { Label } from './ui/label';
+import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from './ui/breadcrumb';
 
 // Layout pieces shared by every signed-in screen. A screen file should hold
 // layout and data wiring only; the look lives here and in components/ui.
@@ -35,10 +36,23 @@ export function PageTrail({
   back?: { to: string; label: string };
   crumbs: string[];
 }) {
+  const items = crumbs.filter(Boolean);
   return (
-    <div className="flex flex-wrap items-center gap-3 pt-[18px] text-[13px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-3 pt-[18px]">
       {back && <BackButton to={back.to}>{back.label}</BackButton>}
-      <span>{crumbs.filter(Boolean).join(' / ')}</span>
+      <Breadcrumb>
+        <BreadcrumbList>
+          {items.map((c, i) => {
+            const current = i === items.length - 1;
+            return (
+              <BreadcrumbItem key={`${i}-${c}`}>
+                {i > 0 && <BreadcrumbSeparator />}
+                {current ? <BreadcrumbPage>{c}</BreadcrumbPage> : <span>{c}</span>}
+              </BreadcrumbItem>
+            );
+          })}
+        </BreadcrumbList>
+      </Breadcrumb>
     </div>
   );
 }
@@ -111,7 +125,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input text-center',
+        'flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input bg-card text-center',
         size === 'lg' ? 'px-8 py-14' : 'p-8',
       )}
     >

@@ -10,6 +10,7 @@ import { APPROACHES, CLASSIFICATIONS, ENVIRONMENTS } from '../../lib/types';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
+import { DateInput } from '../../components/ui/date-input';
 import { Select } from '../../components/ui/select';
 import { Skeleton } from '../../components/ui/misc';
 import { RoundBadge } from '../../components/status-badge';
@@ -18,6 +19,7 @@ import { useToast } from '../../providers/toast.provider';
 import type { MatrixRow, MatrixVM } from '../engagement-matrix.tab';
 import type { RoundSnapshot } from './round-dialogs';
 import { formatDate } from './format';
+import { DeleteEngagementCard } from './delete-engagement';
 
 type TestCaseLite = { id: string; result: string };
 
@@ -65,6 +67,7 @@ export function OverviewTab({
           />
         </div>
       </div>
+      <DeleteEngagementCard engagement={engagement} hasIssuedRound={rounds.some((r) => r.status === 'issued')} />
     </Stack>
   );
 }
@@ -264,6 +267,17 @@ function DocumentControl({
       />
     </Field>
   );
+  const dateField = (key: keyof DocForm, label: string) => (
+    <Field label={label} htmlFor={`doc-${key}`} error={errors[key]}>
+      <DateInput
+        id={`doc-${key}`}
+        value={form[key]}
+        onChange={set(key)}
+        disabled={locked}
+        aria-invalid={!!errors[key]}
+      />
+    </Field>
+  );
   const select = (key: keyof DocForm, label: string, options: readonly string[], names?: Record<string, string>) => (
     <Field label={label} htmlFor={`doc-${key}`}>
       <Select id={`doc-${key}`} value={form[key]} onChange={set(key)} disabled={locked}>
@@ -323,8 +337,8 @@ function DocumentControl({
           {select('environment', t.environment, ENVIRONMENTS, labels.environment)}
         </FieldGrid>
         <FieldGrid>
-          {text('windowStart', t.windowStart, { type: 'date' })}
-          {text('windowEnd', t.windowEnd, { type: 'date' })}
+          {dateField('windowStart', t.windowStart)}
+          {dateField('windowEnd', t.windowEnd)}
         </FieldGrid>
         <FieldGrid>
           {select('classification', t.classification, CLASSIFICATIONS)}

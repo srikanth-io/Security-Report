@@ -77,10 +77,10 @@ export const kit = {
     snack: 'Finding deleted',
   },
   loaders: {
-    rose: 'Rose orbit (default)',
+    spiral: 'Spiral search (default)',
     wave: 'Sine wave',
     job: 'Rendering PDF',
-    jobDetail: 'Long jobs show the rose orbit in a card.',
+    jobDetail: 'Long jobs show the spiral in a card.',
   },
   progress: 'Progress',
   card: { title: 'Card title', description: 'Description under the title.', action: 'Action', body: 'Card content sits here.' },

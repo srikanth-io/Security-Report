@@ -5,6 +5,7 @@ import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { PasswordInput } from '../../components/password-input';
@@ -12,7 +13,7 @@ import { PasswordRules } from '../../components/password-rules';
 import { newPasswordValid } from '../../lib/auth-form';
 import { BackupSection } from './backup';
 import { Select } from '../../components/ui/select';
-import { Skeleton, Table, TableSkeleton } from '../../components/ui/misc';
+import { Skeleton, TableSkeleton } from '../../components/ui/misc';
 import { Textarea } from '../../components/ui/textarea';
 import { ErrorState, Field, FieldGrid, Muted } from '../../components/page';
 import { AddPasskeyDialog } from '../../components/settings/add-passkey-dialog';
@@ -21,6 +22,7 @@ import { TotpDisableDialog, TotpSetupDialog } from '../../components/settings/to
 import { useSession } from '../../providers/session.provider';
 import { useToast } from '../../providers/toast.provider';
 import { errorText, formatDate, formatDateTime } from './util';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
 
 // Account (L06f): profile, sign-in methods and the session.
 const t = ui.settings.account;
@@ -189,17 +191,14 @@ function ProfileCard() {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-muted-foreground">
-            {profile.hasAvatar ? (
-              <img
-                src={`/api/profile/getAvatar?v=${avatarVersion}`}
-                alt={p.photoAlt}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <UserRound aria-hidden="true" className="h-7 w-7" />
+          <Avatar className="size-[72px] rounded-2xl bg-muted text-muted-foreground">
+            {profile.hasAvatar && (
+              <AvatarImage src={`/api/profile/getAvatar?v=${avatarVersion}`} alt={p.photoAlt} />
             )}
-          </div>
+            <AvatarFallback className="bg-muted">
+              <UserRound aria-hidden="true" className="h-7 w-7" />
+            </AvatarFallback>
+          </Avatar>
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="text-sm font-medium">{p.photo}</div>
             <span className="text-xs text-muted-foreground">{p.photoHint}</span>
@@ -518,28 +517,28 @@ function SecurityCard() {
         <ErrorState message={errorText(passkeysQ.error)} onRetry={() => void passkeysQ.refetch()} />
       )}
       {passkeys.length > 0 && (
-        <Table minWidth={520}>
-          <thead>
-            <tr>
-              <th scope="col">{s.table.name}</th>
-              <th scope="col">{s.table.added}</th>
-              <th scope="col">{s.table.lastUsed}</th>
-              <th scope="col">
+        <Table style={{ minWidth: 520 }}>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{s.table.name}</TableHead>
+              <TableHead scope="col">{s.table.added}</TableHead>
+              <TableHead scope="col">{s.table.lastUsed}</TableHead>
+              <TableHead scope="col">
                 <span className="sr-only">{s.table.actions}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {passkeys.map((pk) => (
-              <tr key={pk.id}>
-                <th scope="row">{pk.name}</th>
-                <td>
+              <TableRow key={pk.id}>
+                <TableHead scope="row">{pk.name}</TableHead>
+                <TableCell>
                   <Muted>{formatDate(pk.createdAt)}</Muted>
-                </td>
-                <td>
+                </TableCell>
+                <TableCell>
                   <Muted>{pk.lastUsedAt ? formatDateTime(pk.lastUsedAt) : s.table.never}</Muted>
-                </td>
-                <td className="text-right">
+                </TableCell>
+                <TableCell className="text-right">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -548,10 +547,10 @@ function SecurityCard() {
                   >
                     {s.removePasskey}
                   </Button>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       )}
 

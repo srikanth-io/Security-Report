@@ -17,13 +17,15 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { Input } from '../../components/ui/input';
-import { Table, TableSkeleton } from '../../components/ui/misc';
+import { DateInput } from '../../components/ui/date-input';
+import { TableSkeleton } from '../../components/ui/misc';
 import { Textarea } from '../../components/ui/textarea';
 import { SeverityBadge } from '../../components/severity-badge';
 import { StatusBadge } from '../../components/status-badge';
 import { EmptyState, ErrorState, Field, Mono } from '../../components/page';
 import { useToast } from '../../providers/toast.provider';
 import { correctionSource, nextCorrectionLabel, nextRetestLabel, todayIso } from './format';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
 
 export type RoundSnapshot = {
   findingId: string;
@@ -119,7 +121,7 @@ export function StartCorrectionDialog({
             />
           </Field>
           <Field label={t.reportDate} htmlFor="sc-date" hint={t.reportDateHint}>
-            <Input id="sc-date" type="date" value={reportDate} onChange={(e) => setReportDate(e.target.value)} />
+            <DateInput id="sc-date" value={reportDate} onChange={(e) => setReportDate(e.target.value)} />
           </Field>
           {draft && (
             <Alert variant="info" title={t.draftTitle(draft.label)}>
@@ -245,31 +247,31 @@ export function StartRetestDialog({
               {snapshotsQ.data && live.length === 0 && <EmptyState title={t.listEmpty} />}
               {live.length > 0 && (
                 <div className="max-h-[380px] overflow-y-auto">
-                  <Table minWidth={480}>
-                    <thead>
-                      <tr>
-                        <th scope="col">{t.colId}</th>
-                        <th scope="col">{t.colFinding}</th>
-                        <th scope="col">{t.colSeverity}</th>
-                        <th scope="col">{t.colStatus(latest?.label ?? '')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table style={{ minWidth: 480 }}>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead scope="col">{t.colId}</TableHead>
+                        <TableHead scope="col">{t.colFinding}</TableHead>
+                        <TableHead scope="col">{t.colSeverity}</TableHead>
+                        <TableHead scope="col">{t.colStatus(latest?.label ?? '')}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {live.map((s) => (
-                        <tr key={s.findingId}>
-                          <th scope="row">
+                        <TableRow key={s.findingId}>
+                          <TableHead scope="row">
                             <Mono>{s.finding.code}</Mono>
-                          </th>
-                          <td>{s.finding.shortTitle ?? s.finding.title}</td>
-                          <td>
+                          </TableHead>
+                          <TableCell>{s.finding.shortTitle ?? s.finding.title}</TableCell>
+                          <TableCell>
                             <SeverityBadge severity={s.severity} />
-                          </td>
-                          <td>
+                          </TableCell>
+                          <TableCell>
                             <StatusBadge status={s.status} />
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
+                    </TableBody>
                   </Table>
                 </div>
               )}
@@ -290,7 +292,7 @@ export function StartRetestDialog({
                 />
               </Field>
               <Field label={t.date} htmlFor="sr-date">
-                <Input id="sr-date" type="date" value={reportDate} onChange={(e) => setReportDate(e.target.value)} />
+                <DateInput id="sr-date" value={reportDate} onChange={(e) => setReportDate(e.target.value)} />
               </Field>
               <Field label={t.note} htmlFor="sr-notes">
                 <Textarea

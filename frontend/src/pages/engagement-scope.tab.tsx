@@ -1,6 +1,7 @@
 import { ui } from '@vapt/content';
 import { InlineList, type FieldSpec } from '../components/inline-list';
 import { Input } from '../components/ui/input';
+import { DateInput } from '../components/ui/date-input';
 import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
 import { Alert } from '../components/ui/alert';
@@ -193,7 +194,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
       width: 'w-40',
       renderCell: (r) => <span className="whitespace-nowrap">{formatDate(r.date)}</span>,
       renderEditor: (v, onChange) => (
-        <Input type="date" value={text(v).slice(0, 10)} onChange={(e) => onChange(e.target.value)} />
+        <DateInput value={text(v).slice(0, 10)} onChange={(e) => onChange(e.target.value)} />
       ),
     },
     {

@@ -7,10 +7,13 @@ import { cn, codeToText } from '../lib/utils';
 import { Button } from './ui/button';
 import { SectionCard } from './ui/card';
 import { ConfirmDialog } from './ui/alert-dialog';
-import { Table, TableSkeleton } from './ui/misc';
+import { TableSkeleton } from './ui/misc';
 import { EmptyState, ErrorState, Pager } from './page';
 import { RowMenu } from './engagement/row-menu';
 import { useToast } from '../providers/toast.provider';
+import { Sheet, SheetContent } from './ui/sheet';
+import { Label } from './ui/label';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from './ui/table';
 
 type Row = { id: string } & Record<string, unknown>;
 
@@ -51,6 +54,7 @@ export function InlineList<T extends Row>({
   extraColumns,
   defaultsOnCreate,
   listFilter,
+  editMode = 'inline',
 }: {
   title: string;
   description?: string;
@@ -77,6 +81,8 @@ export function InlineList<T extends Row>({
    * rendering. Same use case as defaultsOnCreate.
    */
   listFilter?: (row: T) => boolean;
+  /** 'inline' edits inside the row; 'sheet' opens a side panel for add and edit. */
+  editMode?: 'inline' | 'sheet';
 }) {
   const t = ui.engagement.inlineList;
   const qc = useQueryClient();
@@ -93,8 +99,10 @@ export function InlineList<T extends Row>({
   const [addDraft, setAddDraft] = useState<Partial<T>>({});
   const [pendingDelete, setPendingDelete] = useState<T | null>(null);
   const [page, setPage] = useState(0);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   function reset() {
+    setSheetOpen(false);
     setEditing(null);
     setDraft({});
     setAdding(false);
@@ -144,6 +152,13 @@ export function InlineList<T extends Row>({
     for (const f of fields) {
       if (f.initial !== undefined) (initial as Record<string, unknown>)[f.key] = f.initial;
     }
+    if (editMode === 'sheet') {
+      setDraft(initial);
+      setAdding(true);
+      setEditing(null);
+      setSheetOpen(true);
+      return;
+    }
     setAddDraft(initial);
     setAdding(true);
     setEditing(null);
@@ -153,6 +168,7 @@ export function InlineList<T extends Row>({
     setEditing(row.id);
     setDraft({ ...row });
     setAdding(false);
+    if (editMode === 'sheet') setSheetOpen(true);
   }
 
   const rows = (q.data ?? []).filter((r) => (listFilter ? listFilter(r) : true));
@@ -166,17 +182,17 @@ export function InlineList<T extends Row>({
   }, [page, safePage]);
 
   const plainList = fields.length === 1 && !extraColumns?.length;
-  const showTable = adding || rows.length > 0;
+  const showTable = (adding && editMode === 'inline') || rows.length > 0;
 
   const cell = (key: string, first: boolean, children: ReactNode, className?: string) =>
     first ? (
-      <th key={key} scope="row" className={className}>
+      <TableHead key={key} scope="row" className={className}>
         {children}
-      </th>
+      </TableHead>
     ) : (
-      <td key={key} className={className}>
+      <TableCell key={key} className={className}>
         {children}
-      </td>
+      </TableCell>
     );
 
   const editActions = (onSave: () => void, saving: boolean) => (
@@ -209,27 +225,27 @@ export function InlineList<T extends Row>({
       {q.data && !showTable && <EmptyState title={empty} />}
       {q.data && showTable && (
         <div className="flex flex-col gap-4">
-          <Table minWidth={plainList ? 0 : 640}>
-            <thead className={cn(plainList && 'sr-only')}>
-              <tr>
+          <Table style={{ minWidth: plainList ? 0 : 640 }}>
+            <TableHeader className={cn(plainList && 'sr-only')}>
+              <TableRow>
                 {fields.map((f) => (
-                  <th key={f.key} scope="col" className={f.width}>
+                  <TableHead key={f.key} scope="col" className={f.width}>
                     {f.label}
-                  </th>
+                  </TableHead>
                 ))}
                 {extraColumns?.map((c) => (
-                  <th key={c.label} scope="col" className={c.width}>
+                  <TableHead key={c.label} scope="col" className={c.width}>
                     {c.label}
-                  </th>
+                  </TableHead>
                 ))}
-                <th scope="col" className="w-12">
+                <TableHead scope="col" className="w-12">
                   <span className="sr-only">{t.actions}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {adding && (
-                <tr>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {adding && editMode === 'inline' && (
+                <TableRow>
                   {fields.map((f, i) =>
                     cell(
                       f.key,
@@ -244,16 +260,16 @@ export function InlineList<T extends Row>({
                       'align-top',
                     ),
                   )}
-                  {extraColumns?.map((c) => <td key={c.label} />)}
-                  <td className="whitespace-nowrap align-top">
+                  {extraColumns?.map((c) => <TableCell key={c.label} />)}
+                  <TableCell className="whitespace-nowrap align-top">
                     {editActions(() => create.mutate(stripEmpty(addDraft)), create.isPending)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {pageRows.map((row) => {
-                const isEditing = editing === row.id;
+                const isEditing = editMode === 'inline' && editing === row.id;
                 return (
-                  <tr key={row.id}>
+                  <TableRow key={row.id}>
                     {fields.map((f, i) =>
                       cell(
                         f.key,
@@ -274,8 +290,8 @@ export function InlineList<T extends Row>({
                         isEditing ? 'align-top' : undefined,
                       ),
                     )}
-                    {extraColumns?.map((c) => <td key={c.label}>{c.render(row)}</td>)}
-                    <td className={cn('whitespace-nowrap text-right', isEditing && 'align-top')}>
+                    {extraColumns?.map((c) => <TableCell key={c.label}>{c.render(row)}</TableCell>)}
+                    <TableCell className={cn('whitespace-nowrap text-right', isEditing && 'align-top')}>
                       {isEditing
                         ? editActions(
                             () => update.mutate({ id: row.id, input: stripEmpty(draft) }),
@@ -299,11 +315,11 @@ export function InlineList<T extends Row>({
                               ]}
                             />
                           )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
+            </TableBody>
           </Table>
           {pageCount > 1 && (
             <Pager
@@ -315,6 +331,40 @@ export function InlineList<T extends Row>({
             />
           )}
         </div>
+      )}
+
+      {editMode === 'sheet' && (
+        <Sheet open={sheetOpen} onOpenChange={(o) => { if (!o && !create.isPending && !update.isPending) reset(); }}>
+          <SheetContent title={adding ? t.add : t.edit} description={title}>
+            <div className="flex flex-col gap-4">
+              {fields.map((f) => (
+                <div key={f.key} className="flex flex-col gap-1.5">
+                  <Label>{f.label}</Label>
+                  {f.renderEditor(
+                    (draft as Record<string, unknown>)[f.key],
+                    (v) => setDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
+                    editing ? rows.find((r) => r.id === editing) ?? null : null,
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="ghost" onClick={reset} disabled={create.isPending || update.isPending}>
+                {t.cancel}
+              </Button>
+              <Button
+                loading={create.isPending || update.isPending}
+                onClick={() =>
+                  adding
+                    ? create.mutate(stripEmpty(draft))
+                    : editing && update.mutate({ id: editing, input: stripEmpty(draft) })
+                }
+              >
+                {t.save}
+              </Button>
+            </div>
+          </SheetContent>
+        </Sheet>
       )}
 
       <ConfirmDialog

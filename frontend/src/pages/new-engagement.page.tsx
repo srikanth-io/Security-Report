@@ -15,6 +15,7 @@ import { APPROACHES, CLASSIFICATIONS, ENVIRONMENTS, FRAMEWORK_OPTIONS } from '..
 import { Card, SectionCard } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { DateInput } from '../components/ui/date-input';
 import { Select } from '../components/ui/select';
 import { Checkbox } from '../components/ui/checkbox';
 import { Skeleton } from '../components/ui/misc';
@@ -315,18 +316,16 @@ export function NewEngagementPage() {
             <Stack>
               <FieldGrid className="max-sm:grid-cols-1">
                 <Field label={t.window.start} htmlFor="ne-start" error={show(1) && e1.start}>
-                  <Input
+                  <DateInput
                     id="ne-start"
-                    type="date"
                     value={windowStart}
                     onChange={(e) => setWindowStart(e.target.value)}
                     aria-invalid={show(1) && !!e1.start}
                   />
                 </Field>
                 <Field label={t.window.end} htmlFor="ne-end" error={show(1) && e1.end}>
-                  <Input
+                  <DateInput
                     id="ne-end"
-                    type="date"
                     value={windowEnd}
                     min={windowStart || undefined}
                     onChange={(e) => setWindowEnd(e.target.value)}

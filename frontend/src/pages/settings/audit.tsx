@@ -4,20 +4,58 @@ import { Download, Filter, History, X } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/api';
-import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
 import { TableSkeleton } from '../../components/ui/misc';
+import { DataTable } from '../../components/ui/data-table';
+import type { ColumnDef } from '@tanstack/react-table';
 import { Pagination } from '../../components/ui/pagination';
 import { EmptyState, ErrorState, Mono, Muted, PageHeader } from '../../components/page';
 import { errorText, formatDateTime } from './util';
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 
 // Audit log: every API call, newest first, cursor-paged. Filter is hidden
 // until the Filter button is pressed. Export uses the same search and period
 // and always includes every record type.
 const t = ui.settings.audit;
+
+function auditColumns(t: typeof ui.settings.audit): ColumnDef<AuditEntry, unknown>[] {
+  return [
+    {
+      accessorKey: 'at',
+      header: t.columns.time,
+      meta: { className: 'whitespace-nowrap' },
+      cell: ({ row }) => <Muted>{formatDateTime(row.original.at)}</Muted>,
+    },
+    {
+      accessorKey: 'method',
+      header: t.columns.method,
+      cell: ({ row }) => <Mono className="font-semibold">{row.original.method}</Mono>,
+    },
+    {
+      accessorKey: 'path',
+      header: t.columns.request,
+      meta: { className: 'max-w-[420px]' },
+      cell: ({ row }) => (
+        <Mono className="block truncate" title={row.original.path}>
+          {row.original.path}
+        </Mono>
+      ),
+    },
+    {
+      accessorKey: 'actorUsername',
+      header: t.columns.actor,
+      cell: ({ row }) => <span className="truncate text-muted-foreground">{row.original.actorUsername ?? '—'}</span>,
+    },
+    {
+      accessorKey: 'statusCode',
+      header: t.columns.status,
+      cell: ({ row }) => <Mono className={cn(statusClass(row.original.statusCode))}>{row.original.statusCode}</Mono>,
+    },
+  ];
+}
 
 type AuditEntry = {
   id: string;
@@ -116,10 +154,30 @@ export function AuditSection() {
         subtitle={t.description}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-              <Filter aria-hidden="true" className="h-4 w-4" />
-              {t.filter}
+            <Popover open={open} onOpenChange={setOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Filter aria-hidden="true" className="h-4 w-4" />
+                  {t.filter}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[min(92vw,560px)] p-4">
+                <div className="grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-center">
+            <Input aria-label={t.search} placeholder={t.search} value={draft.q} onChange={(e) => setDraft((d) => ({ ...d, q: e.target.value }))} />
+            <Select aria-label={t.period} value={draft.period} onChange={(e) => setDraft((d) => ({ ...d, period: e.target.value }))}>
+              {PERIODS.map((p) => (
+                <option key={p || 'all'} value={p}>
+                  {PERIOD_LABEL[p]}
+                </option>
+              ))}
+            </Select>
+            <Button variant="ghost" size="sm" disabled={!isFiltered(draft)} onClick={() => setDraft(EMPTY)}>
+              <X aria-hidden="true" className="h-4 w-4" />
+              {t.clear}
             </Button>
+                  </div>
+              </PopoverContent>
+            </Popover>
             <Button variant="outline" size="sm" disabled={exporting} onClick={() => void exportLog()}>
               <Download aria-hidden="true" className="h-4 w-4" />
               {exporting ? t.exporting : t.export}
@@ -128,22 +186,6 @@ export function AuditSection() {
         }
       />
 
-      {open && (
-        <Card className="grid gap-3 p-4 md:grid-cols-[1fr_200px_auto] md:items-center">
-          <Input aria-label={t.search} placeholder={t.search} value={draft.q} onChange={(e) => setDraft((d) => ({ ...d, q: e.target.value }))} />
-          <Select aria-label={t.period} value={draft.period} onChange={(e) => setDraft((d) => ({ ...d, period: e.target.value }))}>
-            {PERIODS.map((p) => (
-              <option key={p || 'all'} value={p}>
-                {PERIOD_LABEL[p]}
-              </option>
-            ))}
-          </Select>
-          <Button variant="ghost" size="sm" disabled={!isFiltered(draft)} onClick={() => setDraft(EMPTY)}>
-            <X aria-hidden="true" className="h-4 w-4" />
-            {t.clear}
-          </Button>
-        </Card>
-      )}
 
       {exportError && <Muted className="text-sev-critical">{t.exportFailed}</Muted>}
 
@@ -157,37 +199,7 @@ export function AuditSection() {
         <EmptyState icon={<History aria-hidden="true" />} title={t.empty} />
       ) : (
         <Card className="overflow-hidden p-0">
-          <div role="table" aria-label={t.title} className="w-full text-[13px]">
-            <div
-              role="row"
-              className="hidden grid-cols-[150px_180px_minmax(0,1fr)_150px_64px] gap-x-4 bg-th px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid"
-            >
-              <span role="columnheader">{t.columns.time}</span>
-              <span role="columnheader">{t.columns.action}</span>
-              <span role="columnheader">{t.columns.request}</span>
-              <span role="columnheader">{t.columns.actor}</span>
-              <span role="columnheader">{t.columns.status}</span>
-            </div>
-            <div role="rowgroup" className="divide-y divide-border">
-              {rows.map((r) => (
-                <div
-                  key={r.id}
-                  role="row"
-                  className="grid gap-x-4 gap-y-1.5 px-4 py-3 md:grid-cols-[150px_180px_minmax(0,1fr)_150px_64px] md:items-center md:py-2.5"
-                >
-                  <Muted role="cell" className="whitespace-nowrap">{formatDateTime(r.at)}</Muted>
-                  <div role="cell" className="min-w-0">
-                    <Badge tone={r.statusCode >= 500 ? 'crit' : r.statusCode >= 400 ? 'med' : 'neutral'}>{r.action}</Badge>
-                  </div>
-                  <Mono role="cell" className="min-w-0 truncate" title={`${r.method} ${r.path}`}>
-                    {r.method} {r.path}
-                  </Mono>
-                  <span role="cell" className="truncate text-muted-foreground">{r.actorUsername ?? '—'}</span>
-                  <Mono role="cell" className={cn(statusClass(r.statusCode))}>{r.statusCode}</Mono>
-                </div>
-              ))}
-            </div>
-          </div>
+          <DataTable columns={auditColumns(t)} data={rows} empty={t.empty} />
         </Card>
       )}
 

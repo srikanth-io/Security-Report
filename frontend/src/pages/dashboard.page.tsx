@@ -2,6 +2,7 @@
 // then Recent activity and Needs attention. Everything is derived from
 // existing endpoints; blocking checks come from /rounds/:id/validate for
 // each draft round.
+import { lazy, Suspense, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Activity, CheckSquare, FileText, FolderOpen, Plus, Upload, Users } from 'lucide-react';
@@ -15,8 +16,11 @@ import { Skeleton, TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Muted, Page, PageHeader, Stack, StatCard } from '../components/page';
 import { engagementTabHref } from '../components/engagement-header';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
-import { useEngagementRows, type EngagementRow } from '../components/home/use-engagement-rows';
+import { COUNTED_SEVERITIES, useEngagementRows, type EngagementRow } from '../components/home/use-engagement-rows';
 import { relativeTime } from '../components/home/format';
+// recharts is only needed for the trend view, so it loads on demand.
+const SeverityTrendChart = lazy(() => import('../components/home/severity-trend-chart').then((m) => ({ default: m.SeverityTrendChart })));
+import { ToggleGroup, ToggleGroupItem } from '../components/ui/toggle-group';
 
 const t = ui.home.dashboard;
 
@@ -37,8 +41,8 @@ export function DashboardPage() {
   const { rows, isLoading, detailsLoading, isError, refetch } = useEngagementRows();
 
   const audit = useQuery({
-    queryKey: ['audit', { limit: 8 }],
-    queryFn: () => api.get<{ rows: AuditEntry[]; nextCursor: string | null }>('/audit/listAuditLog?limit=8'),
+    queryKey: ['audit', 'recent'],
+    queryFn: () => api.get<{ items: AuditEntry[] }>('/audit/listAuditLog?pageSize=8'),
   });
 
   const empty = !isLoading && !isError && rows.length === 0;
@@ -58,33 +62,36 @@ export function DashboardPage() {
 
         {isError ? (
           <ErrorState onRetry={() => refetch()} />
-        ) : empty ? (
-          <EmptyState
-            size="lg"
-            icon={<FolderOpen aria-hidden="true" />}
-            title={t.empty.title}
-            body={t.empty.body}
-            actions={
-              <>
-                <Button asChild variant="outline">
-                  <Link to="/clients" className="no-underline">
-                    <Users aria-hidden="true" />
-                    {t.empty.addClient}
-                  </Link>
-                </Button>
-                {newEngagement}
-              </>
-            }
-          />
         ) : (
           <>
             <Stats rows={rows} loading={isLoading || detailsLoading} />
+            <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+              <SeverityChart rows={rows} loading={isLoading || detailsLoading} />
+              <EngagementChart rows={rows} loading={isLoading || detailsLoading} />
+            </div>
             <SectionCard
               title={t.engagements.title}
               description={rows.length > 0 && rows.every((r) => r.stamp) ? t.engagements.sorted : undefined}
             >
               {isLoading ? (
                 <TableSkeleton label={ui.home.engagementTable.loading} />
+              ) : empty ? (
+                <EmptyState
+                  icon={<FolderOpen aria-hidden="true" />}
+                  title={t.empty.title}
+                  body={t.empty.body}
+                  actions={
+                    <>
+                      <Button asChild variant="outline">
+                        <Link to="/clients" className="no-underline">
+                          <Users aria-hidden="true" />
+                          {t.empty.addClient}
+                        </Link>
+                      </Button>
+                      {newEngagement}
+                    </>
+                  }
+                />
               ) : (
                 <EngagementsTable
                   rows={sortByStamp(rows)}
@@ -95,7 +102,7 @@ export function DashboardPage() {
             </SectionCard>
             <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
               <RecentActivity
-                entries={audit.data?.rows ?? []}
+                entries={audit.data?.items ?? []}
                 loading={audit.isLoading}
                 failed={audit.isError}
                 onRetry={() => audit.refetch()}
@@ -106,6 +113,130 @@ export function DashboardPage() {
         )}
       </Stack>
     </Page>
+  );
+}
+
+const SEVERITY_TONE: Record<(typeof COUNTED_SEVERITIES)[number], string> = {
+  Critical: 'text-sev-critical',
+  High: 'text-sev-high',
+  Medium: 'text-sev-medium',
+  Low: 'text-sev-low',
+};
+
+const RING_R = 40;
+const RING_WIDTH = 13;
+const RING_LENGTH = 2 * Math.PI * RING_R;
+
+type Severity = (typeof COUNTED_SEVERITIES)[number];
+
+function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
+  const b = t.breakdown;
+  const [view, setView] = useState<'severity' | 'trend'>('severity');
+  const totals = COUNTED_SEVERITIES.map((severity) => ({
+    severity,
+    n: rows.reduce((acc, r) => acc + r.counts[severity], 0),
+  }));
+  const total = totals.reduce((acc, x) => acc + x.n, 0);
+
+  // Each arc starts where the previous one ended.
+  const arcs = totals.reduce<Array<{ severity: Severity; len: number; offset: number }>>((out, x) => {
+    const prev = out[out.length - 1];
+    const offset = prev ? prev.offset + prev.len : 0;
+    out.push({ severity: x.severity, len: total ? (x.n / total) * RING_LENGTH : 0, offset });
+    return out;
+  }, []);
+
+  return (
+    <SectionCard
+      title={view === 'trend' ? t.trend.title : b.title}
+      description={view === 'trend' ? t.trend.description : b.description}
+      action={!loading && total > 0 && view === 'severity' ? <Muted>{b.total(total)}</Muted> : undefined}
+    >
+      <div className="mb-4">
+        <ToggleGroup
+          type="single"
+          value={view}
+          aria-label={t.title}
+          onValueChange={(v) => { if (v) setView(v as 'severity' | 'trend'); }}
+        >
+          <ToggleGroupItem value="severity">{t.graphToggle.severity}</ToggleGroupItem>
+          <ToggleGroupItem value="trend">{t.graphToggle.trend}</ToggleGroupItem>
+        </ToggleGroup>
+      </div>
+      {view === 'trend' ? (
+        <Suspense fallback={<Skeleton className="h-[220px] rounded-xl" />}>
+          <SeverityTrendChart />
+        </Suspense>
+      ) : loading ? (
+        <Skeleton className="h-[170px] rounded-xl" />
+      ) : (
+        <div className="flex flex-wrap items-center gap-6">
+          <div className="relative h-[150px] w-[150px] shrink-0">
+            <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
+              <circle cx="50" cy="50" r={RING_R} fill="none" stroke="currentColor" strokeWidth={RING_WIDTH} className="text-muted" />
+              {arcs.map(
+                (arc) =>
+                  arc.len > 0 && (
+                    <circle
+                      key={arc.severity}
+                      cx="50"
+                      cy="50"
+                      r={RING_R}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={RING_WIDTH}
+                      strokeDasharray={`${arc.len} ${RING_LENGTH - arc.len}`}
+                      strokeDashoffset={-arc.offset}
+                      className={SEVERITY_TONE[arc.severity]}
+                    />
+                  ),
+              )}
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-2xl font-semibold tabular-nums">{total}</span>
+              <span className="text-xs text-muted-foreground">live</span>
+            </div>
+          </div>
+          <div className="flex min-w-[180px] flex-1 flex-col gap-2.5">
+            {totals.map(({ severity, n }) => (
+              <div key={severity} className="flex items-center gap-2.5 text-sm">
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full bg-current ${SEVERITY_TONE[severity]}`} aria-hidden="true" />
+                <span className="flex-1">{severity}</span>
+                <span className="font-semibold tabular-nums">{n}</span>
+              </div>
+            ))}
+            {total === 0 && <Muted>{b.empty}</Muted>}
+          </div>
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+function EngagementChart({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
+  const c = t.engagementChart;
+  const top = [...rows].sort((x, y) => y.live - x.live).slice(0, 6);
+  const max = Math.max(1, ...top.map((r) => r.live));
+  return (
+    <SectionCard title={c.title} description={c.description}>
+      {loading ? (
+        <Skeleton className="h-[170px] rounded-xl" />
+      ) : top.length === 0 || top.every((r) => r.live === 0) ? (
+        <Muted>{c.empty}</Muted>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {top.map((r) => (
+            <li key={r.engagement.id} className="grid grid-cols-[minmax(0,160px)_minmax(0,1fr)_32px] items-center gap-3 text-sm">
+              <span className="truncate">{r.engagement.title}</span>
+              <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="presentation">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${(r.live / max) * 100}%` }} />
+              </div>
+              <span className="text-right font-semibold tabular-nums">{r.live}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
   );
 }
 

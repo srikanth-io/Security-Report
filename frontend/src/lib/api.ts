@@ -35,6 +35,8 @@ export class ApiError extends Error {
   }
 }
 
+import { trackRequest } from './api-activity';
+
 type Envelope = { rCode: number; rObj: unknown; rMsg: unknown[]; req_id?: string };
 
 type FetchOpts = {
@@ -50,7 +52,7 @@ function isEnvelope(v: unknown): v is Envelope {
   return !!v && typeof v === 'object' && 'rCode' in v && 'rObj' in v && 'rMsg' in v;
 }
 
-async function request<T>(path: string, opts: FetchOpts = {}): Promise<T> {
+async function doRequest<T>(path: string, opts: FetchOpts = {}): Promise<T> {
   const headers: Record<string, string> = {};
   let body: BodyInit | undefined;
   if (opts.form) {
@@ -82,6 +84,11 @@ async function request<T>(path: string, opts: FetchOpts = {}): Promise<T> {
 
   if (isEnvelope(json)) return (json.rObj ?? {}) as T;
   return (json ?? ({} as T)) as T;
+}
+
+/** Every request is tracked so the global loader shows while it is in flight. */
+function request<T>(path: string, opts: FetchOpts = {}): Promise<T> {
+  return trackRequest(doRequest<T>(path, opts));
 }
 
 async function errorFrom(res: Response): Promise<ApiError> {

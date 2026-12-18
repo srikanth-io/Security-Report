@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Check, Download, ExternalLink, RefreshCcw, Send } from 'lucide-react';
+import { Check, Download, ExternalLink, Maximize2, MoveHorizontal, RefreshCcw, Send, ZoomIn, ZoomOut } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -9,6 +9,7 @@ import { isLive } from '../lib/status';
 import { Card, SectionCard } from '../components/ui/card';
 import { Alert } from '../components/ui/alert';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { TableSkeleton } from '../components/ui/misc';
@@ -43,6 +44,154 @@ type IssuedRound = {
 
 type RoundDetail = IssuedRound & { engagement?: { id: string; title: string } };
 
+const PAGE_W = 794; // A4 width in CSS px at 96 dpi
+const PAGE_H = 1123; // A4 height in CSS px
+const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300];
+type Zoom = 'fitWidth' | number;
+
+/**
+ * Report preview: the HTML is drawn at A4 width and scaled with zoom
+ * controls (fit width or a fixed percentage). The iframe keeps its own
+ * height and the viewport scrolls, so the whole document can be checked.
+ * `fill` makes it take the height of a parent (used in the full-size dialog).
+ * Same-origin sandbox lets us read the document height; scripts stay blocked.
+ */
+function ReportPreview({
+  previewUrl,
+  previewKey,
+  roundLabel,
+  onRefresh,
+  onExpand,
+  title,
+  fill = false,
+}: {
+  previewUrl: string;
+  previewKey: number;
+  roundLabel: string;
+  onRefresh: () => void;
+  onExpand?: () => void;
+  title?: string;
+  fill?: boolean;
+}) {
+  const t = ui.finding.issue;
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [viewW, setViewW] = useState(0);
+  const [docH, setDocH] = useState(PAGE_H);
+  const [pageCount, setPageCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageTops = useRef<number[]>([]);
+  const [zoom, setZoom] = useState<Zoom>('fitWidth');
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      setViewW(entry.contentRect.width);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const fitScale = viewW > 0 ? Math.min(viewW / PAGE_W, 1.5) : 1;
+  const scale = zoom === 'fitWidth' ? fitScale : zoom / 100;
+  const pct = Math.round(scale * 100);
+
+  const zoomOut = () => setZoom([...ZOOM_STEPS].reverse().find((z) => z < pct) ?? ZOOM_STEPS[0]);
+  const zoomIn = () => setZoom(ZOOM_STEPS.find((z) => z > pct) ?? ZOOM_STEPS[ZOOM_STEPS.length - 1]);
+
+  // The page on screen is the last page whose top has scrolled past the
+  // upper third of the viewport. Tops are measured in the document's own px.
+  const updateCurrent = () => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const probe = vp.scrollTop + vp.clientHeight / 3;
+    let idx = 0;
+    pageTops.current.forEach((top, i) => {
+      if (top * scale <= probe) idx = i;
+    });
+    setCurrentPage(idx + 1);
+  };
+  useEffect(() => {
+    updateCurrent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scale, pageCount]);
+
+  return (
+    <div className={`flex min-h-0 flex-col ${fill ? 'h-full' : ''}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {title && <h3 className="m-0 mr-auto font-display text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>}
+        <div className={`flex flex-wrap items-center gap-2 ${title ? '' : 'ml-auto'}`}>
+          <Button variant="outline" size="icon-sm" aria-label={t.refresh} title={t.refresh} onClick={onRefresh}>
+            <RefreshCcw aria-hidden="true" />
+          </Button>
+          <Button variant="outline" size="icon-sm" asChild>
+            <a href={previewUrl} target="_blank" rel="noreferrer" aria-label={t.openNewTab} title={t.openNewTab}>
+              <ExternalLink aria-hidden="true" />
+            </a>
+          </Button>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
+          <Button variant="outline" size="icon-sm" aria-label={t.zoomOut} title={t.zoomOut} onClick={zoomOut}>
+            <ZoomOut aria-hidden="true" />
+          </Button>
+          <span className="min-w-[3rem] text-center text-sm tabular-nums text-muted-foreground">{t.zoomLabel(pct)}</span>
+          <Button variant="outline" size="icon-sm" aria-label={t.zoomIn} title={t.zoomIn} onClick={zoomIn}>
+            <ZoomIn aria-hidden="true" />
+          </Button>
+          <span className="min-w-[6.5rem] text-center text-sm tabular-nums text-muted-foreground">{t.pageOf(currentPage, pageCount)}</span>
+          <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
+          <Button
+            variant={zoom === 'fitWidth' ? 'secondary' : 'outline'}
+            size="icon-sm"
+            aria-label={t.fitWidth}
+            title={t.fitWidth}
+            onClick={() => setZoom('fitWidth')}
+          >
+            <MoveHorizontal aria-hidden="true" />
+          </Button>
+          {onExpand && (
+            <>
+              <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
+              <Button variant="outline" size="icon-sm" aria-label={t.expand} title={t.expand} onClick={onExpand}>
+                <Maximize2 aria-hidden="true" />
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div
+        ref={viewportRef}
+        onScroll={updateCurrent}
+        className={`mt-3 overflow-auto rounded-xl bg-muted p-4 ${fill ? 'min-h-0 flex-1' : 'h-[calc(100vh-14rem)] min-h-[420px]'}`}
+      >
+        <div className="relative mx-auto" style={{ width: PAGE_W * scale, height: docH * scale }}>
+          <iframe
+            key={previewKey}
+            src={previewUrl}
+            title={t.previewFrame(roundLabel)}
+            scrolling="no"
+            onLoad={(e) => {
+              const doc = e.currentTarget.contentDocument;
+              if (!doc) return;
+              setDocH(Math.max(doc.documentElement.scrollHeight, PAGE_H));
+              const scrollY = doc.defaultView?.scrollY ?? 0;
+              const sections = Array.from(doc.querySelectorAll<HTMLElement>('section.page'));
+              pageTops.current = sections.map((el) => el.getBoundingClientRect().top + scrollY);
+              setPageCount(sections.length || Math.max(1, Math.ceil(doc.documentElement.scrollHeight / PAGE_H)));
+            }}
+            // Same-origin needed for the session cookie; sandbox restricts the
+            // preview from running scripts even though the backend already
+            // disables them server-side.
+            sandbox="allow-same-origin"
+            className="absolute left-0 top-0 rounded-sm border-0 bg-white"
+            style={{ width: PAGE_W, height: docH, transform: `scale(${scale})`, transformOrigin: '0 0' }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Preview + issue flow for a round (L17, L17a). One column runs the
  * validator and, when there are zero blockers, lets the tester issue the
@@ -66,6 +215,7 @@ export function IssueTab({
   const t = ui.finding.issue;
   const [result, setResult] = useState<ValidationResponse | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   // The preview endpoint is same-origin to the SPA via the Vite proxy,
   // so the HttpOnly session cookie goes with the iframe request. The
@@ -183,33 +333,14 @@ export function IssueTab({
 
   const preview = (
     <Card className="min-w-0 p-[18px]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="m-0 font-display text-[17px] font-semibold tracking-[-0.01em]">{t.previewTitle}</h3>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="sm" onClick={() => setPreviewKey((n) => n + 1)}>
-            <RefreshCcw aria-hidden="true" />
-            {t.refresh}
-          </Button>
-          <Button variant="outline" size="sm" asChild>
-            <a href={previewUrl} target="_blank" rel="noreferrer">
-              <ExternalLink aria-hidden="true" />
-              {t.openNewTab}
-            </a>
-          </Button>
-        </div>
-      </div>
-      <div className="mt-4 rounded-xl bg-muted p-3">
-        <iframe
-          key={previewKey}
-          src={previewUrl}
-          title={t.previewFrame(roundLabel)}
-          // Same-origin needed for the session cookie; sandbox restricts the
-          // preview from running scripts even though the backend already
-          // disables them server-side.
-          sandbox="allow-same-origin"
-          className="h-[800px] w-full rounded-sm border-0 bg-white"
-        />
-      </div>
+      <ReportPreview
+        title={t.previewTitle}
+        previewUrl={previewUrl}
+        previewKey={previewKey}
+        roundLabel={roundLabel}
+        onRefresh={() => setPreviewKey((n) => n + 1)}
+        onExpand={() => setPreviewOpen(true)}
+      />
     </Card>
   );
 
@@ -337,7 +468,24 @@ export function IssueTab({
         </SectionCard>
       </div>
 
-      <div className="min-w-0 flex-[2_1_480px]">{preview}</div>
+      <div className="min-w-0 flex-[2_1_480px] lg:sticky lg:top-20 lg:self-start">{preview}</div>
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="flex h-[92vh] max-h-[92vh] max-w-[min(1200px,96vw)] flex-col overflow-hidden p-5">
+          <DialogHeader>
+            <DialogTitle>{t.previewFrame(roundLabel)}</DialogTitle>
+          </DialogHeader>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <ReportPreview
+              fill
+              previewUrl={previewUrl}
+              previewKey={previewKey}
+              roundLabel={roundLabel}
+              onRefresh={() => setPreviewKey((n) => n + 1)}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={confirmOpen}

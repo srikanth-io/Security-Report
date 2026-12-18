@@ -56,6 +56,7 @@ export function ReferencesSection() {
       fields={fields}
       empty={t.empty}
       rowSummary={(r) => r.label}
+      editMode="sheet"
     />
   );
 }

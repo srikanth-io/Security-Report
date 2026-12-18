@@ -46,6 +46,7 @@ export function GlossarySection() {
       fields={fields}
       empty={t.empty}
       rowSummary={(r) => r.term}
+      editMode="sheet"
     />
   );
 }

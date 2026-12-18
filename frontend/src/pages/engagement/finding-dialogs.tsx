@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
-import { cn, codeToText } from '../../lib/utils';
+import { codeToText } from '../../lib/utils';
 import { OWASP_TOP_10_2025 } from '../../lib/types';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
@@ -20,6 +20,8 @@ import { Skeleton } from '../../components/ui/misc';
 import { EmptyState, ErrorState, Field, KeyValueList, Mono, Muted } from '../../components/page';
 import { useToast } from '../../providers/toast.provider';
 import { owaspShort } from './format';
+import { RadioGroup, RadioGroupItem } from '../../components/ui/radio-group';
+import { Label } from '../../components/ui/label';
 
 const errorText = (e: unknown, fallback: string) =>
   codeToText(e instanceof ApiError ? e.code : 'HTTP_0', fallback);
@@ -237,28 +239,28 @@ export function FromLibraryDialog({
                 onChange={(e) => setSearch(e.target.value)}
               />
               {templates.length === 0 && <Muted>{t.noMatch}</Muted>}
-              <div role="radiogroup" aria-label={t.templates} className="flex max-h-[280px] flex-col gap-2.5 overflow-y-auto">
+              <RadioGroup
+                value={selected ?? ''}
+                onValueChange={(v) => setSelected(v)}
+                aria-label={t.templates}
+                className="max-h-[280px] overflow-y-auto"
+              >
                 {templates.map((x) => {
-                  const active = x.id === selected;
+                  const id = `tpl-${x.id}`;
                   return (
-                    <button
+                    <Label
                       key={x.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setSelected(x.id)}
-                      className={cn(
-                        'flex w-full items-center justify-between gap-2.5 rounded-xl border bg-background px-3 py-2.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        active ? 'border-primary ring-1 ring-primary' : 'border-border',
-                      )}
+                      htmlFor={id}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-primary"
                     >
-                      <span className="min-w-0">{x.title}</span>
+                      <RadioGroupItem id={id} value={x.id} />
+                      <span className="min-w-0 flex-1">{x.title}</span>
                       {x.owaspTop10 && <Mono className="text-muted-foreground">{owaspShort(x.owaspTop10)}</Mono>}
-                    </button>
+                    </Label>
                   );
                 })}
-              </div>
-              <KeyValueList rows={[{ label: t.newCode, value: nextCode, mono: true }]} />
+              </RadioGroup>
+                            <KeyValueList rows={[{ label: t.newCode, value: nextCode, mono: true }]} />
             </>
           )}
           {err && <Alert variant="error" title={err} />}

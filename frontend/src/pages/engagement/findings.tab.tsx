@@ -13,13 +13,14 @@ import { Card } from '../../components/ui/card';
 import { Checkbox } from '../../components/ui/checkbox';
 import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
-import { Table, TableSkeleton } from '../../components/ui/misc';
+import { TableSkeleton } from '../../components/ui/misc';
 import { Tooltip } from '../../components/ui/tooltip';
 import { SeverityBadge } from '../../components/severity-badge';
 import { StatusBadge } from '../../components/status-badge';
 import { EmptyState, ErrorState, LockedBanner, Mono, Muted, Pager, Stack } from '../../components/page';
 import { AddFindingDialog, FromLibraryDialog } from './finding-dialogs';
 import { formatDate, owaspShort } from './format';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
 
 type SnapshotLite = { findingId: string; status: string; severity: string; cvssScore: number; cvssVector: string };
 type Row = FindingListItem & { firstSeenRoundId?: string | null; snapshot: SnapshotLite | null };
@@ -236,59 +237,57 @@ export function FindingsTab({
       {filtered.length > 0 && (
         <>
           <Card className="p-2.5">
-            <Table minWidth={860}>
-              <thead>
-                <tr>
-                  <th scope="col">{t.colId}</th>
-                  <th scope="col">{t.colSeverity}</th>
-                  <th scope="col">{t.colCvss}</th>
-                  <th scope="col">{t.colTitle}</th>
-                  <th scope="col">{t.colOwasp}</th>
-                  <th scope="col">{t.colStatus}</th>
-                  {isRetest && <th scope="col">{t.colRound}</th>}
-                  <th scope="col" className="w-12">
+            <Table style={{ minWidth: 860 }}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">{t.colId}</TableHead>
+                  <TableHead scope="col">{t.colSeverity}</TableHead>
+                  <TableHead scope="col">{t.colCvss}</TableHead>
+                  <TableHead scope="col">{t.colTitle}</TableHead>
+                  <TableHead scope="col">{t.colOwasp}</TableHead>
+                  <TableHead scope="col">{t.colStatus}</TableHead>
+                  {isRetest && <TableHead scope="col">{t.colRound}</TableHead>}
+                  <TableHead scope="col" className="w-12">
                     <span className="sr-only">{t.colActions}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {pageRows.map((f) => {
                   const href = `/engagements/${engagementId}/rounds/${roundId}/findings/${f.id}`;
                   const state = roundState(f);
                   return (
-                    <tr key={f.id}>
-                      <th scope="row" className="whitespace-nowrap">
+                    <TableRow key={f.id}>
+                      <TableHead scope="row" className="whitespace-nowrap">
                         <Link to={href} className="font-mono text-[13px] font-medium">
                           {f.code}
                         </Link>
-                      </th>
-                      <td>{f.snapshot && <SeverityBadge severity={f.snapshot.severity} />}</td>
-                      <td>{f.snapshot && <Mono>{f.snapshot.cvssScore.toFixed(1)}</Mono>}</td>
-                      <td>{f.shortTitle ?? f.title}</td>
-                      <td>{f.owaspTop10 && <Mono title={f.owaspTop10}>{owaspShort(f.owaspTop10)}</Mono>}</td>
-                      <td>
+                      </TableHead>
+                      <TableCell>{f.snapshot && <SeverityBadge severity={f.snapshot.severity} />}</TableCell>
+                      <TableCell>{f.snapshot && <Mono>{f.snapshot.cvssScore.toFixed(1)}</Mono>}</TableCell>
+                      <TableCell>{f.shortTitle ?? f.title}</TableCell>
+                      <TableCell>{f.owaspTop10 && <Tooltip label={f.owaspTop10}><Mono>{owaspShort(f.owaspTop10)}</Mono></Tooltip>}</TableCell>
+                      <TableCell>
                         {f.snapshot ? <StatusBadge status={f.snapshot.status} /> : <Muted>{t.notInRound}</Muted>}
-                      </td>
+                      </TableCell>
                       {isRetest && (
-                        <td>
+                        <TableCell>
                           {state === 'retested' && <span className="text-[13px]">{t.retested}</span>}
                           {state === 'new' && <span className="text-[13px]">{t.isNew}</span>}
                           {state === 'notRetested' && <Muted>{t.notRetested}</Muted>}
-                        </td>
+                        </TableCell>
                       )}
-                      <td className="text-right">
-                        <Tooltip label={t.open(f.code)}>
+                      <TableCell className="text-right">
                           <Button asChild variant="ghost" size="icon-sm">
                             <Link to={href} aria-label={t.open(f.code)}>
                               <ChevronRight aria-hidden="true" />
                             </Link>
                           </Button>
-                        </Tooltip>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
+              </TableBody>
             </Table>
           </Card>
           <Pager

@@ -41,6 +41,17 @@ export const engagement = {
   },
 
   overview: {
+    deleteCard: {
+      title: 'Danger zone',
+      description: 'Deleting removes this engagement with its rounds, findings and evidence.',
+      action: 'Delete engagement',
+      blocked: 'An issued round exists, so this engagement cannot be deleted.',
+      confirmTitle: (name: string) => `Delete ${name}?`,
+      confirmBody: 'All rounds, findings and evidence for this engagement will be removed. This cannot be undone.',
+      confirm: 'Delete engagement',
+      deleted: (name: string) => `${name} deleted`,
+      failed: 'Could not delete the engagement',
+    },
     stats: {
       live: 'Live findings',
       liveNote: (round: string) => `in ${round}`,
