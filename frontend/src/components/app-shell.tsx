@@ -25,7 +25,7 @@ const nav = [
 export function AppShell() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <div className="px-8 pt-4">
+      <div className="px-4 pt-4 sm:px-8">
         <TopNav />
       </div>
       <main className="mx-auto w-full max-w-page flex-1 px-8">
@@ -38,7 +38,7 @@ export function AppShell() {
 function TopNav() {
   const { pathname } = useLocation();
   return (
-    <header className="surface mx-auto flex max-w-page items-center gap-3 rounded-nav py-2 pl-5 pr-2.5">
+    <header className="surface mx-auto flex w-full max-w-[1100px] items-center gap-4 rounded-nav border border-border py-2.5 pl-5 pr-2.5 shadow-md">
       <div className="flex min-w-max flex-1 items-center">
         <Link to="/" aria-label={t.brand.home} className="no-underline">
           <Wordmark />
@@ -62,7 +62,7 @@ function TopNav() {
         ))}
       </nav>
 
-      <div className="flex min-w-max flex-1 items-center justify-end gap-1.5">
+      <div className="flex min-w-max flex-1 items-center justify-end gap-2">
         <GlobalSearch />
         <ThemeToggle />
         <ProfileMenu />
@@ -93,7 +93,7 @@ function GlobalSearch() {
   return (
     <form
       role="search"
-      className="relative min-w-[130px] flex-[0_1_200px]"
+      className="relative min-w-[180px] w-[320px] max-w-full"
       onSubmit={(e) => {
         e.preventDefault();
         const term = q.trim();

@@ -268,17 +268,18 @@ export function Pager({
   );
 }
 
-/** Wordmark (LC46): text only, the dot in the secondary colour. */
+/** Wordmark: the Security.Report logo (public/security-report-logo.svg). */
 export function Wordmark({ size = 18 }: { size?: number }) {
   return (
-    <span
-      className="whitespace-nowrap font-display font-bold tracking-[-0.03em] text-foreground"
-      style={{ fontSize: size }}
-    >
-      {ui.common.brand.first}
-      <span className="text-muted-foreground">.</span>
-      {ui.common.brand.second}
-    </span>
+    <img
+      src="/security-report-logo.svg"
+      alt={ui.common.brand.first + ui.common.brand.second}
+      width={Math.round(size * 7.36 * 1.6)}
+      height={Math.round(size * 1.6)}
+      className="block h-auto select-none"
+      style={{ height: size * 1.6, width: 'auto' }}
+      draggable={false}
+    />
   );
 }
 
