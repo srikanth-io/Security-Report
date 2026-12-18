@@ -212,7 +212,7 @@ export function LoginPage() {
         {!locked && (
           <Button
             variant="link"
-            className="-mt-2 h-auto self-start p-0 text-xs"
+            className="-mt-2 h-auto self-end p-0 text-xs"
             onClick={() => navigate('/forgot-password')}
             type="button"
           >
