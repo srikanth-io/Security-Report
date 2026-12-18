@@ -14,7 +14,6 @@ import { ClientDetailPage } from './pages/client-detail.page';
 import { EngagementsPage } from './pages/engagements.page';
 import { NewEngagementPage } from './pages/new-engagement.page';
 import { EngagementDetailPage } from './pages/engagement-detail.page';
-import { KitPage } from './pages/kit.page';
 import { SearchPage } from './pages/search.page';
 import { FindingEditorPage } from './pages/finding-editor.page';
 
@@ -70,7 +69,6 @@ export function App() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="settings/:section" element={<SettingsPage />} />
         <Route path="search" element={<SearchPage />} />
-        <Route path="kit" element={<KitPage />} />
       </Route>
     </Routes>
   );
