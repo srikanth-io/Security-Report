@@ -113,6 +113,7 @@ export const common = {
   },
   testResult: { pass: 'Pass', fail: 'Fail', 'not tested': 'Not tested', 'not-tested': 'Not tested', 'n/a': 'N/A' },
   auth: {
+    kicker: 'Local pentest console',
     tagline: 'Every finding. Every retest. One report.',
     points: [
       { title: 'Findings as structured data', body: 'Scores, steps, evidence and remediation in one place.' },
