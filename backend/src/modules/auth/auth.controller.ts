@@ -30,9 +30,18 @@ const PasswordLoginSchema = z.object({
   totp: z.string().optional(),
   recoveryCode: z.string().optional(),
 });
+// Password policy mirrors the frontend first-run UI (§14, defence in depth):
+// ≥12 characters with three of upper/lower/digit/symbol.
+const PASSWORD_CLASSES = [/[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z0-9]/] as const;
 const FirstRunSchema = z.object({
   username: z.string().min(3).max(64),
-  password: z.string().min(10),
+  password: z
+    .string()
+    .min(12, 'Password must be at least 12 characters')
+    .refine(
+      (pw) => PASSWORD_CLASSES.filter((re) => re.test(pw)).length >= 3,
+      'Password must include three of: upper case, lower case, digit, symbol',
+    ),
   fullName: z.string().optional(),
   email: z.string().email().optional(),
 });
