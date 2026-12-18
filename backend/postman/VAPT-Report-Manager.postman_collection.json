@@ -2,11 +2,11 @@
   "info": {
     "_postman_id": "e4e5a9c0-5c29-4f32-9d6c-vapt-collection-001",
     "name": "VAPT Report Manager API",
-    "description": "Full API surface for the VAPT Report Manager. Collection expects a running backend at {{baseUrl}} (default http://127.0.0.1:3010). Session cookie is managed automatically by Postman after /auth/login. For full bootstrap on a fresh DB: run First-run status, First-run setup, then every other request can proceed. For an already-seeded DB: run Login with password, then anything.",
+    "description": "Full API surface for the VAPT Report Manager. Collection expects a running backend at {{baseUrl}} (default http://127.0.0.1:3000). Session cookie is managed automatically by Postman after /auth/login. For full bootstrap on a fresh DB: run First-run status, First-run setup, then every other request can proceed. For an already-seeded DB: run Login with password, then anything.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl",        "value": "http://127.0.0.1:3010", "type": "string" },
+    { "key": "baseUrl",        "value": "http://127.0.0.1:3000", "type": "string" },
     { "key": "username",       "value": "srikanth",              "type": "string" },
     { "key": "password",       "value": "TestPassword123!",      "type": "string" },
     { "key": "engagementId",   "value": "",                      "type": "string" },

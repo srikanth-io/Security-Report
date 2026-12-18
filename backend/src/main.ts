@@ -58,7 +58,7 @@ async function bootstrap() {
   (app as any).useBodyParser('urlencoded', { limit: BODY_LIMIT, extended: false });
 
   app.setGlobalPrefix('api');
-  const port = Number(process.env.PORT ?? 3010);
+  const port = Number(process.env.PORT ?? 3000);
   await app.listen(port, '127.0.0.1');
   // bound to localhost only — see CLAUDE.md §14 Security
   console.log(`API listening on http://127.0.0.1:${port}`);
