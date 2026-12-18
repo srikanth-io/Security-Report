@@ -2,36 +2,93 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tokens aligned with VAPT-report-template.html (CLAUDE.md §16): accent
-   #2F5BFF, ink + panel neutrals, severity palette in tailwind.config. */
+/* Design tokens — v2 UI mockup (Dec 2026 refresh).
+   Light + dark themes mirror the mockup's .L / .D classes. Severity colours
+   are desaturated so the on-screen chrome never fights the content; the
+   printed PDF still uses the original vivid palette in packages/report. */
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 222 24% 12%;
+    --foreground: 240 10% 4%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 24% 12%;
+    --card-foreground: 240 10% 4%;
 
-    --muted: 222 20% 96%;
-    --muted-foreground: 222 10% 40%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 4%;
+
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 40%;
 
     --primary: 226 100% 59%;              /* #2F5BFF */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 222 20% 96%;
-    --secondary-foreground: 222 24% 12%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 10% 4%;
 
-    --accent: 226 100% 59%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 240 7% 94%;                 /* #EFEFF1 — soft active tint */
+    --accent-foreground: 240 10% 4%;
 
-    --destructive: 343 73% 45%;           /* severity critical */
+    --destructive: 0 73% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 222 16% 90%;
-    --input: 222 16% 90%;
+    --border: 240 6% 90%;                 /* #E4E4E7 */
+    --input: 240 6% 90%;
     --ring: 226 100% 59%;
 
-    --radius: 12px;
+    --surface: 0 0% 98%;                  /* #FAFAFA — top-nav + sidebar bg */
+
+    /* Severity + status — new palette */
+    --sev-critical: 345 81% 38%;          /* #B3123A */
+    --sev-high: 25 100% 32%;              /* #A14400 */
+    --sev-medium: 46 100% 24%;            /* #7A5E00 */
+    --sev-low: 211 80% 30%;               /* #0F4C8A */
+    --sev-info: 240 4% 40%;               /* neutral muted */
+    --state-ok: 152 70% 22%;              /* #11603A */
+    --state-reopen: 268 62% 40%;          /* #5A27A6 */
+
+    --radius: 0.625rem;                   /* 10px — new card radius */
+  }
+
+  .dark {
+    --background: 240 10% 4%;
+    --foreground: 0 0% 98%;
+
+    --card: 240 11% 7%;                   /* #0F0F12 */
+    --card-foreground: 0 0% 98%;
+
+    --popover: 240 11% 7%;
+    --popover-foreground: 0 0% 98%;
+
+    --muted: 240 4% 16%;                  /* #27272A */
+    --muted-foreground: 240 5% 65%;       /* #A1A1AA */
+
+    --primary: 227 100% 65%;              /* #4F73FF */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 4% 16%;
+    --secondary-foreground: 0 0% 98%;
+
+    --accent: 240 7% 12%;                 /* slightly darker than muted */
+    --accent-foreground: 0 0% 98%;
+
+    --destructive: 0 73% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 4% 16%;
+    --input: 240 4% 16%;
+    --ring: 227 100% 65%;
+
+    --surface: 240 11% 5%;                /* #0C0C0E */
+
+    /* Severity brightens in dark to keep contrast */
+    --sev-critical: 350 100% 78%;         /* #FF8FA8 */
+    --sev-high: 23 100% 74%;              /* #FFB07A */
+    --sev-medium: 46 88% 62%;             /* #F4CC4A */
+    --sev-low: 211 85% 76%;               /* #8FC0F5 */
+    --sev-info: 240 5% 65%;
+    --state-ok: 149 54% 63%;              /* #6FD3A0 */
+    --state-reopen: 268 80% 80%;          /* #C3A1F5 */
   }
 
   * {
@@ -47,4 +104,16 @@
   code, kbd, samp {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
   }
+}
+
+/* Severity + status pills use a soft fill (15% of the colour) with full
+   coloured text — matches the mockup's color-mix() approach. */
+@layer components {
+  .pill-sev-critical { @apply bg-sev-critical/15 text-sev-critical; }
+  .pill-sev-high     { @apply bg-sev-high/15     text-sev-high;     }
+  .pill-sev-medium   { @apply bg-sev-medium/15   text-sev-medium;   }
+  .pill-sev-low      { @apply bg-sev-low/15      text-sev-low;      }
+  .pill-sev-info     { @apply bg-sev-info/15     text-sev-info;     }
+  .pill-state-ok     { @apply bg-state-ok/15     text-state-ok;     }
+  .pill-state-reopen { @apply bg-state-reopen/15 text-state-reopen; }
 }

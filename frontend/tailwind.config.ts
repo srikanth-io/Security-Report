@@ -1,8 +1,9 @@
 import type { Config } from 'tailwindcss';
 import animate from 'tailwindcss-animate';
 
-// Tokens mirror packages/report/VAPT-report-template.html (CLAUDE.md §16) so a
-// finding card in the UI reads the same as the printed figure in the PDF.
+// Tokens mirror the v2 UI mockup (Dec 2026 refresh). The PDF renderer in
+// packages/report keeps its own print palette — these colours drive the app
+// chrome only.
 export default {
   darkMode: ['class'],
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -11,7 +12,7 @@ export default {
       center: true,
       padding: '2rem',
       screens: {
-        '2xl': '1440px',
+        '2xl': '1200px',
       },
     },
     extend: {
@@ -21,6 +22,7 @@ export default {
         ring: 'hsl(var(--ring))',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
+        surface: 'hsl(var(--surface))',
         primary: {
           DEFAULT: 'hsl(var(--primary))',
           foreground: 'hsl(var(--primary-foreground))',
@@ -41,24 +43,21 @@ export default {
           DEFAULT: 'hsl(var(--accent))',
           foreground: 'hsl(var(--accent-foreground))',
         },
+        popover: {
+          DEFAULT: 'hsl(var(--popover))',
+          foreground: 'hsl(var(--popover-foreground))',
+        },
         card: {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
-        sev: {
-          critical: '#C81E4A',
-          high: '#F08A3C',
-          medium: '#F4CC4A',
-          low: '#7FB2EC',
-          info: '#B8BFCA',
-        },
-        st: {
-          confirmed: '#C81E4A',
-          failed: '#F08A3C',
-          closed: '#1E7F4F',
-          reopened: '#7A3FD1',
-          none: '#B8BFCA',
-        },
+        'sev-critical': 'hsl(var(--sev-critical))',
+        'sev-high': 'hsl(var(--sev-high))',
+        'sev-medium': 'hsl(var(--sev-medium))',
+        'sev-low': 'hsl(var(--sev-low))',
+        'sev-info': 'hsl(var(--sev-info))',
+        'state-ok': 'hsl(var(--state-ok))',
+        'state-reopen': 'hsl(var(--state-reopen))',
       },
       borderRadius: {
         lg: 'var(--radius)',

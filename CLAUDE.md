@@ -365,27 +365,41 @@ Pages import only from `packages/ui`: `DataTable`, `FormField`, `TextInput`, `Ma
 
 ---
 
-## 16. Design system (from `VAPT-report-template.html`)
+## 16. Design system
 
-**Brand accent:** `#2F5BFF` (change `--accent`)
+There are **two palettes**, intentionally different:
 
-**Severity palette** (used in pills, bars, score fills):
+- **App palette** — drives the on-screen chrome (dashboard, forms, tables). Lives in `frontend/src/styles/globals.css`. Muted severity colours so content stays the loudest thing on screen.
+- **Print palette** — drives the generated PDF. Lives in `packages/report/.../print.css` (ported from `VAPT-report-template.html`). Vivid severity colours for paper.
+
+### App palette (v2 — Dec 2026 refresh)
+
+**Light theme:**
+- `--background: #FFFFFF` · `--foreground: #09090B` · `--card: #FFFFFF` · `--muted: #F4F4F5` · `--muted-foreground: #63636B` · `--border: #E4E4E7`
+- `--primary: #2F5BFF` · `--accent: #EFEFF1` · `--surface: #FAFAFA` (top-nav + sidebar bg)
+- `--destructive: #DC2626`
+
+**Dark theme** (`.dark`):
+- `--background: #09090B` · `--foreground: #FAFAFA` · `--card: #0F0F12` · `--muted: #27272A` · `--muted-foreground: #A1A1AA` · `--border: #27272A`
+- `--primary: #4F73FF` · `--surface: #0C0C0E`
+
+**Severity + state (app):**
+- Light: Critical `#B3123A` · High `#A14400` · Medium `#7A5E00` · Low `#0F4C8A` · Informational muted grey · OK `#11603A` · Reopen `#5A27A6`
+- Dark lifts each one for contrast (`#FF8FA8` / `#FFB07A` / `#F4CC4A` / `#8FC0F5` / `#6FD3A0` / `#C3A1F5`)
+
+Pills use `color-mix(... 15%)` fills with full-colour text — exposed as `.pill-sev-critical`, `.pill-sev-high`, `.pill-sev-medium`, `.pill-sev-low`, `.pill-sev-info`, `.pill-state-ok`, `.pill-state-reopen`.
+
+### Print palette (unchanged — matches `VAPT-report-template.html`)
 - Critical `#C81E4A` · High `#F08A3C` · Medium `#F4CC4A` · Low `#7FB2EC` · Informational `#B8BFCA`
+- OK `#1E7F4F` · Reopen `#7A3FD1`
+- Status tokens: `st-confirmed`, `st-failed`, `st-closed`, `st-reopened`, `st-none`
 
-**Status pill tokens:** `st-confirmed`, `st-failed`, `st-closed`, `st-reopened`, `st-none`
+### Shared across both palettes
+**Fonts:** Body — Inter 400/500/600 · Display — Space Grotesk 500/600/700 · Mono — JetBrains Mono 400/500 (commands, round labels, CVSS vectors, short codes).
 
-**Semantic:** `--ok: #1E7F4F`, `--reopen: #7A3FD1`
+**App chrome** (from `VAPT Report Manager app UI - Light.html`): horizontal top nav with brand "Security Report" (Space Grotesk bold), three nav items (Dashboard · Clients · Library), global search, theme toggle, profile avatar menu. Content container 1200px max-width, 32 px side padding, breadcrumb line under the header. Cards: 1 px border, `border-radius: 0.625rem` (10 px), `--card` fill. Controls: 36 px tall, 6 px radius. Pills: `border-radius: 999px`, padding `1px 9px`, 12 px/500 text.
 
-**Neutrals:** `--ink`, `--ink-2`, `--muted`, `--line`, `--panel`, `--soft`, `--grey`, `--paper`
-
-**Fonts:**
-- Body — Inter 400/500/600
-- Display — Space Grotesk 500/600/700
-- Mono — JetBrains Mono 400/500 (commands, labels, CVSS vectors)
-
-**Layout tokens:** A4 page = 794 × 1123 px at 96 dpi. Grid utilities `.grid-2`, `.grid-3`, `.grid-5`. Panels `.panel` (radius 16), cards `.card` (1px line + radius 16), soft blocks `.soft`. Pills `.pill` (radius 999).
-
-When porting the template CSS into `packages/report`, keep the token names (`--accent`, severity vars, `sev-*` + `st-*` classes) — they're already referenced across the report.
+**Print chrome** (from `VAPT-report-template.html`): A4 page = 794 × 1123 px at 96 dpi. `.panel` + `.card` 16 px radius, grid utilities `.grid-2`/`.grid-3`/`.grid-5`. Keep token names intact when porting.
 
 ---
 
