@@ -59,7 +59,7 @@ export function AddFindingDialog({
 
   const create = useMutation({
     mutationFn: () =>
-      api.post<{ id: string }>(`/engagements/${engagementId}/findings`, {
+      api.post<{ id: string }>(`/engagements/${engagementId}/createFinding`, {
         title: title.trim(),
         shortTitle: shortTitle || undefined,
         owaspTop10,
@@ -189,13 +189,13 @@ export function FromLibraryDialog({
 
   const list = useQuery({
     queryKey: ['library'],
-    queryFn: () => api.get<LibraryTemplate[]>('/library/findings'),
+    queryFn: () => api.get<LibraryTemplate[]>('/library/listLibraryFindings'),
     enabled: open,
   });
 
   const add = useMutation({
     mutationFn: (libraryId: string) =>
-      api.post<{ id: string; code: string }>(`/engagements/${engagementId}/findings/from-library/${libraryId}`),
+      api.post<{ id: string; code: string }>(`/engagements/${engagementId}/createFindingFromLibrary/${libraryId}`),
     onSuccess: (finding) => {
       qc.invalidateQueries({ queryKey: ['findings', engagementId] });
       qc.invalidateQueries({ queryKey: ['round-snapshots', roundId] });

@@ -47,7 +47,7 @@ export function ClientFormDialog({
   const save = useMutation({
     mutationFn: () => {
       const body = { name: name.trim(), shortCode };
-      return initial ? api.patch<Client>(`/clients/${initial.id}`, body) : api.post<Client>('/clients', body);
+      return initial ? api.patch<Client>(`/clients/updateClient/${initial.id}`, body) : api.post<Client>('/clients/createClient', body);
     },
     onSuccess: (client) => {
       qc.invalidateQueries({ queryKey: ['clients'] });

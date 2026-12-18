@@ -55,7 +55,7 @@ export function ForgotPasswordPage() {
     setNotFound(false);
     setBusy(true);
     try {
-      const res = await api.post<LookupResult>('/auth/forgot/lookup', { identifier: value });
+      const res = await api.post<LookupResult>('/auth/forgotPassword', { identifier: value });
       if (!res.found) {
         setNotFound(true);
         return;
@@ -86,7 +86,7 @@ export function ForgotPasswordPage() {
         ? { recoveryCode: trim(recovery) }
         : { totp: code };
     try {
-      const res = await api.post<{ requiresSecondFactor?: boolean }>('/auth/forgot/reset', {
+      const res = await api.post<{ requiresSecondFactor?: boolean }>('/auth/resetPassword', {
         identifier,
         password,
         ...factor,

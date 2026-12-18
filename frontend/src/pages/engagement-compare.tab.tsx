@@ -59,12 +59,12 @@ export function CompareTab({ engagementId }: { engagementId: string }) {
   const t = ui.engagement.compare;
   const roundsQ = useQuery({
     queryKey: ['rounds', engagementId],
-    queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/rounds`),
+    queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/listRounds`),
   });
   // Compare items carry codes only; the finding ids for the links come from here.
   const findingsQ = useQuery({
     queryKey: ['findings', engagementId],
-    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/findings`),
+    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/listFindings`),
   });
   const idByCode = useMemo(() => new Map((findingsQ.data ?? []).map((f) => [f.code, f.id])), [findingsQ.data]);
 
@@ -84,7 +84,7 @@ export function CompareTab({ engagementId }: { engagementId: string }) {
 
   const compareQ = useQuery({
     queryKey: ['compare', engagementId, fromId, toId],
-    queryFn: () => api.get<CompareVM>(`/engagements/${engagementId}/compare?from=${fromId}&to=${toId}`),
+    queryFn: () => api.get<CompareVM>(`/engagements/${engagementId}/compareRounds?from=${fromId}&to=${toId}`),
     enabled: !!fromId && !!toId && !sameRound,
   });
 

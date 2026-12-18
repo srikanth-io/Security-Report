@@ -16,7 +16,7 @@ export type FindingDetail = {
   closureCriterion: string | null;
 };
 
-/** GET /findings/:id/history — one row per round the finding has a snapshot in. */
+/** GET /findings/getFindingHistory/:id — one row per round the finding has a snapshot in. */
 export type HistoryRow = {
   id: string;
   status: string;

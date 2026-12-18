@@ -43,12 +43,12 @@ export function SearchPage() {
   const has = (s: string | null | undefined) => !!s && s.toLowerCase().includes(needle);
 
   const engagements = useEngagementRows();
-  const clients = useQuery({ queryKey: ['clients'], queryFn: () => api.get<Client[]>('/clients') });
-  const library = useQuery({ queryKey: ['library'], queryFn: () => api.get<Template[]>('/library/findings') });
+  const clients = useQuery({ queryKey: ['clients'], queryFn: () => api.get<Client[]>('/clients/listClients') });
+  const library = useQuery({ queryKey: ['library'], queryFn: () => api.get<Template[]>('/library/listLibraryFindings') });
   const findingQueries = useQueries({
     queries: engagements.rows.map(({ engagement }) => ({
       queryKey: ['findings', engagement.id],
-      queryFn: () => api.get<FindingRow[]>(`/engagements/${engagement.id}/findings`),
+      queryFn: () => api.get<FindingRow[]>(`/engagements/${engagement.id}/listFindings`),
       enabled: !!term,
     })),
   });

@@ -39,7 +39,7 @@ export function OverviewTab({
 }) {
   const matrixQ = useQuery({
     queryKey: ['matrix', engagement.id],
-    queryFn: () => api.get<MatrixVM>(`/engagements/${engagement.id}/matrix`),
+    queryFn: () => api.get<MatrixVM>(`/engagements/${engagement.id}/getFindingsMatrix`),
     enabled: rounds.length > 0,
   });
 
@@ -75,17 +75,17 @@ function Stats({ engagement, round, matrix }: { engagement: Engagement; round: R
   const t = ui.engagement.overview.stats;
   const snapshotsQ = useQuery({
     queryKey: ['round-snapshots', round.id],
-    queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${round.id}/snapshots`),
+    queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${round.id}/listSnapshots`),
   });
   const findingsQ = useQuery({
     queryKey: ['findings', engagement.id],
     queryFn: () =>
-      api.get<Array<FindingListItem & { firstSeenRoundId?: string | null }>>(`/engagements/${engagement.id}/findings`),
+      api.get<Array<FindingListItem & { firstSeenRoundId?: string | null }>>(`/engagements/${engagement.id}/listFindings`),
     enabled: round.kind === 'retest',
   });
   const casesQ = useQuery({
     queryKey: ['test-cases', engagement.id],
-    queryFn: () => api.get<TestCaseLite[]>(`/engagements/${engagement.id}/test-cases`),
+    queryFn: () => api.get<TestCaseLite[]>(`/engagements/${engagement.id}/listTestCases`),
   });
 
   if (snapshotsQ.isLoading) {
@@ -208,7 +208,7 @@ function DocumentControl({
 
   const save = useMutation({
     mutationFn: () =>
-      api.patch<Engagement>(`/engagements/${engagement.id}`, {
+      api.patch<Engagement>(`/engagements/updateEngagement/${engagement.id}`, {
         title: form.title.trim(),
         preparedBy: form.preparedBy.trim(),
         clientReference: form.clientReference.trim(),
@@ -395,7 +395,7 @@ function RoundsCard({
 
   const createFirst = useMutation({
     mutationFn: () =>
-      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/rounds`, { kind: 'initial' }),
+      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/createRound`, { kind: 'initial' }),
     onSuccess: (round) => {
       qc.invalidateQueries({ queryKey: ['rounds', engagementId] });
       toast.success(t.created(round.label));

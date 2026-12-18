@@ -24,7 +24,7 @@ export function ClientDetailPage() {
 
   const clients = useQuery({
     queryKey: ['clients'],
-    queryFn: () => api.get<Client[]>('/clients'),
+    queryFn: () => api.get<Client[]>('/clients/listClients'),
     enabled: !!id,
   });
   const { rows, isLoading, detailsLoading, isError, refetch } = useEngagementRows(id);

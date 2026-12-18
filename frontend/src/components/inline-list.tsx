@@ -42,7 +42,7 @@ const PAGE_SIZE = 25;
 export function InlineList<T extends Row>({
   title,
   description,
-  endpoint,
+  routes,
   listQueryKey,
   fields,
   empty,
@@ -54,8 +54,8 @@ export function InlineList<T extends Row>({
 }: {
   title: string;
   description?: string;
-  /** Backend endpoint relative to /api, e.g. `engagements/<id>/assets`. */
-  endpoint: string;
+  /** Backend route names relative to /api, e.g. `engagements/<id>/listAssets`. */
+  routes: { list: string; create: string; update: string; remove: string };
   /** react-query key used by the list fetch and invalidated on write. */
   listQueryKey: unknown[];
   fields: FieldSpec<T>[];
@@ -84,7 +84,7 @@ export function InlineList<T extends Row>({
 
   const q = useQuery({
     queryKey: listQueryKey,
-    queryFn: () => api.get<T[]>('/' + endpoint),
+    queryFn: () => api.get<T[]>('/' + routes.list),
   });
 
   const [editing, setEditing] = useState<string | null>(null);
@@ -106,7 +106,7 @@ export function InlineList<T extends Row>({
 
   const create = useMutation({
     mutationFn: (input: Partial<T>) =>
-      api.post<T>('/' + endpoint, { ...defaultsOnCreate, ...input }),
+      api.post<T>('/' + routes.create, { ...defaultsOnCreate, ...input }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: listQueryKey });
       toast.success(t.added(title));
@@ -117,7 +117,7 @@ export function InlineList<T extends Row>({
 
   const update = useMutation({
     mutationFn: ({ id, input }: { id: string; input: Partial<T> }) =>
-      api.patch<T>(`/${endpoint}/${id}`, input),
+      api.patch<T>(`/${routes.update}/${id}`, input),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: listQueryKey });
       toast.success(t.saved(title));
@@ -127,7 +127,7 @@ export function InlineList<T extends Row>({
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => api.del(`/${endpoint}/${id}`),
+    mutationFn: (id: string) => api.del(`/${routes.remove}/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: listQueryKey });
       toast.success(t.removed(title));

@@ -43,7 +43,7 @@ export function EvidenceTab({
   const earlierQ = useQueries({
     queries: earlierRounds.map((h) => ({
       queryKey: ['snapshot-raw', h.round.id, findingId],
-      queryFn: () => api.get<RawSnapshot>(`/rounds/${h.round.id}/findings/${findingId}`),
+      queryFn: () => api.get<RawSnapshot>(`/rounds/${h.round.id}/getRoundFinding/${findingId}`),
     })),
   });
   const earlierLoading = earlierQ.some((q) => q.isLoading);

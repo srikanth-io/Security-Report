@@ -46,7 +46,7 @@ export function NewEngagementPage() {
 
   const clients = useQuery({
     queryKey: ['clients'],
-    queryFn: () => api.get<Client[]>('/clients'),
+    queryFn: () => api.get<Client[]>('/clients/listClients'),
   });
 
   const [step, setStep] = useState(0);
@@ -102,7 +102,7 @@ export function NewEngagementPage() {
 
   const create = useMutation({
     mutationFn: async () => {
-      const engagement = await api.post<{ id: string }>('/engagements', {
+      const engagement = await api.post<{ id: string }>('/engagements/createEngagement', {
         clientId,
         title,
         clientReference: clientReference || undefined,
@@ -119,7 +119,7 @@ export function NewEngagementPage() {
       let failedAssets = 0;
       for (const asset of filledAssets) {
         try {
-          await api.post(`/engagements/${engagement.id}/assets`, {
+          await api.post(`/engagements/${engagement.id}/createAsset`, {
             name: asset.name,
             url: asset.url || undefined,
           });

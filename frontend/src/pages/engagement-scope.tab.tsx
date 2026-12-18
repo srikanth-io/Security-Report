@@ -235,7 +235,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
         <InlineList<Asset>
           title={t.assets.title}
           description={t.assets.description}
-          endpoint={`engagements/${engagementId}/assets`}
+          routes={{ list: `engagements/${engagementId}/listAssets`, create: `engagements/${engagementId}/createAsset`, update: `engagements/${engagementId}/updateAsset`, remove: `engagements/${engagementId}/deleteAsset` }}
           listQueryKey={['assets', engagementId]}
           fields={assetFields}
           empty={t.assets.empty}
@@ -248,7 +248,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
           <InlineList<ScopeNote>
             title={t.exclusions.title}
             description={t.exclusions.description}
-            endpoint={`engagements/${engagementId}/scope-notes`}
+            routes={{ list: `engagements/${engagementId}/listScopeNotes`, create: `engagements/${engagementId}/createScopeNote`, update: `engagements/${engagementId}/updateScopeNote`, remove: `engagements/${engagementId}/deleteScopeNote` }}
             listQueryKey={['scope-notes', engagementId]}
             fields={noteFields}
             defaultsOnCreate={{ kind: 'exclusion' }}
@@ -259,7 +259,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
           <InlineList<ScopeNote>
             title={t.constraints.title}
             description={t.constraints.description}
-            endpoint={`engagements/${engagementId}/scope-notes`}
+            routes={{ list: `engagements/${engagementId}/listScopeNotes`, create: `engagements/${engagementId}/createScopeNote`, update: `engagements/${engagementId}/updateScopeNote`, remove: `engagements/${engagementId}/deleteScopeNote` }}
             listQueryKey={['scope-notes', engagementId]}
             fields={noteFields}
             defaultsOnCreate={{ kind: 'constraint' }}
@@ -274,7 +274,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
         <InlineList<Tool>
           title={t.tools.title}
           description={t.tools.description}
-          endpoint={`engagements/${engagementId}/tools`}
+          routes={{ list: `engagements/${engagementId}/listTools`, create: `engagements/${engagementId}/createTool`, update: `engagements/${engagementId}/updateTool`, remove: `engagements/${engagementId}/deleteTool` }}
           listQueryKey={['tools', engagementId]}
           fields={toolFields}
           empty={t.tools.empty}
@@ -286,7 +286,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
         <InlineList<Phase>
           title={t.phases.title}
           description={t.phases.description}
-          endpoint={`engagements/${engagementId}/phases`}
+          routes={{ list: `engagements/${engagementId}/listPhases`, create: `engagements/${engagementId}/createPhase`, update: `engagements/${engagementId}/updatePhase`, remove: `engagements/${engagementId}/deletePhase` }}
           listQueryKey={['phases', engagementId]}
           fields={phaseFields}
           empty={t.phases.empty}
@@ -298,7 +298,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
         <InlineList<TestAccount>
           title={t.accounts.title}
           description={t.accounts.description}
-          endpoint={`engagements/${engagementId}/test-accounts`}
+          routes={{ list: `engagements/${engagementId}/listTestAccounts`, create: `engagements/${engagementId}/createTestAccount`, update: `engagements/${engagementId}/updateTestAccount`, remove: `engagements/${engagementId}/deleteTestAccount` }}
           listQueryKey={['test-accounts', engagementId]}
           fields={accountFields}
           empty={t.accounts.empty}
@@ -313,7 +313,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
           </Alert>
           <InlineList<Incident>
             title={t.incidents.title}
-            endpoint={`engagements/${engagementId}/incidents`}
+            routes={{ list: `engagements/${engagementId}/listIncidents`, create: `engagements/${engagementId}/createIncident`, update: `engagements/${engagementId}/updateIncident`, remove: `engagements/${engagementId}/deleteIncident` }}
             listQueryKey={['incidents', engagementId]}
             fields={incidentFields}
             empty={t.incidents.empty}

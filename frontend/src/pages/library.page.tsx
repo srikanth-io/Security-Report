@@ -1,7 +1,7 @@
 // Library (screens 05 and 05a). The grid lists reusable finding templates;
 // `?template=<id>` (or `?template=new`) opens the template editor as a
 // sub-page of the library. A template is copied into an engagement's draft
-// round through POST /engagements/:id/findings/from-library/:libraryId.
+// round through POST /engagements/:id/createFindingFromLibrary/:libraryId.
 import { useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -70,7 +70,7 @@ export function LibraryPage() {
 
   const list = useQuery({
     queryKey: ['library'],
-    queryFn: () => api.get<LibraryFinding[]>('/library/findings'),
+    queryFn: () => api.get<LibraryFinding[]>('/library/listLibraryFindings'),
   });
 
   if (template) {
@@ -255,7 +255,7 @@ function UseInEngagementDialog({ template, onClose }: { template: LibraryFinding
 
   const engagements = useQuery({
     queryKey: ['engagements'],
-    queryFn: () => api.get<EngagementListItem[]>('/engagements'),
+    queryFn: () => api.get<EngagementListItem[]>('/engagements/listEngagements'),
     enabled: !!template,
   });
 
@@ -266,7 +266,7 @@ function UseInEngagementDialog({ template, onClose }: { template: LibraryFinding
 
   const add = useMutation({
     mutationFn: () =>
-      api.post<{ code?: string }>(`/engagements/${engagementId}/findings/from-library/${template!.id}`),
+      api.post<{ code?: string }>(`/engagements/${engagementId}/createFindingFromLibrary/${template!.id}`),
     onSuccess: (finding) => {
       const engagement = engagements.data?.find((e) => e.id === engagementId);
       qc.invalidateQueries({ queryKey: ['findings', engagementId] });
@@ -438,8 +438,8 @@ function TemplateForm({
         defaultVector: vector.trim() || undefined,
       };
       return initial
-        ? api.patch<LibraryFinding>(`/library/findings/${initial.id}`, body)
-        : api.post<LibraryFinding>('/library/findings', body);
+        ? api.patch<LibraryFinding>(`/library/updateLibraryFinding/${initial.id}`, body)
+        : api.post<LibraryFinding>('/library/createLibraryFinding', body);
     },
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['library'] });
@@ -452,7 +452,7 @@ function TemplateForm({
   });
 
   const remove = useMutation({
-    mutationFn: () => api.del(`/library/findings/${initial!.id}`),
+    mutationFn: () => api.del(`/library/deleteLibraryFinding/${initial!.id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['library'] });
       toast.success(e.removed, initial?.title);

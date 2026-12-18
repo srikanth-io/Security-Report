@@ -90,19 +90,19 @@ export function RoadmapTab({
 
   const round = useQuery({
     queryKey: ['round', roundId],
-    queryFn: () => api.get<RoundWithRoadmap>(`/rounds/${roundId}`),
+    queryFn: () => api.get<RoundWithRoadmap>(`/rounds/getRound/${roundId}`),
   });
 
   const findings = useQuery({
     queryKey: ['findings', engagementId],
-    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/findings`),
+    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/listFindings`),
   });
 
   // Severity and status of each finding in this round: badges on the cards,
   // the suggested buckets and the "not in a bucket" notice.
   const snaps = useQuery({
     queryKey: ['round-snapshots', roundId],
-    queryFn: () => api.get<SnapshotRow[]>(`/rounds/${roundId}/snapshots`),
+    queryFn: () => api.get<SnapshotRow[]>(`/rounds/${roundId}/listSnapshots`),
   });
 
   const [buckets, setBuckets] = useState<RoadmapBucket[]>(DEFAULT_BUCKETS);
@@ -150,7 +150,7 @@ export function RoadmapTab({
 
   const save = useMutation({
     mutationFn: () =>
-      api.put(`/rounds/${roundId}/roadmap`, {
+      api.put(`/rounds/${roundId}/updateRoadmap`, {
         buckets: buckets.map((b) => ({
           priority: b.priority,
           timeline: b.timeline,

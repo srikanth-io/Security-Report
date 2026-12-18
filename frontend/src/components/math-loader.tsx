@@ -1,58 +1,123 @@
+import * as React from 'react';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
 
-// Mathematical loaders (LC50). Parametric curves drawn twice: a track in
-// --bd2 and the same path in --pri with a short dash travelling along it.
-//   lemniscate — route and page loading, full-page overlay (default)
-//   lissajous  — long jobs: PDF render, backup, restore
-//   wave       — inline: buttons, loading toasts, table cells
-type Kind = 'lemniscate' | 'lissajous';
+// Rose-orbit loader: a rose curve r = 4 − s·cos(3θ) traced by a trail of
+// 140 particles that fades behind the head. The curve rotates slowly and
+// its petal depth pulses. Drawn per frame with refs, not React state.
+// Respects prefers-reduced-motion by drawing one still frame.
 
-function path(kind: Kind): string {
-  const n = kind === 'lemniscate' ? 120 : 180;
-  const pts: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const t = (i / n) * 2 * Math.PI;
-    let x: number;
-    let y: number;
-    if (kind === 'lemniscate') {
-      const d = 1 + Math.sin(t) ** 2;
-      x = 50 + (40 * Math.cos(t)) / d;
-      y = 25 + (40 * Math.sin(t) * Math.cos(t)) / d;
-    } else {
-      x = 50 + 38 * Math.sin(3 * t + Math.PI / 2);
-      y = 25 + 20 * Math.sin(2 * t);
-    }
-    pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`);
-  }
-  return pts.join(' ') + ' Z';
+const PARTICLES = 140;
+const TRAIL_SPAN = 0.43;
+const DURATION_MS = 5200;
+const ROTATION_MS = 50000;
+const PULSE_MS = 10000;
+const STROKE = 7.5;
+const ORBIT_R = 4;
+const DETAIL = 1;
+const PETALS = 3;
+const SCALE = 5.5;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+type Pt = { x: number; y: number };
+
+function point(progress: number, detail: number): Pt {
+  const t = progress * Math.PI * 2;
+  const r = ORBIT_R - DETAIL * detail * Math.cos(PETALS * t);
+  return { x: 50 + Math.cos(t) * r * SCALE, y: 50 + Math.sin(t) * r * SCALE };
 }
 
-const PATHS: Record<Kind, string> = { lemniscate: path('lemniscate'), lissajous: path('lissajous') };
+const wrap = (p: number) => ((p % 1) + 1) % 1;
+
+function detailScale(time: number): number {
+  const a = ((time % PULSE_MS) / PULSE_MS) * Math.PI * 2;
+  return 0.52 + ((Math.sin(a + 0.55) + 1) / 2) * 0.48;
+}
+
+function trackPath(detail: number, steps = 480): string {
+  let d = '';
+  for (let i = 0; i <= steps; i++) {
+    const p = point(i / steps, detail);
+    d += `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)} `;
+  }
+  return d.trim();
+}
 
 export function MathLoader({
-  kind = 'lemniscate',
-  size = 140,
+  size = 96,
   label = ui.common.state.loading,
   className,
 }: {
-  kind?: Kind;
   size?: number;
   label?: string;
   className?: string;
 }) {
+  const groupRef = React.useRef<SVGGElement>(null);
+  const pathRef = React.useRef<SVGPathElement>(null);
+
+  React.useEffect(() => {
+    const group = groupRef.current;
+    const track = pathRef.current;
+    if (!group || !track) return;
+
+    const dots: SVGCircleElement[] = Array.from({ length: PARTICLES }, () => {
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('fill', 'currentColor');
+      group.appendChild(c);
+      return c;
+    });
+
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const start = performance.now();
+    let raf = 0;
+
+    const draw = (now: number) => {
+      const time = now - start;
+      const progress = (time % DURATION_MS) / DURATION_MS;
+      const detail = detailScale(time);
+      const rotation = -((time % ROTATION_MS) / ROTATION_MS) * 360;
+      group.setAttribute('transform', `rotate(${rotation.toFixed(2)} 50 50)`);
+      track.setAttribute('d', trackPath(detail));
+      for (let i = 0; i < PARTICLES; i++) {
+        const tail = i / (PARTICLES - 1);
+        const p = point(wrap(progress - tail * TRAIL_SPAN), detail);
+        const fade = Math.pow(1 - tail, 0.56);
+        const node = dots[i];
+        node.setAttribute('cx', p.x.toFixed(2));
+        node.setAttribute('cy', p.y.toFixed(2));
+        node.setAttribute('r', (0.9 + fade * 2.7).toFixed(2));
+        node.setAttribute('opacity', (0.04 + fade * 0.96).toFixed(3));
+      }
+      if (!reduce) raf = requestAnimationFrame(draw);
+    };
+
+    draw(start);
+    return () => {
+      cancelAnimationFrame(raf);
+      dots.forEach((d) => d.remove());
+    };
+  }, []);
+
   return (
-    <svg
+    <div
       role="status"
       aria-label={label}
-      width={size}
-      height={size / 2}
-      viewBox="0 0 100 50"
-      className={cn('shrink-0', className)}
+      className={cn('inline-flex shrink-0 text-foreground', className)}
+      style={{ width: size, height: size }}
     >
-      <path className="mtr" d={PATHS[kind]} />
-      <path className="mth" pathLength={100} d={PATHS[kind]} />
-    </svg>
+      <svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" aria-hidden="true" style={{ overflow: 'visible' }}>
+        <g ref={groupRef}>
+          <path
+            ref={pathRef}
+            stroke="currentColor"
+            strokeWidth={STROKE}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={0.1}
+          />
+        </g>
+      </svg>
+    </div>
   );
 }
 
@@ -82,23 +147,31 @@ export function WaveLoader({
   );
 }
 
-/** Centred loader for a route or section whose shape is not known yet. */
-export function PageLoader({ label = ui.common.loaders.page }: { label?: string }) {
+/** Small boxed card holding the orbit and an optional caption. */
+function LoaderCard({ label, detail }: { label: string; detail?: string }) {
   return (
-    <div className="flex min-h-[320px] flex-col items-center justify-center gap-3">
-      <MathLoader label={label} />
-      <div className="font-semibold">{label}</div>
+    <div className="surface flex min-w-[200px] flex-col items-center gap-3 rounded-xl px-7 py-6">
+      <MathLoader size={96} label={label} />
+      <div className="text-sm font-semibold">{label}</div>
+      {detail && <div className="text-[13px] text-muted-foreground">{detail}</div>}
     </div>
   );
 }
 
-/** Long-job loader: lissajous curve with a progress line under it. */
+/** Centred loader for a route or section whose shape is not known yet. */
+export function PageLoader({ label = ui.common.loaders.page }: { label?: string }) {
+  return (
+    <div className="flex min-h-[320px] items-center justify-center">
+      <LoaderCard label={label} />
+    </div>
+  );
+}
+
+/** Long-job loader: the orbit in a card with a caption. */
 export function JobLoader({ label, detail }: { label: string; detail?: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl bg-muted p-7">
-      <MathLoader kind="lissajous" label={label} />
-      <div className="font-semibold">{label}</div>
-      {detail && <div className="text-[13px] text-muted-foreground">{detail}</div>}
+    <div className="flex justify-center rounded-xl bg-muted p-7">
+      <LoaderCard label={label} detail={detail} />
     </div>
   );
 }

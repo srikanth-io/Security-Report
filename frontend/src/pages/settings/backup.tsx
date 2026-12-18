@@ -25,7 +25,7 @@ export function BackupSection() {
   const [result, setResult] = useState<BackupResult | null>(null);
 
   const run = useMutation({
-    mutationFn: () => api.post<BackupResult>('/backup', { passphrase }),
+    mutationFn: () => api.post<BackupResult>('/backup/createBackup', { passphrase }),
     onSuccess: (data) => {
       setResult(data);
       setPassphrase('');
@@ -44,7 +44,7 @@ export function BackupSection() {
 
   return (
     <>
-      <SectionCard title={t.title} description={t.description} className="max-w-[560px]">
+      <SectionCard title={t.title} description={t.description}>
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
@@ -80,7 +80,7 @@ export function BackupSection() {
       </SectionCard>
 
       {result && (
-        <SectionCard title={t.last.title} description={t.last.description} className="max-w-[560px]">
+        <SectionCard title={t.last.title} description={t.last.description}>
           <KeyValueList
             rows={[
               { label: t.last.file, value: result.filename, mono: true },

@@ -42,7 +42,7 @@ export function RecoveryCodesDialog({
   }, [open, initialCodes]);
 
   const generate = useMutation({
-    mutationFn: () => api.post<{ codes: string[] }>('/auth/recovery-codes', {}),
+    mutationFn: () => api.post<{ codes: string[] }>('/auth/regenerateRecoveryCodes', {}),
     onSuccess: (data) => {
       setCodes(data.codes);
       setSaved(false);

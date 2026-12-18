@@ -66,9 +66,9 @@ export function FindingsTab({
     queryFn: async (): Promise<Row[]> => {
       const [findings, snapshots] = await Promise.all([
         api.get<Array<FindingListItem & { firstSeenRoundId?: string | null }>>(
-          `/engagements/${engagementId}/findings`,
+          `/engagements/${engagementId}/listFindings`,
         ),
-        api.get<SnapshotLite[]>(`/rounds/${roundId}/snapshots`),
+        api.get<SnapshotLite[]>(`/rounds/${roundId}/listSnapshots`),
       ]);
       const byFinding = new Map(snapshots.map((s) => [s.findingId, s]));
       return findings
@@ -120,7 +120,7 @@ export function FindingsTab({
           actions={
             <>
               <Button asChild variant="outline" size="sm">
-                <a href={`/api/rounds/${roundId}/report.pdf`} download>
+                <a href={`/api/rounds/${roundId}/getReportPdf`} download>
                   <Download aria-hidden="true" />
                   {t.downloadPdf}
                 </a>

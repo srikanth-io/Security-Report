@@ -67,23 +67,23 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
     queries: [
       {
         queryKey: ['snapshot-raw', roundId, findingId],
-        queryFn: () => api.get<RawSnapshot>(`/rounds/${roundId}/findings/${findingId}`),
+        queryFn: () => api.get<RawSnapshot>(`/rounds/${roundId}/getRoundFinding/${findingId}`),
       },
       {
         queryKey: ['finding', findingId],
-        queryFn: () => api.get<FindingDetail>(`/findings/${findingId}`),
+        queryFn: () => api.get<FindingDetail>(`/findings/getFinding/${findingId}`),
       },
       {
         queryKey: ['finding-history', findingId],
-        queryFn: () => api.get<HistoryRow[]>(`/findings/${findingId}/history`),
+        queryFn: () => api.get<HistoryRow[]>(`/findings/getFindingHistory/${findingId}`),
       },
       {
         queryKey: ['rounds', engagementId],
-        queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/rounds`),
+        queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/listRounds`),
       },
       {
         queryKey: ['engagement', engagementId],
-        queryFn: () => api.get<Engagement>(`/engagements/${engagementId}`),
+        queryFn: () => api.get<Engagement>(`/engagements/getEngagement/${engagementId}`),
       },
     ],
   });
@@ -133,7 +133,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
         d.cwe !== was.cwe ||
         d.closureCriterion !== was.closureCriterion;
       if (identityChanged) {
-        await api.patch(`/findings/${findingId}`, {
+        await api.patch(`/findings/updateFinding/${findingId}`, {
           title: d.title.trim(),
           shortTitle: opt(d.shortTitle, was.shortTitle),
           affectedAsset: opt(d.affectedAsset, was.affectedAsset),
@@ -143,7 +143,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
           closureCriterion: opt(d.closureCriterion, was.closureCriterion),
         });
       }
-      await api.put(`/rounds/${roundId}/findings/${findingId}`, {
+      await api.put(`/rounds/${roundId}/updateRoundFinding/${findingId}`, {
         status: d.status,
         cvssVector: d.cvssVector,
         description: d.description.filter((p) => p.trim().length > 0),

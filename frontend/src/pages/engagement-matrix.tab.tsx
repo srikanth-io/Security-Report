@@ -54,12 +54,12 @@ export function MatrixTab({ engagementId }: { engagementId: string }) {
 
   const q = useQuery({
     queryKey: ['matrix', engagementId],
-    queryFn: () => api.get<MatrixVM>(`/engagements/${engagementId}/matrix`),
+    queryFn: () => api.get<MatrixVM>(`/engagements/${engagementId}/getFindingsMatrix`),
   });
   // The matrix rows carry codes only; the finding ids for the links come from here.
   const findingsQ = useQuery({
     queryKey: ['findings', engagementId],
-    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/findings`),
+    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/listFindings`),
   });
   const idByCode = useMemo(() => new Map((findingsQ.data ?? []).map((f) => [f.code, f.id])), [findingsQ.data]);
 

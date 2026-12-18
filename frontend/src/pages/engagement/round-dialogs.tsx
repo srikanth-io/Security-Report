@@ -79,7 +79,7 @@ export function StartCorrectionDialog({
 
   const create = useMutation({
     mutationFn: () =>
-      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/rounds`, {
+      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/createRound`, {
         kind: 'correction',
         reportDate: reportDate || undefined,
         notes: notes || undefined,
@@ -184,7 +184,7 @@ export function StartRetestDialog({
 
   const snapshotsQ = useQuery({
     queryKey: ['round-snapshots', latest?.id],
-    queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${latest?.id}/snapshots`),
+    queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${latest?.id}/listSnapshots`),
     enabled: open && !!latest,
   });
 
@@ -203,7 +203,7 @@ export function StartRetestDialog({
 
   const create = useMutation({
     mutationFn: () =>
-      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/rounds`, {
+      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/createRound`, {
         kind: 'retest',
         testedAppVersion: testedAppVersion || undefined,
         reportDate: reportDate || undefined,

@@ -41,7 +41,7 @@ export function GlossarySection() {
     <InlineList<GlossaryTerm>
       title={t.title}
       description={t.description}
-      endpoint="glossary"
+      routes={{ list: "glossary/listGlossary", create: "glossary/createGlossaryTerm", update: "glossary/updateGlossaryTerm", remove: "glossary/deleteGlossaryTerm" }}
       listQueryKey={['glossary']}
       fields={fields}
       empty={t.empty}

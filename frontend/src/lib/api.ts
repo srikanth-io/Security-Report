@@ -2,25 +2,40 @@
 // `code` the UI maps to display text via @vapt/content's messages map. Never
 // surfaces raw server text; keeps the backend's "codes, never display text"
 // contract on the client side too (CLAUDE.md §9).
+//
+// Every JSON response from the API is an envelope:
+//   { rCode, rObj, rMsg, req_id }
+// On success the client returns rObj. On failure it throws ApiError with the
+// code from rMsg[0], the details from rObj, and req_id for support.
 
 export class ApiError extends Error {
   code: string;
   status: number;
+  reqId?: string;
   issues?: Array<{ path: string; code: string; message: string }>;
   /**
-   * Whole error body from the API (minus Nest's `message` + `statusCode`),
-   * so callers can lift inline payloads like ROUND_HAS_BLOCKING_ISSUES's
-   * blocking/warnings lists without a second round-trip to /validate.
+   * Error details from the envelope's rObj (minus issues), so callers can
+   * lift inline payloads like ROUND_HAS_BLOCKING_ISSUES's blocking/warnings
+   * lists without a second round-trip to /validate.
    */
   detail?: Record<string, unknown>;
-  constructor(code: string, status: number, issues?: ApiError['issues'], detail?: Record<string, unknown>) {
+  constructor(
+    code: string,
+    status: number,
+    issues?: ApiError['issues'],
+    detail?: Record<string, unknown>,
+    reqId?: string,
+  ) {
     super(code);
     this.code = code;
     this.status = status;
     this.issues = issues;
     this.detail = detail;
+    this.reqId = reqId;
   }
 }
+
+type Envelope = { rCode: number; rObj: unknown; rMsg: unknown[]; req_id?: string };
 
 type FetchOpts = {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -30,6 +45,10 @@ type FetchOpts = {
   // For endpoints that return raw bytes (PDF, image).
   responseType?: 'json' | 'blob' | 'text';
 };
+
+function isEnvelope(v: unknown): v is Envelope {
+  return !!v && typeof v === 'object' && 'rCode' in v && 'rObj' in v && 'rMsg' in v;
+}
 
 async function request<T>(path: string, opts: FetchOpts = {}): Promise<T> {
   const headers: Record<string, string> = {};
@@ -59,25 +78,32 @@ async function request<T>(path: string, opts: FetchOpts = {}): Promise<T> {
   if (res.status === 204) return undefined as unknown as T;
   const text = await res.text();
   const json = text ? safeParse(text) : undefined;
-  if (!res.ok) {
-    const code = extractCode(json) ?? `HTTP_${res.status}`;
-    const j = (json as Record<string, unknown>) ?? {};
-    throw new ApiError(code, res.status, j.issues as ApiError['issues'], detailOf(j));
-  }
+  if (!res.ok) throw fromBody(json, res.status);
+
+  if (isEnvelope(json)) return (json.rObj ?? {}) as T;
   return (json ?? ({} as T)) as T;
 }
 
 async function errorFrom(res: Response): Promise<ApiError> {
   const text = await res.text().catch(() => '');
-  const json = text ? safeParse(text) : undefined;
-  const code = extractCode(json) ?? `HTTP_${res.status}`;
+  return fromBody(text ? safeParse(text) : undefined, res.status);
+}
+
+/** Builds an ApiError from an error envelope (or a legacy body, if one arrives). */
+function fromBody(json: unknown, status: number): ApiError {
+  if (isEnvelope(json)) {
+    const obj = (json.rObj ?? {}) as Record<string, unknown>;
+    const code = typeof json.rMsg[0] === 'string' ? (json.rMsg[0] as string) : `HTTP_${status}`;
+    return new ApiError(code, status, obj.issues as ApiError['issues'], detailOf(obj), json.req_id);
+  }
   const j = (json as Record<string, unknown>) ?? {};
-  return new ApiError(code, res.status, j.issues as ApiError['issues'], detailOf(j));
+  const code = typeof j.message === 'string' ? j.message : `HTTP_${status}`;
+  return new ApiError(code, status, j.issues as ApiError['issues'], detailOf(j));
 }
 
 function detailOf(j: Record<string, unknown>): Record<string, unknown> | undefined {
-  const { message, statusCode, error, issues, ...rest } = j;
-  void message; void statusCode; void error; void issues;
+  const { issues, ...rest } = j;
+  void issues;
   return Object.keys(rest).length ? rest : undefined;
 }
 
@@ -87,16 +113,6 @@ function safeParse(s: string): unknown {
   } catch {
     return undefined;
   }
-}
-
-function extractCode(json: unknown): string | undefined {
-  if (!json || typeof json !== 'object') return undefined;
-  const o = json as Record<string, unknown>;
-  // The backend consistently puts the typed code in `message` (Nest's default
-  // exception shape) or inlines under `code` for Zod issues.
-  if (typeof o.message === 'string') return o.message;
-  if (typeof o.code === 'string') return o.code;
-  return undefined;
 }
 
 export const api = {

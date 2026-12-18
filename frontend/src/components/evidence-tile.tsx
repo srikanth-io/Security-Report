@@ -10,7 +10,7 @@ import { baseName, isImagePath, shortHash } from './finding/format';
 
 /** URL of the stored file. Served only through the authenticated endpoint. */
 export function evidenceFileUrl(id: string): string {
-  return `/api/evidence/${id}/file`;
+  return `/api/evidence/getEvidenceFile/${id}`;
 }
 
 /**

@@ -36,12 +36,12 @@ export function ClientsPage() {
 
   const q = useQuery({
     queryKey: ['clients'],
-    queryFn: () => api.get<Client[]>('/clients'),
+    queryFn: () => api.get<Client[]>('/clients/listClients'),
   });
   const engagements = useEngagementRows();
 
   const remove = useMutation({
-    mutationFn: (client: Client) => api.del(`/clients/${client.id}`),
+    mutationFn: (client: Client) => api.del(`/clients/deleteClient/${client.id}`),
     onSuccess: (_data, client) => {
       qc.invalidateQueries({ queryKey: ['clients'] });
       qc.invalidateQueries({ queryKey: ['engagements'] });

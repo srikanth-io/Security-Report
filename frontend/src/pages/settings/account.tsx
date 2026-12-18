@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fingerprint, LogOut, Plus, ShieldCheck, Upload, UserRound } from 'lucide-react';
+import { Fingerprint, Plus, ShieldCheck, Upload, UserRound } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
+import { PasswordInput } from '../../components/password-input';
+import { PasswordRules } from '../../components/password-rules';
+import { newPasswordValid } from '../../lib/auth-form';
+import { BackupSection } from './backup';
 import { Select } from '../../components/ui/select';
 import { Skeleton, Table, TableSkeleton } from '../../components/ui/misc';
 import { Textarea } from '../../components/ui/textarea';
@@ -25,8 +29,13 @@ export function AccountSection() {
   return (
     <>
       <ProfileCard />
-      <SecurityCard />
-      <SessionCard />
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <ChangePasswordCard />
+        <div className="flex min-w-0 flex-col gap-5">
+          <SecurityCard />
+          <BackupSection />
+        </div>
+      </div>
     </>
   );
 }
@@ -73,7 +82,7 @@ function ProfileCard() {
 
   const q = useQuery({
     queryKey: ['profile'],
-    queryFn: () => api.get<Profile>('/profile'),
+    queryFn: () => api.get<Profile>('/profile/getProfile'),
   });
 
   useEffect(() => {
@@ -85,7 +94,7 @@ function ProfileCard() {
 
   const save = useMutation({
     mutationFn: () =>
-      api.patch<Profile>('/profile', {
+      api.patch<Profile>('/profile/updateProfile', {
         fullName: draft.fullName,
         displayName: draft.displayName,
         email: draft.email,
@@ -107,7 +116,7 @@ function ProfileCard() {
     mutationFn: (file: File) => {
       const fd = new FormData();
       fd.append('file', file);
-      return api.upload<{ hasAvatar: boolean }>('/profile/avatar', fd);
+      return api.upload<{ hasAvatar: boolean }>('/profile/uploadAvatar', fd);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['profile'] });
@@ -118,7 +127,7 @@ function ProfileCard() {
   });
 
   const removeAvatar = useMutation({
-    mutationFn: () => api.del('/profile/avatar'),
+    mutationFn: () => api.del('/profile/deleteAvatar'),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['profile'] });
       setAvatarVersion((n) => n + 1);
@@ -168,6 +177,7 @@ function ProfileCard() {
   const profile = q.data;
 
   return (
+    <>
     <SectionCard
       title={p.title}
       description={p.description}
@@ -182,7 +192,7 @@ function ProfileCard() {
           <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted text-muted-foreground">
             {profile.hasAvatar ? (
               <img
-                src={`/api/profile/avatar?v=${avatarVersion}`}
+                src={`/api/profile/getAvatar?v=${avatarVersion}`}
                 alt={p.photoAlt}
                 className="h-full w-full object-cover"
               />
@@ -332,8 +342,69 @@ function ProfileCard() {
         onConfirm={() => removeAvatar.mutate()}
       />
     </SectionCard>
+    </>
   );
 }
+
+// Change password (signed in): current password, new password with live rules.
+function ChangePasswordCard() {
+  const toast = useToast();
+  const p = t.password;
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const change = useMutation({
+    mutationFn: () => api.post('/auth/changePassword', { currentPassword: current, password: next }),
+    onSuccess: () => {
+      setCurrent('');
+      setNext('');
+      setError(null);
+      toast.success(p.done);
+    },
+    onError: (e) => setError(errorText(e)),
+  });
+
+  const canSubmit = current.length > 0 && newPasswordValid(next);
+
+  return (
+    <SectionCard title={p.title} description={p.description}>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (canSubmit) change.mutate();
+        }}
+      >
+        <Field label={p.current} htmlFor="change-current-password">
+          <PasswordInput
+            id="change-current-password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
+        </Field>
+        <Field label={p.next} htmlFor="change-new-password">
+          <PasswordInput
+            id="change-new-password"
+            autoComplete="new-password"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            aria-describedby="change-password-rules"
+          />
+        </Field>
+        <PasswordRules password={next} id="change-password-rules" />
+        {error && <Muted className="text-sev-critical">{error}</Muted>}
+        <div>
+          <Button type="submit" loading={change.isPending} disabled={!canSubmit}>
+            {p.submit}
+          </Button>
+        </div>
+      </form>
+    </SectionCard>
+  );
+}
+
 
 // ------------------------------------------------------------- Security
 
@@ -386,12 +457,12 @@ function SecurityCard() {
 
   const passkeysQ = useQuery({
     queryKey: ['passkeys'],
-    queryFn: () => api.get<Passkey[]>('/auth/passkeys'),
+    queryFn: () => api.get<Passkey[]>('/auth/listPasskeys'),
   });
   const passkeys = passkeysQ.data ?? [];
 
   const removePasskey = useMutation({
-    mutationFn: (id: string) => api.del(`/auth/passkeys/${id}`),
+    mutationFn: (id: string) => api.del(`/auth/deletePasskey/${id}`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['passkeys'] });
       setRemoving(null);
@@ -514,26 +585,3 @@ function SecurityCard() {
   );
 }
 
-// -------------------------------------------------------------- Session
-
-function SessionCard() {
-  const s = t.session;
-  const { logout } = useSession();
-  const [pending, setPending] = useState(false);
-
-  return (
-    <SectionCard title={s.title} description={s.description} className="max-w-[560px]">
-      <Button
-        variant="outline"
-        loading={pending}
-        onClick={() => {
-          setPending(true);
-          void logout().finally(() => setPending(false));
-        }}
-      >
-        {!pending && <LogOut aria-hidden="true" />}
-        {s.signOut}
-      </Button>
-    </SectionCard>
-  );
-}

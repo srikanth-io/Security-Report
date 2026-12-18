@@ -74,28 +74,28 @@ export function IssueTab({
   // serving the stale HTML after Save writes update the DB.
   const [previewKey, setPreviewKey] = useState(0);
   const previewUrl = useMemo(
-    () => `/api/rounds/${roundId}/report.html?v=${previewKey}`,
+    () => `/api/rounds/${roundId}/getReportHtml?v=${previewKey}`,
     [roundId, previewKey],
   );
-  const pdfUrl = `/api/rounds/${roundId}/report.pdf`;
+  const pdfUrl = `/api/rounds/${roundId}/getReportPdf`;
   const locked = roundStatus === 'issued';
 
   // Engagement id (for the "Open …" links on a check) and, once issued,
   // the stored file and issue time.
   const round = useQuery({
     queryKey: ['round', roundId],
-    queryFn: () => api.get<RoundDetail>(`/rounds/${roundId}`),
+    queryFn: () => api.get<RoundDetail>(`/rounds/getRound/${roundId}`),
   });
   const engagementId = round.data?.engagement?.id;
 
   const snaps = useQuery({
     queryKey: ['round-snapshots', roundId],
-    queryFn: () => api.get<Array<{ findingId: string; status: string }>>(`/rounds/${roundId}/snapshots`),
+    queryFn: () => api.get<Array<{ findingId: string; status: string }>>(`/rounds/${roundId}/listSnapshots`),
     enabled: locked,
   });
 
   const validate = useMutation({
-    mutationFn: () => api.post<ValidationResponse>(`/rounds/${roundId}/validate`, {}),
+    mutationFn: () => api.post<ValidationResponse>(`/rounds/${roundId}/validateRound`, {}),
     // The outcome is a state that stays on the page (the checks card and
     // the alert in the issue card), so no toast on success.
     onSuccess: (data) => setResult(data),
@@ -113,7 +113,7 @@ export function IssueTab({
   }, [roundId, locked, runValidate]);
 
   const issue = useMutation({
-    mutationFn: () => api.post<IssuedRound>(`/rounds/${roundId}/issue`, {}),
+    mutationFn: () => api.post<IssuedRound>(`/rounds/${roundId}/issueRound`, {}),
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['round', roundId] });
       qc.invalidateQueries({ queryKey: ['rounds'] });

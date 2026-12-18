@@ -64,7 +64,7 @@ export function OtpInput({
             commit(text, text.replace(/\D/g, '').length);
           }}
           className={cn(
-            'h-14 w-12 rounded-xl border-2 border-transparent bg-muted text-center font-mono text-[22px] font-semibold text-foreground outline-none focus:border-primary',
+            'h-14 w-12 rounded-xl border-2 border-input bg-card text-center font-mono text-[22px] font-semibold text-foreground outline-none focus:border-primary',
             invalid && 'border-destructive',
           )}
         />

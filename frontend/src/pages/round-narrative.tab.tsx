@@ -86,20 +86,20 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
 
   const q = useQuery({
     queryKey: ['round', roundId],
-    queryFn: () => api.get<RoundWithNarrative>(`/rounds/${roundId}`),
+    queryFn: () => api.get<RoundWithNarrative>(`/rounds/getRound/${roundId}`),
   });
 
   // Live severities of this round, for the suggested rating.
   const snaps = useQuery({
     queryKey: ['round-snapshots', roundId],
-    queryFn: () => api.get<Array<{ findingId: string; status: string; severity: string }>>(`/rounds/${roundId}/snapshots`),
+    queryFn: () => api.get<Array<{ findingId: string; status: string; severity: string }>>(`/rounds/${roundId}/listSnapshots`),
   });
 
   // The round before this one, for "Copy from".
   const engagementId = q.data?.engagement?.id;
   const rounds = useQuery({
     queryKey: ['rounds', engagementId],
-    queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/rounds`),
+    queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/listRounds`),
     enabled: !!engagementId && !locked,
   });
   const currentSeq = q.data?.seq;
@@ -111,7 +111,7 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
           .sort((a, b) => b.seq - a.seq)[0];
   const previousQ = useQuery({
     queryKey: ['round', previous?.id],
-    queryFn: () => api.get<RoundWithNarrative>(`/rounds/${previous!.id}`),
+    queryFn: () => api.get<RoundWithNarrative>(`/rounds/getRound/${previous!.id}`),
     enabled: !!previous,
   });
 
@@ -132,7 +132,7 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
   }, [q.data, roundId]);
 
   const save = useMutation({
-    mutationFn: () => api.put(`/rounds/${roundId}/narrative`, draft),
+    mutationFn: () => api.put(`/rounds/${roundId}/updateNarrative`, draft),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['round', roundId] });
       setSavedAt(new Date());

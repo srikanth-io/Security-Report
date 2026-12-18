@@ -154,8 +154,7 @@ export function KitPage() {
         <SectionCard title={t.sections.loaders}>
           <Stack>
             <div className="grid grid-cols-3 gap-4">
-              <div className="flex flex-col items-start gap-2.5"><MathLoader size={120} /><div className="text-[13px] font-semibold">{t.loaders.lemniscate}</div></div>
-              <div className="flex flex-col items-start gap-2.5"><MathLoader kind="lissajous" size={120} /><div className="text-[13px] font-semibold">{t.loaders.lissajous}</div></div>
+              <div className="flex flex-col items-start gap-2.5"><MathLoader size={120} /><div className="text-[13px] font-semibold">{t.loaders.rose}</div></div>
               <div className="flex flex-col items-start gap-2.5"><div className="flex h-[60px] items-center"><WaveLoader /></div><div className="text-[13px] font-semibold">{t.loaders.wave}</div></div>
             </div>
             <JobLoader label={t.loaders.job} detail={t.loaders.jobDetail} />

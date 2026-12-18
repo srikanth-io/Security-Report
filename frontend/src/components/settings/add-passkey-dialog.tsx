@@ -38,9 +38,9 @@ export function AddPasskeyDialog({ open, onClose }: { open: boolean; onClose: ()
       // The API returns an envelope; startRegistration wants only the
       // WebAuthn options. The challengeId rides back with the finish call
       // so the server can find the pending challenge.
-      const envelope = await api.post<RegisterStart>('/auth/passkeys/register-start', { name: passkeyName });
+      const envelope = await api.post<RegisterStart>('/auth/startPasskeyRegistration', { name: passkeyName });
       const credential = await startRegistration(envelope.options);
-      return api.post('/auth/passkeys/register-finish', {
+      return api.post('/auth/finishPasskeyRegistration', {
         challengeId: envelope.challengeId,
         name: passkeyName,
         response: credential,

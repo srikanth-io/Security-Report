@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { api, ApiError } from '../lib/api';
 
@@ -42,7 +42,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const me = await api.get<Me>('/auth/me');
+      const me = await api.get<Me>('/auth/getCurrentUser');
       setState({ status: 'authed', me });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'AUTH_SETUP_REQUIRED') {
@@ -51,7 +51,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       // Session expired / never logged in -> check first-run
       try {
-        const fr = await api.get<FirstRunStatus>('/auth/first-run');
+        const fr = await api.get<FirstRunStatus>('/auth/getSignupStatus');
         setState({ status: fr.required ? 'first-run' : 'anon' });
       } catch {
         setState({ status: 'anon' });
@@ -59,7 +59,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  // StrictMode runs effects twice in development. The ref makes the session
+  // check run once per page load, so /auth/getCurrentUser is not sent twice.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void refresh();
+  }, [refresh]);
 
   const loginPassword = useCallback<Ctx['loginPassword']>(async (username, password, extra = {}) => {
     const res = await api.post<{ requiresSecondFactor?: boolean }>('/auth/login', { identifier: username, password, ...extra });
@@ -69,9 +76,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const loginPasskey = useCallback(async () => {
-    const start = await api.post<{ challengeId: string; options: Parameters<typeof startAuthentication>[0] }>('/auth/passkeys/login-start');
+    const start = await api.post<{ challengeId: string; options: Parameters<typeof startAuthentication>[0] }>('/auth/startPasskeyLogin');
     const response = await startAuthentication(start.options);
-    await api.post('/auth/passkeys/login-finish', { challengeId: start.challengeId, response });
+    await api.post('/auth/finishPasskeyLogin', { challengeId: start.challengeId, response });
     await refresh();
   }, [refresh]);
 
@@ -81,7 +88,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const firstRun = useCallback<Ctx['firstRun']>(async (input) => {
-    await api.post('/auth/first-run', input);
+    await api.post('/auth/signup', input);
     await refresh();
   }, [refresh]);
 

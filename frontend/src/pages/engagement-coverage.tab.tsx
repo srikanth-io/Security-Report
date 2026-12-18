@@ -43,16 +43,16 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
 
   const phasesQ = useQuery({
     queryKey: ['phases', engagementId],
-    queryFn: () => api.get<Phase[]>(`/engagements/${engagementId}/phases`),
+    queryFn: () => api.get<Phase[]>(`/engagements/${engagementId}/listPhases`),
   });
   const findingsQ = useQuery({
     queryKey: ['findings', engagementId],
-    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/findings`),
+    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/listFindings`),
   });
   // Same key and endpoint as the list below, so the summary follows every edit.
   const casesQ = useQuery({
     queryKey: ['test-cases', engagementId],
-    queryFn: () => api.get<TestCase[]>(`/engagements/${engagementId}/test-cases`),
+    queryFn: () => api.get<TestCase[]>(`/engagements/${engagementId}/listTestCases`),
   });
 
   const phaseById = useMemo(() => new Map((phasesQ.data ?? []).map((p) => [p.id, p])), [phasesQ.data]);
@@ -221,7 +221,7 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
       <InlineList<TestCase>
         title={t.title}
         description={t.description}
-        endpoint={`engagements/${engagementId}/test-cases`}
+        routes={{ list: `engagements/${engagementId}/listTestCases`, create: `engagements/${engagementId}/createTestCase`, update: `engagements/${engagementId}/updateTestCase`, remove: `engagements/${engagementId}/deleteTestCase` }}
         listQueryKey={['test-cases', engagementId]}
         fields={fields}
         listFilter={matches}

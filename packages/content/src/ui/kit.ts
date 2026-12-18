@@ -77,11 +77,10 @@ export const kit = {
     snack: 'Finding deleted',
   },
   loaders: {
-    lemniscate: 'Lemniscate (default)',
-    lissajous: 'Lissajous 3 : 2',
+    rose: 'Rose orbit (default)',
     wave: 'Sine wave',
     job: 'Rendering PDF',
-    jobDetail: 'Long jobs use the lissajous curve.',
+    jobDetail: 'Long jobs show the rose orbit in a card.',
   },
   progress: 'Progress',
   card: { title: 'Card title', description: 'Description under the title.', action: 'Action', body: 'Card content sits here.' },

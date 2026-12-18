@@ -3,10 +3,8 @@ export const settings = {
   title: 'Settings',
   navLabel: 'Settings sections',
   nav: {
-    appearance: 'Appearance',
     glossary: 'Glossary',
     references: 'References',
-    backup: 'Backup',
     account: 'Account',
     audit: 'Audit log',
   },
@@ -56,6 +54,14 @@ export const settings = {
     },
   },
   account: {
+    password: {
+      title: 'Change password',
+      description: 'Signs you out of every other session. This session stays signed in.',
+      current: 'Current password',
+      next: 'New password',
+      submit: 'Change password',
+      done: 'Password changed',
+    },
     profile: {
       title: 'Profile',
       description: 'Shown in the profile menu and used as the author on reports.',
@@ -183,7 +189,7 @@ export const settings = {
   },
   audit: {
     title: 'Audit log',
-    description: 'Every create, change, issue and delete. Passwords and two-factor secrets are redacted.',
+    description: 'Every API call, reads and writes. Passwords and two-factor secrets are redacted.',
     loading: 'Loading audit log',
     empty: 'No audit entries yet.',
     columns: {
@@ -194,6 +200,23 @@ export const settings = {
       request: 'Request',
       status: 'Status',
     },
-    showing: (n: number) => (n === 1 ? 'Showing 1 entry' : `Showing ${n} entries`),
+    showingRange: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
+    rowsPerPage: "Rows per page",
+    previous: 'Previous page',
+    next: 'Next page',
+    pageLabel: (n: number) => `Page ${n}`,
+    filter: 'Filter',
+    export: 'Export',
+    exporting: 'Preparing file',
+    exportFailed: 'Export failed',
+    search: 'Search path, action or user',
+    period: 'Period',
+    periods: {
+      all: 'All time',
+      m1: 'Last 1 month',
+      m3: 'Last 3 months',
+      y1: 'Last 1 year',
+    },
+    clear: 'Clear',
   },
 } as const;

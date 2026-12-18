@@ -38,7 +38,7 @@ export function DashboardPage() {
 
   const audit = useQuery({
     queryKey: ['audit', { limit: 8 }],
-    queryFn: () => api.get<{ rows: AuditEntry[]; nextCursor: string | null }>('/audit?limit=8'),
+    queryFn: () => api.get<{ rows: AuditEntry[]; nextCursor: string | null }>('/audit/listAuditLog?limit=8'),
   });
 
   const empty = !isLoading && !isError && rows.length === 0;
@@ -179,7 +179,7 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
   const validations = useQueries({
     queries: drafts.map((r) => ({
       queryKey: ['validate', r.round!.id],
-      queryFn: () => api.post<ValidationReport>(`/rounds/${r.round!.id}/validate`, {}),
+      queryFn: () => api.post<ValidationReport>(`/rounds/${r.round!.id}/validateRound`, {}),
     })),
   });
 

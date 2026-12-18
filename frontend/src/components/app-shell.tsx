@@ -25,7 +25,7 @@ const nav = [
 export function AppShell() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <div className="px-4 pt-4 sm:px-8">
+      <div className="sticky top-0 z-40">
         <TopNav />
       </div>
       <main className="mx-auto w-full max-w-page flex-1 px-8">
@@ -38,22 +38,24 @@ export function AppShell() {
 function TopNav() {
   const { pathname } = useLocation();
   return (
-    <header className="surface mx-auto flex w-full max-w-[1100px] items-center gap-4 rounded-nav border border-border py-2.5 pl-5 pr-2.5 shadow-md">
-      <div className="flex min-w-max flex-1 items-center">
+    <header className="surface flex w-full items-center gap-4 rounded-none border-x-0 border-t-0 py-2.5 pl-8 pr-6 shadow-sm">
+      <div className="flex min-w-max flex-none items-center">
         <Link to="/" aria-label={t.brand.home} className="no-underline">
           <Wordmark />
         </Link>
       </div>
 
-      <nav aria-label={t.nav.main} className="flex flex-none items-center gap-0.5 rounded-lg bg-muted p-[3px]">
+      <nav aria-label={t.nav.main} className="ml-6 flex flex-none items-stretch gap-1 self-stretch">
         {nav.map(({ to, label, icon: Icon, match }) => (
           <Link
             key={to}
             to={to}
             aria-current={match.test(pathname) ? 'page' : undefined}
             className={cn(
-                'flex h-[38px] items-center gap-2 rounded-md px-4 text-sm no-underline',
-                match.test(pathname) ? 'bg-primary font-semibold text-primary-foreground' : 'font-medium text-muted-foreground',
+                'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-3.5 text-sm no-underline transition-colors',
+                match.test(pathname)
+                  ? 'font-semibold text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-foreground'
+                  : 'font-medium text-muted-foreground hover:text-foreground',
               )}
           >
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -62,7 +64,9 @@ function TopNav() {
         ))}
       </nav>
 
-      <div className="flex min-w-max flex-1 items-center justify-end gap-2">
+      <div aria-hidden="true" className="flex-1" />
+
+      <div className="flex min-w-max flex-none items-center justify-end gap-2">
         <GlobalSearch />
         <ThemeToggle />
         <ProfileMenu />
@@ -108,7 +112,7 @@ function GlobalSearch() {
         placeholder={t.nav.search}
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        className="h-10 w-full rounded-md border border-transparent bg-muted pl-9 pr-3.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
     </form>
   );

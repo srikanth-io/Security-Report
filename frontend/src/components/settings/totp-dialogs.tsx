@@ -49,7 +49,7 @@ export function TotpSetupDialog({
     }
     let cancelled = false;
     api
-      .post<Setup>('/auth/2fa/setup', {})
+      .post<Setup>('/auth/setupTwoFactor', {})
       .then(async (r) => {
         if (cancelled) return;
         setData(r);
@@ -70,7 +70,7 @@ export function TotpSetupDialog({
     // The secret ties the verification to the setup call, so a hijacked
     // session cannot bind a different authenticator.
     mutationFn: () =>
-      api.post<{ ok: true; recoveryCodes: string[] }>('/auth/2fa/verify', {
+      api.post<{ ok: true; recoveryCodes: string[] }>('/auth/verifyTwoFactor', {
         secret: data?.secret,
         code,
       }),
@@ -186,7 +186,7 @@ export function TotpDisableDialog({
   }, [open]);
 
   const disable = useMutation({
-    mutationFn: () => api.post('/auth/2fa/disable', { code }),
+    mutationFn: () => api.post('/auth/disableTwoFactor', { code }),
     onSuccess: () => {
       toast.success(t.disabled);
       onDisabled();

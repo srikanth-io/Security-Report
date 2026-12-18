@@ -25,6 +25,7 @@ export default {
         destructive: { DEFAULT: c('--dest'), foreground: 'rgb(255 255 255 / <alpha-value>)' },
         border: c('--bd'),
         input: c('--bd2'),
+        th: c('--th'),
         ring: c('--pri'),
         panel: c('--panel'),
         'sev-critical': c('--c-crit'),

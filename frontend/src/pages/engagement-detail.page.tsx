@@ -48,11 +48,11 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
 
   const engagement = useQuery({
     queryKey: ['engagement', engagementId],
-    queryFn: () => api.get<Engagement>(`/engagements/${engagementId}`),
+    queryFn: () => api.get<Engagement>(`/engagements/getEngagement/${engagementId}`),
   });
   const roundsQ = useQuery({
     queryKey: ['rounds', engagementId],
-    queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/rounds`),
+    queryFn: () => api.get<Round[]>(`/engagements/${engagementId}/listRounds`),
   });
 
   const tabParam = params.get('tab');

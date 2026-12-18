@@ -40,7 +40,7 @@ export function useEvidence({
   // resolving it from the round's snapshot list.
   async function resolveSnapshotId(): Promise<string> {
     if (snapshotId) return snapshotId;
-    const snaps = await api.get<Array<{ id: string; findingId: string }>>(`/rounds/${roundId}/snapshots`);
+    const snaps = await api.get<Array<{ id: string; findingId: string }>>(`/rounds/${roundId}/listSnapshots`);
     const row = snaps.find((s) => s.findingId === findingId);
     if (!row) throw new ApiError('SNAPSHOT_NOT_FOUND', 404);
     return row.id;
@@ -58,7 +58,7 @@ export function useEvidence({
           fd.append('caption', file.name);
           // New uploads are tagged After; the tester can change it on the tile.
           fd.append('phase', 'after');
-          await api.upload(`/snapshots/${id}/evidence`, fd);
+          await api.upload(`/snapshots/${id}/uploadEvidence`, fd);
           done += 1;
         }
       } finally {
@@ -87,13 +87,13 @@ export function useEvidence({
 
   const update = useMutation({
     mutationFn: (v: { id: string; caption?: string; phase?: 'before' | 'after' }) =>
-      api.patch(`/evidence/${v.id}`, { caption: v.caption, phase: v.phase }),
+      api.patch(`/evidence/updateEvidence/${v.id}`, { caption: v.caption, phase: v.phase }),
     onSuccess: onChanged,
     onError: (e) => toast.error(t.updateFailed, errorText(e)),
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => api.del(`/evidence/${id}`),
+    mutationFn: (id: string) => api.del(`/evidence/deleteEvidence/${id}`),
     onSuccess: () => {
       toast.success(t.removed);
       onChanged();

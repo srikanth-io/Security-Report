@@ -38,7 +38,7 @@ type Stamped = { updatedAt?: string | null };
 export function useEngagementRows(clientId?: string) {
   const engagements = useQuery({
     queryKey: ['engagements'],
-    queryFn: () => api.get<EngagementListItem[]>('/engagements'),
+    queryFn: () => api.get<EngagementListItem[]>('/engagements/listEngagements'),
   });
 
   const list = useMemo(
@@ -49,7 +49,7 @@ export function useEngagementRows(clientId?: string) {
   const roundsQueries = useQueries({
     queries: list.map((e) => ({
       queryKey: ['rounds', e.id],
-      queryFn: () => api.get<Round[]>(`/engagements/${e.id}/rounds`),
+      queryFn: () => api.get<Round[]>(`/engagements/${e.id}/listRounds`),
     })),
   });
 
@@ -61,7 +61,7 @@ export function useEngagementRows(clientId?: string) {
   const snapshotQueries = useQueries({
     queries: current.map((round) => ({
       queryKey: ['snapshots', round?.id ?? 'none'],
-      queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${round!.id}/snapshots`),
+      queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${round!.id}/listSnapshots`),
       enabled: !!round,
     })),
   });

@@ -51,7 +51,7 @@ export function ReferencesSection() {
     <InlineList<Reference>
       title={t.title}
       description={t.description}
-      endpoint="references"
+      routes={{ list: "references/listReferences", create: "references/createReference", update: "references/updateReference", remove: "references/deleteReference" }}
       listQueryKey={['references']}
       fields={fields}
       empty={t.empty}
