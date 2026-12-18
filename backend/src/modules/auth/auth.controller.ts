@@ -9,6 +9,7 @@ import {
   Post,
   Req,
   Res,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -18,6 +19,7 @@ import { TotpService } from './totp.service';
 import { PasskeyService } from './passkey.service';
 import { Public } from './session.guard';
 import { AUTH_COOKIE_NAME, SESSION_TTL_MS } from './auth.config';
+import { PasswordSchema } from './auth.password';
 import type { AuthenticatedRequest, ErrCode } from './auth.types';
 
 function err(code: ErrCode): never {
@@ -25,25 +27,23 @@ function err(code: ErrCode): never {
 }
 
 const PasswordLoginSchema = z.object({
-  username: z.string().min(1),
+  identifier: z.string().trim().min(1).max(254),
   password: z.string().min(1),
   totp: z.string().optional(),
   recoveryCode: z.string().optional(),
 });
-// Password policy mirrors the frontend first-run UI (§14, defence in depth):
-// ≥12 characters with three of upper/lower/digit/symbol.
-const PASSWORD_CLASSES = [/[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z0-9]/] as const;
 const FirstRunSchema = z.object({
   username: z.string().min(3).max(64),
-  password: z
-    .string()
-    .min(12, 'Password must be at least 12 characters')
-    .refine(
-      (pw) => PASSWORD_CLASSES.filter((re) => re.test(pw)).length >= 3,
-      'Password must include three of: upper case, lower case, digit, symbol',
-    ),
+  password: PasswordSchema,
   fullName: z.string().optional(),
   email: z.string().email().optional(),
+});
+const ForgotLookupSchema = z.object({ identifier: z.string().trim().min(1).max(254) });
+const ForgotResetSchema = z.object({
+  identifier: z.string().trim().min(1).max(254),
+  password: PasswordSchema,
+  totp: z.string().optional(),
+  recoveryCode: z.string().optional(),
 });
 const TotpVerifySchema = z.object({ secret: z.string(), code: z.string().length(6) });
 const TotpCodeSchema = z.object({ code: z.string().length(6) });
@@ -81,7 +81,7 @@ export class AuthController {
   @HttpCode(200)
   async login(@Body() body: unknown, @Req() req: Request, @Res() res: Response) {
     const input = PasswordLoginSchema.parse(body);
-    const userId = await this.auth.verifyPassword(input.username, input.password);
+    const userId = await this.auth.verifyPassword(input.identifier, input.password);
 
     // If TOTP is enabled on this account, require either a valid code or a
     // valid recovery code before opening a session.
@@ -101,6 +101,52 @@ export class AuthController {
     }
 
     await this.openSession(userId, req, res);
+    res.status(200).json({ ok: true });
+  }
+
+  // ------------------------------------------------------- forgot password
+
+  /**
+   * Step 1: is there an account for this username or email? Also reports
+   * whether the account has two-factor on, so the form can ask for a code.
+   */
+  @Public()
+  @Post('forgot/lookup')
+  @HttpCode(200)
+  async forgotLookup(@Body() body: unknown) {
+    const input = ForgotLookupSchema.parse(body);
+    const user = await this.auth.findAccount(input.identifier);
+    return { found: !!user, requiresSecondFactor: !!user?.totpEnabledAt };
+  }
+
+  /**
+   * Step 2: set a new password. When two-factor is on, a valid code or
+   * recovery code is required first. Lockout applies, and every session
+   * for the account ends.
+   */
+  @Public()
+  @Post('forgot/reset')
+  @HttpCode(200)
+  async forgotReset(@Body() body: unknown, @Res() res: Response) {
+    const input = ForgotResetSchema.parse(body);
+    const user = await this.auth.findAccount(input.identifier);
+    if (!user) throw new NotFoundException('AUTH_ACCOUNT_NOT_FOUND');
+    if (user.lockedUntil && user.lockedUntil > new Date()) err('AUTH_LOCKED_OUT');
+
+    if (user.totpEnabledAt) {
+      if (input.totp) {
+        const ok = await this.totp.verifyCode(user.id, input.totp);
+        if (!ok) { await this.auth.recordFailure(user.id); err('AUTH_TOTP_INVALID'); }
+      } else if (input.recoveryCode) {
+        const ok = await this.auth.consumeRecoveryCode(user.id, input.recoveryCode);
+        if (!ok) { await this.auth.recordFailure(user.id); err('AUTH_RECOVERY_INVALID'); }
+      } else {
+        res.status(200).json({ requiresSecondFactor: true });
+        return;
+      }
+    }
+
+    await this.auth.setPassword(user.id, input.password);
     res.status(200).json({ ok: true });
   }
 

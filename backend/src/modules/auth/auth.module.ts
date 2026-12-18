@@ -25,11 +25,16 @@ export class AuthModule implements NestModule {
     const authLogin = createRateLimiter(10); // 10/min per IP
     const authFirstRun = createRateLimiter(5);
     const passkeysLogin = createRateLimiter(20);
+    const forgot = createRateLimiter(10); // lookup and reset, 10/min per IP
     // MiddlewareConsumer paths are relative to the global prefix (`/api`),
     // not absolute — passing `api/auth/login` would double-prefix to
     // `/api/api/auth/login` and never fire.
     consumer
       .apply(authLogin).forRoutes({ path: 'auth/login', method: RequestMethod.POST })
+      .apply(forgot).forRoutes(
+        { path: 'auth/forgot/lookup', method: RequestMethod.POST },
+        { path: 'auth/forgot/reset', method: RequestMethod.POST },
+      )
       .apply(authFirstRun).forRoutes({ path: 'auth/first-run', method: RequestMethod.POST })
       .apply(passkeysLogin).forRoutes(
         { path: 'auth/passkeys/login-start', method: RequestMethod.POST },

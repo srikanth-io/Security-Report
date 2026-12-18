@@ -58,7 +58,7 @@ export class AuthService {
         username: input.username,
         passwordHash,
         fullName: input.fullName,
-        email: input.email,
+        email: input.email?.trim().toLowerCase(),
       },
     });
     return { userId: user.id, username: user.username };
@@ -67,8 +67,8 @@ export class AuthService {
   // -------------------------------------------------------------- password
 
   /** Verify password and apply lockout rules. Returns userId on success. */
-  async verifyPassword(username: string, password: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({ where: { username } });
+  async verifyPassword(identifier: string, password: string): Promise<string> {
+    const user = await this.findAccount(identifier);
     if (!user) {
       // Constant-time-ish: still run a full argon2id verify against a real
       // pre-computed decoy hash so an attacker cannot tell "unknown username"
@@ -92,6 +92,34 @@ export class AuthService {
       });
     }
     return user.id;
+  }
+
+  /**
+   * Finds the one account by username or by email. Emails are stored
+   * lowercased (see firstRunSetup), so the email comparison lowercases the input.
+   */
+  async findAccount(identifier: string) {
+    const value = identifier.trim();
+    return this.prisma.user.findFirst({
+      where: { OR: [{ username: value }, { email: value.toLowerCase() }] },
+    });
+  }
+
+  /** Replaces the password hash and clears lockout. Ends every existing session. */
+  async setPassword(userId: string, password: string) {
+    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null },
+      }),
+      this.prisma.session.deleteMany({ where: { userId } }),
+    ]);
+  }
+
+  /** Counts a failed factor during password reset toward the same lockout. */
+  async recordFailure(userId: string) {
+    await this.onFailedLogin(userId);
   }
 
   private async onFailedLogin(userId: string) {
