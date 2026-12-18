@@ -129,7 +129,18 @@ export class RoundsService {
       });
 
       if (input.kind === 'retest') {
-        await this.carryForwardSnapshots(tx, engagementId, newRound.id);
+        await this.carryForwardSnapshots(tx, engagementId, newRound.id, 'retest', existingRounds);
+      } else if (input.kind === 'correction') {
+        await this.carryForwardSnapshots(tx, engagementId, newRound.id, 'correction', existingRounds);
+        // Narrative + roadmap are the two text surfaces a correction most
+        // often fixes (typos in the executive summary, wrong finding IDs in
+        // roadmap items). Copy them from the round being corrected so the
+        // tester opens the correction and sees the exact text to edit,
+        // never a blank editor.
+        const sourceRoundId = existingRounds.find((r) => r.kind !== 'correction')?.id;
+        if (sourceRoundId) {
+          await this.copyNarrativeAndRoadmap(tx, sourceRoundId, newRound.id);
+        }
       }
 
       return newRound;
@@ -137,17 +148,74 @@ export class RoundsService {
   }
 
   /**
-   * Starting a retest: for every finding whose latest snapshot is not in a
-   * terminal state (Closed / False Positive / Risk Accepted), write a new
-   * snapshot in `newRoundId` with status = "Retest Required" and the
-   * previous snapshot's text, CVSS and remediation copied. Evidence rows
-   * are NOT copied — the previous round keeps them, and the retest view
-   * model stitches them back in as "before" context at render time.
+   * On correction, duplicate the source round's narrative row and every
+   * roadmap bucket + item into the new round. Both tables keep the source
+   * round's rows intact — the correction gets its own freshly-linked copies
+   * that it can edit independently. Nothing happens if the source round has
+   * no narrative or roadmap yet.
+   */
+  private async copyNarrativeAndRoadmap(
+    tx: Prisma.TransactionClient,
+    sourceRoundId: string,
+    targetRoundId: string,
+  ) {
+    const sourceNarrative = await tx.roundNarrative.findUnique({
+      where: { roundId: sourceRoundId },
+    });
+    if (sourceNarrative) {
+      const { id: _id, roundId: _rid, ...rest } = sourceNarrative;
+      await tx.roundNarrative.create({
+        data: { roundId: targetRoundId, ...rest },
+      });
+    }
+
+    const sourceBuckets = await tx.roadmapBucket.findMany({
+      where: { roundId: sourceRoundId },
+      include: { items: { orderBy: { order: 'asc' } } },
+    });
+    for (const b of sourceBuckets) {
+      await tx.roadmapBucket.create({
+        data: {
+          roundId: targetRoundId,
+          priority: b.priority,
+          timeline: b.timeline,
+          items: {
+            create: b.items.map((i) => ({
+              findingIds: i.findingIds,
+              actionText: i.actionText,
+              order: i.order,
+            })),
+          },
+        },
+      });
+    }
+  }
+
+  /**
+   * Snapshot carry-forward, used by both retest and correction rounds:
+   *
+   *   retest     — copy the LATEST snapshot of every non-terminal finding
+   *                (Closed / False Positive / Risk Accepted are skipped),
+   *                flipping its status to "Retest Required" and clearing the
+   *                round note so the tester starts clean.
+   *
+   *   correction — copy every snapshot that existed in the round being
+   *                corrected (the most recent non-correction round) verbatim:
+   *                status, severity, vector, text, steps, remediation all
+   *                preserved. A correction only fixes writing errors
+   *                (§6, §13) so nothing about the finding itself changes.
+   *
+   * Evidence rows are never copied — they stay owned by their source
+   * (locked) round, and the renderer stitches them into the current round's
+   * view model as "before" context at render time. This means a correction
+   * reuses the source round's evidence by reference; nothing is duplicated.
    */
   private async carryForwardSnapshots(
     tx: Prisma.TransactionClient,
     engagementId: string,
     newRoundId: string,
+    mode: 'retest' | 'correction',
+    existingRounds: { id: string; seq: number; kind: string }[],
   ) {
     const findings = await tx.finding.findMany({
       where: { engagementId },
@@ -159,38 +227,52 @@ export class RoundsService {
     });
 
     const TERMINAL = new Set(['Closed', 'False Positive', 'Risk Accepted']);
+    // For correction, the source round is the round being corrected — the
+    // most recent non-correction round, which also drives the label suffix
+    // in deriveLabel (v1.0 → v1.0.1, R2 → R2.1). For retest it's the latest
+    // snapshot of each finding.
+    const sourceRoundId =
+      mode === 'correction'
+        ? existingRounds.find((r) => r.kind !== 'correction')?.id ?? null
+        : null;
 
     for (const f of findings) {
       if (!f.snapshots.length) continue;
-      const latest = [...f.snapshots].sort(
-        (a, b) => (b.round?.seq ?? 0) - (a.round?.seq ?? 0),
-      )[0];
-      if (!latest || latest.roundId === newRoundId) continue;
-      if (TERMINAL.has(latest.status)) continue;
+
+      const source =
+        mode === 'retest'
+          ? [...f.snapshots].sort((a, b) => (b.round?.seq ?? 0) - (a.round?.seq ?? 0))[0]
+          : f.snapshots.find((s) => s.roundId === sourceRoundId) ?? null;
+
+      if (!source || source.roundId === newRoundId) continue;
+      if (mode === 'retest' && TERMINAL.has(source.status)) continue;
 
       await tx.findingSnapshot.create({
         data: {
           findingId: f.id,
           roundId: newRoundId,
-          status: 'Retest Required',
-          severity: latest.severity,
-          cvssVector: latest.cvssVector,
-          cvssScore: latest.cvssScore,
-          description: latest.description,
-          impact: latest.impact,
-          evidenceIntro: latest.evidenceIntro,
-          expectedResult: latest.expectedResult,
-          actualResult: latest.actualResult,
+          status: mode === 'retest' ? 'Retest Required' : source.status,
+          severity: source.severity,
+          cvssVector: source.cvssVector,
+          cvssScore: source.cvssScore,
+          description: source.description,
+          impact: source.impact,
+          evidenceIntro: source.evidenceIntro,
+          expectedResult: source.expectedResult,
+          actualResult: source.actualResult,
+          // Round note is per-round commentary — never carry it, even on a
+          // correction, so the corrected version starts without the old
+          // round note that may itself be the thing being fixed.
           roundNote: null,
           steps: {
-            create: latest.steps.map((s) => ({
+            create: source.steps.map((s) => ({
               order: s.order,
               text: s.text,
               command: s.command,
             })),
           },
           remediation: {
-            create: latest.remediation.map((r) => ({
+            create: source.remediation.map((r) => ({
               order: r.order,
               priority: r.priority,
               text: r.text,
