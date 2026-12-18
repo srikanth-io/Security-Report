@@ -88,6 +88,17 @@
     box-shadow: var(--shadow);
   }
 
+  /* Scrollable region with no visible scrollbar — still scrollable by
+     wheel, touch, keyboard. Used on the auth-screen form pane so the
+     shell stays visually quiet. */
+  .scrollbar-hide {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE 10+ */
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge Chromium */
+  }
+
   /* Data table (reference `.t`): muted header pill, 1px row dividers, no grid. */
   .t {
     @apply w-full text-sm;
