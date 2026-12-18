@@ -1,46 +1,79 @@
 // First-run / signup (screen 01b): creates the single account for this
 // instance. Fields are the ones POST /auth/first-run accepts, plus a
 // terms-and-conditions check that stays client-side (local install, no
-// server record is needed).
+// server record is needed). Validation runs on every keystroke; text
+// inputs are trimmed on blur and on submit.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ui } from '@vapt/content';
 import { useSession } from '../providers/session.provider';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { PasswordInput } from '../components/password-input';
+import { PasswordRules } from '../components/password-rules';
 import { Field, FieldGrid } from '../components/page';
 import { AuthLayout } from '../components/auth-layout';
 import { ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
+import {
+  emailError,
+  newPasswordValid,
+  trim,
+  usernameError,
+} from '../lib/auth-form';
 
 const t = ui.common.auth.firstRun;
 
-/** At least 12 characters with three of: upper, lower, digit, symbol. */
-function strongEnough(pw: string): boolean {
-  const classes = [/[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z0-9]/].filter((re) => re.test(pw)).length;
-  return pw.length >= 12 && classes >= 3;
-}
+type FieldKey = 'username' | 'firstName' | 'lastName' | 'email' | 'password';
 
 export function FirstRunPage() {
   const { firstRun, state } = useSession();
   const navigate = useNavigate();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [fullName, setFullName] = useState('');
+  const [values, setValues] = useState({
+    username: '',
+    firstName: '',
+    lastName: '',
+    email: '',
+    password: '',
+  });
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
   const [accepted, setAccepted] = useState(false);
   const [showTermsError, setShowTermsError] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const mismatch = confirm.length > 0 && confirm !== password;
-  const weak = password.length > 0 && !strongEnough(password);
+  const set = (key: FieldKey) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setValues((prev) => ({ ...prev, [key]: e.target.value }));
+
+  // Trim a text field when it loses focus; passwords are left alone.
+  const blur = (key: FieldKey) => () => {
+    setTouched((prev) => ({ ...prev, [key]: true }));
+    if (key !== 'password') setValues((prev) => ({ ...prev, [key]: trim(prev[key]) }));
+  };
+
+  // Errors appear as soon as a field has text, or once it has been left empty.
+  const shown = (key: FieldKey, message: string | undefined) =>
+    message && (touched[key] || values[key].length > 0) ? message : undefined;
+
+  const usernameMsg = shown('username', usernameError(values.username));
+  const emailMsg = shown('email', emailError(values.email));
+  const passwordMsg = touched.password && !values.password ? ui.common.auth.validation.passwordRequired : undefined;
+
   const credsReady =
-    username.trim().length >= 3 && strongEnough(password) && confirm === password;
+    !usernameError(values.username) && !emailError(values.email) && newPasswordValid(values.password);
   const ready = credsReady && accepted;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Re-check on the trimmed values, since the form may submit before blur.
+    const clean = {
+      username: trim(values.username),
+      email: trim(values.email),
+      firstName: trim(values.firstName),
+      lastName: trim(values.lastName),
+    };
+    setValues((prev) => ({ ...prev, ...clean }));
+    setTouched({ username: true, email: true, password: true });
     if (!credsReady) return;
     if (!accepted) {
       setShowTermsError(true);
@@ -48,8 +81,14 @@ export function FirstRunPage() {
     }
     setErr(null);
     setBusy(true);
+    const fullName = [clean.firstName, clean.lastName].filter(Boolean).join(' ');
     try {
-      await firstRun({ username: username.trim(), password, fullName: fullName.trim() || undefined });
+      await firstRun({
+        username: clean.username,
+        password: values.password,
+        email: clean.email,
+        fullName: fullName || undefined,
+      });
     } catch (e) {
       const code = e instanceof ApiError ? e.code : 'HTTP_0';
       setErr(codeToText(code, t.failed));
@@ -61,51 +100,70 @@ export function FirstRunPage() {
   return (
     <AuthLayout title={t.title} subtitle={t.subtitle}>
       <form onSubmit={onSubmit} className="flex flex-col gap-3.5" noValidate>
-        <Field label={t.username} htmlFor="su-username">
+        <Field label={t.username} htmlFor="su-username" error={usernameMsg}>
           <Input
             id="su-username"
             autoComplete="username"
             autoFocus
             placeholder={t.usernamePlaceholder}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            aria-invalid={!!usernameMsg || undefined}
+            value={values.username}
+            onChange={set('username')}
+            onBlur={blur('username')}
           />
         </Field>
+
         <FieldGrid>
-          <Field label={t.password} htmlFor="su-password">
+          <Field label={t.firstName} htmlFor="su-firstName">
             <Input
-              id="su-password"
-              type="password"
-              autoComplete="new-password"
-              aria-invalid={weak || undefined}
-              aria-describedby="su-password-hint"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              id="su-firstName"
+              autoComplete="given-name"
+              placeholder={t.firstNamePlaceholder}
+              value={values.firstName}
+              onChange={set('firstName')}
+              onBlur={blur('firstName')}
             />
           </Field>
-          <Field label={t.confirm} htmlFor="su-confirm" error={mismatch ? t.mismatch : undefined}>
+          <Field label={t.lastName} htmlFor="su-lastName">
             <Input
-              id="su-confirm"
-              type="password"
-              autoComplete="new-password"
-              aria-invalid={mismatch || undefined}
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
+              id="su-lastName"
+              autoComplete="family-name"
+              placeholder={t.lastNamePlaceholder}
+              value={values.lastName}
+              onChange={set('lastName')}
+              onBlur={blur('lastName')}
             />
           </Field>
         </FieldGrid>
-        <div id="su-password-hint" className={weak ? 'text-xs text-sev-critical' : 'text-xs text-muted-foreground'}>
-          {t.passwordHint}
-        </div>
-        <Field label={t.fullName} htmlFor="su-fullName">
+
+        <Field label={t.email} htmlFor="su-email" error={emailMsg}>
           <Input
-            id="su-fullName"
-            autoComplete="name"
-            placeholder={t.fullNamePlaceholder}
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            id="su-email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder={t.emailPlaceholder}
+            aria-invalid={!!emailMsg || undefined}
+            value={values.email}
+            onChange={set('email')}
+            onBlur={blur('email')}
           />
         </Field>
+
+        <Field label={t.password} htmlFor="su-password" error={passwordMsg}>
+          <PasswordInput
+            id="su-password"
+            
+            autoComplete="new-password"
+            placeholder={t.passwordPlaceholder}
+            aria-invalid={!!passwordMsg || undefined}
+            aria-describedby="su-password-rules"
+            value={values.password}
+            onChange={set('password')}
+            onBlur={blur('password')}
+          />
+        </Field>
+        <PasswordRules id="su-password-rules" password={values.password} />
 
         <label className="mt-1 flex items-start gap-2 text-[13px]">
           <input

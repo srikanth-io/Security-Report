@@ -62,7 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const loginPassword = useCallback<Ctx['loginPassword']>(async (username, password, extra = {}) => {
-    const res = await api.post<{ requiresSecondFactor?: boolean }>('/auth/login', { username, password, ...extra });
+    const res = await api.post<{ requiresSecondFactor?: boolean }>('/auth/login', { identifier: username, password, ...extra });
     if (res?.requiresSecondFactor) return { requiresSecondFactor: true };
     await refresh();
     return { requiresSecondFactor: false };

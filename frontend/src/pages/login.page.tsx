@@ -9,6 +9,7 @@ import { ui } from '@vapt/content';
 import { useSession } from '../providers/session.provider';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
+import { PasswordInput } from '../components/password-input';
 import { Alert } from '../components/ui/alert';
 import { Field } from '../components/page';
 import { AuthLayout, OrDivider } from '../components/auth-layout';
@@ -16,8 +17,10 @@ import { OtpInput } from '../components/otp-input';
 import { WaveLoader } from '../components/math-loader';
 import { ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
+import { requiredError, trim } from '../lib/auth-form';
 
 const t = ui.common.auth;
+const v = t.validation;
 type Step = 'password' | 'code' | 'recovery' | 'passkey';
 
 function BackToSignIn({ onClick }: { onClick: () => void }) {
@@ -43,6 +46,17 @@ export function LoginPage() {
   const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [passkeyFailed, setPasskeyFailed] = useState(false);
+  const [touched, setTouched] = useState({ username: false, password: false, recovery: false });
+
+  // Errors show once a field has text or has been left empty.
+  const usernameMsg =
+    (touched.username || username.length > 0) ? requiredError(username, v.identifierRequired) : undefined;
+  const passwordMsg =
+    (touched.password || password.length > 0) ? requiredError(password, v.passwordRequired) : undefined;
+  const recoveryMsg =
+    (touched.recovery || recoveryCode.length > 0) ? requiredError(recoveryCode, v.recoveryRequired) : undefined;
+  const signInReady = !requiredError(username, v.identifierRequired) && password.length > 0;
+  const recoveryReady = !requiredError(recoveryCode, v.recoveryRequired);
 
   function fail(e: unknown) {
     const code = e instanceof ApiError ? e.code : 'HTTP_0';
@@ -56,10 +70,12 @@ export function LoginPage() {
   }
 
   async function submit(extra: { totp?: string; recoveryCode?: string } = {}) {
+    const name = trim(username);
+    setUsername(name);
     setErr(null);
     setBusy(true);
     try {
-      const res = await loginPassword(username, password, extra);
+      const res = await loginPassword(name, password, extra);
       if (res.requiresSecondFactor) {
         setTotp('');
         setStep('code');
@@ -128,10 +144,11 @@ export function LoginPage() {
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (recoveryCode.trim()) void submit({ recoveryCode: recoveryCode.trim() });
+            if (recoveryReady) void submit({ recoveryCode: trim(recoveryCode) });
+            else setTouched((p) => ({ ...p, recovery: true }));
           }}
         >
-          <Field label={t.recovery.label} htmlFor="recovery-code" error={err}>
+          <Field label={t.recovery.label} htmlFor="recovery-code" error={recoveryMsg ?? err}>
             <Input
               id="recovery-code"
               mono
@@ -139,12 +156,16 @@ export function LoginPage() {
               autoComplete="off"
               placeholder={t.recovery.placeholder}
               value={recoveryCode}
-              aria-invalid={!!err || undefined}
-              onChange={(e) => setRecoveryCode(e.target.value)}
+              aria-invalid={!!(recoveryMsg ?? err) || undefined}
+              onChange={(e) => { setRecoveryCode(e.target.value); setErr(null); }}
+              onBlur={() => {
+                setTouched((p) => ({ ...p, recovery: true }));
+                setRecoveryCode((c) => trim(c));
+              }}
             />
           </Field>
           <Alert variant="warning" title={t.recovery.lostTitle}>{t.recovery.lostBody}</Alert>
-          <Button type="submit" loading={busy} disabled={!recoveryCode.trim()}>
+          <Button type="submit" loading={busy} disabled={!recoveryReady}>
             {t.recovery.submit}
           </Button>
         </form>
@@ -180,7 +201,8 @@ export function LoginPage() {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          if (username && password) void submit();
+          if (signInReady) void submit();
+          else setTouched({ username: true, password: true, recovery: false });
         }}
       >
         {locked && (
@@ -188,25 +210,31 @@ export function LoginPage() {
             {t.locked.body}
           </Alert>
         )}
-        <Field label={t.signIn.username} htmlFor="username">
+        <Field label={t.signIn.username} htmlFor="username" error={usernameMsg}>
           <Input
             id="username"
             autoComplete="username"
             autoFocus
             placeholder={t.signIn.usernamePlaceholder}
             value={username}
+            aria-invalid={!!usernameMsg || undefined}
             onChange={(e) => setUsername(e.target.value)}
+            onBlur={() => {
+              setTouched((p) => ({ ...p, username: true }));
+              setUsername((u) => trim(u));
+            }}
           />
         </Field>
-        <Field label={t.signIn.password} htmlFor="password" error={err}>
-          <Input
+        <Field label={t.signIn.password} htmlFor="password" error={passwordMsg ?? err}>
+          <PasswordInput
             id="password"
-            type="password"
+            
             autoComplete="current-password"
             placeholder={t.signIn.passwordPlaceholder}
             value={password}
-            aria-invalid={!!err || undefined}
-            onChange={(e) => { setPassword(e.target.value); setLocked(false); }}
+            aria-invalid={!!(passwordMsg ?? err) || undefined}
+            onChange={(e) => { setPassword(e.target.value); setLocked(false); setErr(null); }}
+            onBlur={() => setTouched((p) => ({ ...p, password: true }))}
           />
         </Field>
         {!locked && (
@@ -219,7 +247,7 @@ export function LoginPage() {
             {t.signIn.forgot}
           </Button>
         )}
-        <Button type="submit" loading={busy} disabled={locked || !username || !password}>
+        <Button type="submit" loading={busy} disabled={locked || !signInReady}>
           {locked ? t.locked.submit : t.signIn.submit}
         </Button>
         {!locked && (

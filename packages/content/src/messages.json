@@ -44,6 +44,7 @@
     "ROUND_HAS_BLOCKING_ISSUES": "The round cannot be issued while blocking checks are failing.",
     "AUTH_TOTP_INVALID": "That code is not valid. Check the authenticator app and try again.",
     "AUTH_RECOVERY_INVALID": "That recovery code is not valid or has already been used.",
+    "AUTH_ACCOUNT_NOT_FOUND": "No account matches that username or email.",
     "AUTH_TOTP_NOT_SET": "Two-factor authentication is not set up.",
     "AUTH_TOTP_ALREADY_SET": "Two-factor authentication is already on.",
     "AUTH_PASSKEY_UNKNOWN": "That passkey is not registered on this instance.",

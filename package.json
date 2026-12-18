@@ -5,9 +5,7 @@
   "description": "VAPT Report Manager — local, single-user pentest reporting tool",
   "packageManager": "pnpm@9.15.9",
   "scripts": {
-    "dev": "concurrently -k -n api,web -c cyan,magenta \"pnpm dev:backend\" \"pnpm dev:frontend\"",
-    "dev:backend": "pnpm --filter @vapt/api start:dev",
-    "dev:frontend": "pnpm --filter @vapt/web dev",
+    "dev": "pnpm --filter @vapt/web dev",
     "build": "pnpm -r build",
     "lint": "eslint packages/report/src --ext .ts,.tsx --max-warnings=0",
     "lint:all": "eslint backend frontend packages --ext .ts,.tsx --max-warnings=0",
