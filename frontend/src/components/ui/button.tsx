@@ -39,8 +39,24 @@ export interface ButtonProps
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, loading = false, disabled, children, type, ...props }, ref) => {
     if (asChild) {
+      // asChild forwards styles to an arbitrary element (usually a Link or <a>),
+      // which has no `disabled` or loader slot — so the busy UI can't render.
+      // Forward aria-busy / aria-disabled so screen readers still get the state,
+      // and warn in dev if the combo is used, so the trap is visible.
+      if (import.meta.env.DEV && loading) {
+        // eslint-disable-next-line no-console
+        console.warn(
+          '[Button] `loading` is ignored when `asChild` is set — no loader or disabled state will render on the child. Render a plain Button for loading state, or handle it inside the child element.',
+        );
+      }
       return (
-        <Slot className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props}>
+        <Slot
+          className={cn(buttonVariants({ variant, size, className }))}
+          ref={ref}
+          aria-busy={loading || undefined}
+          aria-disabled={disabled || loading || undefined}
+          {...props}
+        >
           {children}
         </Slot>
       );

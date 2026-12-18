@@ -179,6 +179,7 @@ export function StartRetestDialog({
   }, [open]);
 
   const latest = useMemo(() => [...rounds].sort((a, b) => b.seq - a.seq)[0] ?? null, [rounds]);
+  const draft = useMemo(() => rounds.find((r) => r.status === 'draft') ?? null, [rounds]);
   const nextLabel = nextRetestLabel(rounds);
 
   const snapshotsQ = useQuery({
@@ -312,7 +313,11 @@ export function StartRetestDialog({
             <Button variant="outline" onClick={onClose}>
               {ui.common.actions.cancel}
             </Button>
-            <Button type="submit" loading={create.isPending}>
+            <Button
+              type="submit"
+              loading={create.isPending}
+              disabled={!latest || !!draft}
+            >
               {t.submit(nextLabel)}
             </Button>
           </DialogFooter>

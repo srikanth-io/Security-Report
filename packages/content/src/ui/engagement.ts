@@ -76,6 +76,8 @@ export const engagement = {
       windowOrder: 'The end date must be on or after the start date.',
       saved: 'Document control saved',
       saveFailed: 'Could not save document control',
+      issuedNote:
+        'Edits here take effect for future rounds. Already-issued reports keep the cover they were issued with.',
     },
     environment: {
       production: 'Production',

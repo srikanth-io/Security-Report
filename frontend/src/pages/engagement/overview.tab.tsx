@@ -48,7 +48,10 @@ export function OverviewTab({
       {activeRound && <Stats engagement={engagement} round={activeRound} matrix={matrixQ.data} />}
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[2_1_480px]">
-          <DocumentControl engagement={engagement} />
+          <DocumentControl
+            engagement={engagement}
+            hasIssuedRound={rounds.some((r) => r.status === 'issued')}
+          />
         </div>
         <div className="min-w-0 flex-[1_1_320px]">
           <RoundsCard
@@ -178,7 +181,13 @@ function withCurrent(options: readonly string[], current: string): string[] {
   return current && !options.includes(current) ? [current, ...options] : [...options];
 }
 
-function DocumentControl({ engagement }: { engagement: Engagement }) {
+function DocumentControl({
+  engagement,
+  hasIssuedRound,
+}: {
+  engagement: Engagement;
+  hasIssuedRound: boolean;
+}) {
   const t = ui.engagement.overview.doc;
   const labels = ui.engagement.overview;
   const qc = useQueryClient();
@@ -288,6 +297,9 @@ function DocumentControl({ engagement }: { engagement: Engagement }) {
         )
       }
     >
+      {editing && hasIssuedRound && (
+        <p className="mb-4 text-xs text-muted-foreground">{t.issuedNote}</p>
+      )}
       <form
         noValidate
         onSubmit={(e) => {

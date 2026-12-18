@@ -65,7 +65,9 @@ function ProfileCard() {
   const sess = useSession();
   const toast = useToast();
   const [draft, setDraft] = useState<Editable>({});
-  const [avatarVersion, setAvatarVersion] = useState(0);
+  // Cache-buster seeded with time-of-mount so a stale ?v=0 isn't served from a
+  // prior session's cache; bumps on each avatar upload below.
+  const [avatarVersion, setAvatarVersion] = useState(() => Date.now());
   const [removeOpen, setRemoveOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
