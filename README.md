@@ -12,27 +12,35 @@ See [CLAUDE.md](./CLAUDE.md) for the full product knowledge.
 | `backend` | API (NestJS + Prisma + SQLite), report renderer, shared types |
 | `frontend` | React + Vite SPA |
 
-## Phase 0 — Report Spike
-
-The first milestone. Proves the report design and the two-pass Chromium TOC render before any schema or UI work.
+## One-command start
 
 ```bash
 pnpm install
-pnpm --filter @vapt/api report:spike   # renders a sample DMVIC Motor R2 PDF to apps/api/out/
-pnpm dev:api                           # starts the API on http://127.0.0.1:3010
-# then:
-#   GET http://127.0.0.1:3010/api/rounds/sample/report.html
-#   GET http://127.0.0.1:3010/api/rounds/sample/report.pdf
+pnpm dev      # starts backend on :3010 AND frontend on :3011
+```
+
+Then open <http://127.0.0.1:3011>.
+
+Other handy scripts:
+
+```bash
+pnpm dev:backend         # backend only (NestJS, :3010)
+pnpm dev:frontend        # frontend only (Vite, :3011)
+pnpm report:spike        # renders a sample DMVIC Motor R2 PDF to backend/out/
+pnpm build               # type-checks and builds every workspace
+pnpm lint                # fails on literal user-facing strings in report components
 ```
 
 ## Layout
 
 ```
 vapt-suite/
-  apps/
-    api/        NestJS: modules per resource, Playwright renderer
+  backend/       NestJS: modules per resource, Prisma + SQLite, Playwright renderer
+  frontend/      React + Vite SPA (one page per screen, shadcn-styled)
   packages/
-    shared/     zod schemas, ReportViewModel types, CVSS scoring, enums
-    report/     report sections as React components + print CSS
-  data/         SQLite file, evidence, issued PDFs (git-ignored)
+    content/     labels, messages, report boilerplate, enums
+    shared/      zod schemas, ReportViewModel types, CVSS scoring, enums
+    report/      report sections as React components + print CSS
+  data/          SQLite file, evidence, issued PDFs, backups (git-ignored)
+  scripts/       pre-commit secret scanner, pnpm audit, git-hook installer
 ```

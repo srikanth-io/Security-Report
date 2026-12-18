@@ -99,8 +99,9 @@ export class BackupService {
   }
 
   private repoRoot(): string {
-    // apps/api/dist/... when compiled, apps/api/src/... when running under tsx
-    return path.resolve(__dirname, '..', '..', '..', '..', '..');
+    // backend/dist/... when compiled, backend/src/... when running under tsx.
+    // __dirname is .../backend/{dist|src}/modules/backup: four levels up = repo root.
+    return path.resolve(__dirname, '..', '..', '..', '..');
   }
 }
 
