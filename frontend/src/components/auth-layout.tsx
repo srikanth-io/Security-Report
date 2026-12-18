@@ -1,13 +1,17 @@
 import * as React from 'react';
 import { Check } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { ui } from '@vapt/content';
 import { Wordmark } from './page';
 
 // Sign-in screens: full-viewport split. The form on the LEFT scrolls
 // when its content is taller than the viewport; the dark brand panel on
-// the RIGHT is sticky inside the flex row — it stays visible while the
-// form scrolls. A subtle generative illustration (dot grid + parametric
-// curve) sits behind the brand copy to replace the earlier plain fill.
+// the RIGHT stays put inside the grid cell. A subtle generative
+// illustration (dot grid + parametric curve) sits behind the brand copy
+// to replace the earlier plain fill. Switching between /login, /signup,
+// /forgot-password etc. fades-and-slides the inner content via
+// tailwindcss-animate, keyed on `useLocation().pathname` so the
+// animation re-fires on every route change.
 const t = ui.common.auth;
 
 export function AuthLayout({
@@ -21,16 +25,20 @@ export function AuthLayout({
   top?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const { pathname } = useLocation();
   return (
-    <main className="flex h-screen flex-wrap items-stretch overflow-hidden bg-card text-foreground">
-      {/* Form side: scrolls when tall. */}
-      <div className="flex min-h-0 flex-[1_1_440px] flex-col overflow-y-auto">
+    <main className="grid h-screen grid-cols-1 bg-card text-foreground md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      {/* Form side: owns its own vertical scroll. */}
+      <div className="h-screen overflow-y-auto">
         <div className="flex min-h-full flex-col gap-8 px-8 py-10">
           <div>
             <Wordmark size={20} />
           </div>
           <div className="flex flex-1 items-center justify-center">
-            <div className="flex w-full max-w-[380px] flex-col gap-5 py-4">
+            <div
+              key={pathname}
+              className="flex w-full max-w-[380px] flex-col gap-5 py-4 duration-300 animate-in fade-in-0 slide-in-from-bottom-3"
+            >
               {top && <div>{top}</div>}
               <div>
                 <h1 className="m-0 font-display text-[34px] font-bold tracking-[-0.03em]">{title}</h1>
@@ -42,9 +50,9 @@ export function AuthLayout({
         </div>
       </div>
 
-      {/* Brand side: sticky in the flex row, never scrolls with the form. */}
-      <aside className="relative hidden h-screen flex-[1_1_440px] md:flex md:flex-col">
-        <div className="relative m-4 flex flex-1 flex-col justify-between gap-10 overflow-hidden rounded-[20px] bg-panel px-[52px] py-12 text-white">
+      {/* Brand side: fills its grid cell, never scrolls with the form. */}
+      <aside className="relative hidden h-screen md:block">
+        <div className="relative m-4 flex h-[calc(100vh-2rem)] flex-col justify-between gap-10 overflow-hidden rounded-[20px] bg-panel px-[52px] py-12 text-white">
           <BrandIllustration />
           <div className="relative flex max-w-[460px] flex-col gap-7">
             <div className="font-display text-[46px] font-bold leading-[1.04] tracking-[-0.03em]">{t.tagline}</div>

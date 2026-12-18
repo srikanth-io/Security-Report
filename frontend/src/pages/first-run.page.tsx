@@ -117,11 +117,11 @@ export function FirstRunPage() {
           />
           <span className="text-muted-foreground">
             {t.terms.prefix}
-            <Link to="/terms" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            <Link to="/terms" className="underline underline-offset-2">
               {t.terms.tos}
             </Link>
             {t.terms.and}
-            <Link to="/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            <Link to="/privacy" className="underline underline-offset-2">
               {t.terms.privacy}
             </Link>
             {t.terms.suffix}
