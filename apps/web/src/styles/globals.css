@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens aligned with VAPT-report-template.html (CLAUDE.md §16): accent
+   #2F5BFF, ink + panel neutrals, severity palette in tailwind.config. */
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222 24% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 24% 12%;
+
+    --muted: 222 20% 96%;
+    --muted-foreground: 222 10% 40%;
+
+    --primary: 226 100% 59%;              /* #2F5BFF */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 222 20% 96%;
+    --secondary-foreground: 222 24% 12%;
+
+    --accent: 226 100% 59%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 343 73% 45%;           /* severity critical */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 222 16% 90%;
+    --input: 222 16% 90%;
+    --ring: 226 100% 59%;
+
+    --radius: 12px;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html, body, #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  code, kbd, samp {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+  }
+}
