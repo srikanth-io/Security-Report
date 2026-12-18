@@ -17,7 +17,7 @@ const CreateBackup = z.object({
 export class BackupController {
   constructor(@Inject(BackupService) private readonly svc: BackupService) {}
 
-  @Post('backup')
+  @Post('backup/createBackup')
   async create(@Body(zBody(CreateBackup)) input: z.infer<typeof CreateBackup>) {
     try {
       return await this.svc.create(input.passphrase);

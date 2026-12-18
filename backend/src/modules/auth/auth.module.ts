@@ -32,13 +32,13 @@ export class AuthModule implements NestModule {
     consumer
       .apply(authLogin).forRoutes({ path: 'auth/login', method: RequestMethod.POST })
       .apply(forgot).forRoutes(
-        { path: 'auth/forgot/lookup', method: RequestMethod.POST },
-        { path: 'auth/forgot/reset', method: RequestMethod.POST },
+        { path: 'auth/forgotPassword', method: RequestMethod.POST },
+        { path: 'auth/resetPassword', method: RequestMethod.POST },
       )
-      .apply(authFirstRun).forRoutes({ path: 'auth/first-run', method: RequestMethod.POST })
+      .apply(authFirstRun).forRoutes({ path: 'auth/signup', method: RequestMethod.POST })
       .apply(passkeysLogin).forRoutes(
-        { path: 'auth/passkeys/login-start', method: RequestMethod.POST },
-        { path: 'auth/passkeys/login-finish', method: RequestMethod.POST },
+        { path: 'auth/startPasskeyLogin', method: RequestMethod.POST },
+        { path: 'auth/finishPasskeyLogin', method: RequestMethod.POST },
       );
   }
 }

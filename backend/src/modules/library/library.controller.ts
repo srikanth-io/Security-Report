@@ -19,27 +19,27 @@ import { LibraryService } from './library.service';
 export class LibraryController {
   constructor(@Inject(LibraryService) private readonly svc: LibraryService) {}
 
-  @Get('library/findings')
+  @Get('library/listLibraryFindings')
   list() { return this.svc.list(); }
 
-  @Get('library/findings/:id')
+  @Get('library/getLibraryFinding/:id')
   get(@Param('id') id: string) { return this.svc.get(id); }
 
-  @Post('library/findings')
+  @Post('library/createLibraryFinding')
   create(@Body(zBody(CreateLibraryFinding)) input: CreateLibraryFinding) {
     return this.svc.create(input);
   }
 
-  @Patch('library/findings/:id')
+  @Patch('library/updateLibraryFinding/:id')
   update(
     @Param('id') id: string,
     @Body(zBody(UpdateLibraryFinding)) input: UpdateLibraryFinding,
   ) { return this.svc.update(id, input); }
 
-  @Delete('library/findings/:id')
+  @Delete('library/deleteLibraryFinding/:id')
   remove(@Param('id') id: string) { return this.svc.remove(id); }
 
-  @Post('engagements/:engagementId/findings/from-library/:libraryId')
+  @Post('engagements/:engagementId/createFindingFromLibrary/:libraryId')
   instantiate(
     @Param('engagementId') engagementId: string,
     @Param('libraryId') libraryId: string,

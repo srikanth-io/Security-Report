@@ -28,12 +28,12 @@ export class FindingsController {
 
   // Findings — identity-level
 
-  @Get('engagements/:engagementId/findings')
+  @Get('engagements/:engagementId/listFindings')
   list(@Param('engagementId') engagementId: string) {
     return this.findings.list(engagementId);
   }
 
-  @Post('engagements/:engagementId/findings')
+  @Post('engagements/:engagementId/createFinding')
   @HttpCode(201)
   create(
     @Param('engagementId') engagementId: string,
@@ -42,12 +42,12 @@ export class FindingsController {
     return this.findings.create(engagementId, input);
   }
 
-  @Get('findings/:id')
+  @Get('findings/getFinding/:id')
   get(@Param('id') id: string) {
     return this.findings.get(id);
   }
 
-  @Patch('findings/:id')
+  @Patch('findings/updateFinding/:id')
   update(
     @Param('id') id: string,
     @Body(zBody(UpdateFinding)) input: UpdateFinding,
@@ -55,24 +55,24 @@ export class FindingsController {
     return this.findings.update(id, input);
   }
 
-  @Get('findings/:id/history')
+  @Get('findings/getFindingHistory/:id')
   history(@Param('id') id: string) {
     return this.findings.history(id);
   }
 
-  @Delete('findings/:id')
+  @Delete('findings/deleteFinding/:id')
   remove(@Param('id') id: string) {
     return this.findings.remove(id);
   }
 
   // Snapshots — per-round state
 
-  @Get('rounds/:roundId/snapshots')
+  @Get('rounds/:roundId/listSnapshots')
   listSnapshots(@Param('roundId') roundId: string) {
     return this.snapshots.listForRound(roundId);
   }
 
-  @Get('rounds/:roundId/findings/:findingId')
+  @Get('rounds/:roundId/getRoundFinding/:findingId')
   getSnapshot(
     @Param('roundId') roundId: string,
     @Param('findingId') findingId: string,
@@ -80,7 +80,7 @@ export class FindingsController {
     return this.snapshots.getOne(roundId, findingId);
   }
 
-  @Put('rounds/:roundId/findings/:findingId')
+  @Put('rounds/:roundId/updateRoundFinding/:findingId')
   putSnapshot(
     @Param('roundId') roundId: string,
     @Param('findingId') findingId: string,

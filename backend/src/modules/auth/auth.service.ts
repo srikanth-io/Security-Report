@@ -106,6 +106,30 @@ export class AuthService {
   }
 
   /** Replaces the password hash and clears lockout. Ends every existing session. */
+  /**
+   * Signed-in password change. Checks the current password first (a wrong
+   * one counts toward lockout), then stores the new hash and signs out every
+   * other session. The current session stays signed in.
+   */
+  async changePassword(userId: string, keepSessionId: string, current: string, next: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('AUTH_SESSION_EXPIRED');
+    if (user.lockedUntil && user.lockedUntil > new Date()) throw new UnauthorizedException('AUTH_LOCKED_OUT');
+    const ok = await argon2.verify(user.passwordHash, current).catch(() => false);
+    if (!ok) {
+      await this.onFailedLogin(user.id);
+      throw new UnauthorizedException('AUTH_INVALID_CREDENTIALS');
+    }
+    const passwordHash = await argon2.hash(next, { type: argon2.argon2id });
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null },
+      }),
+      this.prisma.session.deleteMany({ where: { userId, NOT: { id: keepSessionId } } }),
+    ]);
+  }
+
   async setPassword(userId: string, password: string) {
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
     await this.prisma.$transaction([

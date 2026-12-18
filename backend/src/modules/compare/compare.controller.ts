@@ -12,12 +12,12 @@ import { CompareService } from './compare.service';
 export class CompareController {
   constructor(@Inject(CompareService) private readonly svc: CompareService) {}
 
-  @Get('engagements/:engagementId/matrix')
+  @Get('engagements/:engagementId/getFindingsMatrix')
   matrix(@Param('engagementId') engagementId: string) {
     return this.svc.matrix(engagementId);
   }
 
-  @Get('engagements/:engagementId/compare')
+  @Get('engagements/:engagementId/compareRounds')
   compare(
     @Param('engagementId') engagementId: string,
     @Query('from') from?: string,

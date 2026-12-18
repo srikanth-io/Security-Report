@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { reqIdOf } from './api-envelope';
 
 /**
  * In-process sliding-window rate limit, keyed by IP + path bucket. Only the
@@ -45,7 +46,7 @@ export function createRateLimiter(max: number, windowMs = WINDOW_MS) {
     b.timestamps = b.timestamps.filter((t) => t > cutoff);
     if (b.timestamps.length >= max) {
       res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
-      res.status(429).json({ statusCode: 429, message: 'RATE_LIMITED' });
+      res.status(429).json({ rCode: 429, rObj: {}, rMsg: ['RATE_LIMITED'], req_id: reqIdOf(req) });
       return;
     }
     b.timestamps.push(now);

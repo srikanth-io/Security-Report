@@ -13,16 +13,14 @@ import { AuditService } from './audit.service';
 import type { AuthenticatedRequest } from '../auth/auth.types';
 
 /**
- * Writes an AuditLog row after every non-GET / non-HEAD request that reaches
- * a controller, success or failure, with secrets stripped from the body.
+ * Writes an AuditLog row for every API request (reads and writes, success or
+ * failure) with secrets stripped from the body.
  *
  * Why an interceptor and not a decorator per route: every write goes through
  * one place, so a new route is audited the moment it is added. Scope matches
  * CLAUDE.md section 13 ("every create, change, issue and delete is written").
  *
- * The interceptor ignores GET/HEAD/OPTIONS entirely — reads produce no audit
- * row. It also ignores /api/auth/first-run (GET only is called here) and
- * silent-fail /api/auth/me reads via that same rule.
+ * HEAD and OPTIONS are ignored. Reads are recorded too, with their query string.
  *
  * Failures write a row too: `error` catches thrown exceptions, assigns the
  * response's statusCode (set by the Nest exception filter before this tap
@@ -42,7 +40,8 @@ export class AuditInterceptor implements NestInterceptor {
     const res = ctx.switchToHttp().getResponse<Response>();
     const method = req.method.toUpperCase();
 
-    const skip = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
+    // Every API call is recorded (reads included). CORS preflight and HEAD are noise.
+    const skip = method === 'HEAD' || method === 'OPTIONS';
     if (skip) return next.handle();
 
     const finish = (statusCode: number) => {
@@ -99,7 +98,8 @@ export class AuditInterceptor implements NestInterceptor {
       statusCode: extras.statusCode,
       ipAddress: req.ip ?? null,
       userAgent: (req.headers['user-agent'] as string) ?? null,
-      diff: req.body ?? {},
+      // Writes keep the body; reads keep their query string so filters are visible.
+      diff: req.method === 'GET' ? { query: req.query ?? {} } : (req.body ?? {}),
     });
   }
 }
@@ -113,10 +113,18 @@ const CUID_LIKE = /^[a-z0-9]{10,}$/i;
  * /api/auth/login                   → entity=auth       entityId=""
  * /api/auth/passkeys/x              → entity=passkey    entityId=x
  */
+// Action segments (camelCase, e.g. getRound, updateClient) name the operation,
+// not the resource, so they are skipped when reading the entity.
+const isAction = (seg: string) => /^[a-z]+[A-Z][A-Za-z]*$/.test(seg);
+
 function classify(path: string): { entity: string; entityId: string } {
   const parts = path.replace(/^\/+|\/+$/g, '').split('/');
   if (parts[0] === 'api') parts.shift();
   if (parts.length === 0) return { entity: 'root', entityId: '' };
+  const resource = (from: number) => {
+    for (let j = from; j >= 0; j--) if (!isAction(parts[j])) return parts[j];
+    return parts[0];
+  };
 
   // Walk backwards to find the last id-like segment. Its predecessor (singular)
   // is the entity. If no id-like segment, fall back to the first segment.
@@ -124,11 +132,11 @@ function classify(path: string): { entity: string; entityId: string } {
     const seg = parts[i];
     if (seg === 'report.html' || seg === 'report.pdf' || seg.includes('.')) continue;
     if (CUID_LIKE.test(seg) || seg === 'sample') {
-      const entity = singular(parts[i - 1] ?? parts[0]);
+      const entity = singular(resource(i - 1));
       return { entity, entityId: seg };
     }
   }
-  return { entity: singular(parts[0]), entityId: '' };
+  return { entity: singular(resource(parts.length - 1)), entityId: '' };
 }
 
 function singular(s: string): string {

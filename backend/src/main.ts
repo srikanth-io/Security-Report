@@ -2,7 +2,9 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { randomUUID } from 'crypto';
 import { AppModule } from './app.module';
+import { ApiEnvelopeInterceptor, ApiExceptionFilter } from './common/api-envelope';
 
 async function bootstrap() {
   // cors: false blocks cross-origin requests at the Nest layer. Combined
@@ -49,6 +51,18 @@ async function bootstrap() {
     }),
   );
   app.use(cookieParser());
+
+  // Request id for every request: sent as X-Request-Id and echoed as req_id
+  // in the response envelope.
+  app.use((req: any, res: any, next: () => void) => {
+    req.reqId = randomUUID();
+    res.setHeader('X-Request-Id', req.reqId);
+    next();
+  });
+
+  // Every JSON response uses { rCode, rObj, rMsg, req_id }.
+  app.useGlobalInterceptors(new ApiEnvelopeInterceptor());
+  app.useGlobalFilters(new ApiExceptionFilter());
 
   // Body-size caps. Nest's express adapter exposes useBodyParser so we can
   // shrink the JSON limit from the 100 KB default to 512 KB (enough for a

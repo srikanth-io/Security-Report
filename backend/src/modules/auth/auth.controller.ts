@@ -18,6 +18,7 @@ import { AuthService } from './auth.service';
 import { TotpService } from './totp.service';
 import { PasskeyService } from './passkey.service';
 import { Public } from './session.guard';
+import { sendEnvelope } from '../../common/api-envelope';
 import { AUTH_COOKIE_NAME, SESSION_TTL_MS } from './auth.config';
 import { PasswordSchema } from './auth.password';
 import type { AuthenticatedRequest, ErrCode } from './auth.types';
@@ -39,6 +40,11 @@ const FirstRunSchema = z.object({
   email: z.string().email().optional(),
 });
 const ForgotLookupSchema = z.object({ identifier: z.string().trim().min(1).max(254) });
+const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(256),
+  password: PasswordSchema,
+});
+
 const ForgotResetSchema = z.object({
   identifier: z.string().trim().min(1).max(254),
   password: PasswordSchema,
@@ -60,18 +66,18 @@ export class AuthController {
   // ------------------------------------------------------------- first run
 
   @Public()
-  @Get('first-run')
+  @Get('getSignupStatus')
   async firstRunStatus() {
     return { required: await this.auth.isFirstRun() };
   }
 
   @Public()
-  @Post('first-run')
+  @Post('signup')
   async firstRun(@Body() body: unknown, @Req() req: Request, @Res() res: Response) {
     const input = FirstRunSchema.parse(body);
     const { userId } = await this.auth.firstRunSetup(input);
     await this.openSession(userId, req, res);
-    res.status(201).json({ userId });
+    sendEnvelope(res, 201, { userId });
   }
 
   // ------------------------------------------------------------- password
@@ -95,13 +101,13 @@ export class AuthController {
         if (!ok) err('AUTH_RECOVERY_INVALID');
       } else {
         // signal to the frontend that a second factor is needed
-        res.status(200).json({ requiresSecondFactor: true });
+        sendEnvelope(res, 200, { requiresSecondFactor: true });
         return;
       }
     }
 
     await this.openSession(userId, req, res);
-    res.status(200).json({ ok: true });
+    sendEnvelope(res, 200, { ok: true });
   }
 
   // ------------------------------------------------------- forgot password
@@ -111,7 +117,7 @@ export class AuthController {
    * whether the account has two-factor on, so the form can ask for a code.
    */
   @Public()
-  @Post('forgot/lookup')
+  @Post('forgotPassword')
   @HttpCode(200)
   async forgotLookup(@Body() body: unknown) {
     const input = ForgotLookupSchema.parse(body);
@@ -125,7 +131,7 @@ export class AuthController {
    * for the account ends.
    */
   @Public()
-  @Post('forgot/reset')
+  @Post('resetPassword')
   @HttpCode(200)
   async forgotReset(@Body() body: unknown, @Res() res: Response) {
     const input = ForgotResetSchema.parse(body);
@@ -141,13 +147,13 @@ export class AuthController {
         const ok = await this.auth.consumeRecoveryCode(user.id, input.recoveryCode);
         if (!ok) { await this.auth.recordFailure(user.id); err('AUTH_RECOVERY_INVALID'); }
       } else {
-        res.status(200).json({ requiresSecondFactor: true });
+        sendEnvelope(res, 200, { requiresSecondFactor: true });
         return;
       }
     }
 
     await this.auth.setPassword(user.id, input.password);
-    res.status(200).json({ ok: true });
+    sendEnvelope(res, 200, { ok: true });
   }
 
   @Post('logout')
@@ -155,22 +161,31 @@ export class AuthController {
   async logout(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     if (req.session) await this.auth.destroySession(req.session.sessionId);
     res.clearCookie(AUTH_COOKIE_NAME, { httpOnly: true, sameSite: 'strict' });
-    res.status(204).end();
+    sendEnvelope(res, 200, {});
   }
 
-  @Get('me')
+  /** Signed-in password change; see AuthService.changePassword. */
+  @Post('changePassword')
+  @HttpCode(200)
+  async changePassword(@Body() body: unknown, @Req() req: AuthenticatedRequest, @Res() res: Response) {
+    const input = ChangePasswordSchema.parse(body);
+    await this.auth.changePassword(req.session!.userId, req.session!.sessionId, input.currentPassword, input.password);
+    sendEnvelope(res, 200, { ok: true });
+  }
+
+  @Get('getCurrentUser')
   async me(@Req() req: AuthenticatedRequest) {
     return this.auth.getMe(req.session!.userId);
   }
 
   // ------------------------------------------------------------------ TOTP
 
-  @Post('2fa/setup')
+  @Post('setupTwoFactor')
   async totpSetupStart(@Req() req: AuthenticatedRequest) {
     return this.totp.setupStart(req.session!.userId);
   }
 
-  @Post('2fa/verify')
+  @Post('verifyTwoFactor')
   @HttpCode(200)
   async totpVerify(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     const input = TotpVerifySchema.parse(body);
@@ -180,7 +195,7 @@ export class AuthController {
     return { ok: true, recoveryCodes: codes };
   }
 
-  @Post('2fa/disable')
+  @Post('disableTwoFactor')
   @HttpCode(200)
   async totpDisable(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     const input = TotpCodeSchema.parse(body);
@@ -190,7 +205,7 @@ export class AuthController {
 
   // -------------------------------------------------------- recovery codes
 
-  @Post('recovery-codes')
+  @Post('regenerateRecoveryCodes')
   async regenerateRecoveryCodes(@Req() req: AuthenticatedRequest) {
     const codes = await this.auth.regenerateRecoveryCodes(req.session!.userId);
     return { codes };
@@ -198,18 +213,18 @@ export class AuthController {
 
   // -------------------------------------------------------------- passkeys
 
-  @Get('passkeys')
+  @Get('listPasskeys')
   async listPasskeys(@Req() req: AuthenticatedRequest) {
     return this.passkeys.list(req.session!.userId);
   }
 
-  @Post('passkeys/register-start')
+  @Post('startPasskeyRegistration')
   async passkeyRegisterStart(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     const { name } = PasskeyNameSchema.parse(body);
     return this.passkeys.registerStart(req.session!.userId, name);
   }
 
-  @Post('passkeys/register-finish')
+  @Post('finishPasskeyRegistration')
   @HttpCode(200)
   async passkeyRegisterFinish(
     @Req() req: AuthenticatedRequest,
@@ -224,20 +239,20 @@ export class AuthController {
     return { ok: true };
   }
 
-  @Delete('passkeys/:id')
+  @Delete('deletePasskey/:id')
   @HttpCode(204)
   async deletePasskey(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
     await this.passkeys.delete(req.session!.userId, id);
   }
 
   @Public()
-  @Post('passkeys/login-start')
+  @Post('startPasskeyLogin')
   async passkeyLoginStart() {
     return this.passkeys.loginStart();
   }
 
   @Public()
-  @Post('passkeys/login-finish')
+  @Post('finishPasskeyLogin')
   @HttpCode(200)
   async passkeyLoginFinish(
     @Req() req: Request,
@@ -246,7 +261,7 @@ export class AuthController {
   ) {
     const { userId } = await this.passkeys.loginFinish(body.challengeId, body.response);
     await this.openSession(userId, req, res);
-    res.status(200).json({ ok: true });
+    sendEnvelope(res, 200, { ok: true });
   }
 
   // ------------------------------------------------------------- internals

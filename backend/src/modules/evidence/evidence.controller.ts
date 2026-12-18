@@ -54,7 +54,7 @@ export class EvidenceController {
    * service call stays safe. The non-file fields are validated via
    * UploadEvidence Zod.
    */
-  @Post('snapshots/:snapshotId/evidence')
+  @Post('snapshots/:snapshotId/uploadEvidence')
   @HttpCode(201)
   @UseInterceptors(
     FileInterceptor('file', {
@@ -71,7 +71,7 @@ export class EvidenceController {
     return this.svc.upload(snapshotId, file, meta);
   }
 
-  @Patch('evidence/:id')
+  @Patch('evidence/updateEvidence/:id')
   update(
     @Param('id') id: string,
     @Body(zBody(UpdateEvidence)) input: UpdateEvidence,
@@ -79,7 +79,7 @@ export class EvidenceController {
     return this.svc.patch(id, input);
   }
 
-  @Delete('evidence/:id')
+  @Delete('evidence/deleteEvidence/:id')
   @HttpCode(204)
   async remove(@Param('id') id: string) {
     await this.svc.remove(id);
@@ -89,7 +89,7 @@ export class EvidenceController {
    * Stream the stored evidence file. Session-guarded by the global
    * SessionGuard — no token, no bytes.
    */
-  @Get('evidence/:id/file')
+  @Get('evidence/getEvidenceFile/:id')
   async file(@Param('id') id: string, @Res() res: Response) {
     const { stream, size, mime, sha256, filename } = await this.svc.openFile(id);
     res.setHeader('Content-Type', mime);

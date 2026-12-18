@@ -34,12 +34,12 @@ export class RoundsController {
     @Inject(IssueService) private readonly issuer: IssueService,
   ) {}
 
-  @Get('engagements/:engagementId/rounds')
+  @Get('engagements/:engagementId/listRounds')
   list(@Param('engagementId') engagementId: string) {
     return this.svc.list(engagementId);
   }
 
-  @Post('engagements/:engagementId/rounds')
+  @Post('engagements/:engagementId/createRound')
   @HttpCode(201)
   create(
     @Param('engagementId') engagementId: string,
@@ -48,17 +48,17 @@ export class RoundsController {
     return this.svc.create(engagementId, input);
   }
 
-  @Get('rounds/:id')
+  @Get('rounds/getRound/:id')
   get(@Param('id') id: string) {
     return this.svc.get(id);
   }
 
-  @Patch('rounds/:id')
+  @Patch('rounds/updateRound/:id')
   update(@Param('id') id: string, @Body(zBody(UpdateRound)) input: UpdateRound) {
     return this.svc.update(id, input);
   }
 
-  @Put('rounds/:id/narrative')
+  @Put('rounds/:id/updateNarrative')
   putNarrative(
     @Param('id') id: string,
     @Body(zBody(PutNarrative)) input: PutNarrative,
@@ -66,7 +66,7 @@ export class RoundsController {
     return this.svc.putNarrative(id, input);
   }
 
-  @Put('rounds/:id/roadmap')
+  @Put('rounds/:id/updateRoadmap')
   putRoadmap(
     @Param('id') id: string,
     @Body(zBody(PutRoadmap)) input: PutRoadmap,
@@ -80,7 +80,7 @@ export class RoundsController {
    * frontend reimplementing the rules.
    */
   @HttpCode(200)
-  @Post('rounds/:id/validate')
+  @Post('rounds/:id/validateRound')
   validate(@Param('id') id: string) {
     return this.validator.validate(id);
   }
@@ -91,12 +91,12 @@ export class RoundsController {
    * is the locked Round row.
    */
   @HttpCode(200)
-  @Delete('rounds/:id')
+  @Delete('rounds/deleteRound/:id')
   remove(@Param('id') id: string) {
     return this.svc.remove(id);
   }
 
-  @Post('rounds/:id/issue')
+  @Post('rounds/:id/issueRound')
   issue(@Param('id') id: string) {
     return this.issuer.issue(id);
   }

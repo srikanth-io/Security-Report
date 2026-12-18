@@ -42,12 +42,12 @@ export class EngagementDetailController {
 
   // ---------------------------------------------------------- assets
 
-  @Get('assets')
+  @Get('listAssets')
   listAssets(@Param('engagementId') eid: string) {
     return this.svc.listAssets(eid);
   }
 
-  @Post('assets')
+  @Post('createAsset')
   @HttpCode(201)
   createAsset(
     @Param('engagementId') eid: string,
@@ -56,7 +56,7 @@ export class EngagementDetailController {
     return this.svc.createAsset(eid, input);
   }
 
-  @Patch('assets/:id')
+  @Patch('updateAsset/:id')
   updateAsset(
     @Param('engagementId') eid: string,
     @Param('id') id: string,
@@ -65,7 +65,7 @@ export class EngagementDetailController {
     return this.svc.updateAsset(eid, id, input);
   }
 
-  @Delete('assets/:id')
+  @Delete('deleteAsset/:id')
   @HttpCode(204)
   async removeAsset(
     @Param('engagementId') eid: string,
@@ -76,12 +76,12 @@ export class EngagementDetailController {
 
   // ------------------------------------------------------ scope notes
 
-  @Get('scope-notes')
+  @Get('listScopeNotes')
   listScopeNotes(@Param('engagementId') eid: string) {
     return this.svc.listScopeNotes(eid);
   }
 
-  @Post('scope-notes')
+  @Post('createScopeNote')
   @HttpCode(201)
   createScopeNote(
     @Param('engagementId') eid: string,
@@ -90,7 +90,7 @@ export class EngagementDetailController {
     return this.svc.createScopeNote(eid, input);
   }
 
-  @Patch('scope-notes/:id')
+  @Patch('updateScopeNote/:id')
   updateScopeNote(
     @Param('engagementId') eid: string,
     @Param('id') id: string,
@@ -99,7 +99,7 @@ export class EngagementDetailController {
     return this.svc.updateScopeNote(eid, id, input);
   }
 
-  @Delete('scope-notes/:id')
+  @Delete('deleteScopeNote/:id')
   @HttpCode(204)
   async removeScopeNote(
     @Param('engagementId') eid: string,
@@ -110,12 +110,12 @@ export class EngagementDetailController {
 
   // ------------------------------------------------------------ tools
 
-  @Get('tools')
+  @Get('listTools')
   listTools(@Param('engagementId') eid: string) {
     return this.svc.listTools(eid);
   }
 
-  @Post('tools')
+  @Post('createTool')
   @HttpCode(201)
   createTool(
     @Param('engagementId') eid: string,
@@ -124,7 +124,7 @@ export class EngagementDetailController {
     return this.svc.createTool(eid, input);
   }
 
-  @Patch('tools/:id')
+  @Patch('updateTool/:id')
   updateTool(
     @Param('engagementId') eid: string,
     @Param('id') id: string,
@@ -133,7 +133,7 @@ export class EngagementDetailController {
     return this.svc.updateTool(eid, id, input);
   }
 
-  @Delete('tools/:id')
+  @Delete('deleteTool/:id')
   @HttpCode(204)
   async removeTool(
     @Param('engagementId') eid: string,
@@ -144,12 +144,12 @@ export class EngagementDetailController {
 
   // ----------------------------------------------------------- phases
 
-  @Get('phases')
+  @Get('listPhases')
   listPhases(@Param('engagementId') eid: string) {
     return this.svc.listPhases(eid);
   }
 
-  @Post('phases')
+  @Post('createPhase')
   @HttpCode(201)
   createPhase(
     @Param('engagementId') eid: string,
@@ -158,7 +158,7 @@ export class EngagementDetailController {
     return this.svc.createPhase(eid, input);
   }
 
-  @Patch('phases/:id')
+  @Patch('updatePhase/:id')
   updatePhase(
     @Param('engagementId') eid: string,
     @Param('id') id: string,
@@ -167,7 +167,7 @@ export class EngagementDetailController {
     return this.svc.updatePhase(eid, id, input);
   }
 
-  @Delete('phases/:id')
+  @Delete('deletePhase/:id')
   @HttpCode(204)
   async removePhase(
     @Param('engagementId') eid: string,
@@ -178,12 +178,12 @@ export class EngagementDetailController {
 
   // ------------------------------------------------------- test-cases
 
-  @Get('test-cases')
+  @Get('listTestCases')
   listTestCases(@Param('engagementId') eid: string) {
     return this.svc.listTestCases(eid);
   }
 
-  @Post('test-cases')
+  @Post('createTestCase')
   @HttpCode(201)
   createTestCase(
     @Param('engagementId') eid: string,
@@ -192,7 +192,7 @@ export class EngagementDetailController {
     return this.svc.createTestCase(eid, input);
   }
 
-  @Patch('test-cases/:id')
+  @Patch('updateTestCase/:id')
   updateTestCase(
     @Param('engagementId') eid: string,
     @Param('id') id: string,
@@ -201,7 +201,7 @@ export class EngagementDetailController {
     return this.svc.updateTestCase(eid, id, input);
   }
 
-  @Delete('test-cases/:id')
+  @Delete('deleteTestCase/:id')
   @HttpCode(204)
   async removeTestCase(
     @Param('engagementId') eid: string,
@@ -212,12 +212,12 @@ export class EngagementDetailController {
 
   // ---------------------------------------------------- test-accounts
 
-  @Get('test-accounts')
+  @Get('listTestAccounts')
   listTestAccounts(@Param('engagementId') eid: string) {
     return this.svc.listTestAccounts(eid);
   }
 
-  @Post('test-accounts')
+  @Post('createTestAccount')
   @HttpCode(201)
   createTestAccount(
     @Param('engagementId') eid: string,
@@ -226,7 +226,7 @@ export class EngagementDetailController {
     return this.svc.createTestAccount(eid, input);
   }
 
-  @Patch('test-accounts/:id')
+  @Patch('updateTestAccount/:id')
   updateTestAccount(
     @Param('engagementId') eid: string,
     @Param('id') id: string,
@@ -235,7 +235,7 @@ export class EngagementDetailController {
     return this.svc.updateTestAccount(eid, id, input);
   }
 
-  @Delete('test-accounts/:id')
+  @Delete('deleteTestAccount/:id')
   @HttpCode(204)
   async removeTestAccount(
     @Param('engagementId') eid: string,
@@ -246,12 +246,12 @@ export class EngagementDetailController {
 
   // --------------------------------------------------------- incidents
 
-  @Get('incidents')
+  @Get('listIncidents')
   listIncidents(@Param('engagementId') eid: string) {
     return this.svc.listIncidents(eid);
   }
 
-  @Post('incidents')
+  @Post('createIncident')
   @HttpCode(201)
   createIncident(
     @Param('engagementId') eid: string,
@@ -260,7 +260,7 @@ export class EngagementDetailController {
     return this.svc.createIncident(eid, input);
   }
 
-  @Patch('incidents/:id')
+  @Patch('updateIncident/:id')
   updateIncident(
     @Param('engagementId') eid: string,
     @Param('id') id: string,
@@ -269,7 +269,7 @@ export class EngagementDetailController {
     return this.svc.updateIncident(eid, id, input);
   }
 
-  @Delete('incidents/:id')
+  @Delete('deleteIncident/:id')
   @HttpCode(204)
   async removeIncident(
     @Param('engagementId') eid: string,

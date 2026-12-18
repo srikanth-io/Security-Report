@@ -23,12 +23,12 @@ import { ProfileService } from './profile.service';
 export class ProfileController {
   constructor(@Inject(ProfileService) private readonly svc: ProfileService) {}
 
-  @Get()
+  @Get('getProfile')
   get(@Req() req: Request) {
     return this.svc.get(req.session!.userId);
   }
 
-  @Patch()
+  @Patch('updateProfile')
   update(
     @Req() req: Request,
     @Body(zBody(UpdateProfile)) input: UpdateProfile,
@@ -36,7 +36,7 @@ export class ProfileController {
     return this.svc.update(req.session!.userId, input);
   }
 
-  @Post('avatar')
+  @Post('uploadAvatar')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: AVATAR_MAX_BYTES } }))
   uploadAvatar(
     @Req() req: Request,
@@ -45,7 +45,7 @@ export class ProfileController {
     return this.svc.uploadAvatar(req.session!.userId, file!);
   }
 
-  @Get('avatar')
+  @Get('getAvatar')
   @Header('Content-Security-Policy', "default-src 'none'; img-src 'self' data:;")
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'private, max-age=0, must-revalidate')
@@ -57,7 +57,7 @@ export class ProfileController {
     res.send(av.buffer);
   }
 
-  @Delete('avatar')
+  @Delete('deleteAvatar')
   deleteAvatar(@Req() req: Request) {
     return this.svc.deleteAvatar(req.session!.userId);
   }

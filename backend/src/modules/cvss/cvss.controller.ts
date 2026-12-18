@@ -14,7 +14,7 @@ import { zBody } from '../../common/zod-validation.pipe';
  */
 @Controller('cvss')
 export class CvssController {
-  @Post('score')
+  @Post('calculateScore')
   @HttpCode(200)
   score(@Body(zBody(CvssScoreRequest)) input: CvssScoreRequest) {
     if ('vector' in input) {

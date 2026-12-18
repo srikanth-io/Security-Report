@@ -18,7 +18,7 @@ export class ReportController {
   // else about the CSP stays locked down: script-src 'none' so even
   // malicious finding text cannot execute, connect-src 'none' so
   // nothing leaks over the network at render time.
-  @Get('rounds/:id/report.html')
+  @Get('rounds/:id/getReportHtml')
   async html(@Param('id') id: string, @Res() res: Response) {
     const html = await this.svc.renderHtml(id);
     if (!html) throw new NotFoundException('ROUND_NOT_FOUND');
@@ -46,7 +46,7 @@ export class ReportController {
   // immutable file for an issued round. The PDF is shown inline from
   // the SPA's Preview & issue screen (anchor target=_blank, or
   // downloaded), so the same frame-ancestors override applies.
-  @Get('rounds/:id/report.pdf')
+  @Get('rounds/:id/getReportPdf')
   async pdf(@Param('id') id: string, @Res() res: Response) {
     const result = await this.svc.servePdf(id);
     if (!result) throw new NotFoundException('ROUND_NOT_FOUND');

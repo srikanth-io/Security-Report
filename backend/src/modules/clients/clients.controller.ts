@@ -17,28 +17,28 @@ import { ClientsService } from './clients.service';
 export class ClientsController {
   constructor(@Inject(ClientsService) private readonly svc: ClientsService) {}
 
-  @Get()
+  @Get('listClients')
   list() {
     return this.svc.list();
   }
 
-  @Get(':id')
+  @Get('getClient/:id')
   get(@Param('id') id: string) {
     return this.svc.get(id);
   }
 
-  @Post()
+  @Post('createClient')
   @HttpCode(201)
   create(@Body(zBody(CreateClient)) input: CreateClient) {
     return this.svc.create(input);
   }
 
-  @Patch(':id')
+  @Patch('updateClient/:id')
   update(@Param('id') id: string, @Body(zBody(UpdateClient)) input: UpdateClient) {
     return this.svc.update(id, input);
   }
 
-  @Delete(':id')
+  @Delete('deleteClient/:id')
   @HttpCode(204)
   async remove(@Param('id') id: string) {
     await this.svc.remove(id);
