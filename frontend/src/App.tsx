@@ -39,6 +39,7 @@ export function App() {
     return (
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/first-run" element={<FirstRunPage />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );

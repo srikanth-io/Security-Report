@@ -3,6 +3,7 @@
 // fallback, a passkey at any point, and the locked-out state after five
 // failures. All text comes from @vapt/content.
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { KeyRound, Lock } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { useSession } from '../providers/session.provider';
@@ -32,6 +33,7 @@ function BackToSignIn({ onClick }: { onClick: () => void }) {
 
 export function LoginPage() {
   const { loginPassword, loginPasskey } = useSession();
+  const navigate = useNavigate();
   const [step, setStep] = useState<Step>('password');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -212,7 +214,14 @@ export function LoginPage() {
           </>
         )}
       </form>
-      {!locked && <div className="text-xs text-muted-foreground">{t.signIn.lockNote}</div>}
+      {!locked && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <span>{t.signIn.noAccount}</span>
+          <Button variant="link" className="h-auto p-0 text-xs" onClick={() => navigate('/first-run')}>
+            {t.signIn.createAccount}
+          </Button>
+        </div>
+      )}
     </AuthLayout>
   );
 }

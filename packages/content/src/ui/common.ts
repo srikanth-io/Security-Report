@@ -128,7 +128,8 @@ export const common = {
       submit: 'Continue',
       or: 'or',
       passkey: 'Sign in with a passkey',
-      lockNote: 'Five failed attempts lock sign-in for 15 minutes.',
+      noAccount: 'First time here?',
+      createAccount: 'Create your account',
       failed: 'Sign-in failed. Check your details and try again.',
     },
     locked: {
