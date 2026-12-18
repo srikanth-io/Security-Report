@@ -5,10 +5,8 @@ import { Wordmark } from './page';
 
 // Sign-in screens: full-viewport split. The form on the LEFT scrolls
 // when its content is taller than the viewport; the dark brand panel on
-// the RIGHT stays put inside the grid cell. A subtle generative
-// illustration (dot grid + parametric curve) sits behind the brand copy
-// to replace the earlier plain fill. Switching between /login, /signup,
-// /forgot-password etc. fades-and-slides the inner content via
+// the RIGHT stays put inside the grid cell. Switching between /login,
+// /signup, /forgot-password etc. fades-and-slides the inner content via
 // tailwindcss-animate, keyed on `useLocation().pathname` so the
 // animation re-fires on every route change.
 const t = ui.common.auth;
@@ -50,41 +48,40 @@ export function AuthLayout({
         </div>
       </div>
 
-      {/* Brand side: fills its grid cell, never scrolls with the form. */}
+      {/* Brand side: minimalist editorial card. One hero orbit graphic
+          sits off to the right; a short pullquote-style tagline + three
+          one-line pointers sit on the left; a single mono footer runs
+          along the bottom edge. */}
       <aside className="relative hidden h-screen md:block">
-        <div className="relative m-4 flex h-[calc(100vh-2rem)] flex-col justify-between overflow-hidden rounded-[20px] bg-panel text-white">
+        <div className="relative m-4 flex h-[calc(100vh-2rem)] flex-col justify-between overflow-hidden rounded-[22px] bg-panel text-white">
           <BrandIllustration />
 
-          {/* Top: a single scan-reticle tag in mono. */}
-          <div className="relative flex items-center gap-2 px-[52px] pt-12 font-mono text-[11px] uppercase tracking-[0.18em] opacity-60">
-            <span className="h-px w-6 bg-white/50" />
-            <span>{t.kicker}</span>
+          {/* Top-right marker: a small mono index line, like a case file. */}
+          <div className="relative flex justify-end px-10 pt-10 font-mono text-[11px] tracking-[0.2em] opacity-50">
+            <span>S/R · 2026</span>
           </div>
 
-          {/* Middle: tagline + numbered value points. */}
-          <div className="relative flex max-w-[480px] flex-col gap-10 px-[52px]">
-            <h2 className="font-display text-[44px] font-bold leading-[1.02] tracking-[-0.03em]">
+          {/* Middle: tagline + three lower-case tags separated by rules. */}
+          <div className="relative flex max-w-[460px] flex-col gap-10 px-10">
+            <h2 className="font-display text-[52px] font-bold leading-[0.96] tracking-[-0.035em]">
               {t.tagline}
             </h2>
-            <ol className="flex flex-col gap-5">
-              {t.points.map((p, i) => (
-                <li key={p.title} className="grid grid-cols-[auto_1fr] items-start gap-x-4">
-                  <span className="flex min-w-[42px] items-center gap-2 pt-1 font-mono text-[11px] tracking-[0.1em] opacity-60">
-                    <span className="h-px w-3 bg-white/50" />
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <div>
-                    <div className="font-semibold leading-tight">{p.title}</div>
-                    <div className="mt-1 text-[13px] leading-snug opacity-75">{p.body}</div>
-                  </div>
+
+            <div className="h-px w-16 bg-white/30" />
+
+            <ul className="flex flex-col gap-3 text-[15px] font-medium">
+              {t.points.map((p) => (
+                <li key={p.title} className="flex items-baseline gap-3">
+                  <span className="h-1 w-1 rounded-full bg-white/80" />
+                  <span>{p.title}</span>
                 </li>
               ))}
-            </ol>
+            </ul>
           </div>
 
-          {/* Bottom: footer label. */}
-          <div className="relative flex items-center gap-2 px-[52px] pb-12 font-mono text-[11px] uppercase tracking-[0.18em] opacity-60">
-            <span className="h-px w-6 bg-white/50" />
+          {/* Bottom-left: mono footer with a leading long rule. */}
+          <div className="relative flex items-center gap-3 px-10 pb-10 font-mono text-[11px] tracking-[0.15em] opacity-55">
+            <span className="h-px w-10 bg-white/50" />
             <span>{t.footer}</span>
           </div>
         </div>
@@ -94,121 +91,106 @@ export function AuthLayout({
 }
 
 /**
- * Decorative background for the brand panel.
+ * Brand-panel illustration.
  *
- * Replaces the earlier dense "math motifs" layer with a calmer, more
- * on-brand composition: a soft diagonal wash, a measured line grid
- * (reads as graph paper / a scan window), a scan-reticle in the top-
- * right corner, corner brackets around the whole card, and an abstract
- * report-stack illustration in the bottom-right that represents what
- * the app actually produces (three overlapping report pages, each with
- * a row of five severity ticks in matte-white).
+ * Shifts away from the previous "scan window" aesthetic (corner brackets,
+ * measured grid, report stack) to a softer editorial composition:
  *
- * Everything is white at low opacity — no colour, no brand hue
- * (CLAUDE.md §16). aria-hidden; screen readers skip it.
+ *  - Two very large blurred radial glows provide the depth / ambient
+ *    lighting of an aurora, without introducing any colour.
+ *  - A big minimal orbit graphic (ring + tilted ellipse + satellite)
+ *    sits on the right half as the hero graphic.
+ *  - Three thin flowing white curves drift across the panel as light
+ *    secondary strokes.
+ *  - A matte film-grain overlay tames the gradients.
+ *
+ * All strokes are white at low opacity — no colour, no brand hue, per
+ * CLAUDE.md §16. aria-hidden; screen readers skip it.
  */
 function BrandIllustration() {
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-      {/* Diagonal wash — depth without pattern. */}
+      {/* Ambient light — two soft blurred glows. */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(135deg, rgba(255,255,255,0.10) 0%, transparent 42%),' +
-            ' radial-gradient(circle at 85% 10%, rgba(255,255,255,0.08), transparent 55%),' +
-            ' radial-gradient(circle at 10% 95%, rgba(255,255,255,0.05), transparent 55%)',
+            'radial-gradient(900px 600px at 100% 0%, rgba(255,255,255,0.14), transparent 60%),' +
+            ' radial-gradient(700px 500px at 0% 100%, rgba(255,255,255,0.06), transparent 60%)',
         }}
       />
 
-      {/* Measured line grid — reads as graph paper. */}
-      <svg className="absolute inset-0 h-full w-full opacity-[0.07]" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <pattern id="auth-grid" x="0" y="0" width="56" height="56" patternUnits="userSpaceOnUse">
-            <path d="M 56 0 L 0 0 0 56" fill="none" stroke="#ffffff" strokeWidth="1" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#auth-grid)" />
-      </svg>
-
-      {/* Scan reticle in the top-right. */}
+      {/* Hero orbit — minimal, large, on the right half. */}
       <svg
-        className="absolute right-10 top-10 h-[180px] w-[180px] opacity-[0.18]"
-        viewBox="0 0 180 180"
+        className="absolute right-[-120px] top-1/2 h-[720px] w-[720px] -translate-y-1/2 opacity-[0.85]"
+        viewBox="0 0 600 600"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <g fill="none" stroke="#ffffff" strokeWidth="1">
-          <circle cx="90" cy="90" r="40" />
-          <circle cx="90" cy="90" r="72" strokeDasharray="2 6" />
-          <line x1="0" y1="90" x2="38" y2="90" />
-          <line x1="142" y1="90" x2="180" y2="90" />
-          <line x1="90" y1="0" x2="90" y2="38" />
-          <line x1="90" y1="142" x2="90" y2="180" />
+        {/* Planet ring. */}
+        <circle cx="300" cy="300" r="220" fill="none" stroke="#ffffff" strokeOpacity="0.14" strokeWidth="1" />
+        {/* Inner subtle ring. */}
+        <circle cx="300" cy="300" r="140" fill="none" stroke="#ffffff" strokeOpacity="0.09" strokeWidth="1" />
+        {/* Tilted orbit — a wide ellipse rotated 24°. */}
+        <ellipse
+          cx="300"
+          cy="300"
+          rx="290"
+          ry="120"
+          fill="none"
+          stroke="#ffffff"
+          strokeOpacity="0.28"
+          strokeWidth="1.1"
+          transform="rotate(-24 300 300)"
+        />
+        {/* Dashed second orbit — thinner, offset. */}
+        <ellipse
+          cx="300"
+          cy="300"
+          rx="260"
+          ry="98"
+          fill="none"
+          stroke="#ffffff"
+          strokeOpacity="0.18"
+          strokeWidth="1"
+          strokeDasharray="2 7"
+          transform="rotate(14 300 300)"
+        />
+        {/* Nucleus dot. */}
+        <circle cx="300" cy="300" r="4" fill="#ffffff" fillOpacity="0.9" />
+        {/* Satellite dot, parked on the tilted orbit at θ ≈ 32°. */}
+        <g transform="rotate(-24 300 300)">
+          <circle cx="552" cy="310" r="6" fill="#ffffff" fillOpacity="0.95" />
+          <circle cx="552" cy="310" r="14" fill="none" stroke="#ffffff" strokeOpacity="0.3" strokeWidth="1" />
         </g>
       </svg>
 
-      {/* Corner brackets framing the panel — subtle scan-window cue. */}
-      <span className="pointer-events-none absolute left-6 top-6 h-7 w-7 border-l border-t border-white/30" />
-      <span className="pointer-events-none absolute right-6 top-6 h-7 w-7 border-r border-t border-white/30" />
-      <span className="pointer-events-none absolute bottom-6 left-6 h-7 w-7 border-b border-l border-white/30" />
-      <span className="pointer-events-none absolute bottom-6 right-6 h-7 w-7 border-b border-r border-white/30" />
+      {/* Flowing drifting curves — three thin strokes crossing the
+          composition at different angles. Kept very low opacity so they
+          read as atmosphere, not pattern. */}
+      <svg
+        className="absolute inset-0 h-full w-full opacity-[0.22]"
+        viewBox="0 0 600 900"
+        preserveAspectRatio="xMidYMid slice"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <g fill="none" stroke="#ffffff" strokeWidth="1" strokeLinecap="round">
+          <path d="M -20 180 C 120 120, 320 260, 620 160" />
+          <path d="M -20 520 C 160 460, 340 600, 620 520" strokeOpacity="0.6" />
+          <path d="M -20 800 C 180 740, 360 860, 620 760" strokeOpacity="0.4" />
+        </g>
+      </svg>
 
-      {/* Report-stack illustration anchor (bottom-right). Three overlapping
-          pages, each carrying a row of five severity ticks that stand in
-          for the report's severity summary strip. */}
-      <ReportStack className="absolute bottom-10 right-8 h-[260px] w-[300px] opacity-[0.35]" />
-    </div>
-  );
-}
-
-function ReportStack({ className }: { className?: string }) {
-  // Five ticks stand in for crit/high/med/low/info — all white here so
-  // the illustration does not introduce colour (severity colour lives
-  // inside the real app badges, not on the marketing panel).
-  const ticks = [0, 1, 2, 3, 4];
-  const page = (dx: number, dy: number, rotate: number, opacity: number) => (
-    <g transform={`translate(${dx} ${dy}) rotate(${rotate} 130 160)`} opacity={opacity}>
-      <rect x="0" y="0" width="260" height="320" rx="10" fill="rgba(255,255,255,0.03)" stroke="#ffffff" strokeWidth="1" />
-      {/* Header strip. */}
-      <rect x="20" y="24" width="90" height="8" rx="2" fill="#ffffff" opacity="0.55" />
-      <rect x="20" y="40" width="40" height="5" rx="2" fill="#ffffff" opacity="0.25" />
-      {/* Severity row. */}
-      <g transform="translate(20 70)">
-        {ticks.map((i) => (
-          <rect key={i} x={i * 22} y="0" width="16" height="16" rx="3" fill="none" stroke="#ffffff" strokeOpacity="0.6" />
-        ))}
-      </g>
-      {/* Content lines. */}
-      {[108, 128, 148, 168, 196, 216].map((y, i) => (
-        <rect
-          key={y}
-          x="20"
-          y={y}
-          width={i === 4 ? 180 : 220}
-          height="4"
-          rx="2"
-          fill="#ffffff"
-          opacity={i === 5 ? 0.15 : 0.25}
-        />
-      ))}
-      {/* Mini chart. */}
-      <polyline
-        points="20,270 55,255 90,262 125,240 160,248 195,232 230,238"
-        fill="none"
-        stroke="#ffffff"
-        strokeWidth="1.2"
-        strokeOpacity="0.6"
+      {/* Film-grain overlay — a tiny repeating SVG noise pattern dropped
+          over everything at very low opacity. Keeps the dark areas from
+          going flat. */}
+      <div
+        className="absolute inset-0 opacity-[0.06]"
+        style={{
+          backgroundImage:
+            "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>\")",
+        }}
       />
-      {/* Footer page tag. */}
-      <rect x="20" y="286" width="30" height="5" rx="2" fill="#ffffff" opacity="0.3" />
-    </g>
-  );
-  return (
-    <svg className={className} viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg">
-      {page(90, 32, -6, 0.3)}
-      {page(70, 16, -2, 0.55)}
-      {page(60, 0, 2, 1)}
-    </svg>
+    </div>
   );
 }
 
