@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Lock, Plus } from 'lucide-react';
+import { ArrowLeft, Lock, Plus, RefreshCw } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
 import type { Engagement, FindingListItem, Round } from '../lib/types';
@@ -42,6 +42,16 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
   });
 
   const [roundId, setRoundId] = useState<string>('');
+  const [retestOpen, setRetestOpen] = useState(false);
+
+  const hasDraft = useMemo(
+    () => (rounds.data ?? []).some((r) => r.status === 'draft'),
+    [rounds.data],
+  );
+  const hasIssued = useMemo(
+    () => (rounds.data ?? []).some((r) => r.status === 'issued'),
+    [rounds.data],
+  );
 
   // Auto-select the latest round once loaded. Draft preferred so the editor
   // lands on a round that accepts writes; falls back to most recent otherwise.
@@ -93,6 +103,22 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
                   <Lock className="h-3 w-3" /> Read-only
                 </span>
               )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setRetestOpen(true)}
+                disabled={hasDraft || !hasIssued}
+                title={
+                  hasDraft
+                    ? 'A draft round already exists — issue or discard it first.'
+                    : !hasIssued
+                    ? 'Issue the initial round before starting a retest.'
+                    : ''
+                }
+              >
+                <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                Start retest
+              </Button>
             </div>
           )}
         </div>
@@ -156,7 +182,127 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
           </CardContent>
         </Card>
       )}
+
+      <StartRetestDialog
+        open={retestOpen}
+        engagementId={engagementId}
+        onClose={() => setRetestOpen(false)}
+        onCreated={(newRoundId) => setRoundId(newRoundId)}
+      />
     </div>
+  );
+}
+
+function StartRetestDialog({
+  open,
+  engagementId,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  engagementId: string;
+  onClose: () => void;
+  onCreated: (roundId: string) => void;
+}) {
+  const qc = useQueryClient();
+  const { push } = useToast();
+  const [testedAppVersion, setTestedAppVersion] = useState('');
+  const [reportDate, setReportDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [notes, setNotes] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setTestedAppVersion('');
+      setReportDate(new Date().toISOString().slice(0, 10));
+      setNotes('');
+      setErr(null);
+    }
+  }, [open]);
+
+  const create = useMutation({
+    mutationFn: () =>
+      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/rounds`, {
+        kind: 'retest',
+        testedAppVersion: testedAppVersion || undefined,
+        reportDate: reportDate || undefined,
+        notes: notes || undefined,
+      }),
+    onSuccess: (round) => {
+      qc.invalidateQueries({ queryKey: ['rounds', engagementId] });
+      push({ title: 'Retest round created', description: `${round.label} is now the active draft.` });
+      onCreated(round.id);
+      onClose();
+    },
+    onError: (e) => {
+      const code = e instanceof ApiError ? e.code : 'HTTP_0';
+      setErr(codeToText(code, 'Couldn’t start the retest.'));
+    },
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Start retest</DialogTitle>
+          <DialogDescription>
+            A new draft round is created and every live snapshot from the latest round is carried
+            forward with status <strong>Retest Required</strong>. Previous evidence becomes
+            before-evidence; new uploads default to after.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            create.mutate();
+          }}
+          className="space-y-4"
+          noValidate
+        >
+          <div className="space-y-2">
+            <Label htmlFor="sr-build">Tested build version</Label>
+            <Input
+              id="sr-build"
+              value={testedAppVersion}
+              onChange={(e) => setTestedAppVersion(e.target.value)}
+              placeholder="v2.3.1"
+              maxLength={64}
+            />
+            <p className="text-xs text-muted-foreground">
+              Shown in the document-control version-history table.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="sr-date">Report date</Label>
+            <Input
+              id="sr-date"
+              type="date"
+              value={reportDate}
+              onChange={(e) => setReportDate(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="sr-notes">Notes (optional)</Label>
+            <Input
+              id="sr-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Scope or timing notes for this retest"
+              maxLength={2000}
+            />
+          </div>
+          {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
+          <DialogFooter>
+            <Button variant="outline" type="button" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={create.isPending}>
+              {create.isPending ? 'Creating…' : 'Start retest'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
