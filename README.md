@@ -16,16 +16,16 @@ See [CLAUDE.md](./CLAUDE.md) for the full product knowledge.
 
 ```bash
 pnpm install
-pnpm dev      # starts backend on :3010 AND frontend on :3011
+pnpm dev      # starts backend on :3000 AND frontend on :3001
 ```
 
-Then open <http://127.0.0.1:3011>.
+Then open <http://127.0.0.1:3001>.
 
 Other handy scripts:
 
 ```bash
-pnpm dev:backend         # backend only (NestJS, :3010)
-pnpm dev:frontend        # frontend only (Vite, :3011)
+pnpm dev:backend         # backend only (NestJS, :3000)
+pnpm dev:frontend        # frontend only (Vite, :3001)
 pnpm report:spike        # renders a sample DMVIC Motor R2 PDF to backend/out/
 pnpm build               # type-checks and builds every workspace
 pnpm lint                # fails on literal user-facing strings in report components

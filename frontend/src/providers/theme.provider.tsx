@@ -20,9 +20,11 @@ const systemTheme = (): Theme =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 
 function readStored(): ThemeChoice {
-  if (typeof window === 'undefined') return 'system';
+  // Default to light; the user picks dark (or system) themselves from the
+  // profile menu. Prior pick is remembered in localStorage.
+  if (typeof window === 'undefined') return 'light';
   const v = window.localStorage.getItem(KEY);
-  return v === 'light' || v === 'dark' ? v : 'system';
+  return v === 'light' || v === 'dark' || v === 'system' ? v : 'light';
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {

@@ -201,6 +201,16 @@ export function LoginPage() {
             onChange={(e) => { setPassword(e.target.value); setLocked(false); }}
           />
         </Field>
+        {!locked && (
+          <Button
+            variant="link"
+            className="-mt-2 h-auto self-start p-0 text-xs"
+            onClick={() => navigate('/forgot-password')}
+            type="button"
+          >
+            {t.signIn.forgot}
+          </Button>
+        )}
         <Button type="submit" loading={busy} disabled={locked || !username || !password}>
           {locked ? t.locked.submit : t.signIn.submit}
         </Button>
@@ -217,7 +227,7 @@ export function LoginPage() {
       {!locked && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <span>{t.signIn.noAccount}</span>
-          <Button variant="link" className="h-auto p-0 text-xs" onClick={() => navigate('/first-run')}>
+          <Button variant="link" className="h-auto p-0 text-xs" onClick={() => navigate('/signup')}>
             {t.signIn.createAccount}
           </Button>
         </div>

@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { useSession } from './providers/session.provider';
 import { LoginPage } from './pages/login.page';
 import { FirstRunPage } from './pages/first-run.page';
+import { ForgotPasswordPage } from './pages/forgot-password.page';
+import { TermsPage, PrivacyPage } from './pages/legal.page';
 import { PageLoader } from './components/math-loader';
 import { AppShell } from './components/app-shell';
 import { DashboardPage } from './pages/dashboard.page';
@@ -30,6 +32,8 @@ export function App() {
   if (state.status === 'first-run') {
     return (
       <Routes>
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="*" element={<FirstRunPage />} />
       </Routes>
     );
@@ -39,7 +43,12 @@ export function App() {
     return (
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/first-run" element={<FirstRunPage />} />
+        <Route path="/signup" element={<FirstRunPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        {/* Keep the historical URL working for anyone with a bookmark. */}
+        <Route path="/first-run" element={<Navigate to="/signup" replace />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );

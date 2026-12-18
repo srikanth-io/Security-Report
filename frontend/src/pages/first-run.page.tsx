@@ -1,6 +1,9 @@
-// First-run setup (screen 01b): creates the single account for this
-// instance. Fields are the ones POST /auth/first-run accepts.
+// First-run / signup (screen 01b): creates the single account for this
+// instance. Fields are the ones POST /auth/first-run accepts, plus a
+// terms-and-conditions check that stays client-side (local install, no
+// server record is needed).
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ui } from '@vapt/content';
 import { useSession } from '../providers/session.provider';
 import { Button } from '../components/ui/button';
@@ -19,21 +22,30 @@ function strongEnough(pw: string): boolean {
 }
 
 export function FirstRunPage() {
-  const { firstRun } = useSession();
+  const { firstRun, state } = useSession();
+  const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [fullName, setFullName] = useState('');
+  const [accepted, setAccepted] = useState(false);
+  const [showTermsError, setShowTermsError] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const mismatch = confirm.length > 0 && confirm !== password;
   const weak = password.length > 0 && !strongEnough(password);
-  const ready = username.trim().length >= 3 && strongEnough(password) && confirm === password;
+  const credsReady =
+    username.trim().length >= 3 && strongEnough(password) && confirm === password;
+  const ready = credsReady && accepted;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!ready) return;
+    if (!credsReady) return;
+    if (!accepted) {
+      setShowTermsError(true);
+      return;
+    }
     setErr(null);
     setBusy(true);
     try {
@@ -86,10 +98,52 @@ export function FirstRunPage() {
           {t.passwordHint}
         </div>
         <Field label={t.fullName} htmlFor="su-fullName">
-          <Input id="su-fullName" autoComplete="name" placeholder={t.fullNamePlaceholder} value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          <Input
+            id="su-fullName"
+            autoComplete="name"
+            placeholder={t.fullNamePlaceholder}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
         </Field>
+
+        <label className="mt-1 flex items-start gap-2 text-[13px]">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[rgb(var(--pri))]"
+            checked={accepted}
+            onChange={(e) => { setAccepted(e.target.checked); if (e.target.checked) setShowTermsError(false); }}
+            aria-describedby={showTermsError ? 'su-terms-error' : undefined}
+          />
+          <span className="text-muted-foreground">
+            {t.terms.prefix}
+            <Link to="/terms" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+              {t.terms.tos}
+            </Link>
+            {t.terms.and}
+            <Link to="/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+              {t.terms.privacy}
+            </Link>
+            {t.terms.suffix}
+          </span>
+        </label>
+        {showTermsError && (
+          <div id="su-terms-error" role="alert" className="text-xs text-sev-critical">
+            {t.terms.error}
+          </div>
+        )}
+
         {err && <div role="alert" className="text-xs text-sev-critical">{err}</div>}
         <Button type="submit" loading={busy} disabled={!ready}>{t.submit}</Button>
+
+        {state.status === 'anon' && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <span>{t.alreadyHaveAccount}</span>
+            <Button variant="link" className="h-auto p-0 text-xs" type="button" onClick={() => navigate('/login')}>
+              {t.signIn}
+            </Button>
+          </div>
+        )}
       </form>
     </AuthLayout>
   );

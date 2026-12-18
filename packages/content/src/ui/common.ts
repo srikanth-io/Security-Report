@@ -128,8 +128,9 @@ export const common = {
       submit: 'Continue',
       or: 'or',
       passkey: 'Sign in with a passkey',
-      noAccount: 'First time here?',
+      noAccount: "Don't you have an account?",
       createAccount: 'Create your account',
+      forgot: 'Forgot password?',
       failed: 'Sign-in failed. Check your details and try again.',
     },
     locked: {
@@ -180,7 +181,87 @@ export const common = {
       fullNamePlaceholder: 'Your name',
       submit: 'Create account and continue',
       failed: 'Setup failed. Check your details and try again.',
+      alreadyHaveAccount: 'Already have an account?',
+      signIn: 'Sign in',
+      terms: {
+        prefix: 'I agree to the ',
+        tos: 'Terms of Service',
+        and: ' and ',
+        privacy: 'Privacy Notice',
+        suffix: '.',
+        error: 'You need to accept the terms to create the account.',
+      },
     },
+    forgot: {
+      title: 'Forgot your password?',
+      subtitle: 'This tool runs on your machine, so there is no email reset.',
+      intro: 'Pick the recovery path that matches how you set the account up.',
+      passkey: {
+        title: 'Sign in with a passkey',
+        body: 'If you registered a passkey, use it to sign in and then change the password from Settings → Account.',
+        cta: 'Use a passkey',
+      },
+      recovery: {
+        title: 'Use a recovery code',
+        body: 'If you set up two-factor authentication, each recovery code lets you sign in once.',
+        cta: 'Enter a recovery code',
+      },
+      reset: {
+        title: 'Reset from the database',
+        body: 'With no passkey and no recovery code, stop the server and delete the `User` row from the SQLite database. The next start opens first-run again.',
+        hint: 'The data in data/vapt.db is not encrypted at rest; full-disk encryption on this machine is what protects it.',
+      },
+      back: 'Back to sign in',
+    },
+    tos: {
+      title: 'Terms of Service',
+      subtitle: 'How this local tool is meant to be used.',
+      sections: [
+        {
+          heading: 'What this tool does',
+          body: 'VAPT Report Manager records findings from penetration tests you are authorised to perform and generates the final report from that data. It is not a scanner or exploit tool.',
+        },
+        {
+          heading: 'Authorised use only',
+          body: 'By creating an account you confirm that every engagement you store in this tool is covered by a written test authorisation, and that you are the person named on that authorisation. Running the tool is not permission to test anything.',
+        },
+        {
+          heading: 'Where the data lives',
+          body: 'All data stays in data/vapt.db on this machine. There is no cloud sync, no telemetry, and no automatic upload. Backups are made and stored by you.',
+        },
+        {
+          heading: 'Secrets and client data',
+          body: 'Finding notes, evidence and payloads may include sensitive client data. Do not share the database file, the data directory, or an unencrypted backup with anyone the engagement did not name.',
+        },
+        {
+          heading: 'No warranty',
+          body: 'This tool is provided as-is. The person running it is responsible for the reports it produces and for how the stored data is used.',
+        },
+      ],
+    },
+    privacy: {
+      title: 'Privacy Notice',
+      subtitle: 'What this local tool records about you, and what it sends out.',
+      sections: [
+        {
+          heading: 'What the tool records about you',
+          body: 'Only your username, password hash (argon2id), optional profile details you type in, and session records needed to keep you signed in. The password itself is never stored.',
+        },
+        {
+          heading: 'What it sends out',
+          body: 'Nothing. The API binds to 127.0.0.1 and does not call home. Browser requests go to 127.0.0.1 only, and no analytics script is loaded.',
+        },
+        {
+          heading: 'Audit log',
+          body: 'Every create, change, issue and delete is recorded with the acting username and timestamp so you can review the history. Passwords and tokens are redacted.',
+        },
+        {
+          heading: 'Deleting your data',
+          body: 'Stop the server and delete the `data/` folder; everything the tool knows about you goes with it. There is no server-side copy.',
+        },
+      ],
+    },
+
   },
   engagementTabs: {
     nav: 'Engagement sections',
