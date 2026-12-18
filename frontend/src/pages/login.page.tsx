@@ -189,13 +189,21 @@ export function LoginPage() {
           </Alert>
         )}
         <Field label={t.signIn.username} htmlFor="username">
-          <Input id="username" autoComplete="username" autoFocus value={username} onChange={(e) => setUsername(e.target.value)} />
+          <Input
+            id="username"
+            autoComplete="username"
+            autoFocus
+            placeholder={t.signIn.usernamePlaceholder}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
         </Field>
         <Field label={t.signIn.password} htmlFor="password" error={err}>
           <Input
             id="password"
             type="password"
             autoComplete="current-password"
+            placeholder={t.signIn.passwordPlaceholder}
             value={password}
             aria-invalid={!!err || undefined}
             onChange={(e) => { setPassword(e.target.value); setLocked(false); }}

@@ -177,12 +177,16 @@ export function LockedBanner({ children, actions }: { children: React.ReactNode;
 /**
  * Form field: visible label above, control, then helper or error text.
  * Pass the control as children and give it the same `id` as `htmlFor`.
+ *
+ * `action` is a right-aligned slot in the label row — used e.g. for the
+ * "Forgot password?" link next to the Password label.
  */
 export function Field({
   label,
   htmlFor,
   hint,
   error,
+  action,
   children,
   className,
 }: {
@@ -190,12 +194,20 @@ export function Field({
   htmlFor: string;
   hint?: React.ReactNode;
   error?: React.ReactNode;
+  action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <Label htmlFor={htmlFor}>{label}</Label>
+      {action ? (
+        <div className="flex items-baseline justify-between gap-2">
+          <Label htmlFor={htmlFor}>{label}</Label>
+          <span className="text-xs leading-none">{action}</span>
+        </div>
+      ) : (
+        <Label htmlFor={htmlFor}>{label}</Label>
+      )}
       {children}
       {error ? (
         <div role="alert" className="text-xs text-sev-critical">
