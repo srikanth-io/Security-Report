@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Lock, Plus, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Edit3, Lock, Plus, RefreshCw } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
 import type { Engagement, FindingListItem, Round } from '../lib/types';
@@ -43,6 +43,7 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
 
   const [roundId, setRoundId] = useState<string>('');
   const [retestOpen, setRetestOpen] = useState(false);
+  const [correctionOpen, setCorrectionOpen] = useState(false);
 
   const hasDraft = useMemo(
     () => (rounds.data ?? []).some((r) => r.status === 'draft'),
@@ -119,6 +120,22 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
                 <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                 Start retest
               </Button>
+              {activeRound.status === 'issued' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCorrectionOpen(true)}
+                  disabled={hasDraft}
+                  title={
+                    hasDraft
+                      ? 'A draft round already exists — issue or discard it first.'
+                      : `Fix writing errors in ${activeRound.label} without re-testing.`
+                  }
+                >
+                  <Edit3 className="h-3.5 w-3.5 mr-1.5" />
+                  Correct this round
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -189,7 +206,121 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
         onClose={() => setRetestOpen(false)}
         onCreated={(newRoundId) => setRoundId(newRoundId)}
       />
+
+      <StartCorrectionDialog
+        open={correctionOpen}
+        engagementId={engagementId}
+        sourceLabel={activeRound?.label ?? ''}
+        onClose={() => setCorrectionOpen(false)}
+        onCreated={(newRoundId) => setRoundId(newRoundId)}
+      />
     </div>
+  );
+}
+
+function StartCorrectionDialog({
+  open,
+  engagementId,
+  sourceLabel,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  engagementId: string;
+  sourceLabel: string;
+  onClose: () => void;
+  onCreated: (roundId: string) => void;
+}) {
+  const qc = useQueryClient();
+  const { push } = useToast();
+  const [reportDate, setReportDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [notes, setNotes] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setReportDate(new Date().toISOString().slice(0, 10));
+      setNotes('');
+      setErr(null);
+    }
+  }, [open]);
+
+  const create = useMutation({
+    mutationFn: () =>
+      api.post<{ id: string; label: string }>(`/engagements/${engagementId}/rounds`, {
+        kind: 'correction',
+        reportDate: reportDate || undefined,
+        notes: notes || undefined,
+      }),
+    onSuccess: (round) => {
+      qc.invalidateQueries({ queryKey: ['rounds', engagementId] });
+      push({
+        title: 'Correction round created',
+        description: `${round.label} is now the active draft — every snapshot, the narrative, and the roadmap were copied from ${sourceLabel}.`,
+      });
+      onCreated(round.id);
+      onClose();
+    },
+    onError: (e) => {
+      const code = e instanceof ApiError ? e.code : 'HTTP_0';
+      setErr(codeToText(code, 'Couldn’t start the correction.'));
+    },
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Correct {sourceLabel}</DialogTitle>
+          <DialogDescription>
+            A correction round fixes writing errors in {sourceLabel} without re-testing. A new
+            draft is created with the <strong>same findings, narrative and roadmap</strong>; the
+            original {sourceLabel} stays available, unchanged. Edit the text in the editor, then
+            issue the correction as its own version.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            create.mutate();
+          }}
+          className="space-y-4"
+          noValidate
+        >
+          <div className="space-y-2">
+            <Label htmlFor="sc-date">Report date</Label>
+            <Input
+              id="sc-date"
+              type="date"
+              value={reportDate}
+              onChange={(e) => setReportDate(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Appears in the document-control version-history table for the corrected version.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="sc-notes">What are you fixing? (optional)</Label>
+            <Input
+              id="sc-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. corrected date range in executive summary"
+              maxLength={2000}
+            />
+          </div>
+          {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
+          <DialogFooter>
+            <Button variant="outline" type="button" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={create.isPending}>
+              {create.isPending ? 'Creating…' : 'Create correction'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
