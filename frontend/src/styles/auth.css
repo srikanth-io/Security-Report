@@ -1,0 +1,145 @@
+/* Auth illustrations: looping motion for the sign-in art. Every class is
+   prefixed "au-" so it cannot clash with app styles. All motion stops under
+   prefers-reduced-motion. */
+
+.au-card {
+  background-image: radial-gradient(rgba(242, 242, 240, 0.09) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+
+.au-live { animation: au-live 2s ease-in-out infinite; }
+@keyframes au-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+.au-cw { transform-origin: 220px 170px; animation: au-rot 28s linear infinite; }
+.au-ccw { transform-origin: 220px 170px; animation: au-rot 16s linear infinite reverse; }
+.au-sw { transform-origin: 220px 170px; animation: au-rot 6s linear infinite; }
+@keyframes au-rot { to { transform: rotate(360deg); } }
+
+.au-fl { animation: au-fl 5s ease-in-out infinite; }
+@keyframes au-fl { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(-5px); } }
+
+.au-dep { animation: au-dep 15s linear infinite; }
+@keyframes au-dep { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 100; } }
+
+.au-shake { transform-origin: 220px 190px; animation: au-shake 3s ease-in-out infinite; }
+@keyframes au-shake {
+  0%, 70%, 100% { transform: rotate(0); }
+  74% { transform: rotate(-7deg); }
+  78% { transform: rotate(6deg); }
+  82% { transform: rotate(-4deg); }
+  86% { transform: rotate(3deg); }
+  90% { transform: rotate(0); }
+}
+
+.au-try { animation: au-try 3s linear infinite; }
+@keyframes au-try { 0% { opacity: 0.18; } 10%, 100% { opacity: 1; } }
+
+.au-pg { animation: au-pg 6s cubic-bezier(0.2, 0.7, 0.3, 1) infinite; }
+@keyframes au-pg {
+  0% { transform: translateY(46px); opacity: 0; }
+  12%, 88% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-14px); opacity: 0; }
+}
+
+.au-ln { transform-box: fill-box; transform-origin: left center; animation: au-ln 6s ease-out infinite; }
+@keyframes au-ln { 0%, 30% { transform: scaleX(0); } 42%, 100% { transform: scaleX(1); } }
+
+.au-pop { transform-box: fill-box; transform-origin: center; animation: au-pop 6s ease-out infinite; }
+@keyframes au-pop {
+  0%, 56% { transform: scale(0); }
+  62% { transform: scale(1.2); }
+  66%, 90% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+.au-t6 { animation: au-t6 6s linear infinite; }
+@keyframes au-t6 { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 100; } }
+
+.au-dg { animation: au-dg 18s cubic-bezier(0.7, 0, 0.2, 1) infinite; }
+@keyframes au-dg {
+  0%, 30% { transform: translateY(0); }
+  33.3%, 63% { transform: translateY(-30px); }
+  66.6%, 97% { transform: translateY(-60px); }
+  100% { transform: translateY(-90px); }
+}
+
+.au-flow { animation: au-flow 1.2s linear infinite; }
+@keyframes au-flow { to { stroke-dashoffset: -16; } }
+
+.au-seq { animation: au-seq 6s linear infinite; }
+@keyframes au-seq { 0%, 8% { opacity: 0.2; } 14%, 92% { opacity: 1; } 100% { opacity: 0.2; } }
+
+.au-use { animation: au-use 5s ease-in-out infinite; }
+@keyframes au-use {
+  0%, 8% { stroke: rgba(242, 242, 240, 0.34); stroke-width: 1.5; }
+  18%, 60% { stroke: #f2f2f0; stroke-width: 2.5; }
+  75%, 100% { stroke: rgba(242, 242, 240, 0.14); stroke-width: 1.5; }
+}
+
+.au-ust { animation: au-ust 5s ease-in-out infinite; }
+@keyframes au-ust { 0%, 45% { opacity: 1; } 65%, 100% { opacity: 0.3; } }
+
+.au-stk { transform-box: fill-box; transform-origin: left center; animation: au-stk 5s ease-in-out infinite; }
+@keyframes au-stk {
+  0%, 40% { transform: scaleX(0); }
+  58%, 96% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+.au-fp { animation: au-fp 4.5s ease-in-out infinite; }
+@keyframes au-fp {
+  0% { stroke-dashoffset: var(--l); opacity: 1; }
+  45%, 82% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+.au-scan { animation: au-scan 4.5s ease-in-out infinite; }
+@keyframes au-scan {
+  0% { transform: translateY(0); opacity: 0; }
+  8% { opacity: 1; }
+  45% { transform: translateY(200px); opacity: 1; }
+  55%, 100% { transform: translateY(200px); opacity: 0; }
+}
+
+.au-pulse { transform-origin: 220px 168px; animation: au-pulse 4.5s ease-out infinite; }
+@keyframes au-pulse {
+  0%, 50% { transform: scale(0.8); opacity: 0; }
+  56% { opacity: 0.5; }
+  90%, 100% { transform: scale(1.35); opacity: 0; }
+}
+
+.au-okb { transform-box: fill-box; transform-origin: center; animation: au-okb 4.5s ease-out infinite; }
+@keyframes au-okb {
+  0%, 50% { transform: scale(0); }
+  57% { transform: scale(1.2); }
+  62%, 88% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+/* Waiting dots (passkey). */
+.wv {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: wv 1.2s ease-in-out infinite;
+}
+@keyframes wv { 0%, 100% { transform: translateY(7px); } 50% { transform: translateY(-7px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [class^="au-"], [class*=" au-"], .wv { animation: none !important; }
+}
+
+/* Light tone: the same artwork on a white panel. Light ink becomes dark ink,
+   dark card fills become light grey; the green status colour stays. */
+.au-light svg [stroke="#F2F2F0"] { stroke: #161616; }
+.au-light svg [fill="#F2F2F0"] { fill: #161616; }
+.au-light svg [stroke="rgba(242,242,240,0.34)"] { stroke: rgba(22, 22, 22, 0.34); }
+.au-light svg [stroke="rgba(242,242,240,0.14)"] { stroke: rgba(22, 22, 22, 0.14); }
+.au-light svg [fill="rgba(242,242,240,0.34)"] { fill: rgba(22, 22, 22, 0.34); }
+.au-light svg [fill="rgba(242,242,240,0.14)"] { fill: rgba(22, 22, 22, 0.14); }
+.au-light svg [fill="rgba(242,242,240,0.6)"] { fill: rgba(22, 22, 22, 0.6); }
+.au-light svg [fill="#232323"], .au-light svg [fill="#1F1F1F"] { fill: #EEEEEC; }
+.au-light svg [fill="#161616"] { fill: #F2F2F0; }
+.au-light svg [stroke="#161616"] { stroke: #F2F2F0; }

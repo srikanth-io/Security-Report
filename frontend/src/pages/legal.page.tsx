@@ -15,6 +15,7 @@ function LegalPage({ kind }: { kind: Kind }) {
   const t = kind === 'tos' ? ui.common.auth.tos : ui.common.auth.privacy;
   return (
     <AuthLayout
+      variant="document"
       title={t.title}
       subtitle={t.subtitle}
       top={

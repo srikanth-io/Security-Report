@@ -99,7 +99,7 @@ export function FirstRunPage() {
   }
 
   return (
-    <AuthLayout title={t.title} subtitle={t.subtitle}>
+    <AuthLayout variant="side" title={t.title} subtitle={t.subtitle}>
       <form onSubmit={onSubmit} className="flex flex-col gap-3.5" noValidate>
         <Field label={t.username} htmlFor="su-username" error={usernameMsg}>
           <Input

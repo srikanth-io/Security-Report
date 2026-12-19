@@ -4,7 +4,9 @@
     "rootDir": "src",
     "outDir": "dist",
     "composite": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "module": "esnext",
+    "moduleResolution": "bundler"
   },
   "include": ["src/**/*.ts", "src/**/*.json"]
 }

@@ -140,6 +140,26 @@ export const common = {
       { title: 'Reports generated, not retyped', body: 'Counts and tables always match the findings.' },
     ],
     footer: 'Local instance · 127.0.0.1 · data stays on this machine',
+    localChip: 'LOCAL · 127.0.0.1',
+    heroes: {
+      signIn: {
+        eyebrow: '01 / SIGN IN',
+        body: 'Structured findings, locked retest rounds and a PDF that always matches them.',
+      },
+      firstRun: {
+        eyebrow: '00 / FIRST RUN',
+        title: 'One account. One machine. Your data.',
+        body: 'Everything lives in the data folder you choose. Nothing leaves this computer.',
+      },
+      legal: {
+        eyebrow: '03 / LEGAL',
+      },
+      twoFactor: {
+        eyebrow: '02 / SECOND STEP',
+        title: 'A second key that changes every 30 seconds.',
+        body: 'Your password opens the door. The code proves it is really you.',
+      },
+    },
     signIn: {
       title: 'Sign in',
       subtitle: 'Enter your account to open your engagements.',
@@ -147,7 +167,7 @@ export const common = {
       usernamePlaceholder: 'Username or name@example.com',
       password: 'Password',
       passwordPlaceholder: 'Enter your password',
-      submit: 'Continue',
+      submit: 'Log In',
       or: 'or',
       passkey: 'Sign in with a passkey',
       noAccount: "Don't you have an account?",
@@ -208,7 +228,7 @@ export const common = {
       lastNamePlaceholder: 'Last name',
       email: 'Email',
       emailPlaceholder: 'name@example.com',
-      submit: 'Create account and continue',
+      submit: 'Create Account',
       failed: 'Setup failed. Check your details and try again.',
       alreadyHaveAccount: 'Already have an account?',
       signIn: 'Sign in',

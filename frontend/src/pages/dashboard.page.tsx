@@ -3,47 +3,34 @@
 // existing endpoints; blocking checks come from /rounds/:id/validate for
 // each draft round.
 import { lazy, Suspense, useState } from 'react';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Activity, CheckSquare, FileText, FolderOpen, Plus, Upload, Users } from 'lucide-react';
+import { FolderOpen, Plus, Users } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import { Button } from '../components/ui/button';
-import { SectionCard } from '../components/ui/card';
+import { Select } from '../components/ui/select';
+import { Card, CardDescription, CardTitle, SectionCard } from '../components/ui/card';
 import { Alert } from '../components/ui/alert';
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Muted, Page, PageHeader, Stack, StatCard } from '../components/page';
 import { engagementTabHref } from '../components/engagement-header';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
 import { COUNTED_SEVERITIES, useEngagementRows, type EngagementRow } from '../components/home/use-engagement-rows';
-import { relativeTime } from '../components/home/format';
+import { SeverityDonut } from '../components/home/severity-donut';
 // recharts is only needed for the trend view, so it loads on demand.
 const SeverityTrendChart = lazy(() => import('../components/home/severity-trend-chart').then((m) => ({ default: m.SeverityTrendChart })));
 import { ToggleGroup, ToggleGroupItem } from '../components/ui/toggle-group';
 
 const t = ui.home.dashboard;
 
-type AuditEntry = {
-  id: string;
-  at: string;
-  action: string;
-  entity: string;
-  entityId: string | null;
-  status: number | null;
-  actorUsername: string | null;
-};
 
 type ValidationItem = { code: string; entity?: string; label?: string };
 type ValidationReport = { blocking: ValidationItem[]; warnings: ValidationItem[] };
 
 export function DashboardPage() {
   const { rows, isLoading, detailsLoading, isError, refetch } = useEngagementRows();
-
-  const audit = useQuery({
-    queryKey: ['audit', 'recent'],
-    queryFn: () => api.get<{ items: AuditEntry[] }>('/audit/listAuditLog?pageSize=8'),
-  });
 
   const empty = !isLoading && !isError && rows.length === 0;
   const newEngagement = (
@@ -65,9 +52,11 @@ export function DashboardPage() {
         ) : (
           <>
             <Stats rows={rows} loading={isLoading || detailsLoading} />
-            <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+            <div className="grid items-stretch gap-4 lg:grid-cols-2">
               <SeverityChart rows={rows} loading={isLoading || detailsLoading} />
               <EngagementChart rows={rows} loading={isLoading || detailsLoading} />
+              <NeedsAttention rows={rows} loading={isLoading || detailsLoading} />
+              <RoundStatusCard rows={rows} loading={isLoading || detailsLoading} />
             </div>
             <SectionCard
               title={t.engagements.title}
@@ -100,15 +89,6 @@ export function DashboardPage() {
                 />
               )}
             </SectionCard>
-            <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
-              <RecentActivity
-                entries={audit.data?.items ?? []}
-                loading={audit.isLoading}
-                failed={audit.isError}
-                onRetry={() => audit.refetch()}
-              />
-              <NeedsAttention rows={rows} loading={isLoading || detailsLoading} />
-            </div>
           </>
         )}
       </Stack>
@@ -116,100 +96,91 @@ export function DashboardPage() {
   );
 }
 
-const SEVERITY_TONE: Record<(typeof COUNTED_SEVERITIES)[number], string> = {
-  Critical: 'text-sev-critical',
-  High: 'text-sev-high',
-  Medium: 'text-sev-medium',
-  Low: 'text-sev-low',
-};
 
-const RING_R = 40;
-const RING_WIDTH = 13;
-const RING_LENGTH = 2 * Math.PI * RING_R;
 
-type Severity = (typeof COUNTED_SEVERITIES)[number];
+
+function RoundStatusCard({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
+  const s = t.roundStatus;
+  const withRound = rows.filter((r) => r.round);
+  const draft = withRound.filter((r) => r.round?.status === 'draft').length;
+  const issued = withRound.length - draft;
+  const awaiting = rows.reduce((n, r) => n + r.awaitingRetest, 0);
+  if (!loading && withRound.length === 0) return null;
+  return (
+    <SectionCard title={s.title} description={s.description}>
+      {loading ? (
+        <Skeleton className="h-[120px] rounded-xl" />
+      ) : withRound.length === 0 ? (
+        <Muted>{s.empty}</Muted>
+      ) : (
+        <dl className="grid grid-cols-3 gap-3 text-sm">
+          <div className="rounded-lg border border-border p-3"><dt className="text-muted-foreground">{s.draft}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{draft}</dd></div>
+          <div className="rounded-lg border border-border p-3"><dt className="text-muted-foreground">{s.issued}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{issued}</dd></div>
+          <div className="rounded-lg border border-border p-3"><dt className="text-muted-foreground">{s.awaiting}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{awaiting}</dd></div>
+        </dl>
+      )}
+    </SectionCard>
+  );
+}
 
 function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const b = t.breakdown;
   const [view, setView] = useState<'severity' | 'trend'>('severity');
+  const [engagementId, setEngagementId] = useState('all');
+  const scoped = engagementId === 'all' ? rows : rows.filter((r) => r.engagement.id === engagementId);
   const totals = COUNTED_SEVERITIES.map((severity) => ({
     severity,
-    n: rows.reduce((acc, r) => acc + r.counts[severity], 0),
+    n: scoped.reduce((acc, r) => acc + r.counts[severity], 0),
   }));
   const total = totals.reduce((acc, x) => acc + x.n, 0);
-
-  // Each arc starts where the previous one ended.
-  const arcs = totals.reduce<Array<{ severity: Severity; len: number; offset: number }>>((out, x) => {
-    const prev = out[out.length - 1];
-    const offset = prev ? prev.offset + prev.len : 0;
-    out.push({ severity: x.severity, len: total ? (x.n / total) * RING_LENGTH : 0, offset });
-    return out;
-  }, []);
+  if (!loading && rows.length === 0) return null;
 
   return (
-    <SectionCard
-      title={view === 'trend' ? t.trend.title : b.title}
-      description={view === 'trend' ? t.trend.description : b.description}
-      action={!loading && total > 0 && view === 'severity' ? <Muted>{b.total(total)}</Muted> : undefined}
-    >
-      <div className="mb-4">
-        <ToggleGroup
-          type="single"
-          value={view}
-          aria-label={t.title}
-          onValueChange={(v) => { if (v) setView(v as 'severity' | 'trend'); }}
-        >
-          <ToggleGroupItem value="severity">{t.graphToggle.severity}</ToggleGroupItem>
-          <ToggleGroupItem value="trend">{t.graphToggle.trend}</ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-      {view === 'trend' ? (
-        <Suspense fallback={<Skeleton className="h-[220px] rounded-xl" />}>
-          <SeverityTrendChart />
-        </Suspense>
-      ) : loading ? (
-        <Skeleton className="h-[170px] rounded-xl" />
-      ) : (
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="relative h-[150px] w-[150px] shrink-0">
-            <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
-              <circle cx="50" cy="50" r={RING_R} fill="none" stroke="currentColor" strokeWidth={RING_WIDTH} className="text-muted" />
-              {arcs.map(
-                (arc) =>
-                  arc.len > 0 && (
-                    <circle
-                      key={arc.severity}
-                      cx="50"
-                      cy="50"
-                      r={RING_R}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={RING_WIDTH}
-                      strokeDasharray={`${arc.len} ${RING_LENGTH - arc.len}`}
-                      strokeDashoffset={-arc.offset}
-                      className={SEVERITY_TONE[arc.severity]}
-                    />
-                  ),
-              )}
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-2xl font-semibold tabular-nums">{total}</span>
-              <span className="text-xs text-muted-foreground">live</span>
-            </div>
-          </div>
-          <div className="flex min-w-[180px] flex-1 flex-col gap-2.5">
-            {totals.map(({ severity, n }) => (
-              <div key={severity} className="flex items-center gap-2.5 text-sm">
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full bg-current ${SEVERITY_TONE[severity]}`} aria-hidden="true" />
-                <span className="flex-1">{severity}</span>
-                <span className="font-semibold tabular-nums">{n}</span>
-              </div>
-            ))}
-            {total === 0 && <Muted>{b.empty}</Muted>}
-          </div>
+    <Card className="flex flex-col gap-6 border border-border p-[22px]">
+      <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
+        <div className="flex min-w-0 flex-col gap-2">
+          <CardTitle>{view === 'trend' ? t.trend.title : b.title}</CardTitle>
+          <CardDescription>{view === 'trend' ? t.trend.description : b.description}</CardDescription>
         </div>
-      )}
-    </SectionCard>
+        <div className="flex min-w-0 flex-col items-stretch gap-4 sm:items-end">
+          <ToggleGroup
+            type="single"
+            value={view}
+            aria-label={t.title}
+            onValueChange={(v) => { if (v) setView(v as 'severity' | 'trend'); }}
+          >
+            <ToggleGroupItem value="severity">{t.graphToggle.severity}</ToggleGroupItem>
+            <ToggleGroupItem value="trend">{t.graphToggle.trend}</ToggleGroupItem>
+          </ToggleGroup>
+          {view === 'severity' && rows.length > 0 && (
+            <div className="w-full min-w-[160px] max-w-[220px]">
+              <Select aria-label={b.picker} value={engagementId} onChange={(e) => setEngagementId(e.target.value)}>
+                <option value="all">{b.allEngagements}</option>
+                {rows.map((r) => (
+                  <option key={r.engagement.id} value={r.engagement.id}>{r.engagement.title}</option>
+                ))}
+              </Select>
+            </div>
+          )}
+        </div>
+      </div>
+      <div>
+        {view === 'trend' ? (
+          <Suspense fallback={<Skeleton className="h-[240px] rounded-xl" />}>
+            <SeverityTrendChart />
+          </Suspense>
+        ) : loading ? (
+          <Skeleton className="h-[180px] rounded-xl" />
+        ) : (
+          <>
+            <SeverityDonut slices={totals} total={total} unit={b.unit} />
+            {scoped.length === 1 && scoped[0].round && (
+              <div className="mt-3"><Muted>{`${scoped[0].round.label} · ${scoped[0].round.status}`}</Muted></div>
+            )}
+          </>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -217,12 +188,12 @@ function EngagementChart({ rows, loading }: { rows: EngagementRow[]; loading: bo
   const c = t.engagementChart;
   const top = [...rows].sort((x, y) => y.live - x.live).slice(0, 6);
   const max = Math.max(1, ...top.map((r) => r.live));
+  const hasData = top.some((r) => r.live > 0);
+  if (!loading && !hasData) return null;
   return (
     <SectionCard title={c.title} description={c.description}>
       {loading ? (
         <Skeleton className="h-[170px] rounded-xl" />
-      ) : top.length === 0 || top.every((r) => r.live === 0) ? (
-        <Muted>{c.empty}</Muted>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {top.map((r) => (
@@ -262,48 +233,6 @@ function Stats({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   );
 }
 
-function RecentActivity({
-  entries,
-  loading,
-  failed,
-  onRetry,
-}: {
-  entries: AuditEntry[];
-  loading: boolean;
-  failed: boolean;
-  onRetry: () => void;
-}) {
-  const a = t.activity;
-  return (
-    <SectionCard title={a.title}>
-      {loading ? (
-        <div role="status" aria-label={a.loading} className="flex flex-col gap-3">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-5" />
-          ))}
-        </div>
-      ) : failed ? (
-        <ErrorState onRetry={onRetry} />
-      ) : entries.length === 0 ? (
-        <Muted>{a.empty}</Muted>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {entries.map((e) => (
-            <li key={e.id} className="flex items-center gap-3">
-              <ActivityIcon action={e.action} />
-              <div className="min-w-0 flex-1 truncate">
-                {/* Audit rows are action and entity pairs; shown as recorded. */}
-                {a.line(e.action, a.subject(e.entity, e.entityId ? e.entityId.slice(0, 6) : null), e.actorUsername)}
-              </div>
-              <span className="whitespace-nowrap text-xs text-muted-foreground">{relativeTime(e.at)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </SectionCard>
-  );
-}
-
 function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const a = t.attention;
   const drafts = rows.filter((r) => r.round?.status === 'draft');
@@ -329,6 +258,7 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
     ];
   });
   const checking = loading || validations.some((q) => q.isLoading);
+  if (!checking && alerts.length === 0) return null;
 
   return (
     <SectionCard title={a.title}>
@@ -355,14 +285,3 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
   );
 }
 
-function ActivityIcon({ action }: { action: string }) {
-  const Icon =
-    action.includes('upload') || action.includes('evidence')
-      ? Upload
-      : action.includes('issue') || action.includes('lock')
-        ? FileText
-        : action.includes('close') || action.includes('resolve')
-          ? CheckSquare
-          : Activity;
-  return <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />;
-}

@@ -113,7 +113,7 @@ export function ForgotPasswordPage() {
 
   if (step === 'done') {
     return (
-      <AuthLayout title={t.doneTitle} subtitle={t.doneBody} top={back}>
+      <AuthLayout variant="mail" title={t.doneTitle} subtitle={t.doneBody} top={back}>
         <div className="flex flex-col items-start gap-4">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-state-ok/[0.12] text-state-ok">
             <Check aria-hidden="true" className="h-6 w-6" />
@@ -126,7 +126,7 @@ export function ForgotPasswordPage() {
 
   if (step === 'identify') {
     return (
-      <AuthLayout title={t.title} subtitle={t.subtitle} top={back}>
+      <AuthLayout variant="mail" title={t.title} subtitle={t.subtitle} top={back}>
         <form onSubmit={lookup} className="flex flex-col gap-4" noValidate>
           <Field label={t.identifier} htmlFor="fp-identifier" error={notFound ? t.notFound : identifierMsg ?? err ?? undefined}>
             <Input
@@ -147,7 +147,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthLayout title={t.title} subtitle={t.subtitle} top={back}>
+    <AuthLayout variant="mail" title={t.title} subtitle={t.subtitle} top={back}>
       <form onSubmit={reset} className="flex flex-col gap-4" noValidate>
         <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3.5 py-2.5 text-[13px]">
           <span className="truncate">{identifier}</span>

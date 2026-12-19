@@ -105,7 +105,7 @@ export function LoginPage() {
 
   if (step === 'code') {
     return (
-      <AuthLayout title={t.twoFactor.title} subtitle={t.twoFactor.subtitle} top={<BackToSignIn onClick={toPassword} />}>
+      <AuthLayout variant="sheet" title={t.twoFactor.title} subtitle={t.twoFactor.subtitle} top={<BackToSignIn onClick={toPassword} />}>
         <form
           className="flex flex-col gap-4"
           noValidate
@@ -138,7 +138,7 @@ export function LoginPage() {
 
   if (step === 'recovery') {
     return (
-      <AuthLayout title={t.recovery.title} subtitle={t.recovery.subtitle} top={<BackToSignIn onClick={toPassword} />}>
+      <AuthLayout variant="stacked" title={t.recovery.title} subtitle={t.recovery.subtitle} top={<BackToSignIn onClick={toPassword} />}>
         <form
           className="flex flex-col gap-4"
           noValidate
@@ -175,7 +175,7 @@ export function LoginPage() {
 
   if (step === 'passkey') {
     return (
-      <AuthLayout title={t.passkey.title} subtitle={t.passkey.subtitle} top={<BackToSignIn onClick={toPassword} />}>
+      <AuthLayout variant="immersive" title={t.passkey.title} subtitle={t.passkey.subtitle} top={<BackToSignIn onClick={toPassword} />}>
         <div className="flex flex-col gap-4">
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-border p-7 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/[0.12] text-primary">
@@ -195,7 +195,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title={t.signIn.title} subtitle={t.signIn.subtitle}>
+    <AuthLayout variant={locked ? 'full' : 'split'} title={t.signIn.title} subtitle={t.signIn.subtitle}>
       <form
         className="flex flex-col gap-4"
         noValidate

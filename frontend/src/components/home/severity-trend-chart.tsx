@@ -1,32 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { Skeleton } from '../ui/misc';
 import { Muted } from '../page';
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '../ui/chart';
+import { SEVERITY_CHART_CONFIG, severityColors, readToken, type ChartSeverity } from './chart-colors';
 
-type TrendMonth = { month: string; Critical: number; High: number; Medium: number; Low: number };
-type SeriesKey = 'Critical' | 'High' | 'Medium' | 'Low';
-
-const SERIES: { key: SeriesKey; token: string }[] = [
-  { key: 'Critical', token: '--c-crit' },
-  { key: 'High', token: '--c-high' },
-  { key: 'Medium', token: '--c-med' },
-  { key: 'Low', token: '--c-low' },
-];
-
-/**
- * SVG presentation attributes cannot resolve CSS variables, so the theme
- * colours are read from the document and passed as plain rgb() values.
- */
-function readToken(name: string, fallback: string): string {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return raw ? `rgb(${raw})` : fallback;
-}
+type TrendMonth = { month: string } & Record<ChartSeverity, number>;
+const ORDER: ChartSeverity[] = ['Critical', 'High', 'Medium', 'Low'];
 
 function monthLabel(month: string): string {
   const [y, m] = month.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' });
 }
 
 /** Findings per month, stacked by severity, read from the database. */
@@ -37,58 +23,51 @@ export function SeverityTrendChart() {
     queryFn: () => api.get<{ months: TrendMonth[] }>('/dashboard/getSeverityTrend?months=6'),
   });
 
-  if (trend.isLoading) return <Skeleton className="h-[220px] rounded-xl" />;
+  if (trend.isLoading) return <Skeleton className="h-[240px] rounded-xl" />;
   if (trend.isError) return <Muted>{t.failed}</Muted>;
 
   const months = trend.data?.months ?? [];
-  const total = months.reduce((n, m) => n + SERIES.reduce((acc, s) => acc + m[s.key], 0), 0);
+  const total = months.reduce((n, m) => n + ORDER.reduce((acc, s) => acc + (m[s] ?? 0), 0), 0);
   if (total === 0) return <Muted>{t.empty}</Muted>;
 
-  const colors = SERIES.map((s) => ({ ...s, color: readToken(s.token, '#7A5E00') }));
-  const muted = readToken('--mfg', '#6b7280');
-  const border = readToken('--bd', '#e5e7eb');
-  const card = readToken('--card', '#ffffff');
+  const colors = severityColors();
+  const grid = readToken('--bd', '#eaeae8');
+  const muted = readToken('--mfg', '#5f5f5c');
 
   return (
-    <div className="h-[220px] w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={months} margin={{ left: 0, right: 8, top: 8 }}>
-          <defs>
-            {colors.map((s) => (
-              <linearGradient key={s.key} id={`sev-fill-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={s.color} stopOpacity={0.6} />
-                <stop offset="95%" stopColor={s.color} stopOpacity={0.08} />
-              </linearGradient>
-            ))}
-          </defs>
-          <CartesianGrid vertical={false} stroke={border} />
-          <XAxis
-            dataKey="month"
-            tickFormatter={monthLabel}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-            tick={{ fill: muted, fontSize: 12 }}
+    <ChartContainer config={SEVERITY_CHART_CONFIG} className="h-[240px] w-full">
+      <AreaChart data={months} margin={{ left: 0, right: 12, top: 12, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={grid} />
+        <XAxis
+          dataKey="month"
+          tickFormatter={monthLabel}
+          tickLine={false}
+          axisLine={false}
+          tickMargin={8}
+          tick={{ fill: muted, fontSize: 12 }}
+        />
+        <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} tick={{ fill: muted, fontSize: 12 }} />
+        <ChartTooltip
+          cursor={{ stroke: grid }}
+          content={<ChartTooltipContent labelFormatter={(l) => monthLabel(String(l))} />}
+        />
+        <ChartLegend content={<ChartLegendContent />} />
+        {ORDER.map((s) => (
+          <Area
+            key={s}
+            type="monotone"
+            dataKey={s}
+            name={s}
+            stackId="sev"
+            stroke={colors[s]}
+            fill={colors[s]}
+            fillOpacity={0.35}
+            strokeWidth={1.5}
+            isAnimationActive
+            animationDuration={600}
           />
-          <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} tick={{ fill: muted, fontSize: 12 }} />
-          <Tooltip
-            labelFormatter={(label) => monthLabel(String(label))}
-            contentStyle={{ background: card, border: `1px solid ${border}`, borderRadius: 8, fontSize: 12 }}
-          />
-          {colors.map((s) => (
-            <Area
-              key={s.key}
-              type="monotone"
-              dataKey={s.key}
-              name={s.key}
-              stackId="1"
-              stroke={s.color}
-              strokeWidth={1.5}
-              fill={`url(#sev-fill-${s.key})`}
-            />
-          ))}
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
+        ))}
+      </AreaChart>
+    </ChartContainer>
   );
 }

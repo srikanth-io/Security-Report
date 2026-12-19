@@ -1,196 +1,289 @@
 import * as React from 'react';
 import { useLocation } from 'react-router-dom';
 import { ui } from '@vapt/content';
+import { cn } from '../lib/utils';
 import { Wordmark } from './page';
+import { AuthArt, type ArtKind } from './auth-art';
 
-// Sign-in screens: full-viewport split. The form on the LEFT scrolls
-// when its content is taller than the viewport; the dark brand panel on
-// the RIGHT stays put inside the grid cell. Switching between /login,
-// /signup, /forgot-password etc. fades-and-slides the inner content via
-// tailwindcss-animate, keyed on `useLocation().pathname` so the
-// animation re-fires on every route change.
+// Sign-in shells, one per screen pattern. The form (title, subtitle, top
+// link and children) is rendered by the same block in every shell, so the
+// content of each step is unchanged; only the frame and illustration move.
+//
+//   split      sign-in: dark brand card on the left, form on the right
+//   full       locked out: centred lock ring above the form
+//   side       first run: dark panel left, form sheet right
+//   sheet      two-factor: dark stage above, form sheet rising from the bottom
+//   stacked    recovery code: form under an illustrated card header
+//   immersive  passkey: full dark screen, fingerprint scan above the form
+
+export type AuthVariant = 'split' | 'full' | 'side' | 'sheet' | 'stacked' | 'immersive' | 'mail' | 'document';
+
+const ART_FOR: Record<AuthVariant, ArtKind> = {
+  split: 'vault',
+  full: 'lock',
+  side: 'stack',
+  sheet: 'phone',
+  stacked: 'recovery',
+  immersive: 'fingerprint',
+  mail: 'mail',
+  document: 'document',
+};
+
 const t = ui.common.auth;
 
 export function AuthLayout({
   title,
   subtitle,
   top,
+  variant = 'split',
   children,
 }: {
   title: string;
   subtitle?: string;
   top?: React.ReactNode;
+  variant?: AuthVariant;
   children: React.ReactNode;
 }) {
   const { pathname } = useLocation();
+  // Keyed on the route so the form re-animates on every step change.
+  // Sheet, stacked and immersive frames are wider than the 400px column.
+  const wide = variant === 'sheet' || variant === 'stacked' || variant === 'document';
+  const form = (
+    <Form key={pathname} title={title} subtitle={subtitle} top={variant === 'immersive' ? undefined : top} className={wide ? 'max-w-none' : undefined}>
+      {children}
+    </Form>
+  );
+
+  if (variant === 'full') return <FullShell form={form} />;
+  if (variant === 'side') return <SideShell form={form} />;
+  if (variant === 'sheet') return <SheetShell form={form} />;
+  if (variant === 'stacked') return <StackedShell form={form} />;
+  if (variant === 'immersive') return <SplitShell form={form} art="fingerprint" hero={false} flip topBar={top} />;
+  if (variant === 'mail') return <MailShell form={form} />;
+  if (variant === 'document') return <DocumentShell form={form} />;
+  return <SplitShell form={form} />;
+}
+
+/** The form block shared by every shell. */
+function Form({
+  title,
+  subtitle,
+  top,
+  children,
+  className,
+}: {
+  title: string;
+  subtitle?: string;
+  top?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <main className="grid h-screen grid-cols-1 bg-card text-foreground md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      {/* Form side: wordmark stays fixed at the top, only the inner
-          content scrolls, and its scrollbar is hidden. */}
-      <div className="flex h-screen min-h-0 flex-col overflow-hidden">
-        <div className="flex-none px-8 pt-10">
-          <Wordmark size={20} />
-        </div>
-        <div className="scrollbar-hide flex-1 overflow-y-auto px-8 pb-10">
-          <div className="flex min-h-full items-center justify-center">
-            <div
-              key={pathname}
-              className="flex w-full max-w-[380px] flex-col gap-5 py-8 duration-300 animate-in fade-in-0 slide-in-from-bottom-3"
-            >
-              {top && <div>{top}</div>}
-              <div>
-                <h1 className="m-0 font-display text-[34px] font-bold tracking-[-0.03em]">{title}</h1>
-                {subtitle && <div className="mt-1.5 text-sm text-muted-foreground">{subtitle}</div>}
-              </div>
-              {children}
-            </div>
+    <div
+      className={cn(
+        'flex w-full max-w-[400px] flex-col gap-5 duration-500 animate-in fade-in-0 slide-in-from-bottom-3',
+        className,
+      )}
+    >
+      {top && <div>{top}</div>}
+      <div>
+        <h1 className="m-0 font-display text-[34px] font-bold tracking-[-0.03em]">{title}</h1>
+        {subtitle && <div className="mt-1.5 text-sm text-muted-foreground">{subtitle}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Status chip shown on the dark panels. */
+function Chip() {
+  return (
+    <span className="inline-flex h-[30px] items-center gap-2 whitespace-nowrap rounded-[10px] bg-white/10 px-3 font-mono text-[11px] tracking-[0.06em]">
+      <span className="au-live size-[7px] rounded-full bg-[#6FD3A0]" aria-hidden="true" />
+      {t.localChip}
+    </span>
+  );
+}
+
+/** Logo for dark panels: the mark is black in the file, so it is inverted. */
+function DarkLogo({ size = 16 }: { size?: number }) {
+  return (
+    <div className="[&_img]:invert">
+      <Wordmark size={size} />
+    </div>
+  );
+}
+
+function SplitShell({
+  form,
+  art = 'vault',
+  hero = true,
+  flip = false,
+  topBar,
+}: {
+  form: React.ReactNode;
+  art?: ArtKind;
+  hero?: boolean;
+  flip?: boolean;
+  topBar?: React.ReactNode;
+}) {
+  return (
+    <main className="grid min-h-screen grid-cols-1 bg-card text-foreground md:h-screen md:grid-cols-2">
+      <div className={cn('min-w-0', flip && 'md:order-last')}>
+        <section className="au-card relative flex min-h-[600px] flex-col justify-between overflow-hidden bg-panel p-8 text-white md:h-screen md:p-12">
+          <div className="flex items-center justify-between gap-3">
+            <DarkLogo />
+            <Chip />
           </div>
+          <div className="flex flex-1 items-center justify-center py-6">
+            <AuthArt kind={art} className="w-full max-w-[540px]" />
+          </div>
+          {hero && (
+<>
+          <div className="flex max-w-[520px] flex-col gap-3">
+            <div className="font-mono text-[11px] tracking-[0.1em] opacity-40">{t.heroes.signIn.eyebrow}</div>
+            <h2 className="m-0 font-display text-[40px] font-bold leading-[1.02] tracking-[-0.035em]">{t.tagline}</h2>
+            <p className="m-0 text-[14px] opacity-70">{t.heroes.signIn.body}</p>
+          </div>
+          <div className="mt-6 font-mono text-[11px] tracking-[0.06em] opacity-50">{t.footer}</div>
+</>
+          )}
+        </section>
+      </div>
+      <div className={cn('relative flex min-h-0 flex-col overflow-y-auto px-6 py-10 md:px-12', flip && 'md:order-first')}>
+        {topBar && <div className="absolute left-6 top-6 md:left-12 md:top-8">{topBar}</div>}
+        <div className="m-auto flex w-full justify-center">{form}</div>
+      </div>
+    </main>
+  );
+}
+
+function FullShell({ form }: { form: React.ReactNode }) {
+  return (
+    <main className="flex min-h-screen flex-col bg-card text-foreground">
+      <header className="flex items-center justify-between gap-4 px-6 py-6 md:px-10">
+        <Wordmark size={18} />
+        <span className="inline-flex h-[30px] items-center gap-2 rounded-[10px] bg-muted px-3 font-mono text-[11px] tracking-[0.06em] text-muted-foreground">
+          <span className="au-live size-[7px] rounded-full bg-[rgb(var(--c-ok))]" aria-hidden="true" />
+          {t.localChip}
+        </span>
+      </header>
+      <div className="flex flex-1 items-center justify-center px-6 pb-10">
+        <div className="flex w-full max-w-[420px] flex-col items-center gap-6 text-center">
+          <AuthArt kind={ART_FOR.full} className="w-full max-w-[300px]" />
+          <div className="w-full text-left">{form}</div>
         </div>
       </div>
+    </main>
+  );
+}
 
-      {/* Brand side: minimalist editorial card. One hero orbit graphic
-          sits off to the right; a short pullquote-style tagline + three
-          one-line pointers sit on the left; a single mono footer runs
-          along the bottom edge. */}
-      <aside className="relative hidden h-screen md:block">
-        <div className="relative m-4 flex h-[calc(100vh-2rem)] flex-col justify-between overflow-hidden rounded-[22px] bg-panel text-white">
-          <BrandIllustration />
-
-          {/* Top-right marker: a small mono index line, like a case file. */}
-          <div className="relative flex justify-end px-10 pt-10 font-mono text-[11px] tracking-[0.2em] opacity-50">
-            <span>S/R · 2026</span>
-          </div>
-
-          {/* Middle: tagline + three lower-case tags separated by rules. */}
-          <div className="relative flex max-w-[460px] flex-col gap-10 px-10">
-            <h2 className="font-display text-[52px] font-bold leading-[0.96] tracking-[-0.035em]">
-              {t.tagline}
-            </h2>
-
-            <div className="h-px w-16 bg-white/30" />
-
-            <ul className="flex flex-col gap-3 text-[15px] font-medium">
-              {t.points.map((p) => (
-                <li key={p.title} className="flex items-baseline gap-3">
-                  <span className="h-1 w-1 rounded-full bg-white/80" />
-                  <span>{p.title}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Bottom-left: mono footer with a leading long rule. */}
-          <div className="relative flex items-center gap-3 px-10 pb-10 font-mono text-[11px] tracking-[0.15em] opacity-55">
-            <span className="h-px w-10 bg-white/50" />
-            <span>{t.footer}</span>
-          </div>
+function SideShell({ form }: { form: React.ReactNode }) {
+  return (
+    <main className="grid min-h-screen grid-cols-1 bg-card text-foreground lg:grid-cols-2">
+      <section className="au-card relative flex flex-col justify-between overflow-hidden bg-panel p-8 text-white md:p-12 lg:h-screen">
+        <div className="flex items-center justify-between gap-3">
+          <DarkLogo />
+          <Chip />
         </div>
+        <div className="flex flex-1 items-center justify-center py-8">
+          <AuthArt kind={ART_FOR.side} className="w-full max-w-[520px]" />
+        </div>
+        <div className="flex max-w-[520px] flex-col gap-3">
+          <div className="font-mono text-[11px] tracking-[0.1em] opacity-40">{t.heroes.firstRun.eyebrow}</div>
+          <h2 className="m-0 font-display text-[36px] font-bold leading-[1.08] tracking-[-0.03em]">
+            {t.heroes.firstRun.title}
+          </h2>
+          <p className="m-0 text-[14px] opacity-70">{t.heroes.firstRun.body}</p>
+        </div>
+      </section>
+      <aside className="flex min-h-0 flex-col overflow-y-auto bg-card px-8 py-10 md:px-12 lg:h-screen">
+        <div className="m-auto flex w-full justify-center">{form}</div>
       </aside>
     </main>
   );
 }
 
-/**
- * Brand-panel illustration.
- *
- * Shifts away from the previous "scan window" aesthetic (corner brackets,
- * measured grid, report stack) to a softer editorial composition:
- *
- *  - Two very large blurred radial glows provide the depth / ambient
- *    lighting of an aurora, without introducing any colour.
- *  - A big minimal orbit graphic (ring + tilted ellipse + satellite)
- *    sits on the right half as the hero graphic.
- *  - Three thin flowing white curves drift across the panel as light
- *    secondary strokes.
- *  - A matte film-grain overlay tames the gradients.
- *
- * All strokes are white at low opacity — no colour, no brand hue, per
- * CLAUDE.md §16. aria-hidden; screen readers skip it.
- */
-function BrandIllustration() {
+function SheetShell({ form }: { form: React.ReactNode }) {
   return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-      {/* Ambient light — two soft blurred glows. */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(900px 600px at 100% 0%, rgba(255,255,255,0.14), transparent 60%),' +
-            ' radial-gradient(700px 500px at 0% 100%, rgba(255,255,255,0.06), transparent 60%)',
-        }}
-      />
+    <main className="au-card dark flex min-h-screen flex-col bg-background text-foreground">
+      <header className="flex items-center justify-between gap-4 px-6 pt-6 md:px-10">
+        <DarkLogo />
+        <Chip />
+      </header>
+      <div className="flex flex-1 flex-wrap items-center justify-center gap-10 px-6 py-8">
+        <AuthArt kind={ART_FOR.sheet} className="w-full max-w-[300px]" />
+        <div className="flex w-full max-w-[360px] flex-col gap-3">
+          <div className="font-mono text-[11px] tracking-[0.1em] opacity-40">{t.heroes.twoFactor.eyebrow}</div>
+          <h2 className="m-0 font-display text-[30px] font-bold leading-[1.08] tracking-[-0.03em]">
+            {t.heroes.twoFactor.title}
+          </h2>
+          <p className="m-0 text-[14px] opacity-70">{t.heroes.twoFactor.body}</p>
+        </div>
+      </div>
+      <section className="mx-auto flex w-full max-w-[640px] flex-col gap-4 rounded-t-[28px] border border-b-0 border-border bg-card px-6 pb-8 pt-3 shadow-[0_-24px_60px_rgba(0,0,0,0.35)] md:px-12">
+        <span aria-hidden="true" className="mx-auto h-[5px] w-11 rounded-full bg-[rgb(var(--bd2))]" />
+        {form}
+      </section>
+    </main>
+  );
+}
 
-      {/* Hero orbit — minimal, large, on the right half. */}
-      <svg
-        className="absolute right-[-120px] top-1/2 h-[720px] w-[720px] -translate-y-1/2 opacity-[0.85]"
-        viewBox="0 0 600 600"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {/* Planet ring. */}
-        <circle cx="300" cy="300" r="220" fill="none" stroke="#ffffff" strokeOpacity="0.14" strokeWidth="1" />
-        {/* Inner subtle ring. */}
-        <circle cx="300" cy="300" r="140" fill="none" stroke="#ffffff" strokeOpacity="0.09" strokeWidth="1" />
-        {/* Tilted orbit — a wide ellipse rotated 24°. */}
-        <ellipse
-          cx="300"
-          cy="300"
-          rx="290"
-          ry="120"
-          fill="none"
-          stroke="#ffffff"
-          strokeOpacity="0.28"
-          strokeWidth="1.1"
-          transform="rotate(-24 300 300)"
-        />
-        {/* Dashed second orbit — thinner, offset. */}
-        <ellipse
-          cx="300"
-          cy="300"
-          rx="260"
-          ry="98"
-          fill="none"
-          stroke="#ffffff"
-          strokeOpacity="0.18"
-          strokeWidth="1"
-          strokeDasharray="2 7"
-          transform="rotate(14 300 300)"
-        />
-        {/* Nucleus dot. */}
-        <circle cx="300" cy="300" r="4" fill="#ffffff" fillOpacity="0.9" />
-        {/* Satellite dot, parked on the tilted orbit at θ ≈ 32°. */}
-        <g transform="rotate(-24 300 300)">
-          <circle cx="552" cy="310" r="6" fill="#ffffff" fillOpacity="0.95" />
-          <circle cx="552" cy="310" r="14" fill="none" stroke="#ffffff" strokeOpacity="0.3" strokeWidth="1" />
-        </g>
-      </svg>
+function StackedShell({ form }: { form: React.ReactNode }) {
+  return (
+    <main className="flex min-h-screen flex-col bg-card text-foreground">
+      <header className="flex items-center justify-between gap-4 px-6 py-6 md:px-10">
+        <Wordmark size={18} />
+      </header>
+      <div className="flex flex-1 items-center justify-center px-6 pb-10">
+        <div className="w-full max-w-[500px] overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_10px_30px_rgba(0,0,0,0.08)]">
+          <div className="au-card flex flex-col gap-4 bg-panel p-6 text-white">
+            <div className="flex items-center justify-between gap-3">
+              <DarkLogo size={14} />
+              <Chip />
+            </div>
+            <AuthArt kind={ART_FOR.stacked} className="mx-auto w-full max-w-[330px]" />
+          </div>
+          <div className="p-7 md:p-8">{form}</div>
+        </div>
+      </div>
+    </main>
+  );
+}
 
-      {/* Flowing drifting curves — three thin strokes crossing the
-          composition at different angles. Kept very low opacity so they
-          read as atmosphere, not pattern. */}
-      <svg
-        className="absolute inset-0 h-full w-full opacity-[0.22]"
-        viewBox="0 0 600 900"
-        preserveAspectRatio="xMidYMid slice"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <g fill="none" stroke="#ffffff" strokeWidth="1" strokeLinecap="round">
-          <path d="M -20 180 C 120 120, 320 260, 620 160" />
-          <path d="M -20 520 C 160 460, 340 600, 620 520" strokeOpacity="0.6" />
-          <path d="M -20 800 C 180 740, 360 860, 620 760" strokeOpacity="0.4" />
-        </g>
-      </svg>
+function MailShell({ form }: { form: React.ReactNode }) {
+  return (
+    <main className="flex min-h-screen flex-col bg-card text-foreground">
+      <section className="au-card relative flex min-h-[44vh] flex-col items-center justify-between gap-6 overflow-hidden rounded-b-[32px] bg-panel px-6 pb-10 pt-6 text-white">
+        <div className="flex w-full items-center justify-between gap-3">
+          <DarkLogo />
+          <Chip />
+        </div>
+        <AuthArt kind={ART_FOR.mail} className="w-full max-w-[380px]" />
+      </section>
+      <div className="flex flex-1 justify-center px-6 py-10">
+        <div className="w-full max-w-[420px]">{form}</div>
+      </div>
+    </main>
+  );
+}
 
-      {/* Film-grain overlay — a tiny repeating SVG noise pattern dropped
-          over everything at very low opacity. Keeps the dark areas from
-          going flat. */}
-      <div
-        className="absolute inset-0 opacity-[0.06]"
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/></filter><rect width='120' height='120' filter='url(%23n)'/></svg>\")",
-        }}
-      />
-    </div>
+function DocumentShell({ form }: { form: React.ReactNode }) {
+  return (
+    <main className="grid min-h-screen grid-cols-1 bg-card text-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,38%)]">
+      <div className="flex min-h-0 flex-col overflow-y-auto px-8 py-10 md:px-14 lg:h-screen">
+        <Wordmark size={18} />
+        <div className="mt-8 w-full max-w-[680px]">{form}</div>
+      </div>
+      <aside className="au-card relative hidden flex-col justify-between overflow-hidden bg-panel p-10 text-white lg:flex lg:h-screen">
+        <div className="flex items-center justify-between gap-3">
+          <DarkLogo />
+          <Chip />
+        </div>
+        <AuthArt kind={ART_FOR.document} className="w-full max-w-[400px] self-center" />
+        <div className="font-mono text-[11px] tracking-[0.1em] opacity-40">{t.heroes.legal.eyebrow}</div>
+      </aside>
+    </main>
   );
 }
 
