@@ -3,10 +3,14 @@ import * as path from 'node:path';
 import * as crypto from 'node:crypto';
 import * as zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
+import { spawn } from 'node:child_process';
 import { Injectable } from '@nestjs/common';
 
+// Name of the Postgres container started by Backend/docker-compose.yml.
+const DB_CONTAINER = process.env.VAPT_DB_CONTAINER ?? 'vapt-db-1';
+
 /**
- * Backup: produce a gzipped tar of SQLite + evidence + issued PDFs, encrypt
+ * Backup: produce a gzipped tar of a PostgreSQL dump + evidence + issued PDFs, encrypt
  * it with AES-256-GCM, write to `data/backups/`, return the filename and
  * SHA-256 of the ciphertext. The key is derived from a passphrase the caller
  * supplies in the request body (never stored). Decrypting without the same
@@ -37,18 +41,24 @@ export class BackupService {
     // the host's tar (not everywhere on Windows) and so empty subdirs don't
     // fail the archive.
     const files: { abs: string; rel: string }[] = [];
-    await collect(path.join(dataDir, 'vapt.db'), 'db/vapt.db', files);
-    await collect(path.join(dataDir, 'vapt.db-wal'), 'db/vapt.db-wal', files);
-    await collect(path.join(dataDir, 'vapt.db-shm'), 'db/vapt.db-shm', files);
-    await collectDir(path.join(dataDir, 'evidence'), 'evidence', files);
-    await collectDir(path.join(dataDir, 'pdfs'), 'pdfs', files);
-
-    await writeUstarArchive(tarPath, files);
+    // The database lives in Postgres, so take a logical dump from inside the
+    // container. The dump is a temp file that is removed after archiving.
+    const dumpPath = path.join(backupsDir, `${basename}.sql`);
     try {
-      return await this.encryptAndFinalize(tarPath, outPath, passphrase, files.length);
+      await dumpDatabase(dumpPath);
+      files.push({ abs: dumpPath, rel: 'db/vapt.sql' });
+      await collectDir(path.join(dataDir, 'evidence'), 'evidence', files);
+      await collectDir(path.join(dataDir, 'pdfs'), 'pdfs', files);
+
+      await writeUstarArchive(tarPath, files);
+      try {
+        return await this.encryptAndFinalize(tarPath, outPath, passphrase, files.length);
+      } finally {
+        // Always clean the plaintext tar, even if encryption threw.
+        await fs.unlink(tarPath).catch(() => {});
+      }
     } finally {
-      // Always clean the plaintext tar, even if encryption threw.
-      await fs.unlink(tarPath).catch(() => {});
+      await fs.unlink(dumpPath).catch(() => {});
     }
   }
 
@@ -105,13 +115,33 @@ export class BackupService {
   }
 }
 
-async function collect(abs: string, rel: string, out: { abs: string; rel: string }[]) {
-  try {
-    const st = await fs.stat(abs);
-    if (st.isFile()) out.push({ abs, rel });
-  } catch {
-    // missing file: skip
-  }
+/**
+ * Runs pg_dump inside the database container and writes the SQL to outPath.
+ * Credentials come from the container's own environment, so nothing secret
+ * is passed on the command line or written to logs.
+ */
+function dumpDatabase(outPath: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const out = createWriteStream(outPath, { mode: 0o600 });
+    const child = spawn(
+      'docker',
+      ['exec', DB_CONTAINER, 'pg_dump', '-U', 'vapt', '-d', 'vapt', '--no-owner', '--no-privileges', '--clean', '--if-exists'],
+      { windowsHide: true },
+    );
+    let stderr = '';
+    child.stdout.pipe(out);
+    child.stderr.on('data', (d) => (stderr += d.toString()));
+    child.on('error', (err) => {
+      out.destroy();
+      reject(new Error(`BACKUP_DB_DUMP_FAILED: ${err.message}`));
+    });
+    child.on('close', (code) => {
+      out.end(() => {
+        if (code === 0) resolve();
+        else reject(new Error(`BACKUP_DB_DUMP_FAILED: pg_dump exited ${code}: ${stderr.trim().slice(0, 300)}`));
+      });
+    });
+  });
 }
 
 async function collectDir(absDir: string, relPrefix: string, out: { abs: string; rel: string }[]) {
