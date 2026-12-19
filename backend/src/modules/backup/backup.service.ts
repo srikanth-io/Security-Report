@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { Injectable } from '@nestjs/common';
 
 // Name of the Postgres container started by Backend/docker-compose.yml.
-const DB_CONTAINER = process.env.VAPT_DB_CONTAINER ?? 'vapt-db-1';
+const DB_CONTAINER = process.env.VAPT_DB_CONTAINER ?? 'supabase-db';
 
 /**
  * Backup: produce a gzipped tar of a PostgreSQL dump + evidence + issued PDFs, encrypt

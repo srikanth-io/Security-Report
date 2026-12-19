@@ -2,11 +2,12 @@
 #   docker compose up -d        start the database
 #   docker compose down         stop it (data is kept in the named volume)
 #   docker compose down -v      stop it AND delete all data (irreversible)
-name: vapt
+name: supabase
 
 services:
   db:
     image: postgres:16-alpine
+    container_name: supabase-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: vapt
@@ -24,3 +25,5 @@ services:
 
 volumes:
   vapt_pgdata:
+    # Keep the existing volume so the data stays in place.
+    name: vapt_vapt_pgdata
