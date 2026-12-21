@@ -13,7 +13,7 @@ import { EmptyState, ErrorState } from './page';
 import { TablePager, usePaged } from './ui/table-pager';
 import { RowMenu } from './engagement/row-menu';
 import { useToast } from '../providers/toast.provider';
-import { Sheet, SheetContent } from './ui/sheet';
+import { Sheet, SheetContent, SheetActions } from './ui/sheet';
 import { Label } from './ui/label';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from './ui/table';
 
@@ -365,7 +365,7 @@ export function InlineList<T extends Row>({
                 </div>
               ))}
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <SheetActions>
               <Button size="icon" aria-label={t.cancel} variant="ghost" onClick={reset} disabled={create.isPending || update.isPending}>
                 <X aria-hidden="true" />
               </Button>
@@ -383,7 +383,7 @@ export function InlineList<T extends Row>({
               >
                 <Check aria-hidden="true" />
               </Button>
-            </div>
+            </SheetActions>
           </SheetContent>
         </Sheet>
       )}

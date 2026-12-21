@@ -215,9 +215,14 @@ function ChecklistEditor({ id, onClose }: { id: string | null; onClose: () => vo
       <Copy aria-hidden="true" />
     </Button>
   ) : (
-    <Button size="icon" aria-label={e.save} onClick={() => save.mutate()} disabled={!valid || save.isPending}>
-      <Check aria-hidden="true" />
-    </Button>
+    <div className="flex items-center gap-2">
+      <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
+        <X aria-hidden="true" />
+      </Button>
+      <Button size="icon" aria-label={e.save} onClick={() => save.mutate()} disabled={!valid || save.isPending}>
+        <Check aria-hidden="true" />
+      </Button>
+    </div>
   );
 
   return (
@@ -314,14 +319,6 @@ function ChecklistEditor({ id, onClose }: { id: string | null; onClose: () => vo
             </ol>
           )}
         </SectionCard>
-        {!readOnly && (
-          <div className="flex justify-end gap-2">
-            <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
-              <X aria-hidden="true" />
-            </Button>
-            {actions}
-          </div>
-        )}
       </Stack>
     </Page>
   );

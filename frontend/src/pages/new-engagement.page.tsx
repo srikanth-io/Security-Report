@@ -154,7 +154,8 @@ export function NewEngagementPage() {
   }
 
   const footer = (
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+    // Back / Continue sit at the top right of each step card, on its title row.
+    <div className="flex items-center gap-2">
       <Button size="icon" aria-label={ui.common.actions.back} variant="outline" onClick={() => (step === 0 ? navigate('/') : setStep(step - 1))}>
         <ArrowLeft aria-hidden="true" />
       </Button>
@@ -177,7 +178,7 @@ export function NewEngagementPage() {
         </Card>
 
         {step === 0 && (
-          <SectionCard pad="lg" title={t.target.title}>
+          <SectionCard pad="lg" title={t.target.title} action={footer}>
             {clients.isError ? (
               <ErrorState onRetry={() => clients.refetch()} />
             ) : (
@@ -305,12 +306,11 @@ export function NewEngagementPage() {
                 </div>
               </Stack>
             )}
-            {footer}
           </SectionCard>
         )}
 
         {step === 1 && (
-          <SectionCard pad="lg" title={t.window.title} description={t.window.description}>
+          <SectionCard pad="lg" title={t.window.title} description={t.window.description} action={footer}>
             <Stack>
               <FieldGrid className="max-sm:grid-cols-1">
                 <Field label={t.window.start} htmlFor="ne-start" error={show(1) && e1.start}>
@@ -385,14 +385,13 @@ export function NewEngagementPage() {
                 </Field>
               </FieldGrid>
             </Stack>
-            {footer}
           </SectionCard>
         )}
 
         {step === 2 && (
           <SectionCard
             pad="lg"
-           
+            action={footer}
             title={t.frameworks.title}
             description={t.frameworks.description}
           >
@@ -414,12 +413,11 @@ export function NewEngagementPage() {
                 </div>
               )}
             </fieldset>
-            {footer}
           </SectionCard>
         )}
 
         {step === 3 && (
-          <SectionCard pad="lg" title={t.review.title}>
+          <SectionCard pad="lg" title={t.review.title} action={footer}>
             <KeyValueList
               className="gap-2.5"
               rows={[
@@ -440,7 +438,6 @@ export function NewEngagementPage() {
                 { label: t.review.frameworks, value: frameworks.join(', ') },
               ]}
             />
-            {footer}
           </SectionCard>
         )}
       </Stack>

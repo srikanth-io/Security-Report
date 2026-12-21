@@ -101,7 +101,7 @@ export function ApplyChecklistDialog({
             )}
           </div>
         </div>
-        <DialogFooter className="sm:justify-between">
+        <DialogFooter>
           <Button size="icon" aria-label={t.manage} asChild variant="ghost">
             <Link to="/checklists" className="no-underline">
               <Pencil aria-hidden="true" />

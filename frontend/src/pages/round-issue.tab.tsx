@@ -435,7 +435,25 @@ export function IssueTab({
           )}
         </SectionCard>
 
-        <SectionCard title={t.issueTitle(roundLabel)} description={t.issueHint}>
+        <SectionCard
+          title={t.issueTitle(roundLabel)}
+          description={t.issueHint}
+          action={
+            !issue.isPending && (
+              <div className="flex items-center gap-2">
+                <Button size="icon" aria-label={t.downloadDraft} variant="outline" asChild>
+                  <a href={pdfUrl} target="_blank" rel="noreferrer">
+                    <Download aria-hidden="true" />
+                    
+                  </a>
+                </Button>
+                <Button size="icon" aria-label={t.issueButton(roundLabel)} disabled={!canIssue} onClick={() => setConfirmOpen(true)}>
+                  <Send aria-hidden="true" />
+                </Button>
+              </div>
+            )
+          }
+        >
           {issue.isPending ? (
             <JobLoader label={t.rendering} detail={t.renderingDetail} />
           ) : (
@@ -453,17 +471,6 @@ export function IssueTab({
                   {t.readyBody(warnings.length)}
                 </Alert>
               )}
-              <div className="flex flex-wrap items-center gap-3">
-                <Button size="icon" aria-label={t.downloadDraft} variant="outline" asChild>
-                  <a href={pdfUrl} target="_blank" rel="noreferrer">
-                    <Download aria-hidden="true" />
-                    
-                  </a>
-                </Button>
-                <Button size="icon" aria-label={t.issueButton(roundLabel)} disabled={!canIssue} onClick={() => setConfirmOpen(true)}>
-                  <Send aria-hidden="true" />
-                </Button>
-              </div>
             </div>
           )}
         </SectionCard>

@@ -85,6 +85,26 @@
   * {
     @apply border-border;
   }
+  /* The app renders at 90% (user decision 2026-12-21): at Chrome's 100% it
+     looks the way it did at 90% browser zoom. Full-viewport sizes divide by
+     --app-zoom (tailwind h-screen/min-h-screen, dialog and sheet max heights)
+     so they still fill the window. */
+  :root {
+    --app-zoom: 0.9;
+  }
+  html {
+    zoom: var(--app-zoom);
+  }
+  /* Floating layers (tooltips, menus, selects, popovers) are placed by
+     floating-ui from unzoomed rects; inside the zoomed page that offset
+     would be shrunk too, so the tooltip lands away from its control. The
+     position wrapper cancels the zoom and its content takes it back. */
+  [data-radix-popper-content-wrapper] {
+    zoom: calc(1 / var(--app-zoom));
+  }
+  [data-radix-popper-content-wrapper] > * {
+    zoom: var(--app-zoom);
+  }
   html,
   body,
   #root {

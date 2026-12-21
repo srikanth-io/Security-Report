@@ -5,7 +5,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { BookOpen, Plus, Trash2, Check, Pencil, X } from '../components/icons';
+import { BookOpen, Plus, Trash2, Check, Pencil, Send, X } from '../components/icons';
 import { scoreVector, severityFromScore } from '@vapt/shared';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
@@ -23,8 +23,11 @@ import { Badge } from '../components/ui/badge';
 import { Alert } from '../components/ui/alert';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
-import { Skeleton } from '../components/ui/misc';
-import { EmptyState, ErrorState, Field, Page, PageHeader, Stack, type Crumb } from '../components/page';
+import { Skeleton, TableSkeleton } from '../components/ui/misc';
+import { SectionCard } from '../components/ui/card';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
+import { PagedRows } from '../components/ui/table-pager';
+import { EmptyState, ErrorState, Field, Mono, Muted, Page, PageHeader, Stack, type Crumb } from '../components/page';
 import { PageLoader } from '../components/math-loader';
 import { SeverityBadge } from '../components/severity-badge';
 import { ArrayEditor } from '../components/array-editor';
@@ -62,6 +65,16 @@ function severityOf(vector: string | null | undefined): string | null {
   }
 }
 
+/** CVSS score of the default vector; null when there is no valid vector. */
+function scoreOf(vector: string | null | undefined): number | null {
+  if (!vector) return null;
+  try {
+    return scoreVector(vector);
+  } catch {
+    return null;
+  }
+}
+
 /** "A02" from "A02:2025 Security Misconfiguration". */
 const owaspCode = (value: string | null | undefined) => (value ? value.split(':')[0]!.trim() : null);
 
@@ -89,7 +102,7 @@ export function LibraryPage() {
   return <LibraryGrid rows={list.data ?? []} loading={list.isLoading} failed={list.isError} onRetry={() => list.refetch()} />;
 }
 
-// ─── Grid (05) ───────────────────────────────────────────────────────────────
+// ─── List (05) ───────────────────────────────────────────────────────────────
 
 function LibraryGrid({
   rows,
@@ -106,6 +119,7 @@ function LibraryGrid({
   const [owasp, setOwasp] = useState('');
   const [severity, setSeverity] = useState('');
   const [using, setUsing] = useState<LibraryFinding | null>(null);
+  const navigate = useNavigate();
 
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
@@ -128,17 +142,22 @@ function LibraryGrid({
     </Button>
   );
 
+  const filtering = !!(search.trim() || owasp || severity);
+  const clear = () => {
+    setSearch('');
+    setOwasp('');
+    setSeverity('');
+  };
+
   return (
     <Page crumbs={[ui.common.crumbs.home, ui.common.crumbs.library]}>
       <Stack>
         <PageHeader title={t.title} subtitle={t.subtitle} actions={newTemplate} />
 
         {loading ? (
-          <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-[150px] rounded-2xl" />
-            ))}
-          </div>
+          <SectionCard title={t.listTitle}>
+            <TableSkeleton label={t.loading} />
+          </SectionCard>
         ) : failed ? (
           <ErrorState onRetry={onRetry} />
         ) : rows.length === 0 ? (
@@ -150,64 +169,75 @@ function LibraryGrid({
             actions={newTemplate}
           />
         ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="w-full sm:w-[280px]">
-                <SearchInput
-                  aria-label={t.searchLabel}
-                  placeholder={t.searchPlaceholder}
-                  value={search}
-                  onSearch={setSearch}
-                />
-              </div>
-              <div className="w-full sm:w-[180px]">
-                <Select aria-label={t.owaspFilter} value={owasp} onChange={(e) => setOwasp(e.target.value)}>
-                  <option value="">{t.allOwasp}</option>
-                  {OWASP_TOP_10_2025.map((c) => (
-                    <option key={c} value={owaspCode(c)!}>
-                      {owaspCode(c)}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div className="w-full sm:w-[160px]">
-                <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
-                  <option value="">{t.allSeverities}</option>
-                  {SEVERITY_ORDER.map((s) => (
-                    <option key={s} value={s}>
-                      {ui.common.severityFull[s]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <Badge dot={false}>{t.count(filtered.length)}</Badge>
-            </div>
-
-            {filtered.length === 0 ? (
-              <EmptyState
-                title={t.noMatch.title}
-                body={t.noMatch.body}
-                actions={
-                  <Button size="icon" aria-label={t.noMatch.clear}
-                    variant="outline"
-                    onClick={() => {
-                      setSearch('');
-                      setOwasp('');
-                      setSeverity('');
-                    }}
-                  >
+          // One card: title, count, filters at the header's right end, then the paged table.
+          <SectionCard
+            title={t.listTitle}
+            description={t.listDescription(filtered.length, rows.length)}
+            action={
+              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <div className="w-full sm:w-[240px]">
+                  <SearchInput aria-label={t.searchLabel} placeholder={t.searchPlaceholder} value={search} onSearch={setSearch} />
+                </div>
+                <div className="w-full sm:w-[220px]">
+                  <Select aria-label={t.owaspFilter} value={owasp} onChange={(e) => setOwasp(e.target.value)}>
+                    <option value="">{t.allOwasp}</option>
+                    {OWASP_TOP_10_2025.map((c) => (
+                      <option key={c} value={owaspCode(c)!}>
+                        {c}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="w-full sm:w-[170px]">
+                  <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                    <option value="">{t.allSeverities}</option>
+                    {SEVERITY_ORDER.map((sv) => (
+                      <option key={sv} value={sv}>
+                        {ui.common.severityFull[sv]}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                {filtering && (
+                  <Button size="icon" aria-label={t.noMatch.clear} variant="ghost" onClick={clear}>
                     <X aria-hidden="true" />
                   </Button>
-                }
-              />
-            ) : (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
-                {filtered.map((row) => (
-                  <LibraryCard key={row.id} row={row} onUse={() => setUsing(row)} />
-                ))}
+                )}
               </div>
+            }
+          >
+            {filtered.length === 0 ? (
+              <EmptyState title={t.noMatch.title} body={t.noMatch.body} />
+            ) : (
+              <PagedRows rows={filtered} resetKey={[search, owasp, severity]}>
+                {(pageRows) => (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead scope="col" className="w-[46%]">{t.columns.template}</TableHead>
+                        <TableHead scope="col" className="w-[18%]">{t.columns.severity}</TableHead>
+                        <TableHead scope="col" className="w-[18%]">{t.columns.owasp}</TableHead>
+                        <TableHead scope="col" className="w-[18%]">{t.columns.cwe}</TableHead>
+                        <TableHead scope="col" className="row-actions-head">
+                          <span className="sr-only">{t.columns.actions}</span>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pageRows.map((row) => (
+                        <LibraryRow
+                          key={row.id}
+                          row={row}
+                          onOpen={() => navigate(editorHref(row.id))}
+                          onUse={() => setUsing(row)}
+                        />
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </PagedRows>
             )}
-          </>
+          </SectionCard>
         )}
       </Stack>
 
@@ -216,32 +246,67 @@ function LibraryGrid({
   );
 }
 
-/** Library card (LC42): severity and OWASP badges, title, CWE line, two actions. */
-function LibraryCard({ row, onUse }: { row: LibraryFinding; onUse: () => void }) {
+/**
+ * One template: title with the start of its description, severity and score
+ * from the default vector, OWASP and CWE. The row opens the editor; Use in
+ * engagement and Edit float at the row's right end on hover.
+ */
+function LibraryRow({ row, onOpen, onUse }: { row: LibraryFinding; onOpen: () => void; onUse: () => void }) {
   const severity = severityOf(row.defaultVector);
+  const score = scoreOf(row.defaultVector);
   const code = owaspCode(row.owaspTop10);
-  const cwe = (row.cweIds ?? []).join(', ');
+  const api = owaspCode(row.owaspApi);
+  const summary = (row.description ?? []).find((p) => p.trim());
   return (
-    <Card className="flex min-w-0 flex-col gap-2.5 p-card">
-      {(severity || code) && (
-        <div className="flex flex-wrap items-center gap-3">
-          {severity && <SeverityBadge severity={severity} />}
-          {code && <Badge>{code}</Badge>}
+    <TableRow
+      className="cursor-pointer"
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest('a,button,input,select,textarea')) return;
+        onOpen();
+      }}
+    >
+      <TableHead scope="row" className="font-normal">
+        <Link to={editorHref(row.id)} className="font-medium text-foreground no-underline hover:underline">
+          {row.title}
+        </Link>
+        {summary && <p className="m-0 mt-0.5 line-clamp-1 text-xs text-muted-foreground">{summary}</p>}
+      </TableHead>
+      <TableCell>
+        {severity ? (
+          <div className="flex items-center gap-2">
+            <SeverityBadge severity={severity} />
+            {score !== null && <Mono>{score.toFixed(1)}</Mono>}
+          </div>
+        ) : (
+          <Muted>{t.noVector}</Muted>
+        )}
+      </TableCell>
+      <TableCell>
+        {code || api ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {code && <Badge dot={false}>{code}</Badge>}
+            {api && <Badge dot={false}>{api}</Badge>}
+          </div>
+        ) : (
+          <Muted>—</Muted>
+        )}
+      </TableCell>
+      <TableCell>
+        <Muted>{(row.cweIds ?? []).join(', ') || '—'}</Muted>
+      </TableCell>
+      <TableCell className="row-actions text-right">
+        <div className="flex items-center justify-end gap-1">
+          <Button aria-label={t.use} variant="ghost" size="icon-sm" onClick={onUse}>
+            <Send aria-hidden="true" />
+          </Button>
+          <Button asChild variant="ghost" size="icon-sm" aria-label={ui.common.actions.edit}>
+            <Link to={editorHref(row.id)} className="no-underline">
+              <Pencil aria-hidden="true" />
+            </Link>
+          </Button>
         </div>
-      )}
-      <div className="font-medium">{row.title}</div>
-      {cwe && <span className="text-xs text-muted-foreground">{cwe}</span>}
-      <div className="mt-auto flex flex-wrap items-center gap-3">
-        <Button aria-label={t.use} variant="outline" size="icon-sm" onClick={onUse}>
-          <Check aria-hidden="true" />
-        </Button>
-        <Button asChild variant="ghost" size="icon-sm" aria-label={ui.common.actions.edit}>
-          <Link to={editorHref(row.id)} className="no-underline">
-            <Pencil aria-hidden="true" />
-          </Link>
-        </Button>
-      </div>
-    </Card>
+      </TableCell>
+    </TableRow>
   );
 }
 

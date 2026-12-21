@@ -14,7 +14,7 @@ import { Select } from '../components/ui/select';
 import { SearchInput } from '../components/ui/search-input';
 import { Switch } from '../components/ui/switch';
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
-import { Sheet, SheetContent } from '../components/ui/sheet';
+import { Sheet, SheetContent, SheetActions } from '../components/ui/sheet';
 import { SeverityBadge } from '../components/severity-badge';
 import { StatusBadge } from '../components/status-badge';
 import { EmptyState, ErrorState, Field, Mono, Muted, Stack } from '../components/page';
@@ -485,7 +485,7 @@ function CompareSheet({
                 );
               })}
 
-              <div className="flex flex-wrap justify-end gap-2">
+              <SheetActions>
                 {row.from && fromRound && (
                   <Button asChild variant="outline" size="sm">
                     <Link to={`/engagements/${engagementId}/rounds/${fromRound.id}/findings/${row.findingId}`}>{d.openIn(fromRound.label)}</Link>
@@ -496,7 +496,7 @@ function CompareSheet({
                     <Link to={`/engagements/${engagementId}/rounds/${toRound.id}/findings/${row.findingId}`}>{d.openIn(toRound.label)}</Link>
                   </Button>
                 )}
-              </div>
+              </SheetActions>
             </div>
           )}
         </SheetContent>

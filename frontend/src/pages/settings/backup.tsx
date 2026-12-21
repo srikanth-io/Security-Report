@@ -91,8 +91,17 @@ export function BackupSection() {
 
   return (
     <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-5">
-      <SectionCard title={t.title} description={t.description}>
+      <SectionCard
+        title={t.title}
+        description={t.description}
+        action={
+          <Button type="submit" form="backup-form" size="icon" aria-label={t.run} loading={run.isPending}>
+            <DatabaseBackup aria-hidden="true" />
+          </Button>
+        }
+      >
         <form
+          id="backup-form"
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
@@ -160,11 +169,6 @@ export function BackupSection() {
               }}
             />
           </Field>
-          <div>
-            <Button type="submit" size="icon" aria-label={t.run} loading={run.isPending}>
-              <DatabaseBackup aria-hidden="true" />
-            </Button>
-          </div>
         </form>
       </SectionCard>
 

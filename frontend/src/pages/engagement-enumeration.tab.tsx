@@ -31,7 +31,7 @@ import { Select } from '../components/ui/select';
 import { Badge, type Tone } from '../components/ui/badge';
 import { Skeleton } from '../components/ui/misc';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
-import { Sheet, SheetContent } from '../components/ui/sheet';
+import { Sheet, SheetContent, SheetActions } from '../components/ui/sheet';
 import { Tooltip } from '../components/ui/tooltip';
 import { FileDrop } from '../components/file-drop';
 import { EmptyState, Field, Mono, Muted, Stack } from '../components/page';
@@ -766,14 +766,14 @@ function ItemDetailsSheet({
               </dl>
             </section>
 
-            <div className="flex justify-end gap-2">
+            <SheetActions>
               <Button size="icon" aria-label={ui.common.actions.close} variant="ghost" onClick={onClose}>
                 <X aria-hidden="true" />
               </Button>
               <Button size="icon" aria-label={t.results.remove} variant="destructive" onClick={() => onDelete(item.id)}>
                 <Trash2 aria-hidden="true" />
               </Button>
-            </div>
+            </SheetActions>
           </div>
         </SheetContent>
       )}

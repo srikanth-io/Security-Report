@@ -232,7 +232,7 @@ export const home = {
       nameRequired: 'Enter the client name.',
       shortCode: 'Short code',
       shortCodePlaceholder: '3 to 5 letters',
-      shortCodeHint: '2 to 8 capital letters or digits. Used in engagement references.',
+      shortCodeHint: '2 to 8 capital letters or digits.',
       shortCodeInvalid: 'Use 2 to 8 capital letters or digits.',
       save: 'Save client',
       saveFailed: 'The client could not be saved.',
@@ -365,6 +365,11 @@ export const home = {
     severityFilter: 'Severity',
     allSeverities: 'All severities',
     count: (n: number) => plural(n, 'template', 'templates'),
+    listTitle: 'All templates',
+    listDescription: (shown: number, total: number) =>
+      shown === total ? plural(total, 'template', 'templates') : `${shown} of ${total} templates match`,
+    columns: { template: 'Template', severity: 'Severity', owasp: 'OWASP', cwe: 'CWE', actions: 'Actions' },
+    noVector: 'No vector',
     loading: 'Loading templates',
     use: 'Use in engagement',
     empty: {

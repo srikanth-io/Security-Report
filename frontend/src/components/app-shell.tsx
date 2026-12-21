@@ -192,7 +192,7 @@ function ProfileMenu() {
         </button>
       </DropdownMenuTrigger>
       </Tooltip>
-      <DropdownMenuContent align="end" sideOffset={12} aria-label={t.profile.menu} className="w-[min(290px,calc(100vw-24px))] rounded-3xl p-2.5 shadow-menu">
+      <DropdownMenuContent align="end" sideOffset={12} aria-label={t.profile.menu} className="w-[min(290px,calc(100vw/var(--app-zoom,1)-24px))] rounded-3xl p-2.5 shadow-menu">
         <div className="flex items-center gap-3 p-2.5">
           <Avatar className="size-[42px]">
             {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}

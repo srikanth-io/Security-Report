@@ -8,6 +8,7 @@ import { ZoomIn, ZoomOut, Check, X } from '../icons';
 import { ui } from '@vapt/content';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import { pageZoom } from '../../lib/page-zoom';
 
 const OUTPUT = 512; // px, square
 const MAX_ZOOM = 4;
@@ -93,7 +94,9 @@ export function AvatarCropDialog({
   function onPointerMove(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
-    setPos(clamp({ x: d.at.x + e.clientX - d.start.x, y: d.at.y + e.clientY - d.start.y }));
+    // Pointer distances are unzoomed; the photo position is a zoomed CSS length.
+    const z = pageZoom();
+    setPos(clamp({ x: d.at.x + (e.clientX - d.start.x) / z, y: d.at.y + (e.clientY - d.start.y) / z }));
   }
   function onPointerUp(e: PointerEvent<HTMLDivElement>) {
     if (drag.current?.id === e.pointerId) drag.current = null;
