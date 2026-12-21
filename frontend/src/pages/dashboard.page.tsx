@@ -7,7 +7,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, TriangleAlert, Users, Eye } from '../components/icons';
+import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, TriangleAlert, Users } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -30,6 +30,8 @@ import { isLive } from '../lib/status';
 const SeverityTrendChart = lazy(() => import('../components/home/severity-trend-chart').then((m) => ({ default: m.SeverityTrendChart })));
 import { ToggleGroup, ToggleGroupItem } from '../components/ui/toggle-group';
 import { Tooltip } from '../components/ui/tooltip';
+import { CappedList } from '../components/home/capped-list';
+import { Masonry } from '../components/ui/masonry';
 
 const t = ui.home.dashboard;
 
@@ -59,24 +61,20 @@ export function DashboardPage() {
         ) : (
           <>
             <Stats rows={rows} loading={isLoading || detailsLoading} />
-            {/* Two stacked columns, so a short card never leaves a hole beside a
-                tall one. The row stretches both columns to the same height and
-                the last card in each grows to fill it, so the bottoms line up.
-                A card with nothing to show renders null; an all-empty column is
-                :empty and hidden, and the other takes the full width. */}
-            <div className="flex flex-wrap items-stretch gap-4">
-              <div className="flex min-w-0 flex-col gap-4 empty:hidden [&>*:last-child]:flex-1 flex-[3_1_520px]">
-                <SeverityChart rows={rows} loading={isLoading || detailsLoading} />
-                <OwaspHeatmapCard rows={rows} loading={isLoading || detailsLoading} />
-              </div>
-              <div className="flex min-w-0 flex-col gap-4 empty:hidden [&>*:last-child]:flex-1 flex-[2_1_320px]">
-                <NeedsAttention rows={rows} loading={isLoading || detailsLoading} />
-                <OverdueFixesCard rows={rows} loading={isLoading || detailsLoading} />
-                <TestingWindowsCard rows={rows} loading={isLoading || detailsLoading} />
-                <CoverageProgressCard rows={rows} loading={isLoading || detailsLoading} />
-                <RoundStatusCard rows={rows} loading={isLoading || detailsLoading} />
-              </div>
-            </div>
+            {/* Masonry (user decision 2026-12-21): every card is as tall as its
+                content; each goes into the column that is shortest so far, so
+                the columns end close together and cards switch columns to even
+                them out. A card with nothing to show renders null and takes no
+                slot. Round status is a full-width strip below. */}
+            <Masonry minColumnWidth={460}>
+              <SeverityChart key="SeverityChart" rows={rows} loading={isLoading || detailsLoading} />
+              <OwaspHeatmapCard key="OwaspHeatmapCard" rows={rows} loading={isLoading || detailsLoading} />
+              <NeedsAttention key="NeedsAttention" rows={rows} loading={isLoading || detailsLoading} />
+              <OverdueFixesCard key="OverdueFixesCard" rows={rows} loading={isLoading || detailsLoading} />
+              <TestingWindowsCard key="TestingWindowsCard" rows={rows} loading={isLoading || detailsLoading} />
+              <CoverageProgressCard key="CoverageProgressCard" rows={rows} loading={isLoading || detailsLoading} />
+            </Masonry>
+            <RoundStatusCard rows={rows} loading={isLoading || detailsLoading} />
             <SectionCard
               title={t.engagements.title}
               description={rows.length > 0 && rows.every((r) => r.stamp) ? `${t.engagements.description} ${t.engagements.sorted}.` : t.engagements.description}
@@ -321,12 +319,10 @@ function Stats({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
 }
 
 
-const ATTENTION_DEFAULT = 3;
 const ATTENTION_CHECKS = 3;
 
 function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const a = t.attention;
-  const [showAll, setShowAll] = useState(false);
   const drafts = rows.filter((r) => r.round?.status === 'draft');
   const validations = useQueries({
     queries: drafts.map((r) => ({
@@ -359,7 +355,6 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
   alerts.sort((x, y) => y.blocking.length - x.blocking.length);
   const checking = loading || validations.some((q) => q.isLoading);
   if (!checking && alerts.length === 0) return null;
-  const shown = showAll ? alerts : alerts.slice(0, ATTENTION_DEFAULT);
 
   return (
     <SectionCard title={a.title} description={alerts.length > 0 ? a.summary(alerts.length) : undefined}>
@@ -368,9 +363,8 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
           <Skeleton className="h-[68px] rounded-xl" />
         </div>
       ) : (
-        <>
-          <ul className="card-scroll m-stagger m-0 flex list-none flex-col gap-2.5 p-0">
-            {shown.map((x) => (
+        <CappedList title={a.title} description={a.summary(alerts.length)} className="gap-2.5">
+            {alerts.map((x) => (
               <li key={x.key}>
                 <Link
                   to={x.to}
@@ -413,13 +407,7 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
                 </Link>
               </li>
             ))}
-          </ul>
-          {alerts.length > ATTENTION_DEFAULT && (
-            <Button aria-label={showAll ? a.showLess : a.showAll(alerts.length)} variant="ghost" size="icon-sm" className="mt-2 w-full" onClick={() => setShowAll((v) => !v)}>
-              <Eye aria-hidden="true" />
-            </Button>
-          )}
-        </>
+        </CappedList>
       )}
     </SectionCard>
   );

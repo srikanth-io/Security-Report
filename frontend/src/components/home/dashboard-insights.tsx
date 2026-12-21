@@ -16,6 +16,7 @@ import { SeverityBadge } from '../severity-badge';
 import { ChevronRight } from '../icons';
 import { engagementTabHref } from '../engagement-header';
 import { formatDate } from './format';
+import { CappedList } from './capped-list';
 import type { EngagementRow, RoundSnapshot } from './use-engagement-rows';
 
 const t = ui.home.dashboard;
@@ -39,7 +40,6 @@ function bucketOf(severity: string): { bucket: 'P0' | 'P1' | 'P2'; days: number 
   return { bucket: 'P2', days: 90 };
 }
 
-const MAX_OVERDUE = 6;
 
 export function OverdueFixesCard({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const o = t.overdue;
@@ -84,8 +84,8 @@ export function OverdueFixesCard({ rows, loading }: { rows: EngagementRow[]; loa
           <Skeleton className="h-[120px] rounded-xl" />
         </div>
       ) : (
-        <ul className="card-scroll m-stagger m-0 flex list-none flex-col gap-2 p-0">
-          {items.slice(0, MAX_OVERDUE).map(({ row, roundId, snap, bucket, due, late }) => (
+        <CappedList title={o.title} description={o.description}>
+          {items.map(({ row, roundId, snap, bucket, due, late }) => (
             <li key={`${row.engagement.id}-${snap.findingId}`}>
               <Link to={`/engagements/${row.engagement.id}/rounds/${roundId}/findings/${snap.findingId}`} className={rowLink}>
                 <div className="min-w-0 flex-1">
@@ -104,10 +104,7 @@ export function OverdueFixesCard({ rows, loading }: { rows: EngagementRow[]; loa
               </Link>
             </li>
           ))}
-          {items.length > MAX_OVERDUE && (
-            <li className="px-1 text-xs text-muted-foreground">{o.more(items.length - MAX_OVERDUE)}</li>
-          )}
-        </ul>
+        </CappedList>
       )}
     </SectionCard>
   );
@@ -141,7 +138,7 @@ export function TestingWindowsCard({ rows, loading }: { rows: EngagementRow[]; l
   const tone = { running: 'bg-state-ok', upcoming: 'bg-sev-low', ended: 'bg-sev-high' };
   return (
     <SectionCard title={w.title} description={w.description}>
-      <ul className="card-scroll m-stagger m-0 flex list-none flex-col gap-2 p-0">
+      <CappedList title={w.title} description={w.description}>
         {items.map(({ r, kind, n }) => (
           <li key={r.engagement.id}>
             <Link to={engagementTabHref(r.engagement.id, 'overview')} className={rowLink}>
@@ -157,7 +154,7 @@ export function TestingWindowsCard({ rows, loading }: { rows: EngagementRow[]; l
             </Link>
           </li>
         ))}
-      </ul>
+      </CappedList>
     </SectionCard>
   );
 }
@@ -186,7 +183,7 @@ export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[];
         </div>
       ) : (
         <>
-          <ul className="card-scroll m-stagger m-0 flex list-none flex-col gap-2 p-0">
+          <CappedList title={c.title} description={c.description}>
             {drafts.map((r, i) => {
               const list = cases[i]?.data ?? [];
               const n = { pass: 0, fail: 0, na: 0, notTested: 0 };
@@ -222,7 +219,7 @@ export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[];
                 </li>
               );
             })}
-          </ul>
+          </CappedList>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
             <Legend className="bg-state-ok" label={c.legend.pass} />
             <Legend className="bg-sev-critical" label={c.legend.fail} />
@@ -265,23 +262,25 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
   const max = Math.max(0, ...[...hits.values()].map((l) => l.length));
   if (loading || max === 0) return null;
 
-  const picked = selected ? (hits.get(selected) ?? []) : [];
-  const pickedFull = selected ? OWASP_TOP_10_2025.find((c) => c.startsWith(selected)) : undefined;
+  // The category with the most live findings is shown until another is picked,
+  // so the space under the tiles always lists findings instead of stretching the tiles.
+  const top = [...hits.entries()].sort((x, y) => y[1].length - x[1].length)[0]![0];
+  const current = selected && hits.has(selected) ? selected : top;
+  const picked = hits.get(current) ?? [];
+  const pickedFull = OWASP_TOP_10_2025.find((c) => c.startsWith(current));
   const pickedName = pickedFull?.replace(/^A\d\d:\d{4}\s*/, '') ?? '';
   const order = ['Critical', 'High', 'Medium', 'Low', 'Informational'];
   picked.sort((x, y) => order.indexOf(x.snap.severity) - order.indexOf(y.snap.severity) || y.snap.cvssScore - x.snap.cvssScore);
 
   return (
     <SectionCard title={h.title} description={h.description} className="flex flex-col">
-      {/* The grid grows to fill the card when the column is taller than its
-          content: rows share the height (auto-rows-fr), so cells get bigger
-          instead of leaving space under the card. */}
-      <ul className="m-stagger m-0 grid min-h-0 flex-1 list-none auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-2 p-0">
+      {/* Tiles keep a fixed height; the chosen category's findings list below. */}
+      <ul className="m-stagger m-0 grid list-none auto-rows-[minmax(84px,auto)] grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-2 p-0">
         {OWASP_TOP_10_2025.map((full) => {
           const code = full.slice(0, 3);
           const name = full.replace(/^A\d\d:\d{4}\s*/, '');
           const n = hits.get(code)?.length ?? 0;
-          const active = selected === code;
+          const active = current === code;
           // Neutral two-band scale (no hue). Low counts are a light grey with
           // dark text; high counts a dark grey with light text, so the text
           // never sits on a mid grey it cannot be read against.
@@ -295,7 +294,7 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
                 disabled={n === 0}
                 aria-pressed={active}
                 aria-label={h.cell(code, name, n)}
-                onClick={() => setSelected(active ? null : code)}
+                onClick={() => setSelected(code)}
                 className={`m-press flex h-full min-h-[78px] w-full flex-col justify-between gap-1 rounded-xl border p-2.5 text-left transition-[box-shadow,transform] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-card disabled:cursor-default ${active ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-card' : 'border-border'} ${n === 0 ? 'bg-muted/50' : 'cursor-pointer hover:shadow-md'} ${dark ? 'text-primary-foreground' : 'text-foreground'}`}
                 style={n ? { backgroundColor: `rgb(var(--pri) / ${alpha.toFixed(2)})` } : undefined}
               >
@@ -309,18 +308,15 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
           );
         })}
       </ul>
-      {selected && picked.length > 0 ? (
-        <div className="m-fade-in mt-3 flex flex-col gap-2" aria-live="polite">
+      {picked.length > 0 ? (
+        <div key={current} className="m-fade-in mt-3 flex flex-col gap-2" aria-live="polite">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 truncate text-sm font-semibold">
-              <Mono className="mr-1.5">{selected}</Mono>
+              <Mono className="mr-1.5">{current}</Mono>
               {pickedName} · {h.matches(picked.length)}
             </div>
-            <button type="button" onClick={() => setSelected(null)} className="shrink-0 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-              {h.clear}
-            </button>
           </div>
-          <ul className="card-scroll m-stagger m-0 flex list-none flex-col gap-2 p-0">
+          <CappedList title={`${current} ${pickedName}`} description={h.matches(picked.length)}>
             {picked.map(({ row, roundId, snap }) => (
               <li key={`${row.engagement.id}-${snap.findingId}`}>
                 <Link to={`/engagements/${row.engagement.id}/rounds/${roundId}/findings/${snap.findingId}`} className={rowLink}>
@@ -338,7 +334,7 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
                 </Link>
               </li>
             ))}
-          </ul>
+          </CappedList>
         </div>
       ) : null}
     </SectionCard>

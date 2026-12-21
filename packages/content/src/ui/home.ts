@@ -43,6 +43,8 @@ export const home = {
   },
   newEngagementAction: 'New engagement',
   dashboard: {
+    viewAll: (n: number) => `View all ${n}`,
+    allItems: (n: number) => plural(n, 'item', 'items'),
     title: 'Dashboard',
     subtitle: 'Every engagement and where it stands.',
     stats: {
@@ -109,7 +111,6 @@ export const home = {
       loading: 'Checking deadlines',
       daysOverdue: (n: number) => `${plural(n, 'day', 'days')} overdue`,
       bucket: (b: string, date: string) => `${b} · due ${date}`,
-      more: (n: number) => `and ${n} more`,
     },
     windows: {
       title: 'Testing windows',
@@ -134,7 +135,6 @@ export const home = {
       description: 'Live findings per OWASP Top 10:2025 category, across all engagements.',
       cell: (code: string, name: string, n: number) => `${code} ${name}: ${plural(n, 'live finding', 'live findings')}`,
       matches: (n: number) => plural(n, 'live finding', 'live findings'),
-      clear: 'Clear',
     },
     attention: {
       title: 'Needs attention',
@@ -149,8 +149,6 @@ export const home = {
       blockingCount: (n: number) => plural(n, 'blocking check', 'blocking checks'),
       warningCount: (n: number) => plural(n, 'warning', 'warnings'),
       moreChecks: (n: number) => `+ ${plural(n, 'more check', 'more checks')} in Preview`,
-      showAll: (n: number) => `Show all (${n})`,
-      showLess: 'Show less',
     },
     empty: {
       title: 'No engagements yet',
