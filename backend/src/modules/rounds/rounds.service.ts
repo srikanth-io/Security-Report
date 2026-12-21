@@ -185,10 +185,12 @@ export class RoundsService {
         data: {
           roundId: targetRoundId,
           priority: b.priority,
+          label: b.label,
           timeline: b.timeline,
           items: {
             create: b.items.map((i) => ({
               findingIds: i.findingIds,
+              title: i.title,
               actionText: i.actionText,
               order: i.order,
             })),
@@ -331,10 +333,12 @@ export class RoundsService {
           data: {
             roundId,
             priority: b.priority,
+            label: b.label?.trim() || null,
             timeline: b.timeline,
             items: {
               create: b.items.map((it, i) => ({
                 findingIds: JSON.stringify(it.findingIds),
+                title: it.title?.trim() || null,
                 actionText: it.actionText,
                 order: it.order ?? i,
               })),

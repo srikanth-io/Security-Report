@@ -197,6 +197,8 @@ export interface RoadmapVM {
   P0: RoadmapBucketVM;
   P1: RoadmapBucketVM;
   P2: RoadmapBucketVM;
+  /** Columns the tester added (P3..P9), in priority order. */
+  extra?: Array<RoadmapBucketVM & { priority: string; label: string }>;
 }
 export interface RoadmapBucketVM {
   timeline: string;

@@ -12,6 +12,8 @@ export function RoadmapPage({ vm, ctx }: { vm: ReportViewModel; ctx: PageCtx }) 
     ['P0', vm.roadmap.P0, L.priorityLabels.P0],
     ['P1', vm.roadmap.P1, L.priorityLabels.P1],
     ['P2', vm.roadmap.P2, L.priorityLabels.P2],
+    // Columns the tester added on the board (P3..P9), after the standard three.
+    ...(vm.roadmap.extra ?? []).map((b): [string, RoadmapBucketVM, string] => [b.priority, b, b.label]),
   ];
   const totalItems = buckets.reduce((n, [, b]) => n + b.items.length, 0);
   if (totalItems === 0) return null; // whole page left out when no items

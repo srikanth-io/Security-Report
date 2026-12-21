@@ -177,7 +177,9 @@ model RoadmapBucket {
   id       String        @id @default(cuid())
   roundId  String
   round    Round         @relation(fields: [roundId], references: [id], onDelete: Cascade)
-  priority String // P0 | P1 | P2
+  priority String // P0 | P1 | P2 suggested from severity; P3..P9 are columns the tester adds
+  /// Optional column name; null prints the standard P0-P2 label, or the priority code for P3+.
+  label    String?
   timeline String
   items    RoadmapItem[]
 
@@ -189,6 +191,8 @@ model RoadmapItem {
   bucketId   String
   bucket     RoadmapBucket @relation(fields: [bucketId], references: [id], onDelete: Cascade)
   findingIds String // JSON array
+  /// Optional name the tester gives the action on the roadmap board; null shows "Action N".
+  title      String?
   actionText String
   order      Int
 }

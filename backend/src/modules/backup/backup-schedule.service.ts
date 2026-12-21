@@ -13,6 +13,18 @@ const DAY = 24 * 60 * 60 * 1000;
 export type Frequency = 'off' | 'daily' | 'weekly';
 
 /**
+ * One readable line for the log. Prisma messages start with
+ * "Invalid `...` invocation in <file path>" and end with the cause, so
+ * cutting at the first colon (the drive letter) hid the reason.
+ */
+function failureReason(err: unknown): string {
+  const e = err as { code?: string; message?: string } | undefined;
+  const lines = String(e?.message ?? err).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const cause = lines[lines.length - 1] ?? 'unknown error';
+  return e?.code ? `${e.code} ${cause}` : cause;
+}
+
+/**
  * Backup schedule. Reminder mode (default): when a backup is due the app
  * shows "Backup due" and the tester runs it with their passphrase. Auto mode
  * (opt-in): the passphrase is kept DPAPI-protected and the API backs up on
@@ -200,9 +212,15 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async tick() {
+    if (this.running) return;
     try {
+      // Read only, no upsert: with auto backup off (the default) the tick
+      // touches nothing and returns, so a busy or briefly unreachable
+      // database cannot turn an idle check into a failure.
+      const cfg = await this.prisma.backupSchedule.findUnique({ where: { id: ID } });
+      if (!cfg || !cfg.autoEnabled || !cfg.secret || cfg.frequency === 'off') return;
       const s = await this.get();
-      if (!s.due || !s.autoEnabled || this.running) return;
+      if (!s.due || !s.autoEnabled) return;
       // After a failed auto run, wait for the next slot instead of retrying every tick.
       const r = await this.row();
       if (r.lastStatus === 'failed' && r.lastAuto && r.updatedAt > (s.dueSince ?? new Date(0))) return;
@@ -210,7 +228,7 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
       await this.execute(passphrase, true);
       this.log.log('Scheduled backup written');
     } catch (err: any) {
-      this.log.warn(`Scheduled backup failed: ${String(err?.message ?? err).split(':')[0]}`);
+      this.log.warn(`Scheduled backup failed: ${failureReason(err)}`);
     }
   }
 

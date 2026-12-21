@@ -6,6 +6,7 @@ import type {
   OwaspCoverageRow,
   ReportViewModel,
   RoadmapBucketVM,
+  RoadmapVM,
   RoundHistoryRow,
   Severity,
   Status,
@@ -129,8 +130,9 @@ export class ViewModelLoader {
 
     // ------------------------------------------------------ roadmap buckets vm
     const emptyBucket: RoadmapBucketVM = { timeline: '', items: [] };
-    const roadmap = { P0: emptyBucket, P1: emptyBucket, P2: emptyBucket };
-    for (const b of round.roadmapBuckets) {
+    const roadmap: RoadmapVM = { P0: emptyBucket, P1: emptyBucket, P2: emptyBucket, extra: [] };
+    const sortedBuckets = [...round.roadmapBuckets].sort((a, b) => a.priority.localeCompare(b.priority, undefined, { numeric: true }));
+    for (const b of sortedBuckets) {
       const bvm: RoadmapBucketVM = {
         timeline: b.timeline,
         items: b.items.map((it) => {
@@ -138,7 +140,8 @@ export class ViewModelLoader {
           return { findingCode: ids[0] ?? '', actionText: it.actionText };
         }),
       };
-      (roadmap as Record<string, RoadmapBucketVM>)[b.priority] = bvm;
+      if (b.priority === 'P0' || b.priority === 'P1' || b.priority === 'P2') roadmap[b.priority] = bvm;
+      else roadmap.extra!.push({ ...bvm, priority: b.priority, label: b.label?.trim() || b.priority });
     }
 
     // ---------------------------------------------- findings vm (ordered)

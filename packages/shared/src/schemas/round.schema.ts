@@ -39,12 +39,15 @@ export type PutNarrative = z.infer<typeof PutNarrative>;
 export const PutRoadmap = z.object({
   buckets: z.array(
     z.object({
-      priority: z.enum(['P0', 'P1', 'P2']),
+      // P0-P2 are suggested from severity; the tester can add columns up to P9.
+      priority: z.string().regex(/^P[0-9]$/),
+      label: z.string().trim().max(60).nullish(),
       timeline: z.string().min(1).max(64),
       items: z
         .array(
           z.object({
             findingIds: z.array(z.string()).min(1),
+            title: z.string().trim().max(120).nullish(),
             actionText: z.string().min(1).max(2000),
             order: z.number().int().min(0).default(0),
           }),

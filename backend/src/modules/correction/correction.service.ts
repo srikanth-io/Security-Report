@@ -116,7 +116,7 @@ export class CorrectionService {
       orderBy: { priority: 'asc' },
       include: { items: { orderBy: { order: 'asc' } } },
     });
-    return JSON.stringify(buckets.map((b) => [b.priority, b.timeline, b.items.map((i) => [i.findingIds, i.actionText.trim()])]));
+    return JSON.stringify(buckets.map((b) => [b.priority, b.label ?? '', b.timeline, b.items.map((i) => [i.findingIds, i.actionText.trim()])]));
   }
 
   async setNote(roundId: string, findingId: string, note: string) {
