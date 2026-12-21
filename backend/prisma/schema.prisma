@@ -478,4 +478,6 @@ model BackupSchedule {
   lastFile      String?
   lastAuto      Boolean   @default(false)
   updatedAt     DateTime  @updatedAt
+  // Folder the manual backup writes to; null = data/backups.
+  directory   String?
 }

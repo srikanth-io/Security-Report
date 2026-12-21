@@ -1,4 +1,5 @@
-import { createReadStream, createWriteStream, promises as fs } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync, promises as fs } from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
 import * as zlib from 'node:zlib';
@@ -22,14 +23,20 @@ const DB_CONTAINER = process.env.VAPT_DB_CONTAINER ?? 'supabase-db';
  */
 @Injectable()
 export class BackupService {
-  async create(passphrase: string) {
+  /** Default folder for archives: the user's Downloads folder, else <root>/data/backups. */
+  defaultDir(): string {
+    const downloads = path.join(os.homedir(), 'Downloads');
+    return existsSync(downloads) ? downloads : path.join(this.repoRoot(), 'data', 'backups');
+  }
+
+  async create(passphrase: string, outDir?: string) {
     if (!passphrase || passphrase.length < 12) {
       throw new Error('BACKUP_WEAK_PASSPHRASE');
     }
 
     const repoRoot = this.repoRoot();
     const dataDir = path.join(repoRoot, 'data');
-    const backupsDir = path.join(dataDir, 'backups');
+    const backupsDir = outDir ?? path.join(dataDir, 'backups');
     await fs.mkdir(backupsDir, { recursive: true, mode: 0o700 });
 
     const now = new Date().toISOString().replace(/[:.]/g, '-');
@@ -49,6 +56,7 @@ export class BackupService {
       files.push({ abs: dumpPath, rel: 'db/vapt.sql' });
       await collectDir(path.join(dataDir, 'evidence'), 'evidence', files);
       await collectDir(path.join(dataDir, 'pdfs'), 'pdfs', files);
+      await collectDir(path.join(dataDir, 'avatars'), 'avatars', files);
 
       await writeUstarArchive(tarPath, files);
       try {
@@ -110,8 +118,10 @@ export class BackupService {
 
   private repoRoot(): string {
     // backend/dist/... when compiled, backend/src/... when running under tsx.
-    // __dirname is .../backend/{dist|src}/modules/backup: four levels up = repo root.
-    return path.resolve(__dirname, '..', '..', '..', '..');
+    // __dirname is <root>/Backend/backend/{dist|src}/modules/backup. Five levels
+    // up is the project root, whose data/ folder holds evidence, PDFs and
+    // avatars (the same path the evidence, report and profile services use).
+    return path.resolve(__dirname, '..', '..', '..', '..', '..');
   }
 }
 

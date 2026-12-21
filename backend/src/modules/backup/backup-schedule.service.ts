@@ -4,6 +4,7 @@ import { BadRequestException, Inject, Injectable, Logger, OnModuleDestroy, OnMod
 import { PrismaService } from '../../prisma/prisma.service';
 import { BackupService } from './backup.service';
 import { dpapiSupported, protect, unprotect } from './dpapi';
+import { folderPickerSupported } from './folder-picker';
 
 const ID = 'default';
 const TICK_MS = 5 * 60 * 1000;
@@ -78,6 +79,9 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
       lastError: r.lastError,
       lastFile: r.lastFile,
       lastAuto: r.lastAuto,
+      directory: r.directory ?? this.backup.defaultDir(),
+      defaultDirectory: this.backup.defaultDir(),
+      pickerSupported: folderPickerSupported,
       due,
       dueSince: due ? slot : null,
       nextAt: due ? slot : this.nextSlot(freq, r.hour, now),
@@ -112,22 +116,52 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
     return this.get();
   }
 
-  /** Manual "back up now": records the run and applies retention. */
-  async runNow(passphrase: string) {
+  /**
+   * Manual "back up now" into `directory` (absolute path; created if missing).
+   * The folder is remembered for the next run and for the history list.
+   */
+  async runNow(passphrase: string, directory?: string) {
+    if (directory !== undefined) {
+      const dir = await this.checkDir(directory);
+      await this.row();
+      await this.prisma.backupSchedule.update({
+        where: { id: ID },
+        data: { directory: dir === this.backup.defaultDir() ? null : dir },
+      });
+    }
     return this.execute(passphrase, false);
+  }
+
+  /** Resolve and check a tester-typed folder: absolute, a directory, writable. */
+  private async checkDir(input: string): Promise<string> {
+    const raw = input.trim();
+    if (!raw || raw.length > 500 || raw.includes('\0') || !path.isAbsolute(raw)) {
+      throw new BadRequestException('BACKUP_DIR_INVALID');
+    }
+    const dir = path.resolve(raw);
+    try {
+      await fs.mkdir(dir, { recursive: true });
+      const st = await fs.stat(dir);
+      if (!st.isDirectory()) throw new Error('not a dir');
+      await fs.access(dir, (await import('node:fs')).constants.W_OK);
+    } catch {
+      throw new BadRequestException('BACKUP_DIR_INVALID');
+    }
+    return dir;
   }
 
   private async execute(passphrase: string, auto: boolean) {
     if (this.running) throw new BadRequestException('BACKUP_IN_PROGRESS');
     this.running = true;
     try {
-      const res = await this.backup.create(passphrase);
+      const res = await this.backup.create(passphrase, await this.backupsDir());
       await this.prisma.backupSchedule.upsert({
         where: { id: ID },
         create: { id: ID, lastRunAt: new Date(), lastStatus: 'ok', lastFile: res.filename, lastAuto: auto },
         update: { lastRunAt: new Date(), lastStatus: 'ok', lastError: null, lastFile: res.filename, lastAuto: auto },
       });
-      await this.prune();
+      // Retention only prunes automatic runs; manual archives stay until the tester removes them.
+      if (auto) await this.prune();
       return res;
     } catch (err: any) {
       const code = String(err?.message ?? 'BACKUP_FAILED').split(':')[0];
@@ -143,12 +177,14 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
   }
 
   async list() {
-    const dir = this.backupsDir();
-    const names = (await fs.readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.tar.gz.enc'));
+    const dir = await this.backupsDir();
+    const names = (await fs.readdir(dir).catch(() => [] as string[])).filter(
+      (n) => n.startsWith('vapt-backup-') && n.endsWith('.tar.gz.enc'),
+    );
     const rows = await Promise.all(
       names.map(async (n) => {
         const st = await fs.stat(path.join(dir, n));
-        return { filename: n, bytes: st.size, createdAt: st.mtime };
+        return { filename: n, path: path.join(dir, n), bytes: st.size, createdAt: st.mtime };
       }),
     );
     return rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -159,7 +195,7 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
     if (r.retain <= 0) return;
     const all = await this.list();
     for (const old of all.slice(r.retain)) {
-      await fs.unlink(path.join(this.backupsDir(), old.filename)).catch(() => undefined);
+      await fs.unlink(old.path).catch(() => undefined);
     }
   }
 
@@ -178,7 +214,9 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private backupsDir() {
-    return path.resolve(__dirname, '..', '..', '..', '..', 'data', 'backups');
+  /** The folder backups go to: the one last chosen, else data/backups. */
+  private async backupsDir(): Promise<string> {
+    const r = await this.row();
+    return r.directory ?? this.backup.defaultDir();
   }
 }
