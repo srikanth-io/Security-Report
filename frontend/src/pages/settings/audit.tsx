@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Filter, History, X } from 'lucide-react';
+import { Download, Filter, History, X } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/api';

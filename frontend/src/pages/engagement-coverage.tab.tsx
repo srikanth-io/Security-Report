@@ -7,13 +7,14 @@ import type { FindingListItem } from '../lib/types';
 import { InlineList, type FieldSpec } from '../components/inline-list';
 import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
+import { SearchInput } from '../components/ui/search-input';
 import { Select } from '../components/ui/select';
 import { Progress, Skeleton } from '../components/ui/misc';
 import { ResultBadge } from '../components/status-badge';
 import { Mono, Stack } from '../components/page';
 import { owaspShort } from './engagement/format';
 import type { Phase } from './engagement-scope.tab';
-import { Download, ListChecks, Upload } from 'lucide-react';
+import { Download, ListChecks, Upload } from '../components/icons';
 import { downloadText, toCsv } from '../lib/transfer';
 import { useToast } from '../providers/toast.provider';
 import { TestCaseImportDialog } from './engagement/test-case-import-dialog';
@@ -204,13 +205,13 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
       <ApplyChecklistDialog engagementId={engagementId} open={applyOpen} onOpenChange={setApplyOpen} />
       <TestCaseImportDialog engagementId={engagementId} open={importOpen} onOpenChange={setImportOpen} />
       {casesQ.isLoading && (
-        <Card className="p-[18px]" role="status" aria-label={t.loading}>
+        <Card className="p-3" role="status" aria-label={t.loading}>
           <Skeleton className="mb-2 h-4 w-64" />
           <Skeleton className="h-2 w-full" />
         </Card>
       )}
       {summary.total > 0 && (
-        <Card className="p-[18px]">
+        <Card className="p-3">
           <div className="mb-1.5 flex flex-wrap justify-between gap-x-4 text-[13px]">
             <span className="font-medium">{t.run(summary.run, summary.total)}</span>
             <span className="text-muted-foreground">{t.breakdown(summary.failed, summary.passed, summary.na)}</span>
@@ -219,45 +220,45 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
         </Card>
       )}
 
-      {summary.total > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-[260px]">
-            <Input
-              type="search"
-              aria-label={t.search}
-              placeholder={t.search}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          {(phasesQ.data?.length ?? 0) > 0 && (
-            <div className="w-[220px]">
-              <Select aria-label={t.phaseFilter} value={phaseFilter} onChange={(e) => setPhaseFilter(e.target.value)}>
-                <option value="">{t.allPhases}</option>
-                {phasesQ.data?.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {t.phaseOption(p.order, p.name)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-          <div className="w-[160px]">
-            <Select aria-label={t.resultFilter} value={resultFilter} onChange={(e) => setResultFilter(e.target.value)}>
-              <option value="">{t.allResults}</option>
-              {TEST_RESULTS.map((r) => (
-                <option key={r} value={r}>
-                  {resultLabel(r)}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
-      )}
-
       <InlineList<TestCase>
         title={t.title}
         description={t.description}
+        toolbar={
+          summary.total > 0 && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="w-full sm:w-[260px]">
+                <SearchInput
+                  aria-label={t.search}
+                  placeholder={t.search}
+                  value={search}
+                  onSearch={setSearch}
+                />
+              </div>
+              {(phasesQ.data?.length ?? 0) > 0 && (
+                <div className="w-full sm:w-[220px]">
+                  <Select aria-label={t.phaseFilter} value={phaseFilter} onChange={(e) => setPhaseFilter(e.target.value)}>
+                    <option value="">{t.allPhases}</option>
+                    {phasesQ.data?.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {t.phaseOption(p.order, p.name)}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+              <div className="w-full sm:w-[160px]">
+                <Select aria-label={t.resultFilter} value={resultFilter} onChange={(e) => setResultFilter(e.target.value)}>
+                  <option value="">{t.allResults}</option>
+                  {TEST_RESULTS.map((r) => (
+                    <option key={r} value={r}>
+                      {resultLabel(r)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+          )
+        }
         routes={{ list: `engagements/${engagementId}/listTestCases`, create: `engagements/${engagementId}/createTestCase`, update: `engagements/${engagementId}/updateTestCase`, remove: `engagements/${engagementId}/deleteTestCase` }}
         listQueryKey={['test-cases', engagementId]}
         fields={fields}

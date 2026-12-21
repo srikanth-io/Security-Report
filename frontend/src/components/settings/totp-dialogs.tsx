@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Copy } from 'lucide-react';
+import { Copy } from '../icons';
 import QRCode from 'qrcode';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';

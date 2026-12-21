@@ -6,7 +6,7 @@
 import { type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, ListChecks, Home, LogOut, Moon, Search, Settings, Sun, Users } from 'lucide-react';
+import { BookOpen, ListChecks, Home, LogOut, Moon, Search, Settings, Sun, Users } from './icons';
 import { ui } from '@vapt/content';
 import { useSession } from '../providers/session.provider';
 import { useTheme } from '../providers/theme.provider';
@@ -18,7 +18,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { CommandProvider, useCommandCenter } from './command/command-provider';
 import { CommandCenter } from './command/command-center';
-import { BackupDueBanner } from './backup-due-banner';
 
 const t = ui.common;
 
@@ -36,9 +35,8 @@ export function AppShell() {
       <div className="flex min-h-screen flex-col bg-background text-foreground">
         <div className="sticky top-0 z-40">
           <TopNav />
-          <BackupDueBanner />
         </div>
-        <main className="mx-auto w-full max-w-page flex-1 px-8">
+        <main className="mx-auto w-full max-w-page flex-1 px-[var(--page-gutter)] pb-[clamp(24px,4vw,48px)]">
           {/* Keyed by path so every route change plays the entry animation. */}
           <div key={location.pathname} className="page-enter">
             <Outlet />
@@ -53,14 +51,17 @@ export function AppShell() {
 function TopNav() {
   const { pathname } = useLocation();
   return (
-    <header className="surface flex w-full items-center gap-4 rounded-none border-x-0 border-t-0 py-2.5 pl-8 pr-6 shadow-sm">
+    <header className="surface flex w-full items-center gap-2 rounded-none border-x-0 border-t-0 px-[var(--page-gutter)] py-2.5 shadow-sm sm:gap-4">
       <div className="flex min-w-max flex-none items-center">
         <Link to="/" aria-label={t.brand.home} className="no-underline">
           <Wordmark />
         </Link>
       </div>
 
-      <nav aria-label={t.nav.main} className="ml-6 flex flex-none items-stretch gap-1 self-stretch">
+      <nav
+        aria-label={t.nav.main}
+        className="scrollbar-hide ml-1 flex min-w-0 flex-1 items-stretch gap-0.5 self-stretch overflow-x-auto sm:ml-6 sm:flex-none sm:gap-1"
+      >
         {nav.map(({ to, label, icon: Icon, match }) => (
           <Link
             key={to}
@@ -68,7 +69,7 @@ function TopNav() {
             aria-current={match.test(pathname) ? 'page' : undefined}
             data-motion="navlink"
             className={cn(
-                'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-3.5 text-sm no-underline transition-colors',
+                'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-2.5 text-sm no-underline transition-colors sm:px-3.5',
                 // The underline exists on every link; motion.css scales it in for the active one.
                 'after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-foreground',
                 match.test(pathname)
@@ -77,14 +78,15 @@ function TopNav() {
               )}
           >
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {label}
+            {/* Icon-only on small screens; the label stays for screen readers. */}
+            <span className="max-md:sr-only">{label}</span>
           </Link>
         ))}
       </nav>
 
-      <div aria-hidden="true" className="flex-1" />
+      <div aria-hidden="true" className="hidden flex-1 sm:block" />
 
-      <div className="flex min-w-max flex-none items-center justify-end gap-2">
+      <div className="flex min-w-max flex-none items-center justify-end gap-1 sm:gap-2">
         <GlobalSearch />
         <ThemeToggle />
         <ProfileMenu />
@@ -179,7 +181,7 @@ function ProfileMenu() {
         </button>
       </DropdownMenuTrigger>
       </Tooltip>
-      <DropdownMenuContent align="end" sideOffset={12} aria-label={t.profile.menu} className="w-[290px] rounded-3xl p-2.5 shadow-menu">
+      <DropdownMenuContent align="end" sideOffset={12} aria-label={t.profile.menu} className="w-[min(290px,calc(100vw-24px))] rounded-3xl p-2.5 shadow-menu">
         <div className="flex items-center gap-3 p-2.5">
           <Avatar className="size-[42px]">
             <AvatarFallback className="bg-primary text-sm font-bold text-primary-foreground">{initials}</AvatarFallback>

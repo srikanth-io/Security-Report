@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, X } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
-import { codeToText } from '../lib/utils';
+import { cn, codeToText } from '../lib/utils';
 import type { FindingListItem } from '../lib/types';
 import { isLive } from '../lib/status';
 import { Alert } from '../components/ui/alert';
@@ -13,8 +13,8 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
-import { Separator } from '../components/ui/misc';
-import { ErrorState, Field, LockedBanner, PageHeader } from '../components/page';
+import { Tooltip } from '../components/ui/tooltip';
+import { ErrorState, LockedBanner, PageHeader } from '../components/page';
 import { PageLoader } from '../components/math-loader';
 import { RoadmapCard } from '../components/finding/roadmap-card';
 import { FindingPicker } from '../components/finding/finding-picker';
@@ -22,6 +22,13 @@ import { useToast } from '../providers/toast.provider';
 
 type Priority = 'P0' | 'P1' | 'P2';
 const PRIORITIES: Priority[] = ['P0', 'P1', 'P2'];
+
+// Tinted bucket label: P0 urgent, P1 soon, P2 later (same tones as severity badges).
+const PRIORITY_TONE: Record<Priority, string> = {
+  P0: 'bg-sev-critical/13 text-sev-critical',
+  P1: 'bg-sev-medium/13 text-sev-medium',
+  P2: 'bg-sev-low/13 text-sev-low',
+};
 
 type RoadmapItem = {
   findingIds: string[];
@@ -305,7 +312,9 @@ export function RoadmapTab({
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {/* items-start: each bucket is as tall as its own content; columns share
+          the width and wrap below 300px each. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-start gap-4">
         {buckets.map((b) => {
           const count = new Set(b.items.flatMap((it) => it.findingIds)).size;
           const timelineId = `roadmap-timeline-${b.priority}`;
@@ -314,10 +323,17 @@ export function RoadmapTab({
             <section
               key={b.priority}
               aria-label={b.priority}
-              className="flex min-w-0 flex-col gap-2.5 rounded-2xl bg-muted p-3"
+              className="surface flex min-w-0 flex-col gap-3 rounded-2xl bg-card p-4"
             >
               <div className="flex flex-wrap items-center gap-3">
-                <span className="font-display text-base font-semibold">{b.priority}</span>
+                <span
+                  className={cn(
+                    'rounded-sm px-2.5 py-0.5 font-display text-sm font-semibold',
+                    PRIORITY_TONE[b.priority],
+                  )}
+                >
+                  {b.priority}
+                </span>
                 {locked ? (
                   b.timeline && <Badge dot={false}>{b.timeline}</Badge>
                 ) : (
@@ -328,7 +344,7 @@ export function RoadmapTab({
                     value={b.timeline}
                     maxLength={64}
                     onChange={(e) => patchBucket(b.priority, { timeline: e.target.value })}
-                    className="h-[30px] w-28 bg-card px-2.5 text-xs"
+                    className="h-[30px] w-28 px-2.5 text-xs"
                     placeholder={t.timelinePlaceholder}
                   />
                 )}
@@ -349,88 +365,114 @@ export function RoadmapTab({
                 const textError = showErrors && !it.actionText.trim();
                 const findingsError = showErrors && it.findingIds.length === 0;
                 return (
-                  <div key={i} className="flex min-w-0 flex-col gap-2.5">
-                    {i > 0 && <Separator />}
-                    {it.findingIds.map((id) => {
-                      const f = findingById.get(id);
-                      return (
-                        <RoadmapCard
-                          key={id}
-                          code={codeOf(id)}
-                          title={f ? f.shortTitle || f.title : undefined}
-                          severity={snapById.get(id)?.severity}
-                          controls={
-                            !locked && (
-                              <>
-                                <Select
-                                  aria-label={t.moveTo(codeOf(id))}
-                                  className="h-[30px] w-20 px-2 text-xs"
-                                  value={b.priority}
-                                  onChange={(e) => moveFinding(b.priority, i, id, e.target.value as Priority)}
-                                >
-                                  {PRIORITIES.map((p) => (
-                                    <option key={p} value={p}>
-                                      {p}
-                                    </option>
-                                  ))}
-                                </Select>
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  aria-label={t.unlink(codeOf(id))}
-                                  onClick={() =>
-                                    patchItem(b.priority, i, { findingIds: it.findingIds.filter((x) => x !== id) })
-                                  }
-                                >
-                                  <X aria-hidden="true" />
-                                </Button>
-                              </>
-                            )
-                          }
-                        />
-                      );
-                    })}
-                    {it.findingIds.length === 0 && locked && (
-                      <div className="px-1 text-xs text-muted-foreground">{t.noFindings}</div>
-                    )}
-                    {findingsError && (
-                      <div role="alert" className="px-1 text-xs text-sev-critical">
-                        {t.errors.findings}
+                  <div
+                    key={i}
+                    className="m-fade-in flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-muted/60 p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        {t.actionN(i + 1)}
+                      </span>
+                      {!locked && (
+                        <Tooltip label={t.removeAction}>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t.removeAction}
+                            className="text-muted-foreground hover:text-sev-critical"
+                            onClick={() =>
+                              it.actionText.trim() || it.findingIds.length > 0
+                                ? setRemoving({ bucket: b.priority, item: i })
+                                : removeItem(b.priority, i)
+                            }
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
+                        </Tooltip>
+                      )}
+                    </div>
+
+                    <Textarea
+                      id={textId}
+                      rows={3}
+                      maxLength={2000}
+                      disabled={locked}
+                      aria-label={t.actionText}
+                      aria-invalid={textError}
+                      value={it.actionText}
+                      onChange={(e) => patchItem(b.priority, i, { actionText: e.target.value })}
+                      placeholder={locked ? undefined : t.actionPlaceholder}
+                      className="bg-card"
+                    />
+                    {textError && (
+                      <div role="alert" className="-mt-1.5 text-xs text-sev-critical">
+                        {t.errors.actionText}
                       </div>
                     )}
-                    {!locked && (
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => setPicker({ bucket: b.priority, item: i })}>
-                          <Plus aria-hidden="true" />
-                          {t.addFinding}
-                        </Button>
+
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <div className="text-xs font-medium text-muted-foreground">
+                        {t.actionFindings} · {it.findingIds.length}
+                      </div>
+                      {it.findingIds.map((id) => {
+                        const f = findingById.get(id);
+                        return (
+                          <RoadmapCard
+                            key={id}
+                            code={codeOf(id)}
+                            title={f ? f.shortTitle || f.title : undefined}
+                            severity={snapById.get(id)?.severity}
+                            controls={
+                              !locked && (
+                                <>
+                                  <Select
+                                    aria-label={t.moveTo(codeOf(id))}
+                                    className="h-[30px] w-20 px-2 text-xs"
+                                    value={b.priority}
+                                    onChange={(e) => moveFinding(b.priority, i, id, e.target.value as Priority)}
+                                  >
+                                    {PRIORITIES.map((p) => (
+                                      <option key={p} value={p}>
+                                        {p}
+                                      </option>
+                                    ))}
+                                  </Select>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={t.unlink(codeOf(id))}
+                                    onClick={() =>
+                                      patchItem(b.priority, i, { findingIds: it.findingIds.filter((x) => x !== id) })
+                                    }
+                                  >
+                                    <X aria-hidden="true" />
+                                  </Button>
+                                </>
+                              )
+                            }
+                          />
+                        );
+                      })}
+                      {it.findingIds.length === 0 && locked && (
+                        <div className="text-xs text-muted-foreground">{t.noFindings}</div>
+                      )}
+                      {findingsError && (
+                        <div role="alert" className="text-xs text-sev-critical">
+                          {t.errors.findings}
+                        </div>
+                      )}
+                      {!locked && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() =>
-                            it.actionText.trim() || it.findingIds.length > 0
-                              ? setRemoving({ bucket: b.priority, item: i })
-                              : removeItem(b.priority, i)
-                          }
+                          className="self-start"
+                          onClick={() => setPicker({ bucket: b.priority, item: i })}
                         >
-                          <Trash2 aria-hidden="true" />
-                          {t.removeAction}
+                          <Plus aria-hidden="true" />
+                          {t.addFinding}
                         </Button>
-                      </div>
-                    )}
-                    <Field label={t.actionText} htmlFor={textId} error={textError ? t.errors.actionText : undefined}>
-                      <Textarea
-                        id={textId}
-                        rows={3}
-                        maxLength={2000}
-                        disabled={locked}
-                        aria-invalid={textError}
-                        value={it.actionText}
-                        onChange={(e) => patchItem(b.priority, i, { actionText: e.target.value })}
-                        placeholder={locked ? undefined : t.actionPlaceholder}
-                        className="bg-card"
-                      />
-                    </Field>
+                      )}
+                    </div>
                   </div>
                 );
               })}

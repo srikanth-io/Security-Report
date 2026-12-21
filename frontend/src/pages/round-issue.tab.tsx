@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Check, Download, ExternalLink, Maximize2, MoveHorizontal, RefreshCcw, Send, ZoomIn, ZoomOut } from 'lucide-react';
+import { Check, Download, ExternalLink, Maximize2, MoveHorizontal, RefreshCcw, Send, ZoomIn, ZoomOut } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -332,7 +332,7 @@ export function IssueTab({
   }
 
   const preview = (
-    <Card className="min-w-0 p-[18px]">
+    <Card className="min-w-0 p-3">
       <ReportPreview
         title={t.previewTitle}
         previewUrl={previewUrl}

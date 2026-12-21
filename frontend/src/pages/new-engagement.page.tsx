@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -172,12 +172,12 @@ export function NewEngagementPage() {
       <Stack>
         <PageHeader title={t.title} subtitle={t.subtitle} />
 
-        <Card className="p-[18px]">
+        <Card className="p-3">
           <Stepper steps={t.steps} current={step} label={t.stepperLabel} />
         </Card>
 
         {step === 0 && (
-          <SectionCard pad="lg" className="max-w-[820px]" title={t.target.title}>
+          <SectionCard pad="lg" title={t.target.title}>
             {clients.isError ? (
               <ErrorState onRetry={() => clients.refetch()} />
             ) : (
@@ -312,7 +312,7 @@ export function NewEngagementPage() {
         )}
 
         {step === 1 && (
-          <SectionCard pad="lg" className="max-w-[820px]" title={t.window.title} description={t.window.description}>
+          <SectionCard pad="lg" title={t.window.title} description={t.window.description}>
             <Stack>
               <FieldGrid className="max-sm:grid-cols-1">
                 <Field label={t.window.start} htmlFor="ne-start" error={show(1) && e1.start}>
@@ -394,7 +394,7 @@ export function NewEngagementPage() {
         {step === 2 && (
           <SectionCard
             pad="lg"
-            className="max-w-[820px]"
+           
             title={t.frameworks.title}
             description={t.frameworks.description}
           >
@@ -421,7 +421,7 @@ export function NewEngagementPage() {
         )}
 
         {step === 3 && (
-          <SectionCard pad="lg" className="max-w-[820px]" title={t.review.title}>
+          <SectionCard pad="lg" title={t.review.title}>
             <KeyValueList
               className="gap-2.5"
               rows={[

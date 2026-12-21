@@ -6,7 +6,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, Users } from 'lucide-react';
+import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, Users } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -59,17 +59,18 @@ export function DashboardPage() {
         ) : (
           <>
             <Stats rows={rows} loading={isLoading || detailsLoading} />
-            {/* 5-column grid: the severity chart is the wide card (3/5) beside
-                Needs attention (2/5); Round status spans the row below. A card
-                that renders nothing leaves an :empty wrapper, which is hidden. */}
-            <div className="grid items-stretch gap-4 lg:grid-cols-5">
-              <div className="empty:hidden lg:col-span-3 [&>*]:h-full">
+            {/* Wrapping flex row: the severity chart (wide) beside Needs
+                attention, Round status on its own row. Each card is as tall as
+                its content; a card that renders nothing leaves an :empty
+                wrapper, which is hidden, and its neighbour takes the width. */}
+            <div className="flex flex-wrap items-start gap-4">
+              <div className="min-w-0 flex-[3_1_520px] empty:hidden">
                 <SeverityChart rows={rows} loading={isLoading || detailsLoading} />
               </div>
-              <div className="empty:hidden lg:col-span-2 [&>*]:h-full">
+              <div className="min-w-0 flex-[2_1_320px] empty:hidden">
                 <NeedsAttention rows={rows} loading={isLoading || detailsLoading} />
               </div>
-              <div className="empty:hidden lg:col-span-5 [&>*]:h-full">
+              <div className="min-w-0 basis-full empty:hidden">
                 <RoundStatusCard rows={rows} loading={isLoading || detailsLoading} />
               </div>
             </div>
@@ -152,7 +153,7 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
   if (!loading && rows.length === 0) return null;
 
   return (
-    <Card className="flex flex-col gap-6 border border-border p-[22px]">
+    <Card className="flex flex-col gap-6 border border-border p-3">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="flex min-w-[200px] flex-1 flex-col gap-2">
           <CardTitle>{view === 'trend' ? t.trend.title : b.title}</CardTitle>
@@ -238,7 +239,7 @@ function SeverityFindingsSheet({
   return (
     <Sheet open={!!severity} onOpenChange={(o) => { if (!o) onClose(); }}>
       {severity && (
-        <SheetContent title={f.title(severity)} description={f.description(items.length)} className="max-w-[480px]">
+        <SheetContent title={f.title(severity)} description={f.description(items.length)}>
           {items.length === 0 ? (
             <Muted>{f.empty}</Muted>
           ) : (
@@ -280,7 +281,7 @@ function Stats({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const s = t.stats;
   if (loading) {
     return (
-      <div role="status" aria-label={s.loading} className="grid grid-cols-4 gap-4 max-md:grid-cols-2">
+      <div role="status" aria-label={s.loading} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-[102px] rounded-2xl" />
         ))}
@@ -289,7 +290,7 @@ function Stats({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   }
   const drafts = rows.reduce((n, r) => n + r.rounds.filter((x) => x.status === 'draft').length, 0);
   return (
-    <div className="grid grid-cols-4 gap-4 max-md:grid-cols-2">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
       <StatCard label={s.active} value={rows.filter((r) => r.rounds.length > 0).length} note={s.activeNote(drafts)} />
       <StatCard label={s.live} value={rows.reduce((n, r) => n + r.live, 0)} note={s.liveNote} />
       <StatCard label={s.awaiting} value={rows.reduce((n, r) => n + r.awaitingRetest, 0)} note={s.awaitingNote} />

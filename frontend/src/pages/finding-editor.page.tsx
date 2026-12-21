@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '../components/icons';
 import { isValidVector } from '@vapt/shared';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
@@ -212,8 +212,8 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
 
   const crumbs = [
     ui.common.crumbs.engagements,
-    engagementQ.data?.title ?? '',
-    ui.common.crumbs.findings,
+    { label: engagementQ.data?.title ?? '', to: `/engagements/${engagementId}` },
+    { label: ui.common.crumbs.findings, to: findingsHref },
     findingQ.data?.code ?? '',
   ];
   const back = { to: findingsHref, label: ui.common.back.findings };
@@ -300,7 +300,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
             </Alert>
           )}
 
-          <Card className="flex flex-col gap-4 p-[22px]">
+          <Card className="flex flex-col gap-4 p-3">
             <Field label={t.identity.title} htmlFor="finding-title" error={errors.title}>
               <Input
                 id="finding-title"
@@ -381,7 +381,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
 
         {/* Right: status, scoring, mapping, history */}
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
-          <Card className="flex flex-col gap-3 p-[22px]">
+          <Card className="flex flex-col gap-3 p-3">
             <Field
               label={t.status.label(round.label)}
               htmlFor="finding-status"

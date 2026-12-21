@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, FileText, Lock } from 'lucide-react';
+import { ChevronLeft, FileText, Lock } from './icons';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
 import { Card } from './ui/card';
@@ -26,29 +26,58 @@ export function BackButton({ to, children }: { to: string; children: React.React
   );
 }
 
+/** A breadcrumb step: plain text, or a label with the route it opens. */
+export type Crumb = string | { label: string; to?: string };
+
+// Top-level sections link automatically when passed as their plain label.
+const SECTION_ROUTES: Record<string, string> = {
+  [ui.common.crumbs.home]: '/',
+  [ui.common.crumbs.dashboard]: '/',
+  [ui.common.crumbs.engagements]: '/engagements',
+  [ui.common.crumbs.clients]: '/clients',
+  [ui.common.crumbs.library]: '/library',
+  [ui.common.crumbs.checklists]: '/checklists',
+  [ui.common.crumbs.settings]: '/settings',
+};
+
 /**
  * The line under the navbar: optional back button, then the breadcrumb.
  * Top-level destinations pass only `crumbs`; every sub-page passes `back`.
+ * Every step but the current page is a link; hovering one draws an underline.
  */
 export function PageTrail({
   back,
   crumbs,
 }: {
   back?: { to: string; label: string };
-  crumbs: string[];
+  crumbs: Crumb[];
 }) {
-  const items = crumbs.filter(Boolean);
+  const items = crumbs
+    .map((c) => (typeof c === 'string' ? { label: c, to: SECTION_ROUTES[c] } : c))
+    .filter((c) => !!c.label);
   return (
     <div className="flex flex-wrap items-center gap-3 pt-[18px]">
       {back && <BackButton to={back.to}>{back.label}</BackButton>}
-      <Breadcrumb>
+      {/* The breadcrumb sits on a small light chip, only as wide as its text. */}
+      <Breadcrumb className="surface flex min-h-[34px] w-fit max-w-full items-center rounded-md px-3 py-1">
         <BreadcrumbList>
           {items.map((c, i) => {
             const current = i === items.length - 1;
             return (
-              <BreadcrumbItem key={`${i}-${c}`}>
+              <BreadcrumbItem key={`${i}-${c.label}`}>
                 {i > 0 && <BreadcrumbSeparator />}
-                {current ? <BreadcrumbPage>{c}</BreadcrumbPage> : <span>{c}</span>}
+                {current ? (
+                  <BreadcrumbPage>{c.label}</BreadcrumbPage>
+                ) : c.to ? (
+                  <Link
+                    to={c.to}
+                    className="relative text-muted-foreground no-underline transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:rounded-full after:bg-current after:transition-transform after:duration-300 hover:text-foreground hover:opacity-100 hover:after:scale-x-100 focus-visible:text-foreground focus-visible:after:scale-x-100"
+                  >
+                    {c.label}
+                  </Link>
+                ) : (
+                  <span>{c.label}</span>
+                )}
               </BreadcrumbItem>
             );
           })}
@@ -73,12 +102,12 @@ export function PageHeader({
   const Tag = size === 'sm' ? 'h2' : 'h1';
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
+      <div className="min-w-0 flex-[1_1_260px]">
         <Tag
           className={cn(
             'm-0 font-display',
-            size === 'lg' && 'text-[32px] font-bold tracking-[-0.03em]',
-            size === 'md' && 'text-2xl font-semibold tracking-[-0.01em]',
+            size === 'lg' && 'text-[length:var(--fs-hero)] font-bold leading-tight tracking-[-0.03em]',
+            size === 'md' && 'text-[length:var(--fs-title)] font-semibold leading-tight tracking-[-0.01em]',
             size === 'sm' && 'text-lg font-semibold',
           )}
         >
@@ -101,9 +130,9 @@ export function Stack({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 /** Stat card (LC28): label, big Space Grotesk number, small note. */
 export function StatCard({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <Card className="p-[18px]">
+    <Card className="p-3.5">
       <div className="text-[13px] text-muted-foreground">{label}</div>
-      <div className="font-display text-[30px] font-bold leading-[1.2]">
+      <div className="break-words font-display text-[length:var(--fs-stat)] font-bold leading-[1.2]">
         {typeof value === 'number' ? <CountUp value={value} /> : value}
       </div>
       {note && <div className="text-xs text-muted-foreground">{note}</div>}
@@ -127,12 +156,14 @@ export function EmptyState({
 }) {
   return (
     <div
+      data-icon-trigger
       className={cn(
         'flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input bg-card text-center',
+        // Hovering anywhere on the empty state plays the icon's own animation.
         size === 'lg' ? 'px-8 py-14' : 'p-8',
       )}
     >
-      <span className={cn('m-float text-muted-foreground', size === 'lg' ? '[&_svg]:size-8' : '[&_svg]:size-7')}>
+      <span className={cn('text-muted-foreground', size === 'lg' ? '[&_svg]:size-8' : '[&_svg]:size-7')}>
         {icon ?? <FileText aria-hidden="true" />}
       </span>
       <div className={size === 'lg' ? 'font-display text-lg font-semibold' : 'font-medium'}>{title}</div>
@@ -171,9 +202,9 @@ export function KeyValueList({
   return (
     <dl className={cn('m-0 flex flex-col gap-2', className)}>
       {shown.map((r) => (
-        <div key={r.label} className="flex items-center justify-between gap-3">
+        <div key={r.label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <dt className="text-[13px] text-muted-foreground">{r.label}</dt>
-          <dd className={cn('m-0 text-right', r.mono && 'font-mono text-[13px]')}>{r.value}</dd>
+          <dd className={cn('m-0 min-w-0 max-w-full break-words text-right', r.mono && 'font-mono text-[13px]')}>{r.value}</dd>
         </div>
       ))}
     </dl>
@@ -311,7 +342,7 @@ export function Page({
   children,
 }: {
   back?: { to: string; label: string };
-  crumbs: string[];
+  crumbs: Crumb[];
   header?: React.ReactNode;
   children: React.ReactNode;
 }) {

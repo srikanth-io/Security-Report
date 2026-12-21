@@ -4,7 +4,7 @@
 // failures. All text comes from @vapt/content.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyRound, Lock } from 'lucide-react';
+import { KeyRound, Lock } from '../components/icons';
 import { ui } from '@vapt/content';
 import { useSession } from '../providers/session.provider';
 import { Button } from '../components/ui/button';

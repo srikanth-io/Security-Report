@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from './icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
@@ -55,9 +55,12 @@ export function InlineList<T extends Row>({
   defaultsOnCreate,
   listFilter,
   editMode = 'inline',
+  toolbar,
 }: {
   title: string;
   description?: string;
+  /** Search / filters shown at the right end of the card header, before Add. */
+  toolbar?: ReactNode;
   /** Backend route names relative to /api, e.g. `engagements/<id>/listAssets`. */
   routes: { list: string; create: string; update: string; remove: string };
   /** react-query key used by the list fetch and invalidated on write. */
@@ -211,12 +214,16 @@ export function InlineList<T extends Row>({
       title={title}
       description={description}
       action={
-        !disabled &&
-        !adding && (
-          <Button variant="outline" size="sm" onClick={startAdd}>
-            <Plus aria-hidden="true" />
-            {t.add}
-          </Button>
+        (toolbar || (!disabled && !adding)) && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {toolbar}
+            {!disabled && !adding && (
+              <Button variant="outline" size="sm" onClick={startAdd}>
+                <Plus aria-hidden="true" />
+                {t.add}
+              </Button>
+            )}
+          </div>
         )
       }
     >

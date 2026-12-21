@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { FolderOpen, Plus } from 'lucide-react';
+import { FolderOpen, Plus } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import type { Client } from '../lib/types';
@@ -88,13 +88,13 @@ export function ClientDetailPage() {
         ) : (
           <>
             {statsLoading ? (
-              <div role="status" aria-label={t.loading} className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+              <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
                 {Array.from({ length: 3 }, (_, i) => (
                   <Skeleton key={i} className="h-[84px] rounded-2xl" />
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
                 <StatCard label={t.stats.engagements} value={rows.length} />
                 <StatCard label={t.stats.live} value={rows.reduce((n, r) => n + r.live, 0)} />
                 <StatCard

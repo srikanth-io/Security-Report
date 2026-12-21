@@ -2,18 +2,27 @@ import * as React from 'react';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { cn } from '../../lib/utils';
 
-// Underline tabs: no box. The active tab is bold with a primary bar under it.
+// Segmented tabs: a card-coloured track holding the triggers; the active
+// tab is a filled primary pill. `variant="plain"` drops the track (vertical
+// navs style their own triggers).
 export const Tabs = TabsPrimitive.Root;
 
-export const tabsListClass = 'inline-flex flex-wrap items-end gap-6 border-b border-border';
+export const tabsListClass =
+  'inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-xl border border-[color:var(--card-border)] bg-card p-1 shadow-card';
 export const tabsTriggerClass =
-  'relative inline-flex h-10 items-center justify-center whitespace-nowrap rounded-sm px-0.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 data-[state=active]:font-semibold data-[state=active]:text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:rounded-full data-[state=active]:after:bg-primary';
+  'relative inline-flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3.5 text-[13px] font-semibold text-muted-foreground transition-[color,background-color,box-shadow] duration-200 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm';
+
+// Vertical navs (Settings, narrative sections) use the same track and pill,
+// stacked: the track is full width and each tab reads left-aligned.
+export const tabsVerticalListClass =
+  'flex h-auto w-full min-w-0 flex-col items-stretch gap-1 rounded-xl border border-[color:var(--card-border)] bg-card p-1 shadow-card';
+export const tabsVerticalTriggerClass = 'group h-9 w-full justify-start gap-2.5 px-3 text-left';
 
 export const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.List ref={ref} className={cn(tabsListClass, className)} {...props} />
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List> & { variant?: 'track' | 'vertical' | 'plain' }
+>(({ className, variant = 'track', ...props }, ref) => (
+  <TabsPrimitive.List ref={ref} className={cn(variant === 'track' ? tabsListClass : variant === 'vertical' ? tabsVerticalListClass : 'flex', className)} {...props} />
 ));
 TabsList.displayName = TabsPrimitive.List.displayName;
 

@@ -3,7 +3,7 @@
 // same chrome works for both; the component picks which block to render
 // via `kind`.
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '../components/icons';
 import { ui } from '@vapt/content';
 import { AuthLayout } from '../components/auth-layout';
 import { Button } from '../components/ui/button';

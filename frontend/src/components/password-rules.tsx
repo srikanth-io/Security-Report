@@ -1,4 +1,4 @@
-import { Check, Circle } from 'lucide-react';
+import { Check, Circle } from './icons';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
 import { passwordChecks } from '../lib/auth-form';

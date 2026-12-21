@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -134,12 +134,12 @@ export function CompareTab({ engagementId }: { engagementId: string }) {
   return (
     <Stack>
       <div className="flex flex-wrap items-end gap-3">
-        <Field label={t.from} htmlFor="compare-from" className="w-[180px]">
+        <Field label={t.from} htmlFor="compare-from" className="w-full sm:w-[180px]">
           <Select id="compare-from" value={fromId} onChange={(e) => setFromId(e.target.value)}>
             {roundOptions}
           </Select>
         </Field>
-        <Field label={t.to} htmlFor="compare-to" className="w-[180px]">
+        <Field label={t.to} htmlFor="compare-to" className="w-full sm:w-[180px]">
           <Select id="compare-to" value={toId} onChange={(e) => setToId(e.target.value)}>
             {roundOptions}
           </Select>

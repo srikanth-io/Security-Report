@@ -118,7 +118,7 @@ export function MatrixTab({ engagementId }: { engagementId: string }) {
     <Stack>
       {header}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="w-[170px]">
+        <div className="w-full sm:w-[170px]">
           <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
             <option value="">{t.allSeverities}</option>
             {SEVERITY_ORDER.map((s) => (

@@ -98,7 +98,7 @@ function Form({
 /** Status chip shown on the dark panels. */
 function Chip() {
   return (
-    <span className="inline-flex h-[30px] items-center gap-2 whitespace-nowrap rounded-[10px] bg-white/10 px-3 font-mono text-[11px] tracking-[0.06em]">
+    <span className="inline-flex h-[30px] items-center gap-2 whitespace-nowrap rounded-md bg-white/10 px-3 font-mono text-[11px] tracking-[0.06em]">
       <span className="au-live size-[7px] rounded-full bg-[#6FD3A0]" aria-hidden="true" />
       {t.localChip}
     </span>
@@ -163,7 +163,7 @@ function FullShell({ form }: { form: React.ReactNode }) {
     <main className="flex min-h-screen flex-col bg-card text-foreground">
       <header className="flex items-center justify-between gap-4 px-6 py-6 md:px-10">
         <Wordmark size={18} />
-        <span className="inline-flex h-[30px] items-center gap-2 rounded-[10px] bg-muted px-3 font-mono text-[11px] tracking-[0.06em] text-muted-foreground">
+        <span className="inline-flex h-[30px] items-center gap-2 rounded-md bg-muted px-3 font-mono text-[11px] tracking-[0.06em] text-muted-foreground">
           <span className="au-live size-[7px] rounded-full bg-[rgb(var(--c-ok))]" aria-hidden="true" />
           {t.localChip}
         </span>

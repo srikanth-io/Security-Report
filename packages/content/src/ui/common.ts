@@ -40,6 +40,9 @@ export const common = {
     settings: 'Back to settings',
     signIn: 'Back to sign in',
   },
+  searchField: {
+    clear: 'Clear search',
+  },
   dates: {
     placeholder: 'Pick a date',
     today: 'Today',

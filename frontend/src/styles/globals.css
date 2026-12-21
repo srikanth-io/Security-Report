@@ -16,7 +16,7 @@
     --mfg: 95 95 92;          /* #5F5F5C secondary text */
     --bd: 234 234 232;        /* #EAEAE8 row dividers */
     --bd2: 217 217 214;       /* #D9D9D6 control borders, loader track */
-    --th: 224 224 221;        /* #E0E0DD table header */
+    --th: 244 244 242;        /* #F4F4F2 table header (lighter grey) */
     --pri: 22 22 22;          /* #161616 accent */
     --pfg: 255 255 255;       /* text on accent */
     --acc: 231 231 228;       /* #E7E7E4 active engagement tab */
@@ -35,7 +35,18 @@
     --chart-med: 212 162 0;     /* #D4A200 */
     --chart-low: 79 124 196;    /* #4F7CC4 */
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.05);
+    --shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 36px rgba(0, 0, 0, 0.08);
     --card-border: transparent;
+    /* Neutral depth behind the page: a faint light wash at the top. No hue. */
+    --bg-wash: radial-gradient(1200px 520px at 50% -180px, rgb(255 255 255 / 0.9), transparent 70%);
+
+    /* Fluid layout scale: grows with the viewport, clamped at both ends. */
+    --page-gutter: clamp(16px, 4vw, 32px);
+    --section-gap: clamp(14px, 1.6vw, 20px);
+    --card-pad: clamp(16px, 2vw, 22px);
+    --fs-hero: clamp(26px, 2.2vw + 14px, 32px);
+    --fs-title: clamp(20px, 1.2vw + 12px, 24px);
+    --fs-stat: clamp(24px, 1.4vw + 14px, 30px);
   }
 
   .dark {
@@ -64,7 +75,9 @@
     --chart-med: 197 149 59;    /* #C5953B */
     --chart-low: 88 165 228;    /* #58A5E4 */
     --shadow: none;
+    --shadow-hover: none;
     --card-border: rgb(36 36 36);
+    --bg-wash: radial-gradient(1200px 520px at 50% -180px, rgb(255 255 255 / 0.045), transparent 70%);
   }
 
   * {
@@ -79,6 +92,28 @@
     @apply bg-background text-sm text-foreground antialiased;
     font-family: 'Inter', system-ui, sans-serif;
     line-height: 1.5;
+    background-image: var(--bg-wash);
+    background-repeat: no-repeat;
+    /* Long words, URLs, hashes and payloads wrap instead of pushing the layout wide. */
+    overflow-wrap: break-word;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  img,
+  video,
+  canvas {
+    max-width: 100%;
+  }
+  /* Numbers line up in tables and stat figures. */
+  td,
+  .font-display {
+    font-variant-numeric: tabular-nums;
   }
   code,
   kbd,
@@ -293,5 +328,54 @@
   }
   ::-webkit-scrollbar-corner {
     background: transparent;
+  }
+}
+
+/* Controls are not text to copy: a click or drag on a button, tab, menu item,
+   nav link, label, keyboard hint or table header never starts a text
+   selection. Content (cells, findings, inputs, code) stays selectable. */
+@layer base {
+  button,
+  [role='button'],
+  [role='tab'],
+  [role='tablist'],
+  [role='menuitem'],
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'],
+  [role='option'],
+  [role='switch'],
+  [role='checkbox'],
+  [role='radio'],
+  [role='slider'],
+  [role='tooltip'],
+  [data-radix-select-trigger],
+  nav a,
+  nav[aria-label] a,
+  label,
+  kbd,
+  thead th {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input,
+  textarea,
+  [contenteditable='true'] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* Squircles: every rounded corner in the app (buttons, cards, inputs, badges,
+   avatars, dots) is drawn as a superellipse instead of a circular arc, where
+   the browser supports corner-shape. A squircle reads tighter than a circular
+   corner of the same radius, so --sq scales every radius token up with it. */
+:root { --sq: 1; }
+@supports (corner-shape: squircle) {
+  :root { --sq: 1.6; }
+  *,
+  *::before,
+  *::after {
+    corner-shape: squircle;
   }
 }

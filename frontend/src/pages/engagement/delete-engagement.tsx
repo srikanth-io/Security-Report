@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
@@ -45,8 +45,8 @@ export function DeleteEngagementCard({
 
   return (
     <SectionCard title={t.title} description={t.description}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-muted-foreground">{hasIssuedRound ? t.blocked : null}</div>
+      <div className="flex flex-col items-start gap-3">
+        {hasIssuedRound && <div className="text-xs text-muted-foreground">{t.blocked}</div>}
         <Button variant="destructive" disabled={hasIssuedRound} onClick={() => setOpen(true)}>
           <Trash2 aria-hidden="true" />
           {t.action}

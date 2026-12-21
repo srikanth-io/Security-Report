@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { BookOpen, ChevronRight, Download, Plus, ScanSearch, Upload } from 'lucide-react';
+import { BookOpen, ChevronRight, Download, Plus, ScanSearch, Upload } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
@@ -11,7 +11,7 @@ import { FINDING_STATUSES } from '../../lib/types';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Checkbox } from '../../components/ui/checkbox';
-import { Input } from '../../components/ui/input';
+import { SearchInput } from '../../components/ui/search-input';
 import { Select } from '../../components/ui/select';
 import { TableSkeleton } from '../../components/ui/misc';
 import { Tooltip } from '../../components/ui/tooltip';
@@ -157,45 +157,7 @@ export function FindingsTab({
         </LockedBanner>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-[260px]">
-            <Input
-              type="search"
-              aria-label={t.search}
-              placeholder={t.searchPlaceholder}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="w-[160px]">
-            <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
-              <option value="">{t.allSeverities}</option>
-              {SEVERITY_ORDER.map((s) => (
-                <option key={s} value={s}>
-                  {ui.common.severityFull[s]}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="w-[170px]">
-            <Select aria-label={t.statusFilter} value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">{t.allStatuses}</option>
-              {FINDING_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {statusLabel(s)}
-                </option>
-              ))}
-            </Select>
-          </div>
-          {isRetest && (
-            <Checkbox
-              label={t.retestedOnly}
-              checked={retestedOnly}
-              onChange={(e) => setRetestedOnly(e.target.checked)}
-            />
-          )}
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" onClick={exportFindings} disabled={exporting || total === 0}>
             <Download aria-hidden="true" />
@@ -261,82 +223,123 @@ export function FindingsTab({
           }
         />
       )}
-      {total > 0 && filtered.length === 0 && (
-        <EmptyState
-          title={t.noMatchTitle}
-          body={t.noMatchBody}
-          actions={
-            filtering && (
-              <Button variant="outline" size="sm" onClick={clearFilters}>
-                {t.clearFilters}
-              </Button>
-            )
-          }
-        />
-      )}
-      {filtered.length > 0 && (
+      {/* Search and filters live inside the list card, above the rows. */}
+      {total > 0 && (
         <>
-          <Card className="p-2.5">
-            <Table style={{ minWidth: 860 }}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">{t.colId}</TableHead>
-                  <TableHead scope="col">{t.colSeverity}</TableHead>
-                  <TableHead scope="col">{t.colCvss}</TableHead>
-                  <TableHead scope="col">{t.colTitle}</TableHead>
-                  <TableHead scope="col">{t.colOwasp}</TableHead>
-                  <TableHead scope="col">{t.colStatus}</TableHead>
-                  {isRetest && <TableHead scope="col">{t.colRound}</TableHead>}
-                  <TableHead scope="col" className="w-12">
-                    <span className="sr-only">{t.colActions}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pageRows.map((f) => {
-                  const href = `/engagements/${engagementId}/rounds/${roundId}/findings/${f.id}`;
-                  const state = roundState(f);
-                  return (
-                    <TableRow key={f.id}>
-                      <TableHead scope="row" className="whitespace-nowrap">
-                        <Link to={href} className="font-mono text-[13px] font-medium">
-                          {f.code}
-                        </Link>
-                      </TableHead>
-                      <TableCell>{f.snapshot && <SeverityBadge severity={f.snapshot.severity} />}</TableCell>
-                      <TableCell>{f.snapshot && <Mono>{f.snapshot.cvssScore.toFixed(1)}</Mono>}</TableCell>
-                      <TableCell>{f.shortTitle ?? f.title}</TableCell>
-                      <TableCell>{f.owaspTop10 && <Tooltip label={f.owaspTop10}><Mono>{owaspShort(f.owaspTop10)}</Mono></Tooltip>}</TableCell>
-                      <TableCell>
-                        {f.snapshot ? <StatusBadge status={f.snapshot.status} /> : <Muted>{t.notInRound}</Muted>}
-                      </TableCell>
-                      {isRetest && (
+          <Card className="flex flex-col gap-2.5 p-2.5">
+            <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
+              <div className="w-full sm:w-[260px]">
+                <SearchInput
+                  aria-label={t.search}
+                  placeholder={t.searchPlaceholder}
+                  value={search}
+                  onSearch={setSearch}
+                />
+              </div>
+              <div className="w-full sm:w-[160px]">
+                <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                  <option value="">{t.allSeverities}</option>
+                  {SEVERITY_ORDER.map((s) => (
+                    <option key={s} value={s}>
+                      {ui.common.severityFull[s]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="w-full sm:w-[170px]">
+                <Select aria-label={t.statusFilter} value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option value="">{t.allStatuses}</option>
+                  {FINDING_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {statusLabel(s)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              {isRetest && (
+                <Checkbox
+                  label={t.retestedOnly}
+                  checked={retestedOnly}
+                  onChange={(e) => setRetestedOnly(e.target.checked)}
+                />
+              )}
+            </div>
+            {filtered.length === 0 ? (
+              <EmptyState
+                title={t.noMatchTitle}
+                body={t.noMatchBody}
+                actions={
+                  filtering && (
+                    <Button variant="outline" size="sm" onClick={clearFilters}>
+                      {t.clearFilters}
+                    </Button>
+                  )
+                }
+              />
+            ) : (
+              <Table style={{ minWidth: 860 }}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">{t.colId}</TableHead>
+                    <TableHead scope="col">{t.colSeverity}</TableHead>
+                    <TableHead scope="col">{t.colCvss}</TableHead>
+                    <TableHead scope="col">{t.colTitle}</TableHead>
+                    <TableHead scope="col">{t.colOwasp}</TableHead>
+                    <TableHead scope="col">{t.colStatus}</TableHead>
+                    {isRetest && <TableHead scope="col">{t.colRound}</TableHead>}
+                    <TableHead scope="col" className="w-12">
+                      <span className="sr-only">{t.colActions}</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pageRows.map((f) => {
+                    const href = `/engagements/${engagementId}/rounds/${roundId}/findings/${f.id}`;
+                    const state = roundState(f);
+                    return (
+                      <TableRow key={f.id}>
+                        <TableHead scope="row" className="whitespace-nowrap">
+                          <Link to={href} className="font-mono text-[13px] font-medium">
+                            {f.code}
+                          </Link>
+                        </TableHead>
+                        <TableCell>{f.snapshot && <SeverityBadge severity={f.snapshot.severity} />}</TableCell>
+                        <TableCell>{f.snapshot && <Mono>{f.snapshot.cvssScore.toFixed(1)}</Mono>}</TableCell>
+                        <TableCell>{f.shortTitle ?? f.title}</TableCell>
+                        <TableCell>{f.owaspTop10 && <Tooltip label={f.owaspTop10}><Mono>{owaspShort(f.owaspTop10)}</Mono></Tooltip>}</TableCell>
                         <TableCell>
-                          {state === 'retested' && <span className="text-[13px]">{t.retested}</span>}
-                          {state === 'new' && <span className="text-[13px]">{t.isNew}</span>}
-                          {state === 'notRetested' && <Muted>{t.notRetested}</Muted>}
+                          {f.snapshot ? <StatusBadge status={f.snapshot.status} /> : <Muted>{t.notInRound}</Muted>}
                         </TableCell>
-                      )}
-                      <TableCell className="text-right">
-                          <Button asChild variant="ghost" size="icon-sm">
-                            <Link to={href} aria-label={t.open(f.code)}>
-                              <ChevronRight aria-hidden="true" />
-                            </Link>
-                          </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                        {isRetest && (
+                          <TableCell>
+                            {state === 'retested' && <span className="text-[13px]">{t.retested}</span>}
+                            {state === 'new' && <span className="text-[13px]">{t.isNew}</span>}
+                            {state === 'notRetested' && <Muted>{t.notRetested}</Muted>}
+                          </TableCell>
+                        )}
+                        <TableCell className="text-right">
+                            <Button asChild variant="ghost" size="icon-sm">
+                              <Link to={href} aria-label={t.open(f.code)}>
+                                <ChevronRight aria-hidden="true" />
+                              </Link>
+                            </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
           </Card>
-          <Pager
-            shown={pageRows.length}
-            total={filtered.length}
-            page={page}
-            pageCount={pageCount}
-            onPage={setPage}
-          />
+          {filtered.length > 0 && (
+            <Pager
+              shown={pageRows.length}
+              total={filtered.length}
+              page={page}
+              pageCount={pageCount}
+              onPage={setPage}
+            />
+          )}
         </>
       )}
 

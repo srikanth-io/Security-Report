@@ -40,7 +40,7 @@ export function CorrectionChangesCard({ engagementId, round }: { engagementId: s
     }
   };
 
-  if (q.isLoading) return <Skeleton className="h-[160px] rounded-[18px]" />;
+  if (q.isLoading) return <Skeleton className="h-[160px] rounded-2xl" />;
   const c = q.data;
   if (!c) return null;
   const reportLevel = [...c.narrative, ...(c.roadmapChanged ? ['roadmap'] : [])];

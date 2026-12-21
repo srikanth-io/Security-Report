@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { Toaster, toast } from 'sonner';
-import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide-react';
+import { CircleCheck, CircleX, Info, TriangleAlert, X } from '../components/icons';
 import { Tooltip } from '../components/ui/tooltip';
 import { ui } from '@vapt/content';
 import { Spinner } from '../components/ui/spinner';

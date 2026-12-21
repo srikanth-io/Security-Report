@@ -5,7 +5,7 @@
 // Enter opens, Escape closes. Free text can always fall through to /search.
 import * as React from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { CornerDownLeft, FileText, Folder, Layers, Search, Shield, Building2, ArrowUp, ArrowDown } from 'lucide-react';
+import { CornerDownLeft, FileText, Folder, Layers, Search, Shield, Building2, ArrowUp, ArrowDown } from '../icons';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import type { Client } from '../../lib/types';

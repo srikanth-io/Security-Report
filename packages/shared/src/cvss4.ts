@@ -46,7 +46,7 @@ export function isValidVector4(vector: string): boolean {
 export function scoreVector4(vector: string): number | null {
   if (!isValidVector4(vector)) return null;
   try {
-    const score = new CVSS40(vector).score as number;
+    const score = (new CVSS40(vector) as unknown as { score: number }).score;
     return Number.isFinite(score) ? score : null;
   } catch {
     return null;

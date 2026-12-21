@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import { Lock } from './icons';
 import { ui } from '@vapt/content';
 import { Badge } from './ui/badge';
 import { statusLabel, statusTone, testResultTone } from '../lib/status';

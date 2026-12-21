@@ -113,7 +113,7 @@ export function CvssCalculator({
                 className="flex flex-1 gap-0.5 p-0.5"
               >
                 {values.map((v) => (
-                  <Tooltip key={v} label={names[v]}>
+                  <Tooltip key={v} label={names[v]} className="min-w-0 flex-1">
                     <ToggleGroupItem
                       value={v}
                       aria-label={names[v]}

@@ -2,13 +2,13 @@
 // dashboard's Engagements card, with a search field.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FolderOpen, Plus } from 'lucide-react';
+import { FolderOpen, Plus } from '../components/icons';
 import { ui } from '@vapt/content';
 import { Button } from '../components/ui/button';
 import { SectionCard } from '../components/ui/card';
-import { Input } from '../components/ui/input';
+import { SearchInput } from '../components/ui/search-input';
 import { TableSkeleton } from '../components/ui/misc';
-import { EmptyState, ErrorState, Muted, Page, PageHeader, Stack } from '../components/page';
+import { EmptyState, ErrorState, Page, PageHeader, Stack } from '../components/page';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
 import { useEngagementRows } from '../components/home/use-engagement-rows';
 
@@ -55,31 +55,31 @@ export function EngagementsPage() {
             actions={newEngagement}
           />
         ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="w-[280px] max-w-full">
-                <Input
-                  type="search"
+          // Search sits at the right end of the card header; the count is the description.
+          <SectionCard
+            title={t.cardTitle}
+            description={t.count(filtered.length)}
+            action={
+              <div className="w-full sm:w-[280px]">
+                <SearchInput
                   aria-label={t.searchLabel}
                   placeholder={t.searchPlaceholder}
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onSearch={setSearch}
                 />
               </div>
-              <Muted>{t.count(filtered.length)}</Muted>
-            </div>
+            }
+          >
             {filtered.length === 0 ? (
               <EmptyState title={t.noMatchTitle} body={t.noMatchBody} />
             ) : (
-              <SectionCard title={t.cardTitle}>
-                <EngagementsTable
-                  rows={sortByStamp(filtered)}
-                  columns={['client', 'environment', 'liveFindings']}
-                  detailsLoading={detailsLoading}
-                />
-              </SectionCard>
+              <EngagementsTable
+                rows={sortByStamp(filtered)}
+                columns={['client', 'environment', 'liveFindings']}
+                detailsLoading={detailsLoading}
+              />
             )}
-          </>
+          </SectionCard>
         )}
       </Stack>
     </Page>

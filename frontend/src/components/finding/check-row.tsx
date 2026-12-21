@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { CircleCheck, CircleX, TriangleAlert } from 'lucide-react';
+import { CircleCheck, CircleX, TriangleAlert } from '../icons';
 import { cn } from '../../lib/utils';
 
 // Check row (LC37): one pre-issue check — coloured mark, what it found, a

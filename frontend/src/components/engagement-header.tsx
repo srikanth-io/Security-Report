@@ -81,7 +81,7 @@ export function EngagementHeader({
         )}
       </div>
       <Tabs value={activeTab}>
-        <TabsList aria-label={t.engagementTabs.nav} className="max-w-full flex-wrap gap-1 rounded-xl border-0 bg-muted p-1">
+        <TabsList variant="plain" aria-label={t.engagementTabs.nav} className="w-fit max-w-full flex-wrap gap-1 rounded-xl bg-muted p-1">
           {ENGAGEMENT_TABS.map((key) => (
             <TabsTrigger
               key={key}

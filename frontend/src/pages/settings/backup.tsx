@@ -1,337 +1,204 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DatabaseBackup, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Copy, DatabaseBackup, FolderOpen, FolderSearch } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
-import { codeToText } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
-import { Select } from '../../components/ui/select';
-import { Alert } from '../../components/ui/alert';
 import { Skeleton } from '../../components/ui/misc';
-import { Field, KeyValueList, Muted } from '../../components/page';
+import { Tooltip } from '../../components/ui/tooltip';
+import { Field, Muted } from '../../components/page';
 import { relativeTime } from '../../components/home/format';
 import { useToast } from '../../providers/toast.provider';
 import { errorText } from './util';
 
-// Backup (L06e): encrypted archive of the database, evidence and issued PDFs.
-// Manual "back up now", a schedule that reminds by default, and opt-in
-// automatic backups with the passphrase protected by Windows DPAPI.
+// Backup (L06e): one action. The tester picks a folder on this machine and a
+// passphrase, and an encrypted archive of the database, evidence, avatars and
+// issued PDFs is written there. The history lists the archives in that folder.
 const t = ui.settings.backup;
 
 const MIN_PASSPHRASE = 12;
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
-const RETAIN = [0, 3, 5, 10, 20, 30];
 
-type BackupResult = { filename: string; bytes: number; sha256: string };
-export type BackupSchedule = {
-  frequency: 'off' | 'daily' | 'weekly';
-  hour: number;
-  retain: number;
-  autoEnabled: boolean;
-  autoSupported: boolean;
-  lastRunAt: string | null;
-  lastStatus: 'ok' | 'failed' | null;
-  lastError: string | null;
-  lastFile: string | null;
-  lastAuto: boolean;
-  due: boolean;
-  nextAt: string | null;
-};
-type BackupFile = { filename: string; bytes: number; createdAt: string };
+type BackupResult = { filename: string; path: string; bytes: number; sha256: string };
+// Both may be missing when the API predates the folder option.
+type BackupInfo = { directory?: string | null; defaultDirectory?: string | null; pickerSupported?: boolean };
+type BackupFile = { filename: string; path: string; bytes: number; createdAt: string };
 
-export const backupScheduleKey = ['backup-schedule'];
-
-function PassphraseField({
-  id,
-  value,
-  onChange,
-  tooShort,
-  hint,
-}: {
-  id: string;
-  value: string;
-  onChange: (v: string) => void;
-  tooShort: boolean;
-  hint: string;
-}) {
-  return (
-    <Field label={t.passphrase} htmlFor={id} hint={hint} error={tooShort ? t.passphraseTooShort : undefined}>
-      <Input
-        id={id}
-        type="password"
-        autoComplete="new-password"
-        value={value}
-        aria-invalid={tooShort || undefined}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </Field>
-  );
-}
+const infoKey = ['backup-info'];
+const filesKey = ['backup-files'];
 
 export function BackupSection() {
   const toast = useToast();
   const qc = useQueryClient();
+  const [directory, setDirectory] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [tooShort, setTooShort] = useState(false);
-  const [result, setResult] = useState<BackupResult | null>(null);
+  const [dirMissing, setDirMissing] = useState(false);
 
-  const scheduleQ = useQuery({ queryKey: backupScheduleKey, queryFn: () => api.get<BackupSchedule>('/backup/getBackupSchedule') });
-  const filesQ = useQuery({ queryKey: ['backup-files'], queryFn: () => api.get<BackupFile[]>('/backup/listBackups') });
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: backupScheduleKey });
-    qc.invalidateQueries({ queryKey: ['backup-files'] });
-  };
+  const infoQ = useQuery({ queryKey: infoKey, queryFn: () => api.get<BackupInfo>('/backup/getBackupSchedule') });
+  const filesQ = useQuery({ queryKey: filesKey, queryFn: () => api.get<BackupFile[]>('/backup/listBackups') });
+
+  // Prefill the folder with the one used last time (or the default).
+  useEffect(() => {
+    if (infoQ.data && !directory) setDirectory(infoQ.data.directory ?? infoQ.data.defaultDirectory ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [infoQ.data]);
+
+  const pick = useMutation({
+    // quiet: the dialog can stay open for minutes; the button shows the wait.
+    mutationFn: () =>
+      api.post<{ path: string | null }>('/backup/pickBackupFolder', { start: directory.trim() || undefined }, { quiet: true }),
+    onSuccess: (data) => {
+      if (data.path) {
+        setDirectory(data.path);
+        setDirMissing(false);
+      }
+    },
+    onError: (e) => toast.error(t.failed, errorText(e)),
+  });
 
   const run = useMutation({
-    mutationFn: () => api.post<BackupResult>('/backup/createBackup', { passphrase }),
+    mutationFn: () => api.post<BackupResult>('/backup/createBackup', { passphrase, directory: directory.trim() }),
     onSuccess: (data) => {
-      setResult(data);
       setPassphrase('');
-      toast.success(t.done, t.size(data.bytes));
-      refresh();
+      toast.success(t.done, `${t.savedTo(data.path)} · ${t.size(data.bytes)}`);
+      qc.invalidateQueries({ queryKey: infoKey });
+      qc.invalidateQueries({ queryKey: filesKey });
     },
-    onError: (e) => {
-      toast.error(t.failed, errorText(e));
-      refresh();
-    },
+    onError: (e) => toast.error(t.failed, errorText(e)),
   });
 
   function submit() {
-    if (passphrase.length < MIN_PASSPHRASE) {
-      setTooShort(true);
-      return;
-    }
+    const noDir = !directory.trim();
+    const short = passphrase.length < MIN_PASSPHRASE;
+    setDirMissing(noDir);
+    setTooShort(short);
+    if (noDir || short) return;
     run.mutate();
   }
 
-  return (
-    // Own Settings section: run and history on the left, schedule and
-    // automatic backups on the right; one column on narrow screens.
-    <div className="grid min-w-0 items-start gap-5 xl:grid-cols-2">
-      <div className="flex min-w-0 flex-col gap-5">
-        <SectionCard title={t.title} description={t.description}>
-          {scheduleQ.data?.due && <Alert variant="warning" title={t.schedule.dueNow} className="mb-4" />}
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-          >
-            <PassphraseField
-              id="backup-passphrase"
-              value={passphrase}
-              tooShort={tooShort}
-              hint={t.passphraseHint}
-              onChange={(v) => {
-                setPassphrase(v);
-                if (v.length >= MIN_PASSPHRASE) setTooShort(false);
-              }}
-            />
-            <div>
-              <Button type="submit" loading={run.isPending}>
-                {!run.isPending && <DatabaseBackup aria-hidden="true" />}
-                {t.run}
-              </Button>
-            </div>
-          </form>
-        </SectionCard>
+  async function copyPath(p: string) {
+    try {
+      await navigator.clipboard.writeText(p);
+      toast.success(t.history.copied);
+    } catch {
+      /* clipboard blocked: nothing to do */
+    }
+  }
 
-        {result && (
-          <SectionCard title={t.last.title} description={t.last.description}>
-            <KeyValueList
-              rows={[
-                { label: t.last.file, value: result.filename, mono: true },
-                { label: t.last.size, value: t.size(result.bytes) },
-                { label: t.last.sha256, value: <span className="break-all">{result.sha256}</span>, mono: true },
-              ]}
-            />
-          </SectionCard>
-        )}
-
-        <SectionCard title={t.history.title} description={t.history.description}>
-          {filesQ.isLoading ? (
-            <Skeleton className="h-16 rounded-xl" />
-          ) : !filesQ.data?.length ? (
-            <Muted>{t.history.empty}</Muted>
-          ) : (
-            <ul className="m-stagger m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
-              {filesQ.data.map((f) => (
-                <li key={f.filename} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 border-b border-border py-1.5 last:border-0">
-                  <span className="min-w-0 truncate font-mono">{f.filename}</span>
-                  <span className="text-muted-foreground">
-                    {t.size(f.bytes)} · {relativeTime(f.createdAt)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </SectionCard>
-      </div>
-      <div className="flex min-w-0 flex-col gap-5">
-        {scheduleQ.isLoading ? (
-          <Skeleton className="h-[220px] rounded-[18px]" />
-        ) : (
-          scheduleQ.data && (
-            <>
-              <ScheduleCard s={scheduleQ.data} onSaved={refresh} />
-              <AutoCard s={scheduleQ.data} onChanged={refresh} />
-            </>
-          )
-        )}
-
-      </div>
-    </div>
-  );
-}
-
-function ScheduleCard({ s, onSaved }: { s: BackupSchedule; onSaved: () => void }) {
-  const toast = useToast();
-  const st = t.schedule;
-  const [frequency, setFrequency] = useState(s.frequency);
-  const [hour, setHour] = useState(s.hour);
-  const [retain, setRetain] = useState(s.retain);
-  const dirty = frequency !== s.frequency || hour !== s.hour || retain !== s.retain;
-
-  const save = useMutation({
-    mutationFn: () => api.put<BackupSchedule>('/backup/updateBackupSchedule', { frequency, hour, retain }),
-    onSuccess: () => {
-      toast.success(st.saved);
-      onSaved();
-    },
-    onError: (e) => toast.error(errorText(e)),
-  });
-
-  const fmt = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  const status = s.lastStatus === 'failed' && s.lastAuto
-    ? st.lastFailed(relativeTime(s.lastRunAt) ?? '')
-    : s.lastRunAt
-      ? st.lastOk(relativeTime(s.lastRunAt) ?? '', s.lastAuto)
-      : st.never;
+  const info = infoQ.data;
 
   return (
-    <SectionCard title={st.title} description={st.description}>
-      <div className="flex flex-col gap-4">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label={st.frequency} htmlFor="bk-freq">
-            <Select id="bk-freq" value={frequency} onChange={(e) => setFrequency(e.target.value as BackupSchedule['frequency'])}>
-              {(['off', 'daily', 'weekly'] as const).map((f) => (
-                <option key={f} value={f}>
-                  {st.frequencies[f]}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={st.hour} htmlFor="bk-hour">
-            <Select id="bk-hour" value={hour} disabled={frequency === 'off'} onChange={(e) => setHour(Number(e.target.value))}>
-              {HOURS.map((h) => (
-                <option key={h} value={h}>
-                  {st.hourOption(h)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={st.retain} htmlFor="bk-retain">
-            <Select id="bk-retain" value={retain} onChange={(e) => setRetain(Number(e.target.value))}>
-              {[...new Set([...RETAIN, s.retain])].sort((a, b) => a - b).map((n) => (
-                <option key={n} value={n}>
-                  {st.retainOption(n)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
-        <div className="flex flex-col gap-0.5 text-[13px]">
-          <span className={s.lastStatus === 'failed' && s.lastAuto ? 'text-sev-critical' : 'text-muted-foreground'}>
-            {status}
-            {s.lastStatus === 'failed' && s.lastError && ` · ${codeToText(s.lastError)}`}
-          </span>
-          {s.nextAt && !s.due && <span className="text-muted-foreground">{st.next(fmt(s.nextAt))}</span>}
-        </div>
-        <div>
-          <Button variant="outline" onClick={() => save.mutate()} disabled={!dirty || save.isPending}>
-            {st.save}
-          </Button>
-        </div>
-      </div>
-    </SectionCard>
-  );
-}
-
-function AutoCard({ s, onChanged }: { s: BackupSchedule; onChanged: () => void }) {
-  const toast = useToast();
-  const at = t.auto;
-  const [passphrase, setPassphrase] = useState('');
-  const [tooShort, setTooShort] = useState(false);
-
-  const enable = useMutation({
-    mutationFn: () => api.post<BackupSchedule>('/backup/enableAutoBackup', { passphrase }),
-    onSuccess: () => {
-      setPassphrase('');
-      toast.success(at.enabled);
-      onChanged();
-    },
-    onError: (e) => toast.error(errorText(e)),
-  });
-  const disable = useMutation({
-    mutationFn: () => api.post<BackupSchedule>('/backup/disableAutoBackup'),
-    onSuccess: () => {
-      toast.success(at.disabled);
-      onChanged();
-    },
-    onError: (e) => toast.error(errorText(e)),
-  });
-
-  return (
-    <SectionCard title={at.title}>
-      {!s.autoSupported ? (
-        <Muted>{at.unsupported}</Muted>
-      ) : s.autoEnabled ? (
-        <div className="flex flex-col gap-4">
-          <p className="m-0 flex gap-2 text-sm">
-            <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-state-ok" />
-            {at.onBody}
-          </p>
-          <div>
-            <Button variant="outline" onClick={() => disable.mutate()} loading={disable.isPending}>
-              {!disable.isPending && <ShieldOff aria-hidden="true" />}
-              {at.disable}
-            </Button>
-          </div>
-        </div>
-      ) : (
+    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-5">
+      <SectionCard title={t.title} description={t.description}>
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (passphrase.length < MIN_PASSPHRASE) {
-              setTooShort(true);
-              return;
-            }
-            enable.mutate();
+            submit();
           }}
         >
-          <Muted className="text-sm">{at.offBody}</Muted>
-          <PassphraseField
-            id="auto-passphrase"
-            value={passphrase}
-            tooShort={tooShort}
-            hint={at.enableHint}
-            onChange={(v) => {
-              setPassphrase(v);
-              if (v.length >= MIN_PASSPHRASE) setTooShort(false);
-            }}
-          />
+          <Field
+            label={t.directory}
+            htmlFor="backup-dir"
+            hint={t.directoryHint}
+            error={dirMissing ? t.directoryRequired : undefined}
+            action={
+              info?.defaultDirectory && directory.trim() !== info.defaultDirectory ? (
+                <button
+                  type="button"
+                  className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  onClick={() => setDirectory(info.defaultDirectory ?? '')}
+                >
+                  {t.useDefault}
+                </button>
+              ) : undefined
+            }
+          >
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <FolderOpen
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  id="backup-dir"
+                  mono
+                  className="pl-9"
+                  value={directory}
+                  spellCheck={false}
+                  aria-invalid={dirMissing || undefined}
+                  onChange={(e) => {
+                    setDirectory(e.target.value);
+                    if (e.target.value.trim()) setDirMissing(false);
+                  }}
+                />
+              </div>
+              {info?.pickerSupported !== false && (
+                <Tooltip label={t.browseHint}>
+                  <Button type="button" variant="outline" loading={pick.isPending} onClick={() => pick.mutate()}>
+                    {!pick.isPending && <FolderSearch aria-hidden="true" />}
+                    {t.browse}
+                  </Button>
+                </Tooltip>
+              )}
+            </div>
+          </Field>
+          <Field
+            label={t.passphrase}
+            htmlFor="backup-passphrase"
+            hint={t.passphraseHint}
+            error={tooShort ? t.passphraseTooShort : undefined}
+          >
+            <Input
+              id="backup-passphrase"
+              type="password"
+              autoComplete="new-password"
+              value={passphrase}
+              aria-invalid={tooShort || undefined}
+              onChange={(e) => {
+                setPassphrase(e.target.value);
+                if (e.target.value.length >= MIN_PASSPHRASE) setTooShort(false);
+              }}
+            />
+          </Field>
           <div>
-            <Button type="submit" variant="outline" loading={enable.isPending}>
-              {!enable.isPending && <ShieldCheck aria-hidden="true" />}
-              {at.enable}
+            <Button type="submit" loading={run.isPending}>
+              {!run.isPending && <DatabaseBackup aria-hidden="true" />}
+              {t.run}
             </Button>
           </div>
         </form>
-      )}
-    </SectionCard>
+      </SectionCard>
+
+      <SectionCard title={t.history.title} description={info?.directory ? t.history.description(info.directory) : undefined}>
+        {filesQ.isLoading ? (
+          <Skeleton className="h-16 rounded-xl" />
+        ) : !filesQ.data?.length ? (
+          <Muted>{t.history.empty}</Muted>
+        ) : (
+          <ul className="m-stagger m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
+            {filesQ.data.map((f) => (
+              <li key={f.path} className="flex items-center gap-3 border-b border-border py-2 last:border-0">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate font-mono" title={f.path}>
+                    {f.filename}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {t.size(f.bytes)} · {relativeTime(f.createdAt)}
+                  </span>
+                </div>
+                <Tooltip label={t.history.copyPath}>
+                  <Button variant="ghost" size="icon" aria-label={t.history.copyPath} onClick={() => copyPath(f.path)}>
+                    <Copy aria-hidden="true" />
+                  </Button>
+                </Tooltip>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+    </div>
   );
 }

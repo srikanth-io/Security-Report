@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Copy, ListChecks, Play, Plus, Radar, RefreshCw, Square, Trash2 } from 'lucide-react';
+import { Copy, ListChecks, Play, Plus, Radar, RefreshCw, Square, Trash2 } from '../components/icons';
 import { ui } from '@vapt/content';
 import { ApiError, api } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
@@ -24,6 +24,7 @@ import { useToast } from '../providers/toast.provider';
 import { Button } from '../components/ui/button';
 import { SectionCard } from '../components/ui/card';
 import { Input } from '../components/ui/input';
+import { SearchInput } from '../components/ui/search-input';
 import { Textarea } from '../components/ui/textarea';
 import { Select } from '../components/ui/select';
 import { Badge, type Tone } from '../components/ui/badge';
@@ -85,7 +86,7 @@ export function EnumerationTab({ engagementId }: { engagementId: string }) {
         </Button>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] items-start gap-4">
         <RunPanel engagementId={engagementId} onStarted={() => qc.invalidateQueries({ queryKey: ['enum-runs', engagementId] })} />
         <RunsPanel engagementId={engagementId} runs={runsQ.data} loading={runsQ.isLoading} />
         <ImportPanel engagementId={engagementId} onDone={refresh} />
@@ -274,12 +275,11 @@ function RunsPanel({ engagementId, runs, loading }: { engagementId: string; runs
           <SheetContent
             title={t.runs.outputTitle(r.tools[open.tool]?.label ?? open.tool, open.target)}
             description={`${r.runStatus[open.status]} · ${t.runs.items(open.itemCount)}`}
-            className="max-w-[640px]"
           >
             {outputQ.isLoading ? (
               <Skeleton className="h-[300px] rounded-xl" />
             ) : (
-              <pre className="m-0 max-h-[75vh] overflow-auto whitespace-pre-wrap break-all rounded-xl bg-muted p-3 font-mono text-[12px] leading-relaxed">
+              <pre className="m-0 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-muted p-3 font-mono text-[12px] leading-relaxed">
                 {outputQ.data?.output || t.runs.noOutput}
               </pre>
             )}
@@ -463,7 +463,16 @@ function ResultsPanel({
   };
 
   return (
-    <SectionCard title={t.results.title}>
+    <SectionCard
+      title={t.results.title}
+      action={
+        items.length > 0 && (
+          <div className="w-full sm:w-[280px]">
+            <SearchInput aria-label={t.results.search} placeholder={t.results.search} value={search} onSearch={setSearch} />
+          </div>
+        )
+      }
+    >
       {loading ? (
         <Skeleton className="h-[200px] rounded-xl" />
       ) : items.length === 0 ? (
@@ -490,11 +499,7 @@ function ResultsPanel({
                 </button>
               ))}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="w-[280px]">
-              <Input type="search" aria-label={t.results.search} placeholder={t.results.search} value={search} onChange={(e) => setSearch(e.target.value)} />
-            </div>
-            <div className="flex-1" />
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <Button variant="outline" size="sm" onClick={copy} disabled={shown.length === 0}>
               <Copy aria-hidden="true" />
               {t.results.copy}

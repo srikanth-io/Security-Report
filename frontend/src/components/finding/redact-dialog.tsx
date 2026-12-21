@@ -4,7 +4,7 @@
 // text can be partly reversed, so it uses large blocks and is a second choice.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EVIDENCE_MAX_BYTES } from '@vapt/shared';
-import { Eraser, Grid3x3, RectangleHorizontal, Undo2 } from 'lucide-react';
+import { Eraser, Grid3x3, RectangleHorizontal, Undo2 } from '../icons';
 import { ui } from '@vapt/content';
 import { ApiError, api } from '../../lib/api';
 import { cn, codeToText } from '../../lib/utils';

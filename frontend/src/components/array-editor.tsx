@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from './icons';
 import { ui } from '@vapt/content';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';

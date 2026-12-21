@@ -1,7 +1,7 @@
 import { CorrectionChangesCard } from './correction-changes.card';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { cn, codeToText } from '../../lib/utils';
@@ -57,7 +57,7 @@ export function OverviewTab({
             hasIssuedRound={rounds.some((r) => r.status === 'issued')}
           />
         </div>
-        <div className="min-w-0 flex-[1_1_320px]">
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
           <RoundsCard
             engagementId={engagement.id}
             rounds={rounds}
@@ -67,9 +67,10 @@ export function OverviewTab({
             onStartCorrection={onStartCorrection}
             onRoundCreated={onRoundCreated}
           />
+          {/* Danger zone sits under Rounds in the right column. */}
+          <DeleteEngagementCard engagement={engagement} hasIssuedRound={rounds.some((r) => r.status === 'issued')} />
         </div>
       </div>
-      <DeleteEngagementCard engagement={engagement} hasIssuedRound={rounds.some((r) => r.status === 'issued')} />
     </Stack>
   );
 }
@@ -95,7 +96,7 @@ function Stats({ engagement, round, matrix }: { engagement: Engagement; round: R
 
   if (snapshotsQ.isLoading) {
     return (
-      <div role="status" aria-label={t.loading} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-[106px] rounded-2xl" />
         ))}
@@ -143,7 +144,7 @@ function Stats({ engagement, round, matrix }: { engagement: Engagement; round: R
 
   if (cards.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
       {cards.map((c) => (
         <StatCard key={c.label} label={c.label} value={c.value} note={c.note} />
       ))}

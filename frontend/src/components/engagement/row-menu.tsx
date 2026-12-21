@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Ellipsis } from 'lucide-react';
+import { Ellipsis } from '../icons';
 import { Button } from '../ui/button';
 import {
   DropdownMenu,

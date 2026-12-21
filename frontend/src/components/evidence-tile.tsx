@@ -1,4 +1,4 @@
-import { EyeOff, FileText, Trash2 } from 'lucide-react';
+import { EyeOff, FileText, Trash2 } from './icons';
 import { ui } from '@vapt/content';
 import type { EvidenceRow } from '../lib/types';
 import { cn } from '../lib/utils';

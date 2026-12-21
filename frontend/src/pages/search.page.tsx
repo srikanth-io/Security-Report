@@ -4,7 +4,7 @@
 import { Fragment } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Search } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import type { Client } from '../lib/types';
@@ -191,7 +191,7 @@ export function SearchPage() {
             )}
 
             {linkGroups.length > 0 && (
-              <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))] items-start gap-4">
                 {linkGroups.map((g) => (
                   <SectionCard key={g.key} title={g.title} description={t.matches(g.items.length)}>
                     <ul className="m-0 flex list-none flex-col gap-2 p-0">

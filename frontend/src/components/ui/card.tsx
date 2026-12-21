@@ -6,7 +6,7 @@ import { cn } from '../../lib/utils';
 // older screens compose the same way.
 export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('surface rounded-2xl', className)} {...props} />
+    <div ref={ref} className={cn('surface min-w-0 rounded-2xl', className)} {...props} />
   ),
 );
 Card.displayName = 'Card';
@@ -48,8 +48,9 @@ CardFooter.displayName = 'CardFooter';
 
 /**
  * Section card used on almost every screen: title + optional description on
- * the left, optional action on the right, content below. Renders nothing for
- * the header when no title is given.
+ * the left, optional action on the right, content below. The header is left
+ * out when there is no title, description or action; the action wraps under
+ * the title when the card is narrow.
  */
 export function SectionCard({
   title,
@@ -66,12 +67,14 @@ export function SectionCard({
   className?: string;
   pad?: 'xs' | 'sm' | 'md' | 'lg';
 }) {
-  const padding = { xs: 'p-2.5', sm: 'p-[18px]', md: 'p-[22px]', lg: 'p-[26px]' }[pad];
+  // Compact padding everywhere (the Clients list card is the reference): the
+  // card edge sits 10px from its content; the header is inset a little more.
+  const padding = { xs: 'p-2.5', sm: 'p-2.5', md: 'p-2.5', lg: 'p-3' }[pad];
   return (
     <Card className={cn(padding, className)}>
-      {(title || action) && (
-        <div className="mb-[18px] flex flex-wrap items-start justify-between gap-4">
-          <div>
+      {(title || description || action) && (
+        <div className="mb-2.5 flex flex-wrap items-start justify-between gap-3 px-1.5 pt-1">
+          <div className="min-w-0 flex-[1_1_220px]">
             {title && <CardTitle>{title}</CardTitle>}
             {description && <CardDescription>{description}</CardDescription>}
           </div>

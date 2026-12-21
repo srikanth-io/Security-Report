@@ -5,7 +5,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { BookOpen, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, Plus, Trash2 } from '../components/icons';
 import { scoreVector, severityFromScore } from '@vapt/shared';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
@@ -16,6 +16,7 @@ import type { EngagementListItem } from '../lib/types';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
+import { SearchInput } from '../components/ui/search-input';
 import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
 import { Badge } from '../components/ui/badge';
@@ -23,7 +24,7 @@ import { Alert } from '../components/ui/alert';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Skeleton } from '../components/ui/misc';
-import { EmptyState, ErrorState, Field, Muted, Page, PageHeader, Stack } from '../components/page';
+import { EmptyState, ErrorState, Field, Muted, Page, PageHeader, Stack, type Crumb } from '../components/page';
 import { PageLoader } from '../components/math-loader';
 import { SeverityBadge } from '../components/severity-badge';
 import { ArrayEditor } from '../components/array-editor';
@@ -134,7 +135,7 @@ function LibraryGrid({
         <PageHeader title={t.title} subtitle={t.subtitle} actions={newTemplate} />
 
         {loading ? (
-          <div role="status" aria-label={t.loading} className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+          <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
             {Array.from({ length: 6 }, (_, i) => (
               <Skeleton key={i} className="h-[150px] rounded-2xl" />
             ))}
@@ -152,16 +153,15 @@ function LibraryGrid({
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-3">
-              <div className="w-[280px] max-w-full">
-                <Input
-                  type="search"
+              <div className="w-full sm:w-[280px]">
+                <SearchInput
                   aria-label={t.searchLabel}
                   placeholder={t.searchPlaceholder}
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onSearch={setSearch}
                 />
               </div>
-              <div className="w-[180px]">
+              <div className="w-full sm:w-[180px]">
                 <Select aria-label={t.owaspFilter} value={owasp} onChange={(e) => setOwasp(e.target.value)}>
                   <option value="">{t.allOwasp}</option>
                   {OWASP_TOP_10_2025.map((c) => (
@@ -171,7 +171,7 @@ function LibraryGrid({
                   ))}
                 </Select>
               </div>
-              <div className="w-[160px]">
+              <div className="w-full sm:w-[160px]">
                 <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
                   <option value="">{t.allSeverities}</option>
                   {SEVERITY_ORDER.map((s) => (
@@ -202,7 +202,7 @@ function LibraryGrid({
                 }
               />
             ) : (
-              <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
                 {filtered.map((row) => (
                   <LibraryCard key={row.id} row={row} onUse={() => setUsing(row)} />
                 ))}
@@ -223,7 +223,7 @@ function LibraryCard({ row, onUse }: { row: LibraryFinding; onUse: () => void })
   const code = owaspCode(row.owaspTop10);
   const cwe = (row.cweIds ?? []).join(', ');
   return (
-    <Card className="flex min-w-0 flex-col gap-2.5 p-[18px]">
+    <Card className="flex min-w-0 flex-col gap-2.5 p-3">
       {(severity || code) && (
         <div className="flex flex-wrap items-center gap-3">
           {severity && <SeverityBadge severity={severity} />}
@@ -389,7 +389,7 @@ function TemplateForm({
 }: {
   initial: LibraryFinding | null;
   back: { to: string; label: string };
-  crumbs: string[];
+  crumbs: Crumb[];
 }) {
   const e = t.editor;
   const qc = useQueryClient();
@@ -504,7 +504,7 @@ function TemplateForm({
         />
 
         <div className="flex flex-wrap items-start gap-5">
-          <Card className="min-w-0 flex-[2_1_520px] p-[22px]">
+          <Card className="min-w-0 flex-[2_1_520px] p-3">
             <Stack>
               <Field label={e.title} htmlFor="tpl-title" error={submitted && errors.title}>
                 <Input
@@ -581,7 +581,7 @@ function TemplateForm({
             </Stack>
           </Card>
 
-          <Card className="min-w-0 flex-[1_1_280px] p-[22px]">
+          <Card className="min-w-0 flex-[1_1_280px] p-3">
             <div className="flex flex-col gap-3">
               <Field label={e.owaspTop10} htmlFor="tpl-owasp">
                 <Select id="tpl-owasp" value={owaspTop10} onChange={(ev) => setOwaspTop10(ev.target.value)}>

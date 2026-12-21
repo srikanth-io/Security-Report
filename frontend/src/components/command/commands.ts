@@ -19,7 +19,7 @@ import {
   UserRound,
   Users,
   DatabaseBackup,
-} from 'lucide-react';
+} from '../icons';
 import { ui } from '@vapt/content';
 
 const c = ui.common.command;

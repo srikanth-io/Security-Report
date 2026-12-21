@@ -39,13 +39,15 @@ export default {
       // Semi-rounded, never pill. badge 9 · button/nav 10 · input 12 ·
       // alert/tile 14 · navbar 16 · card/dialog 18 · hero card 22.
       borderRadius: {
-        sm: '9px',
-        md: '10px',
-        lg: '12px',
-        xl: '14px',
-        nav: '16px',
-        '2xl': '18px',
-        '3xl': '22px',
+        // Every corner is a squircle (globals.css sets corner-shape where the
+        // browser supports it and raises --sq so the curve keeps its size).
+        sm: 'calc(9px * var(--sq))',
+        md: 'calc(10px * var(--sq))',
+        lg: 'calc(12px * var(--sq))',
+        xl: 'calc(14px * var(--sq))',
+        nav: 'calc(16px * var(--sq))',
+        '2xl': 'calc(18px * var(--sq))',
+        '3xl': 'calc(22px * var(--sq))',
       },
       boxShadow: {
         card: 'var(--shadow)',

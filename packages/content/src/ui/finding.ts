@@ -283,6 +283,8 @@ export const finding = {
     timelinePlaceholder: '7 days',
     findings: (n: number) => plural(n, 'finding', 'findings'),
     actionText: 'Action text',
+    actionN: (n: number) => `Action ${n}`,
+    actionFindings: 'Findings',
     actionPlaceholder: 'Action, in imperative voice.',
     addAction: 'Add action',
     removeAction: 'Remove action',

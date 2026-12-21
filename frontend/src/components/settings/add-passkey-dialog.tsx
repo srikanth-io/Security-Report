@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Fingerprint, KeyRound } from 'lucide-react';
+import { Fingerprint, KeyRound } from '../icons';
 import { startRegistration } from '@simplewebauthn/browser';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';

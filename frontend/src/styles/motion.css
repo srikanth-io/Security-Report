@@ -23,8 +23,8 @@
 @keyframes m-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes m-pop-in { from { opacity: 0; transform: scale(0.94) translateY(var(--m-pop-y, -4px)); } to { opacity: 1; transform: none; } }
 @keyframes m-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
-@keyframes m-slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes m-slide-out-right { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes m-slide-in-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes m-slide-out-down { from { transform: none; } to { transform: translateY(100%); } }
 @keyframes m-height-open { from { height: 0; opacity: 0; } to { height: var(--m-h); opacity: 1; } }
 @keyframes m-height-close { from { height: var(--m-h); opacity: 1; } to { height: 0; opacity: 0; } }
 @keyframes m-shake {
@@ -34,7 +34,6 @@
   40%, 60% { transform: translateX(4px); }
 }
 @keyframes m-bump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
-@keyframes m-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes m-spin-in { from { opacity: 0; transform: rotate(-90deg) scale(0.5); } to { opacity: 1; transform: none; } }
 @keyframes m-row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -44,7 +43,6 @@
 .m-pop { animation: m-pop-in var(--dur) var(--ease-spring) both; }
 .m-shake { animation: m-shake 420ms var(--ease-out) both; }
 .m-bump { animation: m-bump 320ms var(--ease-bounce); }
-.m-float { animation: m-float 3.2s ease-in-out infinite; }
 .m-spin-in { animation: m-spin-in 320ms var(--ease-spring) both; }
 
 /* Stagger: direct children rise in one after another (first 12 are delayed;
@@ -155,14 +153,14 @@ button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms v
 [data-motion='collapsible'] { overflow: hidden; }
 [data-motion='collapsible'][data-state='open'] { --m-h: var(--radix-collapsible-content-height); animation: m-height-open 260ms var(--ease-out); }
 [data-motion='collapsible'][data-state='closed'] { --m-h: var(--radix-collapsible-content-height); animation: m-height-close 200ms var(--ease-in); }
-[data-state] > svg.lucide-chevron-down,
-[data-state] > svg.lucide-chevron-right { transition: transform 260ms var(--ease-spring); }
-[data-state='open'] > svg.lucide-chevron-down { transform: rotate(180deg); }
-[data-state='open'] > svg.lucide-chevron-right { transform: rotate(90deg); }
+[data-state] > .icon-chevron-down,
+[data-state] > .icon-chevron-right { transition: transform 260ms var(--ease-spring); }
+[data-state='open'] > .icon-chevron-down { transform: rotate(180deg); }
+[data-state='open'] > .icon-chevron-right { transform: rotate(90deg); }
 
-/* ---------- Side sheet slides from the right ---------- */
-[data-motion='sheet'][data-state='open'] { animation: m-slide-in-right 380ms var(--ease-spring) both; }
-[data-motion='sheet'][data-state='closed'] { animation: m-slide-out-right 220ms var(--ease-in) both; }
+/* ---------- Bottom sheet rises from the bottom edge ---------- */
+[data-motion='sheet'][data-state='open'] { animation: m-slide-in-up 420ms var(--ease-spring) both; }
+[data-motion='sheet'][data-state='closed'] { animation: m-slide-out-down 240ms var(--ease-in) both; }
 
 /* ---------- Tables: rows rise in on mount, highlight on hover ---------- */
 tbody > tr { animation: m-row-in 320ms var(--ease-out) both; }
@@ -178,24 +176,9 @@ tbody > tr:nth-child(n + 10) { animation-delay: 225ms; }
 tbody > tr { transition: background-color var(--dur-fast) var(--ease-out); }
 
 /* ---------- Badges, icons, misc ---------- */
-button svg,
-a svg { transition: transform var(--dur) var(--ease-spring); }
-button:not(:disabled):hover > svg.lucide-chevron-left,
-a:hover > svg.lucide-chevron-left { transform: translateX(-3px); }
-button:not(:disabled):hover > svg.lucide-chevron-right,
-a:hover > svg.lucide-chevron-right,
-button:not(:disabled):hover > svg.lucide-arrow-right,
-a:hover > svg.lucide-arrow-right { transform: translateX(3px); }
-button:not(:disabled):hover > svg.lucide-plus { transform: rotate(90deg); }
-button:not(:disabled):hover > svg.lucide-refresh-cw,
-button:not(:disabled):hover > svg.lucide-rotate-ccw { transform: rotate(-180deg); }
-button:not(:disabled):hover > svg.lucide-x { transform: rotate(90deg); }
-button:not(:disabled):hover > svg.lucide-trash-2 { transform: rotate(-8deg) scale(1.08); }
-button:not(:disabled):hover > svg.lucide-download,
-a:hover > svg.lucide-download { transform: translateY(2px); }
-button:not(:disabled):hover > svg.lucide-upload { transform: translateY(-2px); }
-button:not(:disabled):hover > svg.lucide-pencil { transform: rotate(-12deg); }
-button:not(:disabled):hover > svg.lucide-copy { transform: scale(1.1); }
+/* Icons are animated Hugeicons (components/icons): each plays its own
+   motion when its button/link/tab is hovered or focused, so there are no
+   per-icon hover transforms here. */
 
 /* Global loader overlay fades in. */
 [data-motion='overlay'] { animation: m-fade-in 200ms var(--ease-out) both; }

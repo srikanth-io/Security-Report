@@ -1,4 +1,4 @@
-import { ExternalLink, Trash2, X } from 'lucide-react';
+import { ExternalLink, Trash2, X } from '../icons';
 import { ui } from '@vapt/content';
 import type { EvidenceRow } from '../../lib/types';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown } from '../icons';
 import { cn } from '../../lib/utils';
 import { controlClass } from './input';
 import { FLOATING_ATTR, useFloating } from './floating';

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2 } from '../components/icons';
 import { ui } from '@vapt/content';
 import { ApiError, api } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -74,9 +74,9 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
       <Stack>
         <PageHeader title={t.title} subtitle={t.subtitle} actions={create} />
         {listQ.isLoading ? (
-          <div role="status" aria-label={t.loading} className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+          <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
             {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-[150px] rounded-[18px]" />
+              <Skeleton key={i} className="h-[150px] rounded-2xl" />
             ))}
           </div>
         ) : listQ.isError ? (
@@ -84,7 +84,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
         ) : !listQ.data?.length ? (
           <EmptyState icon={<ListChecks aria-hidden="true" />} title={t.empty} actions={create} />
         ) : (
-          <div className="m-stagger grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+          <div className="m-stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
             {listQ.data.map((c) => (
               <Card key={c.id} className="m-lift flex flex-col gap-3 p-[18px]">
                 <div className="flex items-start justify-between gap-2">

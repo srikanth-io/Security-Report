@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fingerprint, Plus, ShieldCheck, Upload, UserRound } from 'lucide-react';
+import { Fingerprint, Plus, ShieldCheck, Upload, UserRound } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
@@ -17,6 +17,8 @@ import { Textarea } from '../../components/ui/textarea';
 import { ErrorState, Field, FieldGrid, Muted } from '../../components/page';
 import { AddPasskeyDialog } from '../../components/settings/add-passkey-dialog';
 import { RecoveryCodesDialog } from '../../components/settings/recovery-codes-dialog';
+import { AvatarCropDialog } from '../../components/settings/avatar-crop-dialog';
+import { AVATAR_ALLOWED_MIME, AVATAR_MAX_BYTES } from '@vapt/shared';
 import { TotpDisableDialog, TotpSetupDialog } from '../../components/settings/totp-dialogs';
 import { useSession } from '../../providers/session.provider';
 import { useToast } from '../../providers/toast.provider';
@@ -30,7 +32,7 @@ export function AccountSection() {
   return (
     <>
       <ProfileCard />
-      <div className="grid items-start gap-5 md:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))] items-start gap-5">
         <ChangePasswordCard />
         <SecurityCard />
       </div>
@@ -110,15 +112,32 @@ function ProfileCard() {
     onError: (e) => toast.error(p.saveFailed, errorText(e)),
   });
 
+  // A picked photo waits here for cropping; the cropped square is uploaded.
+  const [cropFile, setCropFile] = useState<File | null>(null);
+
+  function pickPhoto(f: File) {
+    const ext = f.name.toLowerCase().split('.').pop() ?? '';
+    if (!AVATAR_ALLOWED_MIME.has(f.type) || !['png', 'jpg', 'jpeg'].includes(ext)) {
+      toast.error(p.uploadFailed, p.photoWrongType);
+      return;
+    }
+    if (f.size > AVATAR_MAX_BYTES) {
+      toast.error(p.uploadFailed, p.photoTooLarge);
+      return;
+    }
+    setCropFile(f);
+  }
+
   const uploadAvatar = useMutation({
-    mutationFn: (file: File) => {
+    mutationFn: ({ blob, name }: { blob: Blob; name: string }) => {
       const fd = new FormData();
-      fd.append('file', file);
+      fd.append('file', blob, name);
       return api.upload<{ hasAvatar: boolean }>('/profile/uploadAvatar', fd);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['profile'] });
       setAvatarVersion((n) => n + 1);
+      setCropFile(null);
       toast.success(p.uploaded);
     },
     onError: (e) => toast.error(p.uploadFailed, errorText(e)),
@@ -201,13 +220,13 @@ function ProfileCard() {
             <input
               ref={fileRef}
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept=".png,.jpg,.jpeg,image/png,image/jpeg"
               className="hidden"
               aria-label={p.upload}
               tabIndex={-1}
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) uploadAvatar.mutate(f);
+                if (f) pickPhoto(f);
                 e.target.value = '';
               }}
             />
@@ -326,6 +345,12 @@ function ProfileCard() {
         </Field>
       </div>
 
+      <AvatarCropDialog
+        file={cropFile}
+        saving={uploadAvatar.isPending}
+        onCancel={() => setCropFile(null)}
+        onCropped={(blob, name) => uploadAvatar.mutate({ blob, name })}
+      />
       <ConfirmDialog
         open={removeOpen}
         onOpenChange={setRemoveOpen}

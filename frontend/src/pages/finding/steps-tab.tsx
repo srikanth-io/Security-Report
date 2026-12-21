@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from '../../components/icons';
 import { ui } from '@vapt/content';
 import type { EvidenceRow, Step } from '../../lib/types';
 import { SectionCard } from '../../components/ui/card';
@@ -140,7 +140,7 @@ export function StepsTab({
 
       {(!locked || evidence.length > 0) && (
         <SectionCard title={t.evidenceTitle} description={t.evidenceHint}>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
             {evidence.map((e) => (
               <EvidenceTile key={e.id} compact evidence={e} roundLabel={roundLabel} onView={onOpenEvidence} />
             ))}

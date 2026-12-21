@@ -3,7 +3,7 @@ import { ui } from '@vapt/content';
 import type { FindingListItem } from '../../lib/types';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
-import { Input } from '../ui/input';
+import { SearchInput } from '../ui/search-input';
 import { Checkbox } from '../ui/checkbox';
 
 /** Dialog that links findings to a roadmap action: search, then tick. */
@@ -42,12 +42,11 @@ export function FindingPicker({
           <DialogTitle>{t.title}</DialogTitle>
           <DialogDescription>{t.selected(selected.length)}</DialogDescription>
         </DialogHeader>
-        <Input
-          type="search"
+        <SearchInput
           aria-label={t.search}
           placeholder={t.search}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onSearch={setSearch}
         />
         {filtered.length === 0 ? (
           <div className="py-4 text-center text-[13px] text-muted-foreground">{t.empty}</div>

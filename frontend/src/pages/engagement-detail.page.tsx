@@ -71,7 +71,11 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
   }
 
   const back = { to: '/', label: ui.common.back.engagements };
-  const crumbs = [ui.common.crumbs.engagements, engagement.data?.title ?? '', t.tabTitle[tab]];
+  const crumbs = [
+    ui.common.crumbs.engagements,
+    { label: engagement.data?.title ?? '', to: `/engagements/${engagementId}` },
+    t.tabTitle[tab],
+  ];
 
   if (engagement.isLoading || roundsQ.isLoading) {
     return (

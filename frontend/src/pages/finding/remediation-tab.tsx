@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from '../../components/icons';
 import { ui } from '@vapt/content';
 import type { RemediationItem } from '../../lib/types';
 import { REMEDIATION_PRIORITIES } from '../../lib/types';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Upload } from 'lucide-react';
+import { Upload } from './icons';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
 import { Spinner } from './ui/spinner';

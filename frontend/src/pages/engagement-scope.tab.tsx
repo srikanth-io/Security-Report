@@ -245,7 +245,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
       </TabsContent>
 
       <TabsContent value="exclusions" className="mt-0">
-        <div className="grid items-start gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-4">
           <InlineList<ScopeNote>
             title={t.exclusions.title}
             description={t.exclusions.description}

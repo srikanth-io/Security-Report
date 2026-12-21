@@ -35,7 +35,7 @@
     "@vapt/shared": "workspace:*",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
-    "lucide-react": "^0.454.0",
+    "motion": "^15.0.3",
     "qrcode": "^1.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

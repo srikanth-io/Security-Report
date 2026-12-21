@@ -68,7 +68,7 @@ export function EvidenceTab({
     <>
       {(!locked || evidence.length > 0) && (
         <SectionCard title={t.title(roundLabel)} description={locked ? undefined : t.hint}>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4">
             {evidence.map((e) => (
               <EvidenceTile
                 key={e.id}
@@ -98,7 +98,7 @@ export function EvidenceTab({
       {earlierLoading && <Skeleton className="h-[220px] rounded-2xl" />}
       {earlier.length > 0 && (
         <SectionCard title={t.earlierTitle} description={t.earlierHint}>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4">
             {earlier.map((it) => (
               <EvidenceTile
                 key={it.evidence.id}

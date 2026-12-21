@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { MoreHorizontal, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { MoreHorizontal, Pencil, Plus, Trash2, Users } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import type { Client } from '../lib/types';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
-import { Input } from '../components/ui/input';
+import { SearchInput } from '../components/ui/search-input';
 import { Select } from '../components/ui/select';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
@@ -106,16 +106,15 @@ export function ClientsPage() {
         ) : (
           <Card className="p-2.5">
             <div className="flex flex-wrap items-center justify-between gap-3 px-0 pb-2.5 pt-1">
-              <div className="w-[260px] max-w-full">
-                <Input
-                  type="search"
+              <div className="w-full sm:w-[260px]">
+                <SearchInput
                   aria-label={t.searchLabel}
                   placeholder={t.searchPlaceholder}
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onSearch={setSearch}
                 />
               </div>
-              <div className="w-[220px] max-w-full">
+              <div className="w-full sm:w-[220px]">
                 <Select aria-label={t.filter.label} value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
                   <option value="all">{t.filter.all}</option>
                   <option value="with">{t.filter.withEngagements}</option>

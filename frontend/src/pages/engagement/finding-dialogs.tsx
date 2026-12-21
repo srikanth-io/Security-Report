@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '../../components/ui/dialog';
 import { Input } from '../../components/ui/input';
+import { SearchInput } from '../../components/ui/search-input';
 import { Select } from '../../components/ui/select';
 import { Skeleton } from '../../components/ui/misc';
 import { EmptyState, ErrorState, Field, KeyValueList, Mono, Muted } from '../../components/page';
@@ -231,12 +232,11 @@ export function FromLibraryDialog({
           {list.data && list.data.length === 0 && <EmptyState title={t.emptyTitle} body={t.emptyBody} />}
           {list.data && list.data.length > 0 && (
             <>
-              <Input
-                type="search"
+              <SearchInput
                 aria-label={t.search}
                 placeholder={t.search}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onSearch={setSearch}
               />
               {templates.length === 0 && <Muted>{t.noMatch}</Muted>}
               <RadioGroup
