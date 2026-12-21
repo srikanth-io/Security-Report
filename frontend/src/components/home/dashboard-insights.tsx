@@ -183,7 +183,7 @@ export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[];
         </div>
       ) : (
         <>
-          <CappedList title={c.title} description={c.description}>
+          <CappedList title={c.title} description={c.description} max={5}>
             {drafts.map((r, i) => {
               const list = cases[i]?.data ?? [];
               const n = { pass: 0, fail: 0, na: 0, notTested: 0 };
@@ -316,7 +316,7 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
               {pickedName} · {h.matches(picked.length)}
             </div>
           </div>
-          <CappedList title={`${current} ${pickedName}`} description={h.matches(picked.length)}>
+          <CappedList title={`${current} ${pickedName}`} description={h.matches(picked.length)} max={3}>
             {picked.map(({ row, roundId, snap }) => (
               <li key={`${row.engagement.id}-${snap.findingId}`}>
                 <Link to={`/engagements/${row.engagement.id}/rounds/${roundId}/findings/${snap.findingId}`} className={rowLink}>

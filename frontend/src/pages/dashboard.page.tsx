@@ -65,7 +65,7 @@ export function DashboardPage() {
                 content; each goes into the column that is shortest so far, so
                 the columns end close together and cards switch columns to even
                 them out. A card with nothing to show renders null and takes no
-                slot. Round status is a full-width strip below. */}
+                slot. Round status is a small card in the masonry (2 rows of 3). */}
             <Masonry minColumnWidth={460}>
               <SeverityChart key="SeverityChart" rows={rows} loading={isLoading || detailsLoading} />
               <OwaspHeatmapCard key="OwaspHeatmapCard" rows={rows} loading={isLoading || detailsLoading} />
@@ -73,8 +73,8 @@ export function DashboardPage() {
               <OverdueFixesCard key="OverdueFixesCard" rows={rows} loading={isLoading || detailsLoading} />
               <TestingWindowsCard key="TestingWindowsCard" rows={rows} loading={isLoading || detailsLoading} />
               <CoverageProgressCard key="CoverageProgressCard" rows={rows} loading={isLoading || detailsLoading} />
+              <RoundStatusCard key="RoundStatusCard" rows={rows} loading={isLoading || detailsLoading} />
             </Masonry>
-            <RoundStatusCard rows={rows} loading={isLoading || detailsLoading} />
             <SectionCard
               title={t.engagements.title}
               description={rows.length > 0 && rows.every((r) => r.stamp) ? `${t.engagements.description} ${t.engagements.sorted}.` : t.engagements.description}
@@ -136,17 +136,17 @@ function RoundStatusCard({ rows, loading }: { rows: EngagementRow[]; loading: bo
   ];
   if (!loading && withRound.length === 0) return null;
   return (
-    <SectionCard title={s.title} description={s.description} className="flex flex-col">
+    <SectionCard title={s.title} description={s.description}>
       {loading ? (
-        <Skeleton className="h-[120px] rounded-xl" />
+        <Skeleton className="h-[132px] rounded-xl" />
       ) : withRound.length === 0 ? (
         <Muted>{s.empty}</Muted>
       ) : (
-        <dl className="grid flex-1 auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,110px),1fr))] gap-3 text-sm">
+        <dl className="grid grid-cols-3 gap-2 text-sm">
           {tiles.map(([label, n]) => (
-            <div key={label} className="flex flex-col justify-between gap-2 rounded-lg border border-border p-3">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">{n}</dd>
+            <div key={label} className="flex min-w-0 flex-col gap-1 rounded-lg border border-border px-3 py-2">
+              <dt className="truncate text-xs text-muted-foreground" title={label}>{label}</dt>
+              <dd className="text-xl font-semibold tabular-nums">{n}</dd>
             </div>
           ))}
         </dl>
