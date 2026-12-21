@@ -18,7 +18,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { CommandProvider, useCommandCenter } from './command/command-provider';
+import { CommandProvider } from './command/command-provider';
+import { useCommandCenter } from './command/command-context';
 import { CommandCenter } from './command/command-center';
 
 const t = ui.common;

@@ -7,16 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../providers/session.provider';
 import { useTheme } from '../../providers/theme.provider';
 import { COMMANDS, type Command, type CommandContext } from './commands';
-
-type CommandCenterState = {
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  /** Runs a command with the app context (navigate, theme, sign out). */
-  run: (command: Command) => void;
-  ctx: CommandContext;
-};
-
-const Ctx = React.createContext<CommandCenterState | null>(null);
+import { CommandCenterContext } from './command-context';
 
 const CHORD_MS = 1200;
 
@@ -93,11 +84,5 @@ export function CommandProvider({ children }: { children: React.ReactNode }) {
   }, [run]);
 
   const value = React.useMemo(() => ({ open, setOpen, run, ctx }), [open, run, ctx]);
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
-}
-
-export function useCommandCenter() {
-  const v = React.useContext(Ctx);
-  if (!v) throw new Error('useCommandCenter must be used within CommandProvider');
-  return v;
+  return <CommandCenterContext.Provider value={value}>{children}</CommandCenterContext.Provider>;
 }

@@ -17,7 +17,7 @@ import { StatusBadge } from '../status-badge';
 import { ENGAGEMENT_TABS, engagementTabHref } from '../engagement-header';
 import { useEngagementRows } from '../home/use-engagement-rows';
 import { COMMANDS, matches, type Command } from './commands';
-import { useCommandCenter } from './command-provider';
+import { useCommandCenter } from './command-context';
 
 const c = ui.common.command;
 const PER_GROUP = 6;
