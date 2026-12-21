@@ -49,7 +49,7 @@ test.describe('Settings', () => {
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: /upload photo|change photo/i }).first().click();
     await (await chooser).setFiles(txt);
-    await expect(page.getByText(/PNG or JPEG/).first()).toBeVisible();
+    await expect(page.getByText(/PNG, JPEG or GIF/).first()).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 

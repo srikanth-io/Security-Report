@@ -71,8 +71,8 @@ export const settings = {
       loading: 'Loading profile',
       photo: 'Profile photo',
       photoAlt: 'Profile photo',
-      photoHint: 'PNG or JPEG (.png, .jpg, .jpeg), up to 10 MB. You crop it before it is saved on this machine.',
-      photoWrongType: 'Choose a PNG or JPEG image (.png, .jpg or .jpeg).',
+      photoHint: 'PNG, JPEG or GIF (.png, .jpg, .jpeg, .gif), up to 10 MB. You crop a PNG or JPEG before it is saved; a GIF is saved as is so it keeps moving.',
+      photoWrongType: 'Choose a PNG, JPEG or GIF image (.png, .jpg, .jpeg or .gif).',
       photoTooLarge: 'That image is larger than 10 MB. Choose a smaller one.',
       crop: {
         title: 'Crop your photo',

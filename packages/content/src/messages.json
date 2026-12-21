@@ -78,7 +78,7 @@
     "BACKUP_IN_PROGRESS": "A backup is already running.",
     "BACKUP_DB_DUMP_FAILED": "The database could not be dumped. Is the database container running?",
     "BACKUP_WEAK_PASSPHRASE": "Use a passphrase of at least 12 characters.",
-    "AVATAR_TYPE_NOT_ALLOWED": "The photo must be a PNG or JPEG image.",
+    "AVATAR_TYPE_NOT_ALLOWED": "The photo must be a PNG, JPEG or GIF image.",
     "AVATAR_TOO_LARGE": "The photo is larger than 10 MB.",
     "AVATAR_NO_FILE": "Choose a photo to upload.",
     "BACKUP_PICKER_UNSUPPORTED": "The folder picker needs Windows. Type the folder path instead.",

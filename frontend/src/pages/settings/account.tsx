@@ -112,12 +112,18 @@ function ProfileCard() {
 
   function pickPhoto(f: File) {
     const ext = f.name.toLowerCase().split('.').pop() ?? '';
-    if (!AVATAR_ALLOWED_MIME.has(f.type) || !['png', 'jpg', 'jpeg'].includes(ext)) {
+    if (!AVATAR_ALLOWED_MIME.has(f.type) || !['png', 'jpg', 'jpeg', 'gif'].includes(ext)) {
       toast.error(p.uploadFailed, p.photoWrongType);
       return;
     }
     if (f.size > AVATAR_MAX_BYTES) {
       toast.error(p.uploadFailed, p.photoTooLarge);
+      return;
+    }
+    // A GIF is saved as picked: cropping draws one frame on a canvas and
+    // would stop the animation. The round avatar crops it to the centre.
+    if (f.type === 'image/gif') {
+      uploadAvatar.mutate({ blob: f, name: 'avatar.gif' });
       return;
     }
     setCropFile(f);
@@ -215,7 +221,7 @@ function ProfileCard() {
             <input
               ref={fileRef}
               type="file"
-              accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+              accept=".png,.jpg,.jpeg,.gif,image/png,image/jpeg,image/gif"
               className="hidden"
               aria-label={p.upload}
               tabIndex={-1}
