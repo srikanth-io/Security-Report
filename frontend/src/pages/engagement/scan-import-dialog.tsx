@@ -1,3 +1,4 @@
+import { ListChecks, X, Plus, Check } from '../../components/icons';
 // Import findings from scanner output (Burp issues XML, nuclei JSONL, nmap
 // XML with vuln scripts). Step 1 parses the file on the server and lists the
 // candidates; step 2 creates the kept ones as Potential findings in the
@@ -179,15 +180,15 @@ export function ScanImportDialog({
           <div className="flex min-h-0 flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3 text-[13px]">
               <span className="font-medium">{t.selected(chosen.length, all)}</span>
-              <Button variant="ghost" size="sm" onClick={() => setKept(new Set(candidates.map((c) => c.key)))}>
-                {t.selectAll}
+              <Button aria-label={t.selectAll} variant="ghost" size="icon-sm" onClick={() => setKept(new Set(candidates.map((c) => c.key)))}>
+                <ListChecks aria-hidden="true" />
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setKept(new Set())}>
-                {t.selectNone}
+              <Button aria-label={t.selectNone} variant="ghost" size="icon-sm" onClick={() => setKept(new Set())}>
+                <X aria-hidden="true" />
               </Button>
               <div className="flex-1" />
-              <Button variant="outline" size="sm" onClick={reset}>
-                {t.another}
+              <Button aria-label={t.another} variant="outline" size="icon-sm" onClick={reset}>
+                <Plus aria-hidden="true" />
               </Button>
             </div>
             <ul className="m-stagger m-0 flex max-h-[52vh] list-none flex-col gap-2 overflow-y-auto p-0 pr-1">
@@ -223,12 +224,12 @@ export function ScanImportDialog({
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={importing}>
-            {ui.common.actions.cancel}
+          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={() => onOpenChange(false)} disabled={importing}>
+            <X aria-hidden="true" />
           </Button>
           {candidates && (
-            <Button onClick={run} disabled={!chosen.length || importing}>
-              {t.submit(chosen.length)}
+            <Button size="icon" aria-label={t.submit(chosen.length)} onClick={run} disabled={!chosen.length || importing}>
+              <Check aria-hidden="true" />
             </Button>
           )}
         </DialogFooter>

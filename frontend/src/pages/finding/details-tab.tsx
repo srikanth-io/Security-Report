@@ -40,9 +40,8 @@ export function DetailsTab({ draft, set, locked, errors }: TabProps) {
           description={t.impactHint}
           action={
             !locked && (
-              <Button variant="outline" size="sm" onClick={() => set({ impact: [...draft.impact, ''] })}>
+              <Button aria-label={t.addPoint} variant="outline" size="icon-sm" onClick={() => set({ impact: [...draft.impact, ''] })}>
                 <Plus aria-hidden="true" />
-                {t.addPoint}
               </Button>
             )
           }

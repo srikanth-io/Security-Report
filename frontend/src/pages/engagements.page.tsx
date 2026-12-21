@@ -27,10 +27,9 @@ export function EngagementsPage() {
       e.client.name.toLowerCase().includes(term),
   );
   const newEngagement = (
-    <Button asChild>
+    <Button size="icon" aria-label={ui.home.newEngagementAction} asChild>
       <Link to="/engagements/new" className="no-underline">
         <Plus aria-hidden="true" />
-        {ui.home.newEngagementAction}
       </Link>
     </Button>
   );

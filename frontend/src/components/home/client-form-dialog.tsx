@@ -1,3 +1,4 @@
+import { Check, X } from '../../components/icons';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ui } from '@vapt/content';
@@ -108,11 +109,11 @@ export function ClientFormDialog({
           </FieldGrid>
           {serverError && <Alert variant="error" title={serverError} />}
           <DialogFooter>
-            <Button variant="outline" onClick={onClose}>
-              {ui.common.actions.cancel}
+            <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
+              <X aria-hidden="true" />
             </Button>
-            <Button type="submit" loading={save.isPending}>
-              {t.save}
+            <Button type="submit" size="icon" aria-label={t.save} loading={save.isPending}>
+              <Check aria-hidden="true" />
             </Button>
           </DialogFooter>
         </form>

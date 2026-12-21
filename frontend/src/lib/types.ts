@@ -17,6 +17,9 @@ export type EngagementListItem = {
   classification: string;
   client: { id: string; name: string; shortCode: string };
   _count: { rounds: number; findings: number };
+  /** ISO dates of the assessment window (the list endpoint includes them). */
+  windowStart?: string;
+  windowEnd?: string;
 };
 
 export type Engagement = EngagementListItem & {

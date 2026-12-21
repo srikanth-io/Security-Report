@@ -99,7 +99,23 @@ export const recon = {
     },
     results: {
       title: 'Results',
+      description: 'Everything enumerated from tool runs, imports and manual entries.',
       search: 'Search results',
+      kindFilter: 'Filter by type',
+      openDetails: (v: string) => `Show details for ${v}`,
+      details: {
+        description: 'Everything recorded for this item.',
+        value: 'Value',
+        copy: 'Copy value',
+        detail: 'Details',
+        about: 'Where it came from',
+        type: 'Type',
+        source: 'Source',
+        tool: 'Tool or format',
+        runTarget: 'Run target',
+        runStarted: 'Run started',
+        added: 'Added',
+      },
       all: 'All',
       empty: 'Nothing enumerated yet. Run a tool, import output, or add items by hand.',
       noMatch: 'No items match.',
@@ -115,6 +131,7 @@ export const recon = {
       copied: 'Copied',
     },
     toChecklist: 'Build coverage checklist from these results',
+    toChecklistShort: 'Build checklist',
   },
 
   checklists: {

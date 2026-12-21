@@ -1,3 +1,4 @@
+import { Pencil } from './icons';
 import { useEffect, useId, useState } from 'react';
 import { formatVector, parseVector, scoreVector, severityFromScore, type CvssMetrics } from '@vapt/shared';
 import { ui } from '@vapt/content';
@@ -141,8 +142,8 @@ export function CvssCalculator({
           <div className="flex flex-col gap-2 pt-2">
             <Collapsible open={editing} onOpenChange={setEditing} className="flex flex-col gap-2">
               <CollapsibleTrigger asChild>
-                <Button variant="outline" size="sm" className="self-start">
-                  {editing ? t.hideVector : t.editVector}
+                <Button aria-label={editing ? t.hideVector : t.editVector} variant="outline" size="icon-sm" className="self-start">
+                  <Pencil aria-hidden="true" />
                 </Button>
               </CollapsibleTrigger>
               <CollapsibleContent className="flex flex-col gap-2">

@@ -156,9 +156,9 @@ export function AuditSection() {
           <div className="flex flex-wrap gap-2">
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button aria-label={t.filter} variant="outline" size="icon-sm">
                   <Filter aria-hidden="true" className="h-4 w-4" />
-                  {t.filter}
+                  
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-[min(92vw,560px)] p-4">
@@ -171,16 +171,16 @@ export function AuditSection() {
                 </option>
               ))}
             </Select>
-            <Button variant="ghost" size="sm" disabled={!isFiltered(draft)} onClick={() => setDraft(EMPTY)}>
+            <Button aria-label={t.clear} variant="ghost" size="icon-sm" disabled={!isFiltered(draft)} onClick={() => setDraft(EMPTY)}>
               <X aria-hidden="true" className="h-4 w-4" />
-              {t.clear}
+              
             </Button>
                   </div>
               </PopoverContent>
             </Popover>
-            <Button variant="outline" size="sm" disabled={exporting} onClick={() => void exportLog()}>
+            <Button aria-label={exporting ? t.exporting : t.export} variant="outline" size="icon-sm" disabled={exporting} onClick={() => void exportLog()}>
               <Download aria-hidden="true" className="h-4 w-4" />
-              {exporting ? t.exporting : t.export}
+              
             </Button>
           </div>
         }
@@ -190,7 +190,7 @@ export function AuditSection() {
       {exportError && <Muted className="text-sev-critical">{t.exportFailed}</Muted>}
 
       {q.isLoading ? (
-        <Card className="p-2.5">
+        <Card className="p-card">
           <TableSkeleton rows={8} label={t.loading} />
         </Card>
       ) : q.isError ? (

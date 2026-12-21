@@ -28,15 +28,14 @@ export function RemediationTab({ draft, set, locked, errors }: TabProps) {
         title={t.title}
         action={
           !locked && (
-            <Button
+            <Button aria-label={t.add}
               variant="outline"
-              size="sm"
+              size="icon-sm"
               onClick={() =>
                 set({ remediation: [...items, { order: items.length + 1, priority: 'immediate', text: '' }] })
               }
             >
               <Plus aria-hidden="true" />
-              {t.add}
             </Button>
           )
         }

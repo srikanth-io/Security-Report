@@ -6,13 +6,22 @@ import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import { isLive, SEVERITY_ORDER } from '../lib/status';
 import type { FindingListItem } from '../lib/types';
-import { Card } from '../components/ui/card';
-import { Checkbox } from '../components/ui/checkbox';
+import { Card, SectionCard } from '../components/ui/card';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '../components/ui/dropdown-menu';
+import { Filter } from '../components/icons';
 import { Select } from '../components/ui/select';
 import { TableSkeleton } from '../components/ui/misc';
 import { SeverityBadge } from '../components/severity-badge';
 import { StatusBadge } from '../components/status-badge';
-import { EmptyState, ErrorState, Mono, Muted, PageHeader, Stack } from '../components/page';
+import { EmptyState, ErrorState, Mono, PageHeader, Stack } from '../components/page';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
 
 export type MatrixCell = {
@@ -70,7 +79,7 @@ export function MatrixTab({ engagementId }: { engagementId: string }) {
     return (
       <Stack>
         {header}
-        <Card className="p-2.5">
+        <Card className="p-card">
           <TableSkeleton rows={6} label={t.loading} />
         </Card>
       </Stack>
@@ -116,27 +125,57 @@ export function MatrixTab({ engagementId }: { engagementId: string }) {
 
   return (
     <Stack>
-      {header}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="w-full sm:w-[170px]">
-          <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
-            <option value="">{t.allSeverities}</option>
-            {SEVERITY_ORDER.map((s) => (
-              <option key={s} value={s}>
-                {ui.common.severityFull[s]}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <Checkbox label={t.changedOnly} checked={changedOnly} onChange={(e) => setChangedOnly(e.target.checked)} />
-        <Checkbox label={t.hideClosed} checked={hideClosed} onChange={(e) => setHideClosed(e.target.checked)} />
-        <Muted className="ml-auto">{t.count(shown.length, rounds.length)}</Muted>
-      </div>
+      {/* Title, subtitle, count badge and filters all live in the card header,
+          above the table. */}
+      <SectionCard
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            {t.title}
+            <Badge dot={false}>{t.count(shown.length, rounds.length)}</Badge>
+          </span>
+        }
+        description={t.subtitle}
+        action={
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="min-w-0 flex-1 sm:w-[170px] sm:flex-none">
+              <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                <option value="">{t.allSeverities}</option>
+                {SEVERITY_ORDER.map((s) => (
+                  <option key={s} value={s}>
+                    {ui.common.severityFull[s]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" aria-label={t.filtersLabel((changedOnly ? 1 : 0) + (hideClosed ? 1 : 0))}>
+                  <Filter className="size-4" aria-hidden />
+                  {t.filters}
+                  {(changedOnly ? 1 : 0) + (hideClosed ? 1 : 0) > 0 && (
+                    <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+                      {(changedOnly ? 1 : 0) + (hideClosed ? 1 : 0)}
+                    </span>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[220px]">
+                <DropdownMenuLabel>{t.filters}</DropdownMenuLabel>
+                <DropdownMenuCheckboxItem checked={changedOnly} onCheckedChange={(v) => setChangedOnly(v === true)} onSelect={(e) => e.preventDefault()}>
+                  {t.changedOnly}
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem checked={hideClosed} onCheckedChange={(v) => setHideClosed(v === true)} onSelect={(e) => e.preventDefault()}>
+                  {t.hideClosed}
+                </DropdownMenuCheckboxItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        }
+      >
 
-      {shown.length === 0 ? (
-        <EmptyState title={t.noMatchTitle} body={t.noMatchBody} />
-      ) : (
-        <Card className="p-2.5">
+        {shown.length === 0 ? (
+          <EmptyState title={t.noMatchTitle} body={t.noMatchBody} />
+        ) : (
           <Table style={{ minWidth: 520 + rounds.length * 150 }}>
             <TableHeader>
               <TableRow>
@@ -189,8 +228,8 @@ export function MatrixTab({ engagementId }: { engagementId: string }) {
               })}
             </TableBody>
           </Table>
-        </Card>
-      )}
+        )}
+      </SectionCard>
     </Stack>
   );
 }

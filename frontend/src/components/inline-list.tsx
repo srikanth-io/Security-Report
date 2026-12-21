@@ -1,3 +1,4 @@
+import { Check, X } from '../components/icons';
 import { ReactNode, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from './icons';
@@ -200,11 +201,11 @@ export function InlineList<T extends Row>({
 
   const editActions = (onSave: () => void, saving: boolean) => (
     <div className="flex items-center justify-end gap-2">
-      <Button size="sm" onClick={onSave} loading={saving}>
-        {t.save}
+      <Button size="icon-sm" aria-label={t.save} onClick={onSave} loading={saving}>
+        <Check aria-hidden="true" />
       </Button>
-      <Button size="sm" variant="ghost" onClick={reset} disabled={saving}>
-        {t.cancel}
+      <Button aria-label={t.cancel} size="icon-sm" variant="ghost" onClick={reset} disabled={saving}>
+        <X aria-hidden="true" />
       </Button>
     </div>
   );
@@ -218,9 +219,8 @@ export function InlineList<T extends Row>({
           <div className="flex flex-wrap items-center justify-end gap-2">
             {toolbar}
             {!disabled && !adding && (
-              <Button variant="outline" size="sm" onClick={startAdd}>
+              <Button aria-label={t.add} variant="outline" size="icon-sm" onClick={startAdd}>
                 <Plus aria-hidden="true" />
-                {t.add}
               </Button>
             )}
           </div>
@@ -245,7 +245,7 @@ export function InlineList<T extends Row>({
                     {c.label}
                   </TableHead>
                 ))}
-                <TableHead scope="col" className="w-12">
+                <TableHead scope="col" className="row-actions-head w-12">
                   <span className="sr-only">{t.actions}</span>
                 </TableHead>
               </TableRow>
@@ -298,7 +298,7 @@ export function InlineList<T extends Row>({
                       ),
                     )}
                     {extraColumns?.map((c) => <TableCell key={c.label}>{c.render(row)}</TableCell>)}
-                    <TableCell className={cn('whitespace-nowrap text-right', isEditing && 'align-top')}>
+                    <TableCell className={cn('whitespace-nowrap text-right', isEditing ? 'align-top' : 'row-actions')}>
                       {isEditing
                         ? editActions(
                             () => update.mutate({ id: row.id, input: stripEmpty(draft) }),
@@ -356,10 +356,12 @@ export function InlineList<T extends Row>({
               ))}
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="ghost" onClick={reset} disabled={create.isPending || update.isPending}>
-                {t.cancel}
+              <Button size="icon" aria-label={t.cancel} variant="ghost" onClick={reset} disabled={create.isPending || update.isPending}>
+                <X aria-hidden="true" />
               </Button>
               <Button
+                size="icon"
+                aria-label={t.save}
                 loading={create.isPending || update.isPending}
                 onClick={() =>
                   adding
@@ -367,7 +369,7 @@ export function InlineList<T extends Row>({
                     : editing && update.mutate({ id: editing, input: stripEmpty(draft) })
                 }
               >
-                {t.save}
+                <Check aria-hidden="true" />
               </Button>
             </div>
           </SheetContent>

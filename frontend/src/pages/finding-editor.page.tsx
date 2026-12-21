@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ChevronRight } from '../components/icons';
+import { ChevronRight, Check, Eye } from '../components/icons';
 import { isValidVector } from '@vapt/shared';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
@@ -279,12 +279,12 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
               {!locked && !dirty && savedAt && (
                 <span className="text-xs text-muted-foreground">{t.editor.saved(formatTime(savedAt))}</span>
               )}
-              <Button asChild variant="outline" size="sm">
-                <Link to={engagementTabHref(engagementId, 'preview', roundId)}>{t.editor.previewInReport}</Link>
+              <Button aria-label={t.editor.previewInReport} asChild variant="outline" size="icon-sm">
+                <Link to={engagementTabHref(engagementId, 'preview', roundId)}><Eye aria-hidden="true" /></Link>
               </Button>
               {!locked && (
-                <Button size="sm" loading={save.isPending} onClick={onSave}>
-                  {t.editor.save}
+                <Button size="icon-sm" aria-label={t.editor.save} loading={save.isPending} onClick={onSave}>
+                  <Check aria-hidden="true" />
                 </Button>
               )}
             </div>
@@ -300,7 +300,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
             </Alert>
           )}
 
-          <Card className="flex flex-col gap-4 p-3">
+          <Card className="flex flex-col gap-4 p-card">
             <Field label={t.identity.title} htmlFor="finding-title" error={errors.title}>
               <Input
                 id="finding-title"
@@ -381,7 +381,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
 
         {/* Right: status, scoring, mapping, history */}
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
-          <Card className="flex flex-col gap-3 p-3">
+          <Card className="flex flex-col gap-3 p-card">
             <Field
               label={t.status.label(round.label)}
               htmlFor="finding-status"

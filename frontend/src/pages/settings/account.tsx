@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fingerprint, Plus, ShieldCheck, Upload, UserRound } from '../../components/icons';
+import { Fingerprint, Plus, ShieldCheck, Upload, UserRound, Check, Trash2, Eye, X } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
@@ -199,8 +199,8 @@ function ProfileCard() {
       title={p.title}
       description={p.description}
       action={
-        <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>
-          {p.save}
+        <Button size="icon-sm" aria-label={p.save} loading={save.isPending} onClick={() => save.mutate()}>
+          <Check aria-hidden="true" />
         </Button>
       }
     >
@@ -233,16 +233,16 @@ function ProfileCard() {
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
-                size="sm"
+                size="icon-sm"
+                aria-label={p.upload}
                 loading={uploadAvatar.isPending}
                 onClick={() => fileRef.current?.click()}
               >
-                {!uploadAvatar.isPending && <Upload aria-hidden="true" />}
-                {p.upload}
+                <Upload aria-hidden="true" />
               </Button>
               {profile.hasAvatar && (
-                <Button variant="ghost" size="sm" onClick={() => setRemoveOpen(true)}>
-                  {p.remove}
+                <Button aria-label={p.remove} variant="ghost" size="icon-sm" onClick={() => setRemoveOpen(true)}>
+                  <Trash2 aria-hidden="true" />
                 </Button>
               )}
             </div>
@@ -416,8 +416,8 @@ function ChangePasswordCard() {
         <PasswordRules password={next} id="change-password-rules" />
         {error && <Muted className="text-sev-critical">{error}</Muted>}
         <div>
-          <Button type="submit" loading={change.isPending} disabled={!canSubmit}>
-            {p.submit}
+          <Button size="icon" aria-label={p.submit} type="submit" loading={change.isPending} disabled={!canSubmit}>
+            <Check aria-hidden="true" />
           </Button>
         </div>
       </form>
@@ -505,16 +505,16 @@ function SecurityCard() {
           }
           actions={
             <>
-              <Button variant="outline" size="sm" onClick={() => setRecovery({ open: true, codes: null })}>
-                {s.recoveryCodes}
+              <Button aria-label={s.recoveryCodes} variant="outline" size="icon-sm" onClick={() => setRecovery({ open: true, codes: null })}>
+                <Eye aria-hidden="true" />
               </Button>
               {totpEnabled ? (
-                <Button variant="outline" size="sm" onClick={() => setDisableOpen(true)}>
-                  {s.turnOff}
+                <Button aria-label={s.turnOff} variant="outline" size="icon-sm" onClick={() => setDisableOpen(true)}>
+                  <X aria-hidden="true" />
                 </Button>
               ) : (
-                <Button size="sm" onClick={() => setSetupOpen(true)}>
-                  {s.setUp}
+                <Button aria-label={s.setUp} size="icon-sm" onClick={() => setSetupOpen(true)}>
+                  <Plus aria-hidden="true" />
                 </Button>
               )}
             </>
@@ -525,9 +525,8 @@ function SecurityCard() {
           title={s.passkeys}
           detail={passkeysQ.isSuccess ? s.passkeyCount(passkeys.length) : null}
           actions={
-            <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>
+            <Button aria-label={s.addPasskey} variant="outline" size="icon-sm" onClick={() => setAddOpen(true)}>
               <Plus aria-hidden="true" />
-              {s.addPasskey}
             </Button>
           }
         />
@@ -544,7 +543,7 @@ function SecurityCard() {
               <TableHead scope="col">{s.table.name}</TableHead>
               <TableHead scope="col">{s.table.added}</TableHead>
               <TableHead scope="col">{s.table.lastUsed}</TableHead>
-              <TableHead scope="col">
+              <TableHead scope="col" className="row-actions-head">
                 <span className="sr-only">{s.table.actions}</span>
               </TableHead>
             </TableRow>
@@ -559,7 +558,7 @@ function SecurityCard() {
                 <TableCell>
                   <Muted>{pk.lastUsedAt ? formatDateTime(pk.lastUsedAt) : s.table.never}</Muted>
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="row-actions text-right">
                   <Button
                     variant="ghost"
                     size="sm"

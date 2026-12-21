@@ -27,6 +27,7 @@ export type EnumItem = {
   detail: string | null;
   source: 'manual' | 'import' | 'run';
   tool: string | null;
+  runId?: string | null;
   createdAt: string;
 };
 

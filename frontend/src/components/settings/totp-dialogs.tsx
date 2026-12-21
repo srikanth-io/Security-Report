@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Copy } from '../icons';
+import { Copy, X, Check } from '../icons';
 import QRCode from 'qrcode';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
@@ -119,9 +119,8 @@ export function TotpSetupDialog({
               <Skeleton className="h-9 rounded-lg" />
             )}
             <div>
-              <Button variant="outline" size="sm" disabled={!data} onClick={() => void copyKey()}>
+              <Button aria-label={t.copyKey} variant="outline" size="icon-sm" disabled={!data} onClick={() => void copyKey()}>
                 <Copy aria-hidden="true" />
-                {t.copyKey}
               </Button>
             </div>
           </div>
@@ -151,11 +150,11 @@ export function TotpSetupDialog({
         </Alert>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {ui.common.actions.cancel}
+          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
+            <X aria-hidden="true" />
           </Button>
-          <Button disabled={!ready} loading={verify.isPending} onClick={() => verify.mutate()}>
-            {t.submit}
+          <Button size="icon" aria-label={t.submit} disabled={!ready} loading={verify.isPending} onClick={() => verify.mutate()}>
+            <Check aria-hidden="true" />
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -225,16 +224,16 @@ export function TotpDisableDialog({
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {ui.common.actions.cancel}
+          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
+            <X aria-hidden="true" />
           </Button>
-          <Button
+          <Button size="icon" aria-label={t.submit}
             variant="destructive"
             disabled={code.length !== 6}
             loading={disable.isPending}
             onClick={() => disable.mutate()}
           >
-            {t.submit}
+            <Check aria-hidden="true" />
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,3 +1,4 @@
+import { Pencil, X, Check } from '../../components/icons';
 // Apply a checklist template to an engagement's coverage. Shows how many test
 // cases would be added (server-side preview), then writes them in one call.
 import { useEffect, useState } from 'react';
@@ -101,17 +102,17 @@ export function ApplyChecklistDialog({
           </div>
         </div>
         <DialogFooter className="sm:justify-between">
-          <Button asChild variant="ghost">
+          <Button size="icon" aria-label={t.manage} asChild variant="ghost">
             <Link to="/checklists" className="no-underline">
-              {t.manage}
+              <Pencil aria-hidden="true" />
             </Link>
           </Button>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              {ui.common.actions.cancel}
+            <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={() => onOpenChange(false)}>
+              <X aria-hidden="true" />
             </Button>
-            <Button onClick={() => apply.mutate()} disabled={!p || p.create === 0 || apply.isPending}>
-              {t.submit}
+            <Button size="icon" aria-label={t.submit} onClick={() => apply.mutate()} disabled={!p || p.create === 0 || apply.isPending}>
+              <Check aria-hidden="true" />
             </Button>
           </div>
         </DialogFooter>

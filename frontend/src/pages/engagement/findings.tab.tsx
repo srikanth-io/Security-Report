@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { BookOpen, ChevronRight, Download, Plus, ScanSearch, Upload } from '../../components/icons';
+import { BookOpen, ChevronRight, Download, Plus, ScanSearch, Upload, X } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
@@ -141,14 +141,14 @@ export function FindingsTab({
         <LockedBanner
           actions={
             <>
-              <Button asChild variant="outline" size="sm">
+              <Button aria-label={t.downloadPdf} asChild variant="outline" size="icon-sm">
                 <a href={`/api/rounds/${roundId}/getReportPdf`} download>
                   <Download aria-hidden="true" />
-                  {t.downloadPdf}
+                  
                 </a>
               </Button>
-              <Button variant="outline" size="sm" onClick={onStartCorrection}>
-                {t.startCorrection}
+              <Button aria-label={t.startCorrection} variant="outline" size="icon-sm" onClick={onStartCorrection}>
+                <Plus aria-hidden="true" />
               </Button>
             </>
           }
@@ -159,37 +159,32 @@ export function FindingsTab({
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" onClick={exportFindings} disabled={exporting || total === 0}>
+          <Button size="icon" aria-label={ft.export} variant="outline" onClick={exportFindings} disabled={exporting || total === 0}>
             <Download aria-hidden="true" />
-            {ft.export}
           </Button>
           {!locked && (
-            <Button variant="outline" onClick={() => setBundleOpen(true)}>
+            <Button size="icon" aria-label={ft.import} variant="outline" onClick={() => setBundleOpen(true)}>
               <Upload aria-hidden="true" />
-              {ft.import}
             </Button>
           )}
           {!locked && (
-            <Button variant="outline" onClick={() => setScanOpen(true)}>
+            <Button size="icon" aria-label={ui.engagement.scanImport.action} variant="outline" onClick={() => setScanOpen(true)}>
               <ScanSearch aria-hidden="true" />
-              {ui.engagement.scanImport.action}
             </Button>
           )}
           {!locked && (
-            <Button variant="outline" onClick={() => setLibraryOpen(true)}>
+            <Button size="icon" aria-label={t.fromLibrary} variant="outline" onClick={() => setLibraryOpen(true)}>
               <BookOpen aria-hidden="true" />
-              {t.fromLibrary}
             </Button>
           )}
-          <Button onClick={() => setAddOpen(true)} disabled={locked}>
+          <Button size="icon" aria-label={t.addFinding} onClick={() => setAddOpen(true)} disabled={locked}>
             <Plus aria-hidden="true" />
-            {t.addFinding}
           </Button>
         </div>
       </div>
 
       {list.isLoading && (
-        <Card className="p-2.5">
+        <Card className="p-card">
           <TableSkeleton rows={6} label={t.loading} />
         </Card>
       )}
@@ -208,15 +203,14 @@ export function FindingsTab({
           actions={
             !locked && (
               <>
-                <Button onClick={() => setAddOpen(true)}>
+                <Button size="icon" aria-label={t.addFinding} onClick={() => setAddOpen(true)}>
                   <Plus aria-hidden="true" />
-                  {t.addFinding}
                 </Button>
-                <Button variant="outline" onClick={() => setLibraryOpen(true)}>
-                  {t.fromLibrary}
+                <Button size="icon" aria-label={t.fromLibrary} variant="outline" onClick={() => setLibraryOpen(true)}>
+                  <BookOpen aria-hidden="true" />
                 </Button>
-                <Button variant="outline" onClick={() => setScanOpen(true)}>
-                  {ui.engagement.scanImport.action}
+                <Button size="icon" aria-label={ui.engagement.scanImport.action} variant="outline" onClick={() => setScanOpen(true)}>
+                  <Upload aria-hidden="true" />
                 </Button>
               </>
             )
@@ -226,7 +220,7 @@ export function FindingsTab({
       {/* Search and filters live inside the list card, above the rows. */}
       {total > 0 && (
         <>
-          <Card className="flex flex-col gap-2.5 p-2.5">
+          <Card className="flex flex-col gap-2.5 p-card">
             <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
               <div className="w-full sm:w-[260px]">
                 <SearchInput
@@ -270,8 +264,8 @@ export function FindingsTab({
                 body={t.noMatchBody}
                 actions={
                   filtering && (
-                    <Button variant="outline" size="sm" onClick={clearFilters}>
-                      {t.clearFilters}
+                    <Button aria-label={t.clearFilters} variant="outline" size="icon-sm" onClick={clearFilters}>
+                      <X aria-hidden="true" />
                     </Button>
                   )
                 }
@@ -287,7 +281,7 @@ export function FindingsTab({
                     <TableHead scope="col">{t.colOwasp}</TableHead>
                     <TableHead scope="col">{t.colStatus}</TableHead>
                     {isRetest && <TableHead scope="col">{t.colRound}</TableHead>}
-                    <TableHead scope="col" className="w-12">
+                    <TableHead scope="col" className="row-actions-head w-12">
                       <span className="sr-only">{t.colActions}</span>
                     </TableHead>
                   </TableRow>
@@ -317,7 +311,7 @@ export function FindingsTab({
                             {state === 'notRetested' && <Muted>{t.notRetested}</Muted>}
                           </TableCell>
                         )}
-                        <TableCell className="text-right">
+                        <TableCell className="row-actions text-right">
                             <Button asChild variant="ghost" size="icon-sm">
                               <Link to={href} aria-label={t.open(f.code)}>
                                 <ChevronRight aria-hidden="true" />

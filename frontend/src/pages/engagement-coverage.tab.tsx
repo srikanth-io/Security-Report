@@ -189,29 +189,26 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
   return (
     <Stack>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={exportCsv} disabled={!summary.total}>
+        <Button size="icon" aria-label={ct.exportCsv} variant="outline" onClick={exportCsv} disabled={!summary.total}>
           <Download aria-hidden="true" />
-          {ct.exportCsv}
         </Button>
-        <Button variant="outline" onClick={() => setImportOpen(true)}>
+        <Button size="icon" aria-label={ct.importCsv} variant="outline" onClick={() => setImportOpen(true)}>
           <Upload aria-hidden="true" />
-          {ct.importCsv}
         </Button>
-        <Button variant="outline" onClick={() => setApplyOpen(true)}>
+        <Button size="icon" aria-label={ui.recon.checklists.apply.action} variant="outline" onClick={() => setApplyOpen(true)}>
           <ListChecks aria-hidden="true" />
-          {ui.recon.checklists.apply.action}
         </Button>
       </div>
       <ApplyChecklistDialog engagementId={engagementId} open={applyOpen} onOpenChange={setApplyOpen} />
       <TestCaseImportDialog engagementId={engagementId} open={importOpen} onOpenChange={setImportOpen} />
       {casesQ.isLoading && (
-        <Card className="p-3" role="status" aria-label={t.loading}>
+        <Card className="p-card" role="status" aria-label={t.loading}>
           <Skeleton className="mb-2 h-4 w-64" />
           <Skeleton className="h-2 w-full" />
         </Card>
       )}
       {summary.total > 0 && (
-        <Card className="p-3">
+        <Card className="p-card">
           <div className="mb-1.5 flex flex-wrap justify-between gap-x-4 text-[13px]">
             <span className="font-medium">{t.run(summary.run, summary.total)}</span>
             <span className="text-muted-foreground">{t.breakdown(summary.failed, summary.passed, summary.na)}</span>

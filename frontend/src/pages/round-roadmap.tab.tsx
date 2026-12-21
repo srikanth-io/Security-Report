@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, X } from '../components/icons';
+import { Plus, Trash2, X, Check, RefreshCw } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
@@ -288,12 +288,12 @@ export function RoadmapTab({
           !locked && (
             <>
               {(snaps.data ?? []).some((s) => isLive(s.status)) && (
-                <Button variant="outline" size="sm" onClick={() => setConfirmReset(true)}>
-                  {t.reset}
+                <Button aria-label={t.reset} variant="outline" size="icon-sm" onClick={() => setConfirmReset(true)}>
+                  <RefreshCw aria-hidden="true" />
                 </Button>
               )}
-              <Button size="sm" loading={save.isPending} onClick={onSave}>
-                {t.save}
+              <Button size="icon-sm" aria-label={t.save} loading={save.isPending} onClick={onSave}>
+                <Check aria-hidden="true" />
               </Button>
             </>
           )
@@ -323,7 +323,7 @@ export function RoadmapTab({
             <section
               key={b.priority}
               aria-label={b.priority}
-              className="surface flex min-w-0 flex-col gap-3 rounded-2xl bg-card p-4"
+              className="surface flex min-w-0 flex-col gap-3 rounded-2xl bg-card p-card"
             >
               <div className="flex flex-wrap items-center gap-3">
                 <span
@@ -462,14 +462,13 @@ export function RoadmapTab({
                         </div>
                       )}
                       {!locked && (
-                        <Button
+                        <Button aria-label={t.addFinding}
                           variant="ghost"
-                          size="sm"
+                          size="icon-sm"
                           className="self-start"
                           onClick={() => setPicker({ bucket: b.priority, item: i })}
                         >
                           <Plus aria-hidden="true" />
-                          {t.addFinding}
                         </Button>
                       )}
                     </div>
@@ -479,9 +478,8 @@ export function RoadmapTab({
 
               {!locked && (
                 <div>
-                  <Button variant="outline" size="sm" onClick={() => addItem(b.priority)}>
+                  <Button aria-label={t.addAction} variant="outline" size="icon-sm" onClick={() => addItem(b.priority)}>
                     <Plus aria-hidden="true" />
-                    {t.addAction}
                   </Button>
                 </div>
               )}

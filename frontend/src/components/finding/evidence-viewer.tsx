@@ -1,4 +1,4 @@
-import { ExternalLink, Trash2, X } from '../icons';
+import { ExternalLink, Trash2, X, ArrowLeft, ArrowRight } from '../icons';
 import { ui } from '@vapt/content';
 import type { EvidenceRow } from '../../lib/types';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
@@ -58,16 +58,16 @@ export function EvidenceViewer({
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" size="sm" disabled={index <= 0} onClick={() => onIndex(index - 1)}>
-                  {ui.common.actions.previous}
+                <Button aria-label={ui.common.actions.previous} variant="outline" size="icon-sm" disabled={index <= 0} onClick={() => onIndex(index - 1)}>
+                  <ArrowLeft aria-hidden="true" />
                 </Button>
-                <Button
+                <Button aria-label={ui.common.actions.next}
                   variant="outline"
-                  size="sm"
+                  size="icon-sm"
                   disabled={index >= items.length - 1}
                   onClick={() => onIndex(index + 1)}
                 >
-                  {ui.common.actions.next}
+                  <ArrowRight aria-hidden="true" />
                 </Button>
               </div>
               <span className="text-[13px] text-muted-foreground">{t.viewer.position(index + 1, items.length)}</span>
@@ -116,16 +116,15 @@ export function EvidenceViewer({
               ]}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <Button asChild variant="outline" size="sm">
+              <Button aria-label={t.viewer.openFile} asChild variant="outline" size="icon-sm">
                 <a href={evidenceFileUrl(item.evidence.id, item.evidence.sha256)} target="_blank" rel="noopener noreferrer">
                   <ExternalLink aria-hidden="true" />
-                  {t.viewer.openFile}
+                  
                 </a>
               </Button>
               {item.editable && (
-                <Button variant="ghost" size="sm" onClick={() => onDelete(item.evidence)}>
+                <Button aria-label={t.delete} variant="ghost" size="icon-sm" onClick={() => onDelete(item.evidence)}>
                   <Trash2 aria-hidden="true" />
-                  {t.delete}
                 </Button>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { ListChecks, X, Check } from '../../components/icons';
 // Findings import from a bundle exported by this app (another engagement or
 // another install). Every finding lands as Potential in this draft round with
 // a new code; evidence never travels in a bundle.
@@ -125,11 +126,11 @@ export function FindingsImportDialog({
               <span className="font-medium">{t.selected(chosen.length, bundle.findings.length)}</span>
               {bundle.source && <Muted>{t.from(bundle.source)}</Muted>}
               <div className="flex-1" />
-              <Button variant="ghost" size="sm" onClick={() => setKept(new Set(bundle.findings.map((_, i) => i)))}>
-                {ui.engagement.scanImport.selectAll}
+              <Button aria-label={ui.engagement.scanImport.selectAll} variant="ghost" size="icon-sm" onClick={() => setKept(new Set(bundle.findings.map((_, i) => i)))}>
+                <ListChecks aria-hidden="true" />
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setKept(new Set())}>
-                {ui.engagement.scanImport.selectNone}
+              <Button aria-label={ui.engagement.scanImport.selectNone} variant="ghost" size="icon-sm" onClick={() => setKept(new Set())}>
+                <X aria-hidden="true" />
               </Button>
             </div>
             <ul className="m-stagger m-0 flex max-h-[46vh] list-none flex-col gap-1.5 overflow-y-auto p-0 pr-1">
@@ -158,12 +159,12 @@ export function FindingsImportDialog({
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            {ui.common.actions.cancel}
+          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+            <X aria-hidden="true" />
           </Button>
           {bundle && (
-            <Button onClick={run} disabled={!chosen.length || busy}>
-              {t.submit(chosen.length)}
+            <Button size="icon" aria-label={t.submit(chosen.length)} onClick={run} disabled={!chosen.length || busy}>
+              <Check aria-hidden="true" />
             </Button>
           )}
         </DialogFooter>

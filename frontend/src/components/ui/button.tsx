@@ -77,7 +77,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {loading && <MathLoader size={16} />}
-        {children}
+        {/* Icon-only: the loader takes the icon's place. */}
+        {!(loading && iconOnly) && children}
       </button>
     );
 

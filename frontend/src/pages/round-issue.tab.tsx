@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Check, Download, ExternalLink, Maximize2, MoveHorizontal, RefreshCcw, Send, ZoomIn, ZoomOut } from '../components/icons';
+import { ArrowRight, Check, Download, ExternalLink, Maximize2, MoveHorizontal, RefreshCcw, Send, ZoomIn, ZoomOut, Play } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -325,14 +325,16 @@ export function IssueTab({
     }
     if (!to) return null;
     return (
-      <Button asChild variant="outline" size="sm">
-        <Link to={to}>{label}</Link>
+      <Button asChild variant="outline" size="icon-sm" aria-label={label}>
+        <Link to={to}>
+          <ArrowRight aria-hidden="true" />
+        </Link>
       </Button>
     );
   }
 
   const preview = (
-    <Card className="min-w-0 p-3">
+    <Card className="min-w-0 p-card">
       <ReportPreview
         title={t.previewTitle}
         previewUrl={previewUrl}
@@ -353,7 +355,7 @@ export function IssueTab({
     return (
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex justify-center">
-          <Card className="flex w-full max-w-[620px] flex-col gap-[18px] p-[30px]">
+          <Card className="flex w-full max-w-[620px] flex-col gap-[18px] p-card">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-state-ok/15 text-state-ok">
               <Check aria-hidden="true" className="h-5 w-5" />
             </div>
@@ -376,10 +378,10 @@ export function IssueTab({
               ]}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <Button asChild>
+              <Button size="icon" aria-label={t.downloadPdf} asChild>
                 <a href={pdfUrl} target="_blank" rel="noreferrer">
                   <Download aria-hidden="true" />
-                  {t.downloadPdf}
+                  
                 </a>
               </Button>
             </div>
@@ -400,8 +402,8 @@ export function IssueTab({
           title={t.checksTitle}
           description={result ? t.checksSummary(blocking.length, warnings.length) : validate.isPending ? undefined : t.checksNotRun}
           action={
-            <Button variant="outline" size="sm" loading={validate.isPending} onClick={() => validate.mutate()}>
-              {result ? t.runAgain : t.run}
+            <Button aria-label={result ? t.runAgain : t.run} variant="outline" size="icon-sm" loading={validate.isPending} onClick={() => validate.mutate()}>
+              <Play aria-hidden="true" />
             </Button>
           }
         >
@@ -452,15 +454,14 @@ export function IssueTab({
                 </Alert>
               )}
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" asChild>
+                <Button size="icon" aria-label={t.downloadDraft} variant="outline" asChild>
                   <a href={pdfUrl} target="_blank" rel="noreferrer">
                     <Download aria-hidden="true" />
-                    {t.downloadDraft}
+                    
                   </a>
                 </Button>
-                <Button disabled={!canIssue} onClick={() => setConfirmOpen(true)}>
+                <Button size="icon" aria-label={t.issueButton(roundLabel)} disabled={!canIssue} onClick={() => setConfirmOpen(true)}>
                   <Send aria-hidden="true" />
-                  {t.issueButton(roundLabel)}
                 </Button>
               </div>
             </div>

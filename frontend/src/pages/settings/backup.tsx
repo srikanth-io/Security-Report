@@ -136,12 +136,9 @@ export function BackupSection() {
                 />
               </div>
               {info?.pickerSupported !== false && (
-                <Tooltip label={t.browseHint}>
-                  <Button type="button" variant="outline" loading={pick.isPending} onClick={() => pick.mutate()}>
-                    {!pick.isPending && <FolderSearch aria-hidden="true" />}
-                    {t.browse}
-                  </Button>
-                </Tooltip>
+                <Button type="button" variant="outline" size="icon" aria-label={t.browse} tooltip={t.browseHint} loading={pick.isPending} onClick={() => pick.mutate()}>
+                  <FolderSearch aria-hidden="true" />
+                </Button>
               )}
             </div>
           </Field>
@@ -164,9 +161,8 @@ export function BackupSection() {
             />
           </Field>
           <div>
-            <Button type="submit" loading={run.isPending}>
-              {!run.isPending && <DatabaseBackup aria-hidden="true" />}
-              {t.run}
+            <Button type="submit" size="icon" aria-label={t.run} loading={run.isPending}>
+              <DatabaseBackup aria-hidden="true" />
             </Button>
           </div>
         </form>

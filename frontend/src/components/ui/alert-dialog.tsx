@@ -1,3 +1,4 @@
+import { Check, Trash2, X } from '../icons';
 import * as React from 'react';
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import { cn } from '../../lib/utils';
@@ -49,15 +50,16 @@ export function ConfirmDialog({
           </div>
           <div className="flex flex-wrap items-center justify-end gap-3">
             <AlertDialogPrimitive.Cancel asChild>
-              <Button variant="outline">{cancelLabel}</Button>
+              <Button size="icon" aria-label={cancelLabel} variant="outline"><X aria-hidden="true" /></Button>
             </AlertDialogPrimitive.Cancel>
             <Button
               variant={destructive ? 'destructive' : 'default'}
+              size="icon"
+              aria-label={typeof confirmLabel === 'string' ? confirmLabel : undefined}
               loading={loading}
               onClick={onConfirm}
             >
-              {!loading && icon}
-              {confirmLabel}
+              {icon ?? (destructive ? <Trash2 aria-hidden="true" /> : <Check aria-hidden="true" />)}
             </Button>
           </div>
         </AlertDialogPrimitive.Content>

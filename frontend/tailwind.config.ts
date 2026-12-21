@@ -12,6 +12,8 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // One inner padding for every card (globals.css --card-pad).
+      spacing: { card: 'var(--card-pad)' },
       colors: {
         background: c('--bg'),
         foreground: c('--fg'),

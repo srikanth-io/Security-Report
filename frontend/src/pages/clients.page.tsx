@@ -78,9 +78,8 @@ export function ClientsPage() {
     return true;
   });
   const addButton = (
-    <Button onClick={() => setMode({ kind: 'create' })}>
+    <Button size="icon" aria-label={t.add} onClick={() => setMode({ kind: 'create' })}>
       <Plus aria-hidden="true" />
-      {t.add}
     </Button>
   );
 
@@ -90,7 +89,7 @@ export function ClientsPage() {
         <PageHeader title={t.title} subtitle={t.subtitle} actions={addButton} />
 
         {q.isLoading ? (
-          <Card className="p-2.5">
+          <Card className="p-card">
             <TableSkeleton label={t.loading} />
           </Card>
         ) : q.isError ? (
@@ -104,7 +103,7 @@ export function ClientsPage() {
             actions={addButton}
           />
         ) : (
-          <Card className="p-2.5">
+          <Card className="p-card">
             <div className="flex flex-wrap items-center justify-between gap-3 px-0 pb-2.5 pt-1">
               <div className="w-full sm:w-[260px]">
                 <SearchInput
@@ -133,7 +132,7 @@ export function ClientsPage() {
                     <TableHead scope="col" className="w-[14%]">{t.columns.code}</TableHead>
                     <TableHead scope="col" className="w-[16%]">{t.columns.engagements}</TableHead>
                     <TableHead scope="col" className="w-[22%]">{t.columns.lastReport}</TableHead>
-                    <TableHead scope="col" className="w-[14%]">
+                    <TableHead scope="col" className="row-actions-head w-[14%]">
                       <span className="sr-only">{t.columns.actions}</span>
                     </TableHead>
                   </TableRow>
@@ -155,7 +154,7 @@ export function ClientsPage() {
                           <Muted>{lastReport(engagements.rows, c.id)}</Muted>
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="row-actions text-right">
                         <RowMenu
                           label={t.rowActions(c.name)}
                           onEdit={() => setMode({ kind: 'edit', client: c })}

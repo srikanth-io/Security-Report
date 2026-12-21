@@ -1,3 +1,4 @@
+import { Check, Copy } from '../components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ui } from '@vapt/content';
@@ -196,16 +197,16 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
                 <div className="flex flex-wrap items-center gap-3">
                   {savedAt && <span className="text-xs text-muted-foreground">{t.saved(formatTime(savedAt))}</span>}
                   {canCopy && previous && (
-                    <Button
+                    <Button aria-label={t.copyFrom(previous.label)}
                       variant="outline"
-                      size="sm"
+                      size="icon-sm"
                       onClick={() => (draft[active].trim() ? setConfirmCopy(true) : copyFromPrevious())}
                     >
-                      {t.copyFrom(previous.label)}
+                      <Copy aria-hidden="true" />
                     </Button>
                   )}
-                  <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>
-                    {t.save}
+                  <Button size="icon-sm" aria-label={t.save} loading={save.isPending} onClick={() => save.mutate()}>
+                    <Check aria-hidden="true" />
                   </Button>
                 </div>
               )

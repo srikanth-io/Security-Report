@@ -43,7 +43,7 @@
     /* Fluid layout scale: grows with the viewport, clamped at both ends. */
     --page-gutter: clamp(16px, 4vw, 32px);
     --section-gap: clamp(14px, 1.6vw, 20px);
-    --card-pad: clamp(16px, 2vw, 22px);
+    --card-pad: 14px; /* one inner padding for every card (user decision 2026-12-21) */
     --fs-hero: clamp(26px, 2.2vw + 14px, 32px);
     --fs-title: clamp(20px, 1.2vw + 12px, 24px);
     --fs-stat: clamp(24px, 1.4vw + 14px, 30px);
@@ -378,4 +378,71 @@
   *::after {
     corner-shape: squircle;
   }
+}
+
+/* Card padding utilities, also defined here (not only in tailwind.config) so
+   they apply even when a running dev server has not reloaded the config. */
+@layer utilities {
+  .p-card { padding: var(--card-pad); }
+  .px-card { padding-left: var(--card-pad); padding-right: var(--card-pad); }
+  .pt-card { padding-top: var(--card-pad); }
+  .pb-card { padding-bottom: var(--card-pad); }
+}
+
+/* A card list that can grow long scrolls inside its card instead of
+   stretching the page. A little inline padding keeps hover lifts unclipped. */
+@layer utilities {
+  .card-scroll {
+    max-height: 22rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline: -4px;
+    padding: 2px 4px;
+  }
+}
+
+/* Row actions (edit / delete / open / menu) in a table's last cell take no
+   column width: the cell (`row-actions`) and its header (`row-actions-head`)
+   collapse to 0, so the neighbouring columns use that space. The actions float
+   over the right end of the row, on a fade in the row's hover colour, and show
+   only while the row is hovered or holds focus, or while their menu is open.
+   Touch screens (no hover) keep a normal, always-visible column. */
+@media (hover: hover) {
+  .row-actions-head,
+  .row-actions {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+  .row-actions {
+    position: relative;
+  }
+  .row-actions > * {
+    position: absolute;
+    right: 8px;
+    /* Centred without a transform, so the button's own press/hover
+       transforms still work. */
+    top: 0;
+    bottom: 0;
+    margin-block: auto;
+    height: fit-content;
+    padding-left: 24px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      color-mix(in srgb, rgb(var(--muted)) 50%, rgb(var(--card))) 24px
+    );
+    background-clip: padding-box;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  tr:hover .row-actions > *,
+  tr:focus-within .row-actions > *,
+  .row-actions > [data-state='open'],
+  .row-actions:has([data-state='open']) > * {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row-actions > * { transition: none; }
 }

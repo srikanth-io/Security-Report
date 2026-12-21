@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { reconApi } from '../lib/recon';
 import { ui } from '@vapt/content';
 import type { Round } from '../lib/types';
 import { Select } from './ui/select';
@@ -53,12 +55,21 @@ export function EngagementHeader({
   const t = ui.common;
   const active = rounds.find((r) => r.id === roundId);
   const metaText = meta.filter(Boolean).join(' · ');
+  // Enumerated item count beside the Enumeration tab (shares the tab's cache).
+  const enumQ = useQuery({ queryKey: ['enum-items', engagementId], queryFn: () => reconApi.items(engagementId), enabled: !!engagementId });
+  const enumCount = enumQ.data?.length ?? 0;
   return (
-    <div className="surface rounded-3xl px-[22px] pb-3 pt-5">
+    <div className="surface rounded-3xl p-card">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <h1 className="m-0 font-display text-[28px] font-bold tracking-[-0.03em]">{title}</h1>
-          {metaText && <div className="text-[13px] text-muted-foreground">{metaText}</div>}
+          {(metaText || active) && (
+            // Meta line, then the round status badge right after it.
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+              {metaText && <span>{metaText}</span>}
+              {active && <RoundBadge status={active.status} locked={active.status === 'issued'} />}
+            </div>
+          )}
         </div>
         {active && (
           <div className="flex items-center gap-2.5">
@@ -76,21 +87,25 @@ export function EngagementHeader({
                 ))}
               </Select>
             </div>
-            <RoundBadge status={active.status} locked={active.status === 'issued'} />
           </div>
         )}
       </div>
       <Tabs value={activeTab}>
-        <TabsList variant="plain" aria-label={t.engagementTabs.nav} className="w-fit max-w-full flex-wrap gap-1 rounded-xl bg-muted p-1">
+        <TabsList variant="plain" aria-label={t.engagementTabs.nav} className="flex w-full flex-wrap gap-1 rounded-xl bg-muted p-1">
           {ENGAGEMENT_TABS.map((key) => (
             <TabsTrigger
               key={key}
               value={key}
               asChild
-              className="h-[34px] rounded-md px-3.5 text-[13px] font-semibold text-muted-foreground after:hidden hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+              className="h-[34px] flex-1 rounded-md px-3.5 text-[13px] font-semibold text-muted-foreground after:hidden hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
             >
               <Link to={engagementTabHref(engagementId, key, roundId || undefined)} className="no-underline">
                 {t.engagementTabs[key]}
+                {key === 'enumeration' && enumCount > 0 && (
+                  <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-foreground/10 px-1.5 text-[11px] font-semibold tabular-nums" aria-hidden="true">
+                    {enumCount}
+                  </span>
+                )}
               </Link>
             </TabsTrigger>
           ))}

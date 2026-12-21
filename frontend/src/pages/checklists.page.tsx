@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2 } from '../components/icons';
+import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2, Check, Eye, X } from '../components/icons';
 import { ui } from '@vapt/content';
 import { ApiError, api } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -63,9 +63,8 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
   });
 
   const create = (
-    <Button onClick={() => onOpen('new')}>
+    <Button size="icon" aria-label={t.create} onClick={() => onOpen('new')}>
       <Plus aria-hidden="true" />
-      {t.create}
     </Button>
   );
 
@@ -86,7 +85,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
         ) : (
           <div className="m-stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
             {listQ.data.map((c) => (
-              <Card key={c.id} className="m-lift flex flex-col gap-3 p-[18px]">
+              <Card key={c.id} className="m-lift flex flex-col gap-3 p-card">
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
@@ -114,8 +113,8 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
                         </Button>
                       </Tooltip>
                     )}
-                    <Button variant="outline" size="sm" onClick={() => onOpen(c.id)}>
-                      {c.builtIn ? t.view : t.edit}
+                    <Button aria-label={c.builtIn ? t.view : t.edit} variant="outline" size="icon-sm" onClick={() => onOpen(c.id)}>
+                      <Eye aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
@@ -212,13 +211,12 @@ function ChecklistEditor({ id, onClose }: { id: string | null; onClose: () => vo
     });
 
   const actions = readOnly ? (
-    <Button onClick={() => duplicate.mutate()} disabled={duplicate.isPending}>
+    <Button size="icon" aria-label={t.duplicate} onClick={() => duplicate.mutate()} disabled={duplicate.isPending}>
       <Copy aria-hidden="true" />
-      {t.duplicate}
     </Button>
   ) : (
-    <Button onClick={() => save.mutate()} disabled={!valid || save.isPending}>
-      {e.save}
+    <Button size="icon" aria-label={e.save} onClick={() => save.mutate()} disabled={!valid || save.isPending}>
+      <Check aria-hidden="true" />
     </Button>
   );
 
@@ -246,9 +244,8 @@ function ChecklistEditor({ id, onClose }: { id: string | null; onClose: () => vo
           description={e.itemsHint}
           action={
             !readOnly && (
-              <Button variant="outline" size="sm" onClick={() => setItems((l) => [...l, blankItem(l.length + 1)])}>
+              <Button aria-label={e.addItem} variant="outline" size="icon-sm" onClick={() => setItems((l) => [...l, blankItem(l.length + 1)])}>
                 <Plus aria-hidden="true" />
-                {e.addItem}
               </Button>
             )
           }
@@ -319,8 +316,8 @@ function ChecklistEditor({ id, onClose }: { id: string | null; onClose: () => vo
         </SectionCard>
         {!readOnly && (
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose}>
-              {ui.common.actions.cancel}
+            <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
+              <X aria-hidden="true" />
             </Button>
             {actions}
           </div>

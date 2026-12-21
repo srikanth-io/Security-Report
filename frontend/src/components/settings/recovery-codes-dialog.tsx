@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Copy, Download } from '../icons';
+import { Copy, Download, RefreshCw, Check, X } from '../icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
@@ -102,16 +102,14 @@ export function RecoveryCodesDialog({
                 ))}
               </ul>
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" size="sm" onClick={() => void copy()}>
+                <Button aria-label={t.copy} variant="outline" size="icon-sm" onClick={() => void copy()}>
                   <Copy aria-hidden="true" />
-                  {t.copy}
                 </Button>
-                <Button variant="outline" size="sm" onClick={download}>
+                <Button aria-label={t.download} variant="outline" size="icon-sm" onClick={download}>
                   <Download aria-hidden="true" />
-                  {t.download}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setConfirmOpen(true)}>
-                  {t.generate}
+                <Button aria-label={t.generate} variant="ghost" size="icon-sm" onClick={() => setConfirmOpen(true)}>
+                  <RefreshCw aria-hidden="true" />
                 </Button>
               </div>
               <Checkbox label={t.saved} checked={saved} onChange={(e) => setSaved(e.target.checked)} />
@@ -122,8 +120,8 @@ export function RecoveryCodesDialog({
                 {t.hiddenBody}
               </Alert>
               <div>
-                <Button variant="outline" size="sm" onClick={() => setConfirmOpen(true)}>
-                  {t.generate}
+                <Button aria-label={t.generate} variant="outline" size="icon-sm" onClick={() => setConfirmOpen(true)}>
+                  <RefreshCw aria-hidden="true" />
                 </Button>
               </div>
             </>
@@ -131,12 +129,12 @@ export function RecoveryCodesDialog({
 
           <DialogFooter>
             {codes ? (
-              <Button disabled={!saved} onClick={onClose}>
-                {t.done}
+              <Button size="icon" aria-label={t.done} disabled={!saved} onClick={onClose}>
+                <Check aria-hidden="true" />
               </Button>
             ) : (
-              <Button variant="outline" onClick={onClose}>
-                {ui.common.actions.close}
+              <Button size="icon" aria-label={ui.common.actions.close} variant="outline" onClick={onClose}>
+                <X aria-hidden="true" />
               </Button>
             )}
           </DialogFooter>

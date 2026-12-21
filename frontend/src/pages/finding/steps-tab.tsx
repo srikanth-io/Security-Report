@@ -48,13 +48,12 @@ export function StepsTab({
         description={t.hint}
         action={
           !locked && (
-            <Button
+            <Button aria-label={t.add}
               variant="outline"
-              size="sm"
+              size="icon-sm"
               onClick={() => set({ steps: [...steps, { order: steps.length + 1, text: '', command: '' }] })}
             >
               <Plus aria-hidden="true" />
-              {t.add}
             </Button>
           )
         }

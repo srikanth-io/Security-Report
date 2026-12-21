@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, FileText, Lock } from './icons';
+import { ChevronLeft, FileText, Lock, RefreshCw, ArrowLeft, ArrowRight } from './icons';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
 import { Card } from './ui/card';
@@ -130,7 +130,7 @@ export function Stack({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 /** Stat card (LC28): label, big Space Grotesk number, small note. */
 export function StatCard({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <Card className="p-3.5">
+    <Card className="p-card">
       <div className="text-[13px] text-muted-foreground">{label}</div>
       <div className="break-words font-display text-[length:var(--fs-stat)] font-bold leading-[1.2]">
         {typeof value === 'number' ? <CountUp value={value} /> : value}
@@ -181,8 +181,8 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry?: (
         {message ?? ui.common.state.loadFailedBody}
       </Alert>
       {onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          {ui.common.actions.retry}
+        <Button aria-label={ui.common.actions.retry} variant="outline" size="icon-sm" onClick={onRetry}>
+          <RefreshCw aria-hidden="true" />
         </Button>
       )}
     </div>
@@ -304,11 +304,11 @@ export function Pager({
       <Muted>{ui.common.state.showing(shown, total)}</Muted>
       {pageCount > 1 && (
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="sm" disabled={page <= 0} onClick={() => onPage(page - 1)}>
-            {ui.common.actions.previous}
+          <Button aria-label={ui.common.actions.previous} variant="outline" size="icon-sm" disabled={page <= 0} onClick={() => onPage(page - 1)}>
+            <ArrowLeft aria-hidden="true" />
           </Button>
-          <Button variant="outline" size="sm" disabled={page >= pageCount - 1} onClick={() => onPage(page + 1)}>
-            {ui.common.actions.next}
+          <Button aria-label={ui.common.actions.next} variant="outline" size="icon-sm" disabled={page >= pageCount - 1} onClick={() => onPage(page + 1)}>
+            <ArrowRight aria-hidden="true" />
           </Button>
         </div>
       )}

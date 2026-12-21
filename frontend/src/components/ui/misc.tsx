@@ -1,8 +1,10 @@
 import * as React from 'react';
+import { useLoaderPresence } from '../../lib/loader-presence';
 import { cn } from '../../lib/utils';
 
 /** Skeleton (LC23): mirrors the final layout while data loads. */
 export function Skeleton({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  useLoaderPresence();
   return <div aria-hidden="true" className={cn('sk', className)} style={style} />;
 }
 

@@ -14,7 +14,7 @@ export type RoundSnapshot = {
   severity: string;
   cvssScore: number;
   cvssVector: string;
-  finding?: { id: string; code: string; title: string };
+  finding?: { id: string; code: string; title: string; owaspTop10?: string | null };
 };
 
 export const COUNTED_SEVERITIES = ['Critical', 'High', 'Medium', 'Low'] as const;

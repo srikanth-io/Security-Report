@@ -1,25 +1,26 @@
 // Dashboard (screens 02 and 02a). Four stat cards, the severity chart (click a
-// slice or trend area to list its findings), the engagements table,
-// then Recent activity and Needs attention. Everything is derived from
+// slice or trend area to list its findings) beside Needs attention, then
+// Overdue fixes, Testing windows, Coverage progress and the OWASP heatmap
+// (components/home/dashboard-insights.tsx), Round status, the engagements table. Everything is derived from
 // existing endpoints; blocking checks come from /rounds/:id/validate for
 // each draft round.
 import { lazy, Suspense, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, Users } from '../components/icons';
+import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, TriangleAlert, Users, Eye } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import { Button } from '../components/ui/button';
 import { Select } from '../components/ui/select';
 import { Card, CardDescription, CardTitle, SectionCard } from '../components/ui/card';
-import { Alert } from '../components/ui/alert';
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Mono, Muted, Page, PageHeader, Stack, StatCard } from '../components/page';
 import { engagementTabHref } from '../components/engagement-header';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
 import { COUNTED_SEVERITIES, useEngagementRows, type EngagementRow } from '../components/home/use-engagement-rows';
 import { SeverityDonut } from '../components/home/severity-donut';
+import { CoverageProgressCard, OverdueFixesCard, OwaspHeatmapCard, TestingWindowsCard } from '../components/home/dashboard-insights';
 import type { ChartSeverity } from '../components/home/chart-colors';
 import { Sheet, SheetContent } from '../components/ui/sheet';
 import { SeverityBadge } from '../components/severity-badge';
@@ -41,10 +42,9 @@ export function DashboardPage() {
 
   const empty = !isLoading && !isError && rows.length === 0;
   const newEngagement = (
-    <Button asChild>
+    <Button size="icon" aria-label={ui.home.newEngagementAction} asChild>
       <Link to="/engagements/new" className="no-underline">
         <Plus aria-hidden="true" />
-        {ui.home.newEngagementAction}
       </Link>
     </Button>
   );
@@ -59,18 +59,21 @@ export function DashboardPage() {
         ) : (
           <>
             <Stats rows={rows} loading={isLoading || detailsLoading} />
-            {/* Wrapping flex row: the severity chart (wide) beside Needs
-                attention, Round status on its own row. Each card is as tall as
-                its content; a card that renders nothing leaves an :empty
-                wrapper, which is hidden, and its neighbour takes the width. */}
-            <div className="flex flex-wrap items-start gap-4">
-              <div className="min-w-0 flex-[3_1_520px] empty:hidden">
+            {/* Two stacked columns, so a short card never leaves a hole beside a
+                tall one. The row stretches both columns to the same height and
+                the last card in each grows to fill it, so the bottoms line up.
+                A card with nothing to show renders null; an all-empty column is
+                :empty and hidden, and the other takes the full width. */}
+            <div className="flex flex-wrap items-stretch gap-4">
+              <div className="flex min-w-0 flex-col gap-4 empty:hidden [&>*:last-child]:flex-1 flex-[3_1_520px]">
                 <SeverityChart rows={rows} loading={isLoading || detailsLoading} />
+                <OwaspHeatmapCard rows={rows} loading={isLoading || detailsLoading} />
               </div>
-              <div className="min-w-0 flex-[2_1_320px] empty:hidden">
+              <div className="flex min-w-0 flex-col gap-4 empty:hidden [&>*:last-child]:flex-1 flex-[2_1_320px]">
                 <NeedsAttention rows={rows} loading={isLoading || detailsLoading} />
-              </div>
-              <div className="min-w-0 basis-full empty:hidden">
+                <OverdueFixesCard rows={rows} loading={isLoading || detailsLoading} />
+                <TestingWindowsCard rows={rows} loading={isLoading || detailsLoading} />
+                <CoverageProgressCard rows={rows} loading={isLoading || detailsLoading} />
                 <RoundStatusCard rows={rows} loading={isLoading || detailsLoading} />
               </div>
             </div>
@@ -87,10 +90,9 @@ export function DashboardPage() {
                   body={t.empty.body}
                   actions={
                     <>
-                      <Button asChild variant="outline">
+                      <Button size="icon" aria-label={t.empty.addClient} asChild variant="outline">
                         <Link to="/clients" className="no-underline">
                           <Users aria-hidden="true" />
-                          {t.empty.addClient}
                         </Link>
                       </Button>
                       {newEngagement}
@@ -121,18 +123,34 @@ function RoundStatusCard({ rows, loading }: { rows: EngagementRow[]; loading: bo
   const draft = withRound.filter((r) => r.round?.status === 'draft').length;
   const issued = withRound.length - draft;
   const awaiting = rows.reduce((n, r) => n + r.awaitingRetest, 0);
+  // Second row: retests under way, findings closed in the current rounds,
+  // and every report issued so far (all rounds, not only the current one).
+  const retests = withRound.filter((r) => r.round?.status === 'draft' && r.round.kind === 'retest').length;
+  const closed = withRound.reduce((n, r) => n + r.snapshots.filter((x) => x.status === 'Closed').length, 0);
+  const reports = rows.reduce((n, r) => n + r.rounds.filter((x) => x.status === 'issued').length, 0);
+  const tiles: Array<[string, number]> = [
+    [s.draft, draft],
+    [s.issued, issued],
+    [s.awaiting, awaiting],
+    [s.retests, retests],
+    [s.closed, closed],
+    [s.reports, reports],
+  ];
   if (!loading && withRound.length === 0) return null;
   return (
-    <SectionCard title={s.title} description={s.description}>
+    <SectionCard title={s.title} description={s.description} className="flex flex-col">
       {loading ? (
         <Skeleton className="h-[120px] rounded-xl" />
       ) : withRound.length === 0 ? (
         <Muted>{s.empty}</Muted>
       ) : (
-        <dl className="grid grid-cols-3 gap-3 text-sm">
-          <div className="rounded-lg border border-border p-3"><dt className="text-muted-foreground">{s.draft}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{draft}</dd></div>
-          <div className="rounded-lg border border-border p-3"><dt className="text-muted-foreground">{s.issued}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{issued}</dd></div>
-          <div className="rounded-lg border border-border p-3"><dt className="text-muted-foreground">{s.awaiting}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{awaiting}</dd></div>
+        <dl className="grid flex-1 auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,110px),1fr))] gap-3 text-sm">
+          {tiles.map(([label, n]) => (
+            <div key={label} className="flex flex-col justify-between gap-2 rounded-lg border border-border p-3">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">{n}</dd>
+            </div>
+          ))}
         </dl>
       )}
     </SectionCard>
@@ -153,11 +171,17 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
   if (!loading && rows.length === 0) return null;
 
   return (
-    <Card className="flex flex-col gap-6 border border-border p-3">
+    <Card className="flex flex-col gap-6 border border-border p-card">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="flex min-w-[200px] flex-1 flex-col gap-2">
           <CardTitle>{view === 'trend' ? t.trend.title : b.title}</CardTitle>
-          <CardDescription>{view === 'trend' ? t.trend.description : b.description}</CardDescription>
+          <CardDescription>
+            {view === 'trend'
+              ? t.trend.description
+              : scoped.length === 1 && scoped[0].round
+                ? b.fromRound(scoped[0].round.label, scoped[0].round.status === 'draft')
+                : b.description}
+          </CardDescription>
         </div>
         {/* One row: engagement picker on the left, icon view toggle on the right. */}
         <div className="flex shrink-0 flex-nowrap items-center gap-3">
@@ -201,9 +225,6 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
         ) : (
           <>
             <SeverityDonut slices={totals} total={total} unit={b.unit} onSelect={setSelected} />
-            {scoped.length === 1 && scoped[0].round && (
-              <div className="mt-3"><Muted>{`${scoped[0].round.label} · ${scoped[0].round.status}`}</Muted></div>
-            )}
           </>
         )}
       </div>
@@ -300,8 +321,12 @@ function Stats({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
 }
 
 
+const ATTENTION_DEFAULT = 3;
+const ATTENTION_CHECKS = 3;
+
 function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const a = t.attention;
+  const [showAll, setShowAll] = useState(false);
   const drafts = rows.filter((r) => r.round?.status === 'draft');
   const validations = useQueries({
     queries: drafts.map((r) => ({
@@ -312,41 +337,89 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
 
   const alerts = drafts.flatMap((row, i) => {
     const blocking = validations[i]?.data?.blocking ?? [];
-    const first = blocking[0];
-    if (!first) return [];
-    const named = first.entity === 'finding' || first.entity === 'snapshot' ? first.label ?? null : null;
+    const warnings = validations[i]?.data?.warnings ?? [];
+    if (blocking.length === 0) return [];
     return [
       {
         key: row.round!.id,
         to: engagementTabHref(row.engagement.id, 'preview', row.round!.id),
-        title: a.blocking(row.engagement.title, row.round!.label, blocking.length),
-        detail: a.detail(named, codeToText(first.code, a.unknownCheck)),
+        engagement: row.engagement.title,
+        client: row.engagement.client?.name,
+        round: row.round!.label,
+        blocking,
+        warnings: warnings.length,
+        checks: blocking.slice(0, ATTENTION_CHECKS).map((c) => {
+          const named = c.entity === 'finding' || c.entity === 'snapshot' ? c.label ?? null : null;
+          return a.detail(named, codeToText(c.code, a.unknownCheck));
+        }),
       },
     ];
   });
+  // Most blocking checks first.
+  alerts.sort((x, y) => y.blocking.length - x.blocking.length);
   const checking = loading || validations.some((q) => q.isLoading);
   if (!checking && alerts.length === 0) return null;
+  const shown = showAll ? alerts : alerts.slice(0, ATTENTION_DEFAULT);
 
   return (
-    <SectionCard title={a.title}>
+    <SectionCard title={a.title} description={alerts.length > 0 ? a.summary(alerts.length) : undefined}>
       {checking && alerts.length === 0 ? (
         <div role="status" aria-label={a.loading} className="flex flex-col gap-2.5">
           <Skeleton className="h-[68px] rounded-xl" />
         </div>
-      ) : alerts.length === 0 ? (
-        <Alert variant="info" title={a.clearTitle}>
-          {drafts.length > 0 ? a.clearBody : undefined}
-        </Alert>
       ) : (
-        <div className="flex flex-col gap-2.5">
-          {alerts.map((x) => (
-            <Link key={x.key} to={x.to} className="rounded-xl no-underline">
-              <Alert variant="caution" title={x.title}>
-                {x.detail}
-              </Alert>
-            </Link>
-          ))}
-        </div>
+        <>
+          <ul className="card-scroll m-stagger m-0 flex list-none flex-col gap-2.5 p-0">
+            {shown.map((x) => (
+              <li key={x.key}>
+                <Link
+                  to={x.to}
+                  className="m-lift flex gap-3 rounded-xl bg-[color-mix(in_srgb,rgb(var(--c-high))_8%,rgb(var(--card)))] p-3 text-foreground no-underline hover:bg-[color-mix(in_srgb,rgb(var(--c-high))_13%,rgb(var(--card)))]"
+                >
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-sev-high/13 text-sev-high">
+                    <TriangleAlert className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    {/* Line 1: engagement. Line 2: round and counts. */}
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 break-words text-sm font-semibold">{x.engagement}</span>
+                      <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                      {x.client && <span className="text-muted-foreground">{x.client}</span>}
+                      {x.client && <span className="text-muted-foreground" aria-hidden>·</span>}
+                      <Mono className="text-muted-foreground">{x.round}</Mono>
+                      <span className="text-muted-foreground" aria-hidden>·</span>
+                      <span className="font-semibold text-sev-high">{a.blockingCount(x.blocking.length)}</span>
+                      {x.warnings > 0 && (
+                        <>
+                          <span className="text-muted-foreground" aria-hidden>·</span>
+                          <span className="text-muted-foreground">{a.warningCount(x.warnings)}</span>
+                        </>
+                      )}
+                    </div>
+                    <ul className="mt-2 flex list-none flex-col gap-1 p-0 text-xs text-foreground/85">
+                      {x.checks.map((c, i) => (
+                        <li key={i} className="flex gap-1.5">
+                          <span className="mt-[5px] size-1.5 shrink-0 rounded-full bg-sev-high" aria-hidden />
+                          <span className="min-w-0 break-words">{c}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {x.blocking.length > ATTENTION_CHECKS && (
+                      <div className="mt-1.5 text-xs font-medium text-muted-foreground">{a.moreChecks(x.blocking.length - ATTENTION_CHECKS)}</div>
+                    )}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {alerts.length > ATTENTION_DEFAULT && (
+            <Button aria-label={showAll ? a.showLess : a.showAll(alerts.length)} variant="ghost" size="icon-sm" className="mt-2 w-full" onClick={() => setShowAll((v) => !v)}>
+              <Eye aria-hidden="true" />
+            </Button>
+          )}
+        </>
       )}
     </SectionCard>
   );

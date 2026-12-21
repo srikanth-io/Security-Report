@@ -4,7 +4,7 @@
 // image and hands it back for upload. No library: one <img> moved by a
 // transform, and one canvas draw on save.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react';
-import { ZoomIn, ZoomOut } from '../icons';
+import { ZoomIn, ZoomOut, Check, X } from '../icons';
 import { ui } from '@vapt/content';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -202,11 +202,11 @@ export function AvatarCropDialog({
         <p className="m-0 text-center text-xs text-muted-foreground">{t.hint}</p>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel} disabled={saving}>
-            {ui.common.actions.cancel}
+          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onCancel} disabled={saving}>
+            <X aria-hidden="true" />
           </Button>
-          <Button onClick={save} loading={saving} disabled={!natural}>
-            {t.save}
+          <Button size="icon" aria-label={t.save} onClick={save} loading={saving} disabled={!natural}>
+            <Check aria-hidden="true" />
           </Button>
         </DialogFooter>
       </DialogContent>

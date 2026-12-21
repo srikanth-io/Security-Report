@@ -90,6 +90,10 @@ type AnimatedComponent = React.ForwardRefExoticComponent<
 >;
 
 const TRIGGER = 'button, a, label, summary, [role="menuitem"], [role="tab"], [role="option"], [role="button"], [data-icon-trigger]';
+// An icon outside any control animates with the nearest element or section
+// that holds it (a list row, table row, alert, status block or card), so
+// hovering or clicking that section plays its icon.
+const SECTION = 'li, tr, [role="row"], [role="alert"], [role="status"], [role="group"], dl > div, .surface, section, article';
 // A width/height/size utility in className means "fill this box".
 const SIZED = /(^|\s)(!?)(size|h|w)-/;
 
@@ -106,9 +110,17 @@ function animatedIcon(Animated: AnimatedComponent, name: string): IconComponent 
     React.useEffect(() => {
       const el = host.current;
       if (!el) return;
-      const target = (el.parentElement?.closest(TRIGGER) as HTMLElement | null) ?? el;
+      const target =
+        (el.parentElement?.closest(TRIGGER) as HTMLElement | null) ??
+        (el.parentElement?.closest(SECTION) as HTMLElement | null) ??
+        el;
       const start = () => handle.current?.startAnimation();
       const stop = () => handle.current?.stopAnimation();
+      // A click (or tap) replays the animation from the start.
+      const replay = () => {
+        stop();
+        requestAnimationFrame(start);
+      };
       const onFocus = (e: FocusEvent) => {
         if ((e.target as HTMLElement | null)?.matches?.(':focus-visible')) start();
       };
@@ -116,7 +128,9 @@ function animatedIcon(Animated: AnimatedComponent, name: string): IconComponent 
       target.addEventListener('mouseleave', stop);
       target.addEventListener('focusin', onFocus);
       target.addEventListener('focusout', stop);
+      target.addEventListener('click', replay);
       return () => {
+        target.removeEventListener('click', replay);
         target.removeEventListener('mouseenter', start);
         target.removeEventListener('mouseleave', stop);
         target.removeEventListener('focusin', onFocus);

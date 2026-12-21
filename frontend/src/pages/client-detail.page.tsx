@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { FolderOpen, Plus } from '../components/icons';
+import { FolderOpen, Plus, Pencil } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import type { Client } from '../lib/types';
@@ -58,10 +58,9 @@ export function ClientDetailPage() {
   }
 
   const newEngagement = (
-    <Button asChild>
+    <Button size="icon" aria-label={ui.home.newEngagementAction} asChild>
       <Link to={`/engagements/new?clientId=${id}`} className="no-underline">
         <Plus aria-hidden="true" />
-        {ui.home.newEngagementAction}
       </Link>
     </Button>
   );
@@ -75,8 +74,8 @@ export function ClientDetailPage() {
           subtitle={t.subtitle(client.shortCode, isLoading ? client._count?.engagements ?? 0 : rows.length)}
           actions={
             <>
-              <Button variant="outline" onClick={() => setEditing(true)}>
-                {ui.common.actions.edit}
+              <Button variant="outline" size="icon" aria-label={ui.common.actions.edit} onClick={() => setEditing(true)}>
+                <Pencil aria-hidden="true" />
               </Button>
               {newEngagement}
             </>

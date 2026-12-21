@@ -1,4 +1,4 @@
-import { EyeOff, FileText, Trash2 } from './icons';
+import { EyeOff, FileText, Trash2, Eye } from './icons';
 import { ui } from '@vapt/content';
 import type { EvidenceRow } from '../lib/types';
 import { cn } from '../lib/utils';
@@ -120,7 +120,7 @@ export function EvidenceTile({
   }
 
   return (
-    <div className="surface flex min-w-0 flex-col gap-2 rounded-2xl p-3.5">
+    <div className="surface flex min-w-0 flex-col gap-2 rounded-2xl p-card">
       {thumb}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PhaseBadge phase={phase} round={roundLabel} />
@@ -153,8 +153,8 @@ export function EvidenceTile({
       )}
       <div className="flex flex-wrap items-center gap-3">
         {onView && (
-          <Button variant="outline" size="sm" onClick={onView}>
-            {t.view}
+          <Button aria-label={t.view} variant="outline" size="icon-sm" onClick={onView}>
+            <Eye aria-hidden="true" />
           </Button>
         )}
         {editable && onPhase && (

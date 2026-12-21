@@ -5,7 +5,7 @@
 import { useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { BookOpen, Plus, Trash2 } from '../components/icons';
+import { BookOpen, Plus, Trash2, Check, Pencil, X } from '../components/icons';
 import { scoreVector, severityFromScore } from '@vapt/shared';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
@@ -24,7 +24,7 @@ import { Alert } from '../components/ui/alert';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Skeleton } from '../components/ui/misc';
-import { EmptyState, ErrorState, Field, Muted, Page, PageHeader, Stack, type Crumb } from '../components/page';
+import { EmptyState, ErrorState, Field, Page, PageHeader, Stack, type Crumb } from '../components/page';
 import { PageLoader } from '../components/math-loader';
 import { SeverityBadge } from '../components/severity-badge';
 import { ArrayEditor } from '../components/array-editor';
@@ -121,10 +121,9 @@ function LibraryGrid({
   }, [rows, search, owasp, severity]);
 
   const newTemplate = (
-    <Button asChild>
+    <Button size="icon" aria-label={t.newTemplate} asChild>
       <Link to={editorHref(NEW)} className="no-underline">
         <Plus aria-hidden="true" />
-        {t.newTemplate}
       </Link>
     </Button>
   );
@@ -181,7 +180,7 @@ function LibraryGrid({
                   ))}
                 </Select>
               </div>
-              <Muted>{t.count(filtered.length)}</Muted>
+              <Badge dot={false}>{t.count(filtered.length)}</Badge>
             </div>
 
             {filtered.length === 0 ? (
@@ -189,7 +188,7 @@ function LibraryGrid({
                 title={t.noMatch.title}
                 body={t.noMatch.body}
                 actions={
-                  <Button
+                  <Button size="icon" aria-label={t.noMatch.clear}
                     variant="outline"
                     onClick={() => {
                       setSearch('');
@@ -197,7 +196,7 @@ function LibraryGrid({
                       setSeverity('');
                     }}
                   >
-                    {t.noMatch.clear}
+                    <X aria-hidden="true" />
                   </Button>
                 }
               />
@@ -223,7 +222,7 @@ function LibraryCard({ row, onUse }: { row: LibraryFinding; onUse: () => void })
   const code = owaspCode(row.owaspTop10);
   const cwe = (row.cweIds ?? []).join(', ');
   return (
-    <Card className="flex min-w-0 flex-col gap-2.5 p-3">
+    <Card className="flex min-w-0 flex-col gap-2.5 p-card">
       {(severity || code) && (
         <div className="flex flex-wrap items-center gap-3">
           {severity && <SeverityBadge severity={severity} />}
@@ -233,12 +232,12 @@ function LibraryCard({ row, onUse }: { row: LibraryFinding; onUse: () => void })
       <div className="font-medium">{row.title}</div>
       {cwe && <span className="text-xs text-muted-foreground">{cwe}</span>}
       <div className="mt-auto flex flex-wrap items-center gap-3">
-        <Button variant="outline" size="sm" onClick={onUse}>
-          {t.use}
+        <Button aria-label={t.use} variant="outline" size="icon-sm" onClick={onUse}>
+          <Check aria-hidden="true" />
         </Button>
-        <Button asChild variant="ghost" size="sm">
+        <Button asChild variant="ghost" size="icon-sm" aria-label={ui.common.actions.edit}>
           <Link to={editorHref(row.id)} className="no-underline">
-            {ui.common.actions.edit}
+            <Pencil aria-hidden="true" />
           </Link>
         </Button>
       </div>
@@ -322,11 +321,11 @@ function UseInEngagementDialog({ template, onClose }: { template: LibraryFinding
         )}
         {error && <Alert variant="error" title={d.failed}>{error}</Alert>}
         <DialogFooter>
-          <Button variant="outline" onClick={close} disabled={add.isPending}>
-            {ui.common.actions.cancel}
+          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={close} disabled={add.isPending}>
+            <X aria-hidden="true" />
           </Button>
-          <Button disabled={!engagementId} loading={add.isPending} onClick={() => add.mutate()}>
-            {d.confirm}
+          <Button size="icon" aria-label={d.confirm} disabled={!engagementId} loading={add.isPending} onClick={() => add.mutate()}>
+            <Check aria-hidden="true" />
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -480,31 +479,32 @@ function TemplateForm({
           actions={
             <>
               {initial && (
-                <Button variant="ghost" onClick={() => setConfirmDelete(true)}>
+                <Button size="icon" aria-label={ui.common.actions.delete} variant="ghost" onClick={() => setConfirmDelete(true)}>
                   <Trash2 aria-hidden="true" />
-                  {ui.common.actions.delete}
                 </Button>
               )}
-              <Button asChild variant="outline">
+              <Button size="icon" aria-label={ui.common.actions.cancel} asChild variant="outline">
                 <Link to="/library" className="no-underline">
-                  {ui.common.actions.cancel}
+                  <X aria-hidden="true" />
                 </Link>
               </Button>
               <Button
+                size="icon"
+                aria-label={e.save}
                 loading={save.isPending}
                 onClick={() => {
                   setSubmitted(true);
                   if (valid) save.mutate();
                 }}
               >
-                {e.save}
+                <Check aria-hidden="true" />
               </Button>
             </>
           }
         />
 
         <div className="flex flex-wrap items-start gap-5">
-          <Card className="min-w-0 flex-[2_1_520px] p-3">
+          <Card className="min-w-0 flex-[2_1_520px] p-card">
             <Stack>
               <Field label={e.title} htmlFor="tpl-title" error={submitted && errors.title}>
                 <Input
@@ -567,13 +567,12 @@ function TemplateForm({
                     </div>
                   ))}
                   <div>
-                    <Button
+                    <Button aria-label={e.addRemediation}
                       variant="outline"
-                      size="sm"
+                      size="icon-sm"
                       onClick={() => setRemediation((list) => [...list, { priority: 'short-term', text: '' }])}
                     >
                       <Plus aria-hidden="true" />
-                      {e.addRemediation}
                     </Button>
                   </div>
                 </div>
@@ -581,7 +580,7 @@ function TemplateForm({
             </Stack>
           </Card>
 
-          <Card className="min-w-0 flex-[1_1_280px] p-3">
+          <Card className="min-w-0 flex-[1_1_280px] p-card">
             <div className="flex flex-col gap-3">
               <Field label={e.owaspTop10} htmlFor="tpl-owasp">
                 <Select id="tpl-owasp" value={owaspTop10} onChange={(ev) => setOwaspTop10(ev.target.value)}>

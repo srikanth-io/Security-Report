@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2 } from '../components/icons';
+import { Plus, Trash2, ArrowLeft, ArrowRight } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -155,11 +155,11 @@ export function NewEngagementPage() {
 
   const footer = (
     <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-      <Button variant="outline" onClick={() => (step === 0 ? navigate('/') : setStep(step - 1))}>
-        {ui.common.actions.back}
+      <Button size="icon" aria-label={ui.common.actions.back} variant="outline" onClick={() => (step === 0 ? navigate('/') : setStep(step - 1))}>
+        <ArrowLeft aria-hidden="true" />
       </Button>
-      <Button onClick={next} loading={create.isPending}>
-        {step === LAST_STEP ? t.create : ui.common.actions.continue}
+      <Button size="icon" aria-label={step === LAST_STEP ? t.create : ui.common.actions.continue} onClick={next} loading={create.isPending}>
+        <ArrowRight aria-hidden="true" />
       </Button>
     </div>
   );
@@ -172,7 +172,7 @@ export function NewEngagementPage() {
       <Stack>
         <PageHeader title={t.title} subtitle={t.subtitle} />
 
-        <Card className="p-3">
+        <Card className="p-card">
           <Stepper steps={t.steps} current={step} label={t.stepperLabel} />
         </Card>
 
@@ -208,13 +208,12 @@ export function NewEngagementPage() {
                       </Select>
                     )}
                   </Field>
-                  <Button
+                  <Button size="icon" aria-label={t.target.newClient}
                     variant="outline"
                     className={(show(0) && e0.client) || clients.data?.length === 0 ? 'mb-6' : undefined}
                     onClick={() => setClientDialog(true)}
                   >
                     <Plus aria-hidden="true" />
-                    {t.target.newClient}
                   </Button>
                 </div>
 
@@ -300,9 +299,8 @@ export function NewEngagementPage() {
                   );
                 })}
                 <div>
-                  <Button variant="outline" onClick={() => setAssets((list) => [...list, { name: '', url: '' }])}>
+                  <Button size="icon" aria-label={t.target.addAsset} variant="outline" onClick={() => setAssets((list) => [...list, { name: '', url: '' }])}>
                     <Plus aria-hidden="true" />
-                    {t.target.addAsset}
                   </Button>
                 </div>
               </Stack>

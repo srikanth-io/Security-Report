@@ -57,9 +57,8 @@ export function ArrayEditor({
       ))}
       {!disabled && (
         <div>
-          <Button variant="outline" size="sm" onClick={add}>
+          <Button aria-label={t.add} variant="outline" size="icon-sm" onClick={add}>
             <Plus aria-hidden="true" />
-            {t.add}
           </Button>
         </div>
       )}

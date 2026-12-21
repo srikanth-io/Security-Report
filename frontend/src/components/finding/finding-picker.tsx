@@ -1,3 +1,4 @@
+import { Check } from '../icons';
 import { useState } from 'react';
 import { ui } from '@vapt/content';
 import type { FindingListItem } from '../../lib/types';
@@ -64,13 +65,13 @@ export function FindingPicker({
           </ul>
         )}
         <DialogFooter>
-          <Button
+          <Button size="icon" aria-label={t.done}
             onClick={() => {
               setSearch('');
               onClose();
             }}
           >
-            {t.done}
+            <Check aria-hidden="true" />
           </Button>
         </DialogFooter>
       </DialogContent>

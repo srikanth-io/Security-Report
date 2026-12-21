@@ -1,0 +1,111 @@
+import { test, expect, settle } from './fixtures';
+
+test.describe('App shell and navigation', () => {
+  test('every top-level route renders its heading', async ({ page }) => {
+    const routes: Array<[string, string]> = [
+      ['/', 'Dashboard'],
+      ['/clients', 'Clients'],
+      ['/engagements', 'Engagements'],
+      ['/library', 'Library'],
+      ['/checklists', 'Checklists'],
+      ['/settings', 'Settings'],
+      ['/engagements/new', 'New engagement'],
+    ];
+    for (const [path, heading] of routes) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+    }
+  });
+
+  test('navbar links navigate', async ({ page }) => {
+    await page.goto('/');
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    for (const [link, heading] of [['Clients', 'Clients'], ['Library', 'Library'], ['Checklists', 'Checklists'], ['Dashboard', 'Dashboard']]) {
+      await nav.getByRole('link', { name: link }).click();
+      await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+    }
+  });
+
+  test('breadcrumb steps are links back to their pages', async ({ page }) => {
+    await page.goto('/settings/account');
+    const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });
+    await crumbs.getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/\/settings/);
+    await crumbs.getByRole('link', { name: 'Home' }).click();
+    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  });
+
+  test('theme toggle switches and persists across reloads', async ({ page }) => {
+    await page.goto('/');
+    const html = page.locator('html');
+    const before = (await html.getAttribute('class')) ?? '';
+    await page.getByRole('button', { name: 'Switch theme' }).click();
+    await expect.poll(async () => (await html.getAttribute('class')) ?? '').not.toBe(before);
+    const after = (await html.getAttribute('class')) ?? '';
+    await page.reload();
+    await expect.poll(async () => (await html.getAttribute('class')) ?? '').toBe(after);
+    await page.getByRole('button', { name: 'Switch theme' }).click();
+  });
+
+  test('command center opens with Ctrl+K, filters and navigates', async ({ page }) => {
+    await page.goto('/');
+    await settle(page);
+    await page.keyboard.press('Control+k');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('combobox').or(dialog.getByRole('textbox')).first().fill('library');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/library/);
+  });
+
+  test('command center opens from the search icon and closes with Escape', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open command center' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('profile menu opens and links to settings', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open profile menu' }).click();
+    await page.getByRole('menuitem', { name: /settings/i }).first().click();
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+  });
+
+  test('unknown route inside the app falls back safely', async ({ page }) => {
+    await page.goto('/engagements/does-not-exist');
+    await settle(page);
+    await expect(page.locator('main')).toBeVisible();
+  });
+
+  test('controls are not text-selectable, content is', async ({ page }) => {
+    await page.goto('/clients');
+    const btnSelect = await page.getByRole('button', { name: 'Add client' }).first().evaluate((el) => getComputedStyle(el).userSelect);
+    expect(btnSelect).toBe('none');
+    const h1Select = await page.getByRole('heading', { level: 1 }).evaluate((el) => getComputedStyle(el).userSelect);
+    expect(h1Select).not.toBe('none');
+  });
+
+  test('cards share one inner padding', async ({ page }) => {
+    await page.goto('/checklists');
+    await settle(page);
+    const pads = await page.locator('main .surface').evaluateAll((els) =>
+      els.filter((e) => e.closest('nav') === null && e.tagName !== 'HEADER').map((e) => getComputedStyle(e).paddingTop),
+    );
+    expect(pads.length).toBeGreaterThan(0);
+    for (const p of pads) expect(['14px', '4px', '0px']).toContain(p);
+  });
+});
+
+test.describe('Responsive layout', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('mobile: no horizontal overflow on main routes', async ({ page }) => {
+    for (const path of ['/', '/clients', '/engagements', '/library', '/checklists', '/settings/account', '/engagements/new']) {
+      await page.goto(path);
+      await settle(page);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `horizontal overflow on ${path}`).toBeLessThanOrEqual(1);
+    }
+  });
+});

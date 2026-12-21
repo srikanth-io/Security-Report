@@ -1,3 +1,4 @@
+import { Eye } from '../components/icons';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
@@ -109,8 +110,8 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
       title={t.noRoundTitle}
       body={t.noRoundBody}
       actions={
-        <Button asChild variant="outline">
-          <Link to={engagementTabHref(engagementId, 'overview')}>{t.openOverview}</Link>
+        <Button size="icon" aria-label={t.openOverview} asChild variant="outline">
+          <Link to={engagementTabHref(engagementId, 'overview')}><Eye aria-hidden="true" /></Link>
         </Button>
       }
     />

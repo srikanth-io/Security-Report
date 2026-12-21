@@ -1,3 +1,4 @@
+import { X, Check } from '../../components/icons';
 // Import test cases dialog (screen 09, "Import test cases"): a CSV or Excel
 // "Save as CSV" sheet with code, test case, phase, OWASP and result columns.
 // Headers are matched loosely, so the 162-case sheet or this app's own export
@@ -161,11 +162,11 @@ export function TestCaseImportDialog({
           <Muted className="text-[13px]">{t.columnsHint}</Muted>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            {ui.common.actions.cancel}
+          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+            <X aria-hidden="true" />
           </Button>
-          <Button onClick={run} disabled={!parsed?.rows.length || busy}>
-            {t.importSubmit(parsed?.rows.length ?? 0)}
+          <Button size="icon" aria-label={t.importSubmit(parsed?.rows.length ?? 0)} onClick={run} disabled={!parsed?.rows.length || busy}>
+            <Check aria-hidden="true" />
           </Button>
         </DialogFooter>
       </DialogContent>

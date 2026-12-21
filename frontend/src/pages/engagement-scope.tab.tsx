@@ -222,7 +222,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
 
   return (
     <Tabs defaultValue="assets" className="flex min-w-0 flex-col gap-4">
-      <div>
+      <div className="flex justify-end">
         <TabsList aria-label={t.sections}>
           {SECTIONS.map((s) => (
             <TabsTrigger key={s} value={s}>

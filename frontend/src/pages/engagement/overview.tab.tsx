@@ -1,7 +1,7 @@
 import { CorrectionChangesCard } from './correction-changes.card';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw } from '../../components/icons';
+import { RefreshCw, Check, Pencil, X, Plus } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { cn, codeToText } from '../../lib/utils';
@@ -300,16 +300,16 @@ function DocumentControl({
       action={
         editing ? (
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={cancel} disabled={save.isPending}>
-              {t.cancel}
+            <Button aria-label={t.cancel} variant="ghost" size="icon-sm" onClick={cancel} disabled={save.isPending}>
+              <X aria-hidden="true" />
             </Button>
-            <Button size="sm" onClick={submit} loading={save.isPending}>
-              {t.save}
+            <Button size="icon-sm" aria-label={t.save} onClick={submit} loading={save.isPending}>
+              <Check aria-hidden="true" />
             </Button>
           </div>
         ) : (
-          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-            {t.edit}
+          <Button variant="outline" size="icon-sm" aria-label={t.edit} onClick={() => setEditing(true)}>
+            <Pencil aria-hidden="true" />
           </Button>
         )
       }
@@ -429,8 +429,8 @@ function RoundsCard({
           title={t.emptyTitle}
           body={t.emptyBody}
           actions={
-            <Button onClick={() => createFirst.mutate()} loading={createFirst.isPending}>
-              {t.createFirst}
+            <Button size="icon" aria-label={t.createFirst} onClick={() => createFirst.mutate()} loading={createFirst.isPending}>
+              <Plus aria-hidden="true" />
             </Button>
           }
         />
@@ -476,12 +476,11 @@ function RoundsCard({
         })}
       </ol>
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={onStartRetest} disabled={blocked}>
+        <Button size="icon" aria-label={t.startRetest} onClick={onStartRetest} disabled={blocked}>
           <RefreshCw aria-hidden="true" />
-          {t.startRetest}
         </Button>
-        <Button variant="outline" onClick={onStartCorrection} disabled={blocked}>
-          {t.startCorrection}
+        <Button size="icon" aria-label={t.startCorrection} variant="outline" onClick={onStartCorrection} disabled={blocked}>
+          <Plus aria-hidden="true" />
         </Button>
       </div>
       {blocked && (

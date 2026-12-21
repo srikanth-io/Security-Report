@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { ui } from '@vapt/content';
+import { useLoaderPresence } from '../lib/loader-presence';
 import { cn } from '../lib/utils';
 
 // Spiral loader: an Archimedean spiral traced by 140 particles whose trail
@@ -33,11 +34,15 @@ export function MathLoader({
   size = 96,
   label = ui.common.state.loading,
   className,
+  global = false,
 }: {
   size?: number;
   label?: string;
   className?: string;
+  /** The global API overlay's own loader: does not count as a local loader. */
+  global?: boolean;
 }) {
+  useLoaderPresence(!global);
   const groupRef = React.useRef<SVGGElement>(null);
 
   React.useEffect(() => {

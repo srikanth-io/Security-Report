@@ -12,8 +12,9 @@ import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { useToast } from '../../providers/toast.provider';
 
 /**
- * Danger zone on the Overview tab. Deleting an engagement is refused by the
- * server once any round is issued, so the button is disabled in that case.
+ * Danger zone on the Overview tab. Every engagement can be deleted (user
+ * decision 2026-12-21), issued rounds included; with an issued round the card
+ * and the confirmation say that the issued reports and their PDFs go too.
  */
 export function DeleteEngagementCard({
   engagement,
@@ -46,17 +47,16 @@ export function DeleteEngagementCard({
   return (
     <SectionCard title={t.title} description={t.description}>
       <div className="flex flex-col items-start gap-3">
-        {hasIssuedRound && <div className="text-xs text-muted-foreground">{t.blocked}</div>}
-        <Button variant="destructive" disabled={hasIssuedRound} onClick={() => setOpen(true)}>
+        {hasIssuedRound && <div className="text-xs font-medium text-sev-high">{t.issuedWarning}</div>}
+        <Button size="icon" aria-label={t.action} variant="destructive" onClick={() => setOpen(true)}>
           <Trash2 aria-hidden="true" />
-          {t.action}
         </Button>
       </div>
       <ConfirmDialog
         open={open}
         onOpenChange={(o) => !remove.isPending && setOpen(o)}
         title={t.confirmTitle(engagement.title)}
-        description={t.confirmBody}
+        description={hasIssuedRound ? t.confirmBodyIssued : t.confirmBody}
         confirmLabel={t.confirm}
         cancelLabel={ui.common.actions.cancel}
         loading={remove.isPending}

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Copy, ListChecks, Play, Plus, Radar, RefreshCw, Square, Trash2 } from '../components/icons';
+import { Copy, ListChecks, Play, Plus, Radar, RefreshCw, Square, Trash2, ArrowRight, X } from '../components/icons';
 import { ui } from '@vapt/content';
 import { ApiError, api } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
@@ -36,6 +36,7 @@ import { FileDrop } from '../components/file-drop';
 import { EmptyState, Field, Mono, Muted, Stack } from '../components/page';
 import { engagementTabHref } from '../components/engagement-header';
 import { relativeTime } from '../components/home/format';
+import { formatDateTime } from '../components/finding/format';
 import { ApplyChecklistDialog } from './checklists/apply-checklist-dialog';
 
 const r = ui.recon;
@@ -78,24 +79,33 @@ export function EnumerationTab({ engagementId }: { engagementId: string }) {
 
   return (
     <Stack>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Muted>{itemsQ.isLoading ? t.loading : t.summary(items.length)}</Muted>
-        <Button variant="outline" onClick={() => setApplyOpen(true)} disabled={items.length === 0}>
-          <ListChecks aria-hidden="true" />
-          {t.toChecklist}
-        </Button>
-      </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] items-start gap-4">
-        <RunPanel engagementId={engagementId} onStarted={() => qc.invalidateQueries({ queryKey: ['enum-runs', engagementId] })} />
-        <RunsPanel engagementId={engagementId} runs={runsQ.data} loading={runsQ.isLoading} />
-        <ImportPanel engagementId={engagementId} onDone={refresh} />
-        <AddPanel engagementId={engagementId} onDone={refresh} />
+      {/* Two stacked columns stretched to one height, so no card leaves a
+          hole: left Run a tool + Import, right Runs + Add manually. Runs grows
+          to fill the right column (its list scrolls when long) and Import's
+          drop zone grows to fill the left one. */}
+      <div className="flex flex-wrap items-stretch gap-4">
+        <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-4">
+          <RunPanel engagementId={engagementId} onStarted={() => qc.invalidateQueries({ queryKey: ['enum-runs', engagementId] })} />
+          <ImportPanel engagementId={engagementId} onDone={refresh} className="flex flex-1 flex-col" />
+        </div>
+        <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-4">
+          <RunsPanel
+            engagementId={engagementId}
+            runs={runsQ.data}
+            loading={runsQ.isLoading}
+            className="flex flex-1 flex-col"
+            canBuildChecklist={items.length > 0}
+            onBuildChecklist={() => setApplyOpen(true)}
+          />
+          <AddPanel engagementId={engagementId} onDone={refresh} />
+        </div>
       </div>
 
       <ResultsPanel
         engagementId={engagementId}
         items={items}
+        runs={runsQ.data}
         loading={itemsQ.isLoading}
         onChanged={refresh}
         onError={(e) => toast.error(errText(e))}
@@ -140,16 +150,24 @@ function RunPanel({ engagementId, onStarted }: { engagementId: string; onStarted
       title={t.run.title}
       description={t.run.description}
       action={
-        <Tooltip label={t.run.refreshTools}>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t.run.refreshTools}
-            onClick={() => qc.invalidateQueries({ queryKey: ['recon-tools'] })}
-          >
-            <RefreshCw aria-hidden="true" />
-          </Button>
-        </Tooltip>
+        <div className="flex shrink-0 items-center gap-2">
+          <Tooltip label={t.run.refreshTools}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t.run.refreshTools}
+              onClick={() => qc.invalidateQueries({ queryKey: ['recon-tools'] })}
+            >
+              <RefreshCw aria-hidden="true" />
+            </Button>
+          </Tooltip>
+          {/* Run lives in the card header, top right. */}
+          {assets.length > 0 && (
+            <Button size="icon" aria-label={t.run.start} onClick={() => setConfirm(true)} disabled={!chosen || start.isPending || (avail ? !avail[tool] : false)}>
+              <Play aria-hidden="true" />
+            </Button>
+          )}
+        </div>
       }
     >
       {targetsQ.isLoading ? (
@@ -157,15 +175,15 @@ function RunPanel({ engagementId, onStarted }: { engagementId: string; onStarted
       ) : assets.length === 0 ? (
         <div className="flex flex-col items-start gap-3">
           <Muted>{t.run.noTargets}</Muted>
-          <Button asChild variant="outline" size="sm">
+          <Button aria-label={ui.common.engagementTabs.scope} asChild variant="outline" size="icon-sm">
             <Link to={engagementTabHref(engagementId, 'scope')} className="no-underline">
-              {ui.common.engagementTabs.scope}
+              <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
-          <Field label={t.run.tool} htmlFor="enum-tool" hint={r.tools[tool].hint}>
+        <div className="grid items-start gap-3 sm:grid-cols-2">
+          <Field label={t.run.tool} htmlFor="enum-tool">
             <Select id="enum-tool" value={tool} onChange={(e) => setTool(e.target.value as EnumTool)}>
               {ENUM_TOOLS.map((x) => (
                 <option key={x} value={x} disabled={avail ? !avail[x] : false}>
@@ -183,12 +201,6 @@ function RunPanel({ engagementId, onStarted }: { engagementId: string; onStarted
               ))}
             </Select>
           </Field>
-          <div>
-            <Button onClick={() => setConfirm(true)} disabled={!chosen || start.isPending || (avail ? !avail[tool] : false)}>
-              <Play aria-hidden="true" />
-              {t.run.start}
-            </Button>
-          </div>
         </div>
       )}
       <ConfirmDialog
@@ -208,7 +220,21 @@ function RunPanel({ engagementId, onStarted }: { engagementId: string; onStarted
 
 // ------------------------------------------------------------- runs list
 
-function RunsPanel({ engagementId, runs, loading }: { engagementId: string; runs?: EnumRun[]; loading: boolean }) {
+function RunsPanel({
+  engagementId,
+  runs,
+  loading,
+  className,
+  canBuildChecklist,
+  onBuildChecklist,
+}: {
+  engagementId: string;
+  runs?: EnumRun[];
+  loading: boolean;
+  className?: string;
+  canBuildChecklist: boolean;
+  onBuildChecklist: () => void;
+}) {
   const qc = useQueryClient();
   const toast = useToast();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -231,22 +257,31 @@ function RunsPanel({ engagementId, runs, loading }: { engagementId: string; runs
   const open = runs?.find((x) => x.id === openId);
 
   return (
-    <SectionCard title={t.runs.title}>
+    <SectionCard
+      title={t.runs.title}
+      className={className}
+      action={
+        // Build a coverage checklist from everything enumerated so far.
+        <Button variant="outline" size="icon" aria-label={t.toChecklistShort} onClick={onBuildChecklist} disabled={!canBuildChecklist}>
+          <ListChecks aria-hidden="true" />
+        </Button>
+      }
+    >
       {loading ? (
         <Skeleton className="h-[120px] rounded-xl" />
       ) : !runs?.length ? (
         <Muted>{t.runs.empty}</Muted>
       ) : (
-        <ul className="m-stagger m-0 flex max-h-[300px] list-none flex-col gap-1 overflow-y-auto p-0">
+        <ul className="card-scroll m-stagger m-0 flex list-none flex-col gap-1 p-0">
           {runs.map((run) => (
             <li key={run.id} className="flex items-center gap-3 rounded-lg px-1 py-1.5 text-sm">
               <Badge tone={RUN_TONE[run.status]}>{r.runStatus[run.status]}</Badge>
               <button
                 type="button"
-                className="min-w-0 flex-1 text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => setOpenId(run.id)}
               >
-                <span className="block truncate font-medium">{r.tools[run.tool]?.label ?? run.tool}</span>
+                <span className="block truncate font-medium underline-offset-4 group-hover:underline">{r.tools[run.tool]?.label ?? run.tool}</span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {run.target} · {relativeTime(run.startedAt)}
                   {run.status !== 'running' && ` · ${t.runs.items(run.itemCount)}`}
@@ -292,7 +327,7 @@ function RunsPanel({ engagementId, runs, loading }: { engagementId: string; runs
 
 // ------------------------------------------------------------- import
 
-function ImportPanel({ engagementId, onDone }: { engagementId: string; onDone: () => void }) {
+function ImportPanel({ engagementId, onDone, className }: { engagementId: string; onDone: () => void; className?: string }) {
   const toast = useToast();
   const [format, setFormat] = useState<ImportFormat>('nmap-xml');
   const [kind, setKind] = useState<EnumKind>('subdomain');
@@ -317,8 +352,8 @@ function ImportPanel({ engagementId, onDone }: { engagementId: string; onDone: (
   };
 
   return (
-    <SectionCard title={t.import.title} description={t.import.description}>
-      <div className="flex flex-col gap-4">
+    <SectionCard title={t.import.title} description={t.import.description} className={className}>
+      <div className="flex flex-1 flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t.import.format} htmlFor="enum-format">
             <Select id="enum-format" value={format} onChange={(e) => setFormat(e.target.value as ImportFormat)}>
@@ -342,7 +377,7 @@ function ImportPanel({ engagementId, onDone }: { engagementId: string; onDone: (
           )}
         </div>
         <FileDrop
-          size="sm"
+          className="min-h-[200px] flex-1"
           onFiles={upload}
           accept=".xml,.json,.jsonl,.txt,.csv,.log"
           typesLabel="XML, JSON, JSONL, TXT"
@@ -400,9 +435,8 @@ function AddPanel({ engagementId, onDone }: { engagementId: string; onDone: () =
           <Textarea id="enum-add-detail" rows={2} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={t.add.detailPlaceholder} maxLength={4000} />
         </Field>
         <div>
-          <Button type="submit" disabled={!value.trim() || add.isPending}>
+          <Button size="icon" aria-label={t.add.submit} type="submit" disabled={!value.trim() || add.isPending}>
             <Plus aria-hidden="true" />
-            {t.add.submit}
           </Button>
         </div>
       </form>
@@ -415,12 +449,14 @@ function AddPanel({ engagementId, onDone }: { engagementId: string; onDone: () =
 function ResultsPanel({
   engagementId,
   items,
+  runs,
   loading,
   onChanged,
   onError,
 }: {
   engagementId: string;
   items: EnumItem[];
+  runs?: EnumRun[];
   loading: boolean;
   onChanged: () => void;
   onError: (e: unknown) => void;
@@ -429,6 +465,8 @@ function ResultsPanel({
   const [kind, setKind] = useState<EnumKind | 'all'>('all');
   const [search, setSearch] = useState('');
   const [clearOpen, setClearOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const openItem = items.find((it) => it.id === openId) ?? null;
 
   const counts = useMemo(() => {
     const c: Partial<Record<EnumKind, number>> = {};
@@ -465,10 +503,35 @@ function ResultsPanel({
   return (
     <SectionCard
       title={t.results.title}
+      description={t.results.description}
       action={
         items.length > 0 && (
-          <div className="w-full sm:w-[280px]">
-            <SearchInput aria-label={t.results.search} placeholder={t.results.search} value={search} onSearch={setSearch} />
+          // Top right: search, type filter, then copy / clear as icon buttons.
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="min-w-0 flex-1 sm:w-[240px] sm:flex-none">
+              <SearchInput aria-label={t.results.search} placeholder={t.results.search} value={search} onSearch={setSearch} />
+            </div>
+            <div className="min-w-0 flex-1 sm:w-[210px] sm:flex-none">
+              <Select aria-label={t.results.kindFilter} value={kind} onChange={(e) => setKind(e.target.value as EnumKind | 'all')}>
+                {(['all', ...ENUM_KINDS] as const)
+                  .filter((k) => k === 'all' || counts[k])
+                  .map((k) => (
+                    <option key={k} value={k}>
+                      {`${k === 'all' ? t.results.all : r.kinds[k]} (${k === 'all' ? items.length : counts[k]})`}
+                    </option>
+                  ))}
+              </Select>
+            </div>
+            <Tooltip label={t.results.copy}>
+              <Button variant="outline" size="icon" aria-label={t.results.copy} onClick={copy} disabled={shown.length === 0}>
+                <Copy aria-hidden="true" />
+              </Button>
+            </Tooltip>
+            <Tooltip label={kind === 'all' ? t.results.clearAll : t.results.clear(r.kinds[kind])}>
+              <Button variant="outline" size="icon" aria-label={kind === 'all' ? t.results.clearAll : t.results.clear(r.kinds[kind])} onClick={() => setClearOpen(true)}>
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </Tooltip>
           </div>
         )
       }
@@ -479,36 +542,6 @@ function ResultsPanel({
         <EmptyState icon={<Radar aria-hidden="true" />} title={t.results.empty} />
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t.results.title}>
-            {(['all', ...ENUM_KINDS] as const)
-              .filter((k) => k === 'all' || counts[k])
-              .map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={kind === k}
-                  onClick={() => setKind(k)}
-                  className={cn(
-                    'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    kind === k ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {k === 'all' ? t.results.all : r.kinds[k]}
-                  <span className="tabular-nums opacity-70">{k === 'all' ? items.length : counts[k]}</span>
-                </button>
-              ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <Button variant="outline" size="sm" onClick={copy} disabled={shown.length === 0}>
-              <Copy aria-hidden="true" />
-              {t.results.copy}
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setClearOpen(true)}>
-              <Trash2 aria-hidden="true" />
-              {kind === 'all' ? t.results.clearAll : t.results.clear(r.kinds[kind])}
-            </Button>
-          </div>
           {shown.length === 0 ? (
             <Muted>{t.results.noMatch}</Muted>
           ) : (
@@ -520,24 +553,47 @@ function ResultsPanel({
                     <th className="px-3 py-2 font-medium">{t.results.value}</th>
                     <th className="px-3 py-2 font-medium">{t.results.detail}</th>
                     <th className="px-3 py-2 font-medium">{t.results.source}</th>
-                    <th className="w-10 px-3 py-2" aria-label={t.results.remove} />
+                    <th className="row-actions-head w-10 px-3 py-2" aria-label={t.results.remove} />
                   </tr>
                 </thead>
                 <tbody>
                   {shown.slice(0, 500).map((it) => (
-                    <tr key={it.id} className="border-b border-input last:border-0 hover:bg-muted/50">
+                    <tr
+                      key={it.id}
+                      className="cursor-pointer border-b border-input last:border-0 hover:bg-muted/50"
+                      onClick={() => setOpenId(it.id)}
+                    >
                       {kind === 'all' && <td className="whitespace-nowrap px-3 py-2 text-[13px] text-muted-foreground">{r.kindOne[it.kind]}</td>}
                       <td className="max-w-[420px] break-all px-3 py-2">
-                        <Mono className={cn(it.kind === 'lead' && 'text-sev-high')}>{it.value}</Mono>
+                        {/* The value is the keyboard way into the details sheet. */}
+                        <button
+                          type="button"
+                          className="break-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          aria-label={t.results.openDetails(it.value)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenId(it.id);
+                          }}
+                        >
+                          <Mono className={cn(it.kind === 'lead' && 'text-sev-high')}>{it.value}</Mono>
+                        </button>
                       </td>
                       <td className="max-w-[360px] break-words px-3 py-2 text-[13px] text-muted-foreground">{it.detail}</td>
                       <td className="whitespace-nowrap px-3 py-2 text-[13px] text-muted-foreground">
                         {r.sources[it.source]}
                         {it.tool && ` · ${r.tools[it.tool]?.label ?? r.formats[it.tool] ?? it.tool}`}
                       </td>
-                      <td className="px-1 py-1">
+                      <td className="row-actions px-1 py-1">
                         <Tooltip label={t.results.remove}>
-                          <Button variant="ghost" size="icon" aria-label={t.results.remove} onClick={() => remove.mutate(it.id)}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t.results.remove}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              remove.mutate(it.id);
+                            }}
+                          >
                             <Trash2 aria-hidden="true" />
                           </Button>
                         </Tooltip>
@@ -551,6 +607,19 @@ function ResultsPanel({
           {shown.length > 500 && <Muted>{ui.common.state.showing(500, shown.length)}</Muted>}
         </div>
       )}
+      <ItemDetailsSheet
+        item={openItem}
+        run={openItem?.runId ? runs?.find((x) => x.id === openItem.runId) : undefined}
+        onClose={() => setOpenId(null)}
+        onCopy={async (v) => {
+          await navigator.clipboard.writeText(v);
+          toast.success(t.results.copied);
+        }}
+        onDelete={(id) => {
+          remove.mutate(id);
+          setOpenId(null);
+        }}
+      />
       <ConfirmDialog
         open={clearOpen}
         onOpenChange={setClearOpen}
@@ -562,5 +631,105 @@ function ResultsPanel({
         onConfirm={() => clear.mutate()}
       />
     </SectionCard>
+  );
+}
+
+// ------------------------------------------------------------- item details
+
+/** Everything known about one enumerated item, in a bottom sheet. */
+function ItemDetailsSheet({
+  item,
+  run,
+  onClose,
+  onCopy,
+  onDelete,
+}: {
+  item: EnumItem | null;
+  run?: EnumRun;
+  onClose: () => void;
+  onCopy: (value: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const d = t.results.details;
+  // Tool output joins facts with " · "; one fact per line reads better.
+  const facts = (item?.detail ?? '')
+    .split(' · ')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const toolLabel = item?.tool ? (r.tools[item.tool]?.label ?? r.formats[item.tool] ?? item.tool) : null;
+  const meta: Array<[string, React.ReactNode]> = item
+    ? [
+        [d.type, r.kindOne[item.kind]],
+        [d.source, r.sources[item.source]],
+        ...(toolLabel ? ([[d.tool, toolLabel]] as Array<[string, React.ReactNode]>) : []),
+        ...(run
+          ? ([
+              [d.runTarget, <Mono key="t">{run.target}</Mono>],
+              [d.runStarted, formatDateTime(run.startedAt)],
+            ] as Array<[string, React.ReactNode]>)
+          : []),
+        [d.added, `${formatDateTime(item.createdAt)} · ${relativeTime(item.createdAt)}`],
+      ]
+    : [];
+
+  return (
+    <Sheet open={!!item} onOpenChange={(o) => !o && onClose()}>
+      {item && (
+        <SheetContent title={r.kindOne[item.kind]} description={d.description}>
+          <div className="flex flex-col gap-5">
+            <section className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="m-0 text-[13px] font-semibold text-muted-foreground">{d.value}</h3>
+                <Button aria-label={d.copy} variant="outline" size="icon-sm" onClick={() => onCopy(item.value)}>
+                  <Copy aria-hidden="true" />
+                </Button>
+              </div>
+              <pre
+                className={cn(
+                  'm-0 whitespace-pre-wrap break-all rounded-xl bg-muted p-3 font-mono text-[13px] leading-relaxed',
+                  item.kind === 'lead' && 'text-sev-high',
+                )}
+              >
+                {item.value}
+              </pre>
+            </section>
+
+            {facts.length > 0 && (
+              <section className="flex flex-col gap-2">
+                <h3 className="m-0 text-[13px] font-semibold text-muted-foreground">{d.detail}</h3>
+                <ul className="m-0 flex list-none flex-col divide-y divide-border rounded-xl border border-border p-0">
+                  {facts.map((f, i) => (
+                    <li key={i} className="break-words px-3 py-2 text-sm">
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section className="flex flex-col gap-2">
+              <h3 className="m-0 text-[13px] font-semibold text-muted-foreground">{d.about}</h3>
+              <dl className="m-0 grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-3">
+                {meta.map(([label, value]) => (
+                  <div key={label} className="rounded-xl border border-border p-3">
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="m-0 mt-1 break-words text-sm font-medium">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <div className="flex justify-end gap-2">
+              <Button size="icon" aria-label={ui.common.actions.close} variant="ghost" onClick={onClose}>
+                <X aria-hidden="true" />
+              </Button>
+              <Button size="icon" aria-label={t.results.remove} variant="destructive" onClick={() => onDelete(item.id)}>
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      )}
+    </Sheet>
   );
 }
