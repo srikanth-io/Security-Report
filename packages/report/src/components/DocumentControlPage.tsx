@@ -89,6 +89,8 @@ export function DocumentControlPage({
         </div>
       ) : null}
 
+      <CorrectionChanges vm={vm} />
+
       <div className="grid-2">
         <div className="soft note">
           <div className="label" style={{ marginBottom: 4 }}>{L.panels.distribution}</div>
@@ -102,5 +104,52 @@ export function DocumentControlPage({
 
       <Footer ctx={ctx} pageNumber={2} engagementLine={engagementLine} />
     </section>
+  );
+}
+
+/**
+ * Correction rounds only: the derived list of what this version changed
+ * against the round it corrects. Left out entirely when there is nothing
+ * to list (conditional rendering rule, §11).
+ */
+function CorrectionChanges({ vm }: { vm: ReportViewModel }) {
+  const c = vm.correctionChanges;
+  if (!c) return null;
+  const L = labels.report;
+  const F = L.correctionFields as Record<string, string>;
+  const names = (keys: string[]) => keys.map((k) => F[k] ?? k).join(', ');
+  const reportLevel = [...c.narrative, ...(c.roadmapChanged ? ['roadmap'] : [])];
+  return (
+    <div className="card stack" style={{ padding: '14px 20px 6px', gap: 4 }}>
+      <h3>{L.headings.correctionChanges}</h3>
+      <p className="note" style={{ margin: '0 0 6px' }}>{L.correctionIntro.replace('{source}', c.sourceLabel)}</p>
+      <table className="t">
+        <thead>
+          <tr>
+            <th scope="col" style={{ width: '34%' }}>{L.tables.correctionChanges.finding}</th>
+            <th scope="col" style={{ width: '30%' }}>{L.tables.correctionChanges.changed}</th>
+            <th scope="col" style={{ width: '36%' }}>{L.tables.correctionChanges.note}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {reportLevel.length > 0 ? (
+            <tr>
+              <th scope="row">{L.correctionReportLevel}</th>
+              <td>{names(reportLevel)}</td>
+              <td />
+            </tr>
+          ) : null}
+          {c.findings.map((f) => (
+            <tr key={f.code}>
+              <th scope="row">
+                <span className="mono">{f.code}</span> {f.title}
+              </th>
+              <td>{names(f.fields)}</td>
+              <td>{f.note ?? ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

@@ -49,6 +49,8 @@ model Engagement {
   incidents    IncidentLog[]
   rounds       Round[]
   findings     Finding[]
+  enumItems    EnumItem[]
+  enumRuns     EnumRun[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -143,6 +145,8 @@ model Round {
   notes            String?
   pdfPath          String?
   pdfSha256        String?
+  // Correction rounds: the round this one corrects (change notes diff against it).
+  correctsRoundId  String?
 
   narrative         RoundNarrative?
   roadmapBuckets    RoadmapBucket[]
@@ -206,6 +210,8 @@ model Finding {
   cweIds           String? // JSON array
   closureCriterion String?
   affectedAsset    String?
+  // Scanner provenance (JSON: source, scannerSeverity, confidence, cvssSet). Never printed in the report.
+  importSource     String?
   firstSeenRoundId String
   firstSeenRound   Round    @relation("FirstSeenRound", fields: [firstSeenRoundId], references: [id])
 
@@ -233,6 +239,8 @@ model FindingSnapshot {
   roundNote     String?
   expectedResult String?
   actualResult   String?
+  // Correction rounds: what was corrected in this finding, printed in the change list.
+  changeNote     String?
 
   steps       Step[]
   remediation RemediationItem[]
@@ -269,6 +277,8 @@ model Evidence {
   phase      String // before | after
   sha256     String
   capturedAt DateTime
+  // Set when the image was redacted in the app; the unredacted file is wiped.
+  redactedAt DateTime?
 }
 
 model FindingLink {
@@ -384,4 +394,88 @@ model RecoveryCode {
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   codeHash String
   usedAt   DateTime?
+}
+
+// ------------------------------------------------------------ enumeration
+// What the tester enumerated for an engagement: recorded by hand, imported
+// from tool output, or produced by a tool the API ran against a scope asset.
+model EnumItem {
+  id           String     @id @default(cuid())
+  engagementId String
+  engagement   Engagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  kind         String // subdomain | host | port | endpoint | tech | auth | dns | header | lead | other
+  value        String
+  detail       String?
+  source       String // manual | import | run
+  tool         String?
+  runId        String?
+  createdAt    DateTime   @default(now())
+
+  @@unique([engagementId, kind, value])
+  @@index([engagementId])
+}
+
+model EnumRun {
+  id           String     @id @default(cuid())
+  engagementId String
+  engagement   Engagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  tool         String
+  target       String
+  status       String // running | done | failed | cancelled
+  startedAt    DateTime   @default(now())
+  finishedAt   DateTime?
+  exitCode     Int?
+  output       String     @default("")
+  error        String?
+  itemCount    Int        @default(0)
+
+  @@index([engagementId])
+}
+
+// ------------------------------------------------------- checklist builder
+// Reusable test-case checklists. Applying one to an engagement writes
+// TestCase rows (the coverage checklist).
+model ChecklistTemplate {
+  id          String          @id @default(cuid())
+  name        String          @unique
+  framework   String
+  description String?
+  builtIn     Boolean         @default(false)
+  items       ChecklistItem[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model ChecklistItem {
+  id         String            @id @default(cuid())
+  templateId String
+  template   ChecklistTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  order      Int
+  code       String
+  title      String
+  category   String?
+  owaspRef   String?
+  phase      String?
+  howTo      String?
+  appliesTo  String?
+
+  @@unique([templateId, code])
+}
+
+// Backup schedule (single row, id "default"). Reminder mode by default; auto
+// mode keeps the archive passphrase protected with Windows DPAPI (current
+// user only) so the API can back up unattended.
+model BackupSchedule {
+  id            String    @id @default("default")
+  frequency     String    @default("weekly") // off | daily | weekly
+  hour          Int       @default(18)       // local hour the backup is due
+  retain        Int       @default(10)       // keep newest N archives; 0 = keep all
+  autoEnabled   Boolean   @default(false)
+  secret        String?   // DPAPI-protected passphrase, base64
+  lastRunAt     DateTime?
+  lastStatus    String?   // ok | failed
+  lastError     String?
+  lastFile      String?
+  lastAuto      Boolean   @default(false)
+  updatedAt     DateTime  @updatedAt
 }

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export const TREND_SEVERITIES = ['Critical', 'High', 'Medium', 'Low'] as const;
@@ -13,7 +13,7 @@ function monthKey(d: Date): string {
 
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   /**
    * Findings per month, by severity. Each finding snapshot is counted in the

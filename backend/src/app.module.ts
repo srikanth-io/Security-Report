@@ -15,6 +15,9 @@ import { BackupModule } from './modules/backup/backup.module';
 import { ProfileModule } from './modules/profile/profile.module';
 import { CvssModule } from './modules/cvss/cvss.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { ReconModule } from './modules/recon/recon.module';
+import { ScanImportModule } from './modules/scan-import/scan-import.module';
+import { TransferModule } from './modules/transfer/transfer.module';
 
 @Module({
   // AuthModule installs the global SessionGuard so every route needs @Public()
@@ -37,6 +40,9 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     ProfileModule,
     CvssModule,
     DashboardModule,
+    ReconModule,
+    ScanImportModule,
+    TransferModule,
     ReportModule,
   ],
 })

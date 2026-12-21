@@ -1,9 +1,10 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
 
 @Controller('dashboard')
 export class DashboardController {
-  constructor(private readonly svc: DashboardService) {}
+  // Explicit @Inject: the dev runner (tsx) does not emit constructor parameter types.
+  constructor(@Inject(DashboardService) private readonly svc: DashboardService) {}
 
   @Get('getSeverityTrend')
   severityTrend(@Query('months') months?: string) {

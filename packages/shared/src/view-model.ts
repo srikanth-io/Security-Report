@@ -16,6 +16,8 @@ export interface ReportViewModel {
   round: RoundVM;
   classification: string; // single value shared by body and footer
   versionHistory: RoundHistoryRow[];
+  /** Correction rounds only: what changed against the corrected round (derived). */
+  correctionChanges?: CorrectionChangesVM;
   severityTotals: SeverityTotals;
   findings: FindingVM[]; // already ordered: severity, then CVSS desc, sub-findings after parent
   narrative: NarrativeVM;
@@ -54,6 +56,14 @@ export interface RoundVM {
   testedAppVersion: string;
   note?: string;
   pageCount?: number; // filled by renderer during the first pass
+}
+
+export interface CorrectionChangesVM {
+  sourceLabel: string;
+  /** Field keys, labelled by the report (labels.report.correctionFields). */
+  findings: Array<{ code: string; title: string; fields: string[]; note?: string }>;
+  narrative: string[];
+  roadmapChanged: boolean;
 }
 
 export interface RoundHistoryRow {

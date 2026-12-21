@@ -90,7 +90,8 @@
       "businessImpact": "Business impact",
       "stepsToReproduce": "Steps to reproduce",
       "evidence": "Evidence",
-      "remediation": "Remediation"
+      "remediation": "Remediation",
+      "correctionChanges": "Changes in this version"
     },
     "panels": {
       "distribution": "DISTRIBUTION",
@@ -173,7 +174,33 @@
         "title": "Title",
         "owasp": "OWASP",
         "status": "Status"
+      },
+      "correctionChanges": {
+        "finding": "Finding",
+        "changed": "Corrected",
+        "note": "Note"
       }
-    }
+    },
+    "correctionIntro": "This version corrects writing errors in {source}. No new testing was performed.",
+    "correctionFields": {
+      "description": "Description",
+      "impact": "Business impact",
+      "steps": "Steps to reproduce",
+      "remediation": "Remediation",
+      "cvss": "CVSS vector",
+      "evidenceIntro": "Evidence text",
+      "expectedResult": "Expected result",
+      "actualResult": "Actual result",
+      "status": "Status",
+      "executiveSummary": "Executive summary",
+      "riskRating": "Risk rating",
+      "riskPostureText": "Risk posture",
+      "rootCauses": "Root causes",
+      "businessConsequences": "Business consequences",
+      "strategicRecommendations": "Strategic recommendations",
+      "conclusion": "Conclusion",
+      "roadmap": "Remediation roadmap"
+    },
+    "correctionReportLevel": "Report text"
   }
 }

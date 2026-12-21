@@ -125,6 +125,9 @@ export class RoundsService {
             ? new Date(`${input.reportDate}T00:00:00.000Z`)
             : null,
           notes: input.notes,
+          // The round a correction fixes; change notes are diffed against it.
+          correctsRoundId:
+            input.kind === 'correction' ? existingRounds.find((r) => r.kind !== 'correction')?.id ?? null : null,
         },
       });
 

@@ -79,6 +79,13 @@ export class EvidenceController {
     return this.svc.patch(id, input);
   }
 
+  /** Replace an image with its redacted copy; the original file is wiped. */
+  @Post('evidence/redactEvidence/:id')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: EVIDENCE_MAX_BYTES } }))
+  redact(@Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined) {
+    return this.svc.redact(id, file);
+  }
+
   @Delete('evidence/deleteEvidence/:id')
   @HttpCode(204)
   async remove(@Param('id') id: string) {

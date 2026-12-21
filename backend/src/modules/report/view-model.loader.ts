@@ -13,6 +13,7 @@ import type {
 } from '@vapt/shared';
 import { severityFromScore } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CorrectionService } from '../correction/correction.service';
 
 /**
  * Builds a ReportViewModel for one round from the database.
@@ -23,7 +24,22 @@ import { PrismaService } from '../../prisma/prisma.service';
  */
 @Injectable()
 export class ViewModelLoader {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(CorrectionService) private readonly corrections: CorrectionService,
+  ) {}
+
+  /** Correction change list for the report; left out when there is nothing to list. */
+  private async correctionVm(roundId: string) {
+    const c = await this.corrections.changes(roundId);
+    if (!c || (!c.findings.length && !c.narrative.length && !c.roadmapChanged)) return undefined;
+    return {
+      sourceLabel: c.sourceLabel,
+      findings: c.findings.map((f) => ({ code: f.code, title: f.title, fields: [...f.fields], note: f.changeNote ?? undefined })),
+      narrative: [...c.narrative],
+      roadmapChanged: c.roadmapChanged,
+    };
+  }
 
   async load(roundId: string): Promise<ReportViewModel | null> {
     const round = await this.prisma.round.findUnique({
@@ -341,6 +357,7 @@ export class ViewModelLoader {
         note: round.notes ?? undefined,
       },
       versionHistory,
+      correctionChanges: await this.correctionVm(round.id),
       severityTotals: {
         ...severityTotals,
         closedSinceInitial: closedCount,

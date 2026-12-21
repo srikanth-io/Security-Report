@@ -154,6 +154,49 @@ export class EvidenceService {
     }
   }
 
+  /**
+   * Replace an image with its redacted copy (drawn in the app). The new
+   * bytes get a fresh random name and hash; the unredacted file is
+   * overwritten with random bytes and then deleted, so the secret does not
+   * survive on disk or in a later backup. Evidence rows never share a file
+   * (retest and correction rounds reference rows, they do not copy them),
+   * so wiping the old file cannot break another round.
+   */
+  async redact(id: string, file: { mimetype: string; size: number; buffer: Buffer } | undefined) {
+    if (!file) throw new BadRequestException('EVIDENCE_NO_FILE');
+    const row = await this.loadAndAssertDraft(id);
+    if (!REDACTABLE.has(mimeFromExt(row.filePath))) {
+      throw new BadRequestException('EVIDENCE_REDACT_NOT_IMAGE');
+    }
+    const kind = imageKind(file.buffer);
+    if (!kind || kind !== file.mimetype) throw new BadRequestException('EVIDENCE_TYPE_NOT_ALLOWED');
+    if (file.size > EVIDENCE_MAX_BYTES) throw new BadRequestException('EVIDENCE_TOO_LARGE');
+
+    await fs.mkdir(EVIDENCE_DIR, { recursive: true });
+    const filename = randomBytes(16).toString('hex') + EXT_BY_MIME[kind];
+    const absPath = path.join(EVIDENCE_DIR, filename);
+    await fs.writeFile(absPath, file.buffer, { mode: 0o600 });
+    const written = await fs.stat(absPath);
+    if (written.size !== file.size) {
+      await fs.unlink(absPath).catch(() => undefined);
+      throw new BadRequestException('EVIDENCE_WRITE_TRUNCATED');
+    }
+    const sha256 = await sha256OfFile(absPath);
+
+    let updated;
+    try {
+      updated = await this.prisma.evidence.update({
+        where: { id: row.id },
+        data: { filePath: filename, sha256, redactedAt: new Date() },
+      });
+    } catch (err) {
+      await fs.unlink(absPath).catch(() => undefined);
+      throw err;
+    }
+    await wipeFile(path.join(EVIDENCE_DIR, row.filePath));
+    return updated;
+  }
+
   private async loadAndAssertDraft(id: string) {
     const row = await this.prisma.evidence.findUnique({
       where: { id },
@@ -171,6 +214,36 @@ function mimeFromExt(filename: string): string {
     if (e === ext) return mime;
   }
   return 'application/octet-stream';
+}
+
+const REDACTABLE = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+/** Image type from the magic bytes, never from the client's claim. */
+function imageKind(buf: Buffer): string | null {
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+/** Overwrite with random bytes, flush, then delete. A missing file is fine. */
+async function wipeFile(absPath: string) {
+  try {
+    const { size } = await fs.stat(absPath);
+    const fh = await fs.open(absPath, 'r+');
+    try {
+      const chunk = 1024 * 1024;
+      for (let pos = 0; pos < size; pos += chunk) {
+        await fh.write(randomBytes(Math.min(chunk, size - pos)), 0, Math.min(chunk, size - pos), pos);
+      }
+      await fh.sync();
+    } finally {
+      await fh.close();
+    }
+    await fs.unlink(absPath);
+  } catch (err: any) {
+    if (err?.code !== 'ENOENT') throw err;
+  }
 }
 
 async function sha256OfFile(absPath: string): Promise<string> {

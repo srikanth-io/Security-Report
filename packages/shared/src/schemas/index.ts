@@ -7,3 +7,6 @@ export * from './evidence.schema';
 export * from './cvss.schema';
 export * from './library.schema';
 export * from './profile.schema';
+export * from './recon.schema';
+export * from './scan-import.schema';
+export * from './transfer.schema';
