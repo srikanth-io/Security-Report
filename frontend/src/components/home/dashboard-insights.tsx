@@ -296,7 +296,7 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
                 aria-pressed={active}
                 aria-label={h.cell(code, name, n)}
                 onClick={() => setSelected(active ? null : code)}
-                className={`m-press flex h-full min-h-[78px] w-full flex-col justify-between gap-1 rounded-xl border p-2.5 text-left transition-[box-shadow,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:cursor-default ${active ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-card' : 'border-border'} ${n === 0 ? 'bg-muted/50' : 'cursor-pointer hover:shadow-md'} ${dark ? 'text-primary-foreground' : 'text-foreground'}`}
+                className={`m-press flex h-full min-h-[78px] w-full flex-col justify-between gap-1 rounded-xl border p-2.5 text-left transition-[box-shadow,transform] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-card disabled:cursor-default ${active ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-card' : 'border-border'} ${n === 0 ? 'bg-muted/50' : 'cursor-pointer hover:shadow-md'} ${dark ? 'text-primary-foreground' : 'text-foreground'}`}
                 style={n ? { backgroundColor: `rgb(var(--pri) / ${alpha.toFixed(2)})` } : undefined}
               >
                 <span className="flex w-full items-baseline justify-between gap-2">

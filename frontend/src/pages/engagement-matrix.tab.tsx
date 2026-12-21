@@ -23,6 +23,7 @@ import { SeverityBadge } from '../components/severity-badge';
 import { StatusBadge } from '../components/status-badge';
 import { EmptyState, ErrorState, Mono, PageHeader, Stack } from '../components/page';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
+import { PagedRows } from '../components/ui/table-pager';
 
 export type MatrixCell = {
   roundLabel: string;
@@ -149,11 +150,11 @@ export function MatrixTab({ engagementId }: { engagementId: string }) {
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" aria-label={t.filtersLabel((changedOnly ? 1 : 0) + (hideClosed ? 1 : 0))}>
+                <Button variant="outline" size="icon" className="relative" aria-label={t.filtersLabel((changedOnly ? 1 : 0) + (hideClosed ? 1 : 0))}>
                   <Filter className="size-4" aria-hidden />
-                  {t.filters}
+                  {/* Active-filter count as a corner badge. */}
                   {(changedOnly ? 1 : 0) + (hideClosed ? 1 : 0) > 0 && (
-                    <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+                    <span className="absolute -right-1.5 -top-1.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-[18px] text-primary-foreground tabular-nums">
                       {(changedOnly ? 1 : 0) + (hideClosed ? 1 : 0)}
                     </span>
                   )}
@@ -176,58 +177,62 @@ export function MatrixTab({ engagementId }: { engagementId: string }) {
         {shown.length === 0 ? (
           <EmptyState title={t.noMatchTitle} body={t.noMatchBody} />
         ) : (
-          <Table style={{ minWidth: 520 + rounds.length * 150 }}>
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">{t.colId}</TableHead>
-                <TableHead scope="col">{t.colFinding}</TableHead>
-                <TableHead scope="col">{t.colSeverity}</TableHead>
-                <TableHead scope="col">{t.colFirstSeen}</TableHead>
-                {rounds.map((r) => (
-                  <TableHead key={r.id} scope="col">
-                    {r.status === 'draft' ? t.draftColumn(r.label) : r.label}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shown.map((row) => {
-                const id = idByCode.get(row.code);
-                const linkRound = [...row.cells].reverse().find((c) => c.status)?.roundId;
-                return (
-                  <TableRow key={row.code}>
-                    <TableHead scope="row" className="whitespace-nowrap">
-                      {id && linkRound ? (
-                        <Link
-                          to={`/engagements/${engagementId}/rounds/${linkRound}/findings/${id}`}
-                          className="font-mono text-[13px] font-medium"
-                        >
-                          {row.code}
-                        </Link>
-                      ) : (
-                        <Mono>{row.code}</Mono>
-                      )}
-                    </TableHead>
-                    <TableCell>{row.title}</TableCell>
-                    <TableCell>
-                      <SeverityBadge severity={row.severity} />
-                    </TableCell>
-                    <TableCell>{row.firstSeenRoundLabel && <Mono>{row.firstSeenRoundLabel}</Mono>}</TableCell>
-                    {row.cells.map((c, i) => (
-                      <TableCell key={c.roundId}>
-                        {c.status && (
-                          <StatusBadge
-                            status={c.status}
-                            reopened={isLive(c.status) && previousStatus(row, i) === 'Closed'}
-                          />
-                        )}
-                      </TableCell>
+          <PagedRows rows={shown} resetKey={[severity, changedOnly, hideClosed]}>
+            {(pageRows) => (
+              <Table style={{ minWidth: 520 + rounds.length * 150 }}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">{t.colId}</TableHead>
+                    <TableHead scope="col">{t.colFinding}</TableHead>
+                    <TableHead scope="col">{t.colSeverity}</TableHead>
+                    <TableHead scope="col">{t.colFirstSeen}</TableHead>
+                    {rounds.map((r) => (
+                      <TableHead key={r.id} scope="col">
+                        {r.status === 'draft' ? t.draftColumn(r.label) : r.label}
+                      </TableHead>
                     ))}
                   </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                </TableHeader>
+                <TableBody>
+                  {pageRows.map((row) => {
+                    const id = idByCode.get(row.code);
+                    const linkRound = [...row.cells].reverse().find((c) => c.status)?.roundId;
+                    return (
+                      <TableRow key={row.code}>
+                        <TableHead scope="row" className="whitespace-nowrap">
+                          {id && linkRound ? (
+                            <Link
+                              to={`/engagements/${engagementId}/rounds/${linkRound}/findings/${id}`}
+                              className="font-mono text-[13px] font-medium"
+                            >
+                              {row.code}
+                            </Link>
+                          ) : (
+                            <Mono>{row.code}</Mono>
+                          )}
+                        </TableHead>
+                        <TableCell>{row.title}</TableCell>
+                        <TableCell>
+                          <SeverityBadge severity={row.severity} />
+                        </TableCell>
+                        <TableCell>{row.firstSeenRoundLabel && <Mono>{row.firstSeenRoundLabel}</Mono>}</TableCell>
+                        {row.cells.map((c, i) => (
+                          <TableCell key={c.roundId}>
+                            {c.status && (
+                              <StatusBadge
+                                status={c.status}
+                                reopened={isLive(c.status) && previousStatus(row, i) === 'Closed'}
+                              />
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </PagedRows>
         )}
       </SectionCard>
     </Stack>

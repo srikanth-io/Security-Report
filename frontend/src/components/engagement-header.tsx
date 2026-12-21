@@ -41,8 +41,11 @@ export function EngagementHeader({
   roundId,
   onRoundChange,
   activeTab,
+  actions,
 }: {
   engagementId: string;
+  /** Extra header buttons, shown before the round selector. */
+  actions?: React.ReactNode;
   title: string;
   /** Already-filtered parts: client name, client reference, environment. */
   meta: Array<string | null | undefined>;
@@ -71,8 +74,10 @@ export function EngagementHeader({
             </div>
           )}
         </div>
-        {active && (
+        {(active || actions) && (
           <div className="flex items-center gap-2.5">
+            {actions}
+            {active && (
             <div className="w-40">
               <Select
                 aria-label={t.round.selector}
@@ -87,6 +92,7 @@ export function EngagementHeader({
                 ))}
               </Select>
             </div>
+            )}
           </div>
         )}
       </div>

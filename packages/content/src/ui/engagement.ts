@@ -22,6 +22,7 @@ export const engagement = {
 
   // Shared editable list (components/inline-list.tsx).
   inlineList: {
+    required: (field: string) => `${field} is required.`,
     add: 'Add',
     save: 'Save',
     cancel: 'Cancel',
@@ -43,10 +44,7 @@ export const engagement = {
 
   overview: {
     deleteCard: {
-      title: 'Danger zone',
-      description: 'Deleting removes this engagement with its rounds, findings and evidence.',
       action: 'Delete engagement',
-      issuedWarning: 'This engagement has issued reports. Deleting it removes them and their PDFs too.',
       confirmTitle: (name: string) => `Delete ${name}?`,
       confirmBody: 'All rounds, findings and evidence for this engagement will be removed. This cannot be undone.',
       confirmBodyIssued:
@@ -282,9 +280,12 @@ export const engagement = {
     allSeverities: 'All severities',
     statusFilter: 'Filter by status',
     allStatuses: 'All statuses',
-    retestedOnly: 'Retested this round',
     fromLibrary: 'From library',
     addFinding: 'Add finding',
+    listTitle: 'Findings',
+    listDescription: (label: string, shown: number, total: number) =>
+      shown === total ? `${plural(total, 'finding', 'findings')} in ${label}.` : `${shown} of ${plural(total, 'finding', 'findings')} in ${label} match the filters.`,
+    listDescriptionEmpty: (label: string) => `Findings logged in ${label}.`,
     loading: 'Loading findings',
     colId: 'ID',
     colSeverity: 'Severity',
@@ -419,6 +420,7 @@ export const engagement = {
       alertTitle: 'Everything created or changed on the target goes here',
       alertBody: 'This table becomes Appendix B. If it is empty, the appendix is left out.',
       title: 'Incidents and test data',
+      description: 'Everything created or changed on the target. This table becomes Appendix B; if it is empty, the appendix is left out.',
       empty: 'No incidents logged',
       date: 'Date',
       what: 'What happened',
@@ -486,7 +488,7 @@ export const engagement = {
 
   compare: {
     title: 'Compare rounds',
-    description: 'Every finding in either round, what changed, and the full detail side by side.',
+    description: 'Every finding in either round, what changed',
     from: 'From',
     to: 'To',
     loadingRounds: 'Loading rounds',

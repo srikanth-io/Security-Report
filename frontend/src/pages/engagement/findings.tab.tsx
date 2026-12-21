@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { BookOpen, ChevronRight, Download, Plus, ScanSearch, Upload, X } from '../../components/icons';
+import { Link, useNavigate } from 'react-router-dom';
+import { BookOpen, Download, Plus, ScanSearch, Upload, X } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
@@ -9,15 +9,15 @@ import { SEVERITY_ORDER, statusLabel } from '../../lib/status';
 import type { FindingListItem, Round } from '../../lib/types';
 import { FINDING_STATUSES } from '../../lib/types';
 import { Button } from '../../components/ui/button';
-import { Card } from '../../components/ui/card';
-import { Checkbox } from '../../components/ui/checkbox';
+import { SectionCard } from '../../components/ui/card';
 import { SearchInput } from '../../components/ui/search-input';
 import { Select } from '../../components/ui/select';
 import { TableSkeleton } from '../../components/ui/misc';
 import { Tooltip } from '../../components/ui/tooltip';
 import { SeverityBadge } from '../../components/severity-badge';
 import { StatusBadge } from '../../components/status-badge';
-import { EmptyState, ErrorState, LockedBanner, Mono, Muted, Pager, Stack } from '../../components/page';
+import { TablePager, usePaged } from '../../components/ui/table-pager';
+import { EmptyState, ErrorState, LockedBanner, Mono, Muted, Stack } from '../../components/page';
 import { AddFindingDialog, FromLibraryDialog } from './finding-dialogs';
 import { ScanImportDialog } from './scan-import-dialog';
 import { useToast } from '../../providers/toast.provider';
@@ -29,7 +29,6 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 type SnapshotLite = { findingId: string; status: string; severity: string; cvssScore: number; cvssVector: string };
 type Row = FindingListItem & { firstSeenRoundId?: string | null; snapshot: SnapshotLite | null };
 
-const PAGE_SIZE = 10;
 
 const severityRank = (s: string | undefined) => {
   const i = SEVERITY_ORDER.indexOf(s as (typeof SEVERITY_ORDER)[number]);
@@ -54,6 +53,7 @@ export function FindingsTab({
   onStartCorrection: () => void;
 }) {
   const t = ui.engagement.findings;
+  const navigate = useNavigate();
   const roundId = round.id;
   const locked = round.status === 'issued';
   const isRetest = round.kind === 'retest';
@@ -80,8 +80,6 @@ export function FindingsTab({
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('');
   const [status, setStatus] = useState('');
-  const [retestedOnly, setRetestedOnly] = useState(false);
-  const [page, setPage] = useState(0);
 
   const list = useQuery({
     queryKey: ['findings', engagementId, roundId],
@@ -117,22 +115,17 @@ export function FindingsTab({
     if (needle && !f.code.toLowerCase().includes(needle) && !f.title.toLowerCase().includes(needle)) return false;
     if (severity && f.snapshot?.severity !== severity) return false;
     if (status && f.snapshot?.status !== status) return false;
-    if (retestedOnly && roundState(f) !== 'retested') return false;
     return true;
   });
 
-  useEffect(() => setPage(0), [needle, severity, status, retestedOnly, roundId]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageRows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const filtering = !!needle || !!severity || !!status || retestedOnly;
+  const { pageRows, pager } = usePaged(filtered, [needle, severity, status, roundId]);
+  const filtering = !!needle || !!severity || !!status;
   const total = list.data?.length ?? 0;
 
   function clearFilters() {
     setSearch('');
     setSeverity('');
     setStatus('');
-    setRetestedOnly(false);
   }
 
   return (
@@ -157,46 +150,78 @@ export function FindingsTab({
         </LockedBanner>
       )}
 
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button size="icon" aria-label={ft.export} variant="outline" onClick={exportFindings} disabled={exporting || total === 0}>
-            <Download aria-hidden="true" />
-          </Button>
-          {!locked && (
-            <Button size="icon" aria-label={ft.import} variant="outline" onClick={() => setBundleOpen(true)}>
-              <Upload aria-hidden="true" />
+      {/* One card: title, subtitle and actions, then filters, table and pager. */}
+      <SectionCard
+        title={t.listTitle}
+        description={total > 0 ? t.listDescription(round.label, filtered.length, total) : t.listDescriptionEmpty(round.label)}
+        action={
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            {total > 0 && (
+              <>
+              <div className="w-full sm:w-[220px]">
+                <SearchInput
+                  aria-label={t.search}
+                  placeholder={t.searchPlaceholder}
+                  value={search}
+                  onSearch={setSearch}
+                />
+              </div>
+              <div className="w-full sm:w-[150px]">
+                <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                  <option value="">{t.allSeverities}</option>
+                  {SEVERITY_ORDER.map((s) => (
+                    <option key={s} value={s}>
+                      {ui.common.severityFull[s]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div className="w-full sm:w-[160px]">
+                <Select aria-label={t.statusFilter} value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option value="">{t.allStatuses}</option>
+                  {FINDING_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {statusLabel(s)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              </>
+            )}
+            <Button size="icon" aria-label={ft.export} variant="outline" onClick={exportFindings} disabled={exporting || total === 0}>
+              <Download aria-hidden="true" />
             </Button>
-          )}
-          {!locked && (
-            <Button size="icon" aria-label={ui.engagement.scanImport.action} variant="outline" onClick={() => setScanOpen(true)}>
-              <ScanSearch aria-hidden="true" />
+            {!locked && (
+              <Button size="icon" aria-label={ft.import} variant="outline" onClick={() => setBundleOpen(true)}>
+                <Upload aria-hidden="true" />
+              </Button>
+            )}
+            {!locked && (
+              <Button size="icon" aria-label={ui.engagement.scanImport.action} variant="outline" onClick={() => setScanOpen(true)}>
+                <ScanSearch aria-hidden="true" />
+              </Button>
+            )}
+            {!locked && (
+              <Button size="icon" aria-label={t.fromLibrary} variant="outline" onClick={() => setLibraryOpen(true)}>
+                <BookOpen aria-hidden="true" />
+              </Button>
+            )}
+            <Button size="icon" aria-label={t.addFinding} onClick={() => setAddOpen(true)} disabled={locked}>
+              <Plus aria-hidden="true" />
             </Button>
-          )}
-          {!locked && (
-            <Button size="icon" aria-label={t.fromLibrary} variant="outline" onClick={() => setLibraryOpen(true)}>
-              <BookOpen aria-hidden="true" />
-            </Button>
-          )}
-          <Button size="icon" aria-label={t.addFinding} onClick={() => setAddOpen(true)} disabled={locked}>
-            <Plus aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-
-      {list.isLoading && (
-        <Card className="p-card">
+          </div>
+        }
+      >
+        {list.isLoading ? (
           <TableSkeleton rows={6} label={t.loading} />
-        </Card>
-      )}
-      {list.isError && (
-        <ErrorState
-          message={
-            list.error instanceof ApiError ? codeToText(list.error.code, ui.common.state.loadFailedBody) : undefined
-          }
-          onRetry={() => list.refetch()}
-        />
-      )}
-      {list.data && total === 0 && (
+        ) : list.isError ? (
+          <ErrorState
+            message={
+              list.error instanceof ApiError ? codeToText(list.error.code, ui.common.state.loadFailedBody) : undefined
+            }
+            onRetry={() => list.refetch()}
+          />
+        ) : total === 0 ? (
         <EmptyState
           title={t.emptyTitle}
           body={locked ? t.emptyLockedBody : t.emptyBody}
@@ -216,48 +241,8 @@ export function FindingsTab({
             )
           }
         />
-      )}
-      {/* Search and filters live inside the list card, above the rows. */}
-      {total > 0 && (
-        <>
-          <Card className="flex flex-col gap-2.5 p-card">
-            <div className="flex flex-wrap items-center gap-3 px-1 pt-1">
-              <div className="w-full sm:w-[260px]">
-                <SearchInput
-                  aria-label={t.search}
-                  placeholder={t.searchPlaceholder}
-                  value={search}
-                  onSearch={setSearch}
-                />
-              </div>
-              <div className="w-full sm:w-[160px]">
-                <Select aria-label={t.severityFilter} value={severity} onChange={(e) => setSeverity(e.target.value)}>
-                  <option value="">{t.allSeverities}</option>
-                  {SEVERITY_ORDER.map((s) => (
-                    <option key={s} value={s}>
-                      {ui.common.severityFull[s]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div className="w-full sm:w-[170px]">
-                <Select aria-label={t.statusFilter} value={status} onChange={(e) => setStatus(e.target.value)}>
-                  <option value="">{t.allStatuses}</option>
-                  {FINDING_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {statusLabel(s)}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              {isRetest && (
-                <Checkbox
-                  label={t.retestedOnly}
-                  checked={retestedOnly}
-                  onChange={(e) => setRetestedOnly(e.target.checked)}
-                />
-              )}
-            </div>
+        ) : (
+          <div className="flex flex-col gap-3">
             {filtered.length === 0 ? (
               <EmptyState
                 title={t.noMatchTitle}
@@ -281,9 +266,6 @@ export function FindingsTab({
                     <TableHead scope="col">{t.colOwasp}</TableHead>
                     <TableHead scope="col">{t.colStatus}</TableHead>
                     {isRetest && <TableHead scope="col">{t.colRound}</TableHead>}
-                    <TableHead scope="col" className="row-actions-head w-12">
-                      <span className="sr-only">{t.colActions}</span>
-                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -291,9 +273,17 @@ export function FindingsTab({
                     const href = `/engagements/${engagementId}/rounds/${roundId}/findings/${f.id}`;
                     const state = roundState(f);
                     return (
-                      <TableRow key={f.id}>
+                      // The whole row opens the finding; the ID link stays the keyboard way in.
+                      <TableRow
+                        key={f.id}
+                        className="cursor-pointer"
+                        onClick={(e) => {
+                          if ((e.target as HTMLElement).closest('a, button, input, select, textarea')) return;
+                          navigate(href);
+                        }}
+                      >
                         <TableHead scope="row" className="whitespace-nowrap">
-                          <Link to={href} className="font-mono text-[13px] font-medium">
+                          <Link to={href} aria-label={t.open(f.code)} className="font-mono text-[13px] font-medium">
                             {f.code}
                           </Link>
                         </TableHead>
@@ -311,31 +301,16 @@ export function FindingsTab({
                             {state === 'notRetested' && <Muted>{t.notRetested}</Muted>}
                           </TableCell>
                         )}
-                        <TableCell className="row-actions text-right">
-                            <Button asChild variant="ghost" size="icon-sm">
-                              <Link to={href} aria-label={t.open(f.code)}>
-                                <ChevronRight aria-hidden="true" />
-                              </Link>
-                            </Button>
-                        </TableCell>
                       </TableRow>
                     );
                   })}
                 </TableBody>
               </Table>
             )}
-          </Card>
-          {filtered.length > 0 && (
-            <Pager
-              shown={pageRows.length}
-              total={filtered.length}
-              page={page}
-              pageCount={pageCount}
-              onPage={setPage}
-            />
-          )}
-        </>
-      )}
+            <TablePager {...pager} />
+          </div>
+        )}
+      </SectionCard>
 
       <AddFindingDialog open={addOpen} engagementId={engagementId} roundId={roundId} onClose={() => setAddOpen(false)} />
       {!locked && (

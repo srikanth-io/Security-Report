@@ -16,7 +16,7 @@ export function RoadmapCard({
   controls?: React.ReactNode;
 }) {
   return (
-    <div className="m-fade-in flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-card px-2.5 py-2 transition-colors hover:border-input">
+    <div className="m-fade-in flex min-w-0 flex-col gap-1 rounded-lg bg-muted/60 px-2.5 py-2 transition-colors hover:bg-muted">
       <div className="flex min-w-0 items-center gap-2">
         <span className="font-mono text-[12.5px] font-medium">{code}</span>
         {severity && <SeverityBadge severity={severity} />}

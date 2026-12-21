@@ -53,7 +53,7 @@ export const recon = {
     summary: (n: number) => plural(n, 'item enumerated', 'items enumerated'),
     run: {
       title: 'Run a tool',
-      description: 'Runs from this machine against a scope asset, or a host found under one. Exclusion notes are enforced.',
+      description: 'Runs from this machine against a scope asset or host.',
       tool: 'Tool',
       target: 'Target',
       scopeGroup: 'Scope assets',
@@ -69,8 +69,13 @@ export const recon = {
       confirm: 'Run now',
     },
     runs: {
-      title: 'Runs',
+      title: 'Runs History',
+      description: 'Every tool run on this engagement',
       empty: 'No runs yet.',
+      builtIn: 'Built in',
+      installed: 'Installed tool',
+      took: (s: number) => (s < 60 ? `took ${s}s` : `took ${Math.floor(s / 60)}m ${s % 60}s`),
+      openOutput: (tool: string) => `Open ${tool} output`,
       items: (n: number) => plural(n, 'new item', 'new items'),
       output: 'Output',
       cancel: 'Stop',
@@ -80,7 +85,7 @@ export const recon = {
     },
     import: {
       title: 'Import tool output',
-      description: 'nmap, nuclei, httpx, subfinder, Burp, or a plain list. Duplicates are skipped.',
+      description: 'nmap, nuclei, httpx, subfinder, Burp, or a plain list.',
       format: 'Format',
       kind: 'Each line is a',
       choose: 'Choose file',
@@ -89,6 +94,7 @@ export const recon = {
     },
     add: {
       title: 'Add manually',
+      description: 'a subdomain, endpoint, technology, credential.',
       kind: 'Type',
       value: 'Value',
       valuePlaceholder: 'api.example.com, https://app/api/v1/users, nginx 1.25, Keycloak SSO…',

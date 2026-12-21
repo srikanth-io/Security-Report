@@ -11,6 +11,7 @@ type GlossaryTerm = { id: string; term: string; definition: string };
 const fields: FieldSpec<GlossaryTerm>[] = [
   {
     key: 'term',
+    required: true,
     label: t.term,
     width: 'w-56',
     renderEditor: (v, onChange) => (
@@ -24,6 +25,7 @@ const fields: FieldSpec<GlossaryTerm>[] = [
   },
   {
     key: 'definition',
+    required: true,
     label: t.definition,
     renderEditor: (v, onChange) => (
       <Textarea

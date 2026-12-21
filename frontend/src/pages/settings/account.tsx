@@ -8,13 +8,10 @@ import { Button } from '../../components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
-import { PasswordInput } from '../../components/password-input';
-import { PasswordRules } from '../../components/password-rules';
-import { newPasswordValid } from '../../lib/auth-form';
 import { Select } from '../../components/ui/select';
 import { Skeleton, TableSkeleton } from '../../components/ui/misc';
 import { Textarea } from '../../components/ui/textarea';
-import { ErrorState, Field, FieldGrid, Muted } from '../../components/page';
+import { EmptyState, ErrorState, Field, FieldGrid, Muted } from '../../components/page';
 import { AddPasskeyDialog } from '../../components/settings/add-passkey-dialog';
 import { RecoveryCodesDialog } from '../../components/settings/recovery-codes-dialog';
 import { AvatarCropDialog } from '../../components/settings/avatar-crop-dialog';
@@ -24,6 +21,7 @@ import { useSession } from '../../providers/session.provider';
 import { useToast } from '../../providers/toast.provider';
 import { errorText, formatDate, formatDateTime } from './util';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
+import { PagedRows } from '../../components/ui/table-pager';
 
 // Account (L06f): profile, sign-in methods and the session.
 const t = ui.settings.account;
@@ -32,10 +30,7 @@ export function AccountSection() {
   return (
     <>
       <ProfileCard />
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))] items-start gap-5">
-        <ChangePasswordCard />
-        <SecurityCard />
-      </div>
+      <SecurityCard />
     </>
   );
 }
@@ -366,66 +361,6 @@ function ProfileCard() {
   );
 }
 
-// Change password (signed in): current password, new password with live rules.
-function ChangePasswordCard() {
-  const toast = useToast();
-  const p = t.password;
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  const change = useMutation({
-    mutationFn: () => api.post('/auth/changePassword', { currentPassword: current, password: next }),
-    onSuccess: () => {
-      setCurrent('');
-      setNext('');
-      setError(null);
-      toast.success(p.done);
-    },
-    onError: (e) => setError(errorText(e)),
-  });
-
-  const canSubmit = current.length > 0 && newPasswordValid(next);
-
-  return (
-    <SectionCard title={p.title} description={p.description}>
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (canSubmit) change.mutate();
-        }}
-      >
-        <Field label={p.current} htmlFor="change-current-password">
-          <PasswordInput
-            id="change-current-password"
-            autoComplete="current-password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-          />
-        </Field>
-        <Field label={p.next} htmlFor="change-new-password">
-          <PasswordInput
-            id="change-new-password"
-            autoComplete="new-password"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            aria-describedby="change-password-rules"
-          />
-        </Field>
-        <PasswordRules password={next} id="change-password-rules" />
-        {error && <Muted className="text-sev-critical">{error}</Muted>}
-        <div>
-          <Button size="icon" aria-label={p.submit} type="submit" loading={change.isPending} disabled={!canSubmit}>
-            <Check aria-hidden="true" />
-          </Button>
-        </div>
-      </form>
-    </SectionCard>
-  );
-}
-
-
 // ------------------------------------------------------------- Security
 
 type Passkey = { id: string; name: string; createdAt: string; lastUsedAt: string | null };
@@ -495,6 +430,7 @@ function SecurityCard() {
   });
 
   return (
+    <>
     <SectionCard title={s.title} description={s.description}>
       <div className="flex flex-col">
         <MethodRow
@@ -524,55 +460,68 @@ function SecurityCard() {
           icon={<Fingerprint aria-hidden="true" />}
           title={s.passkeys}
           detail={passkeysQ.isSuccess ? s.passkeyCount(passkeys.length) : null}
-          actions={
-            <Button aria-label={s.addPasskey} variant="outline" size="icon-sm" onClick={() => setAddOpen(true)}>
-              <Plus aria-hidden="true" />
-            </Button>
-          }
+          actions={null}
         />
       </div>
+    </SectionCard>
 
+    {/* Passkeys: own card with title, subtitle, add, table and pager. */}
+    <SectionCard
+      title={s.passkeys}
+      description={s.passkeysDescription}
+      action={
+        <Button aria-label={s.addPasskey} variant="outline" size="icon-sm" onClick={() => setAddOpen(true)}>
+          <Plus aria-hidden="true" />
+        </Button>
+      }
+    >
       {passkeysQ.isLoading && <TableSkeleton rows={2} label={s.passkeysLoading} />}
       {passkeysQ.isError && (
         <ErrorState message={errorText(passkeysQ.error)} onRetry={() => void passkeysQ.refetch()} />
       )}
+      {passkeysQ.isSuccess && passkeys.length === 0 && <EmptyState title={s.passkeysEmpty} />}
       {passkeys.length > 0 && (
-        <Table style={{ minWidth: 520 }}>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">{s.table.name}</TableHead>
-              <TableHead scope="col">{s.table.added}</TableHead>
-              <TableHead scope="col">{s.table.lastUsed}</TableHead>
-              <TableHead scope="col" className="row-actions-head">
-                <span className="sr-only">{s.table.actions}</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {passkeys.map((pk) => (
-              <TableRow key={pk.id}>
-                <TableHead scope="row">{pk.name}</TableHead>
-                <TableCell>
-                  <Muted>{formatDate(pk.createdAt)}</Muted>
-                </TableCell>
-                <TableCell>
-                  <Muted>{pk.lastUsedAt ? formatDateTime(pk.lastUsedAt) : s.table.never}</Muted>
-                </TableCell>
-                <TableCell className="row-actions text-right">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={s.removePasskeyLabel(pk.name)}
-                    onClick={() => setRemoving(pk)}
-                  >
-                    {s.removePasskey}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <PagedRows rows={passkeys}>
+          {(pageRows) => (
+            <Table style={{ minWidth: 520 }}>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">{s.table.name}</TableHead>
+                  <TableHead scope="col">{s.table.added}</TableHead>
+                  <TableHead scope="col">{s.table.lastUsed}</TableHead>
+                  <TableHead scope="col" className="row-actions-head">
+                    <span className="sr-only">{s.table.actions}</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pageRows.map((pk) => (
+                  <TableRow key={pk.id}>
+                    <TableHead scope="row">{pk.name}</TableHead>
+                    <TableCell>
+                      <Muted>{formatDate(pk.createdAt)}</Muted>
+                    </TableCell>
+                    <TableCell>
+                      <Muted>{pk.lastUsedAt ? formatDateTime(pk.lastUsedAt) : s.table.never}</Muted>
+                    </TableCell>
+                    <TableCell className="row-actions text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={s.removePasskeyLabel(pk.name)}
+                        onClick={() => setRemoving(pk)}
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </PagedRows>
       )}
+    </SectionCard>
 
       <TotpSetupDialog
         open={setupOpen}
@@ -600,7 +549,7 @@ function SecurityCard() {
         loading={removePasskey.isPending}
         onConfirm={() => removing && removePasskey.mutate(removing.id)}
       />
-    </SectionCard>
+    </>
   );
 }
 

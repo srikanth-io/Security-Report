@@ -86,8 +86,8 @@ test.describe.serial('Engagement lifecycle', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('rowheader', { name: 'Admin API' })).toBeVisible();
     for (const sub of ['Exclusions', 'Tools', 'Phases', 'Test accounts', 'Incidents', 'Assets']) {
-      await page.getByRole('tab', { name: sub, exact: true }).click();
-      await expect(page.getByRole('tabpanel', { name: sub })).toBeVisible();
+      await page.getByRole('combobox', { name: 'Scope sections' }).selectOption({ label: sub });
+      await expect(page.getByRole('tabpanel')).toBeVisible();
     }
   });
 
@@ -247,7 +247,7 @@ test.describe.serial('Engagement lifecycle', () => {
     await expect(page.locator('main')).toBeVisible();
   });
 
-  test('delete the engagement from the danger zone', async ({ page }) => {
+  test('delete the engagement from the header delete button', async ({ page }) => {
     await page.goto(base);
     await page.getByRole('button', { name: 'Delete engagement' }).click();
     const confirm = page.getByRole('alertdialog').or(page.getByRole('dialog')).first();

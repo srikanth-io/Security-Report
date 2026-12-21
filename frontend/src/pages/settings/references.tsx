@@ -10,6 +10,7 @@ type Reference = { id: string; label: string; url: string };
 const fields: FieldSpec<Reference>[] = [
   {
     key: 'label',
+    required: true,
     label: t.label,
     width: 'w-64',
     renderEditor: (v, onChange) => (

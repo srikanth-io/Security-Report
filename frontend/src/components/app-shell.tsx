@@ -15,7 +15,9 @@ import { Button } from './ui/button';
 import { Tooltip } from './ui/tooltip';
 import { Wordmark } from './page';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
-import { Avatar, AvatarFallback } from './ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../lib/api';
 import { CommandProvider, useCommandCenter } from './command/command-provider';
 import { CommandCenter } from './command/command-center';
 
@@ -163,6 +165,13 @@ function ProfileMenu() {
   const me = state.status === 'authed' ? state.me : null;
   const name = me?.fullName || me?.username || '';
   const initials = initialsOf(name);
+  // Same ['profile'] query as Settings → Account, so an upload or removal there refreshes the navbar photo.
+  const profileQ = useQuery({
+    queryKey: ['profile'],
+    queryFn: () => api.get<{ hasAvatar: boolean }>('/profile/getProfile'),
+    enabled: !!me,
+  });
+  const avatarSrc = profileQ.data?.hasAvatar ? `/api/profile/getAvatar?v=${profileQ.dataUpdatedAt}` : null;
   const item =
     'flex h-10 cursor-pointer items-center gap-2.5 rounded-md px-3 text-sm font-medium text-foreground outline-none data-[highlighted]:bg-muted';
 
@@ -173,9 +182,10 @@ function ProfileMenu() {
         <button
           type="button"
           aria-label={t.nav.openProfile}
-          className="flex-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card data-[state=open]:shadow-[0_0_0_3px_rgb(var(--acc))]"
+          className="flex-none rounded-full outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-card data-[state=open]:shadow-[0_0_0_3px_rgb(var(--acc))]"
         >
           <Avatar className="size-[38px]">
+            {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}
             <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">{initials}</AvatarFallback>
           </Avatar>
         </button>
@@ -184,6 +194,7 @@ function ProfileMenu() {
       <DropdownMenuContent align="end" sideOffset={12} aria-label={t.profile.menu} className="w-[min(290px,calc(100vw-24px))] rounded-3xl p-2.5 shadow-menu">
         <div className="flex items-center gap-3 p-2.5">
           <Avatar className="size-[42px]">
+            {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}
             <AvatarFallback className="bg-primary text-sm font-bold text-primary-foreground">{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">

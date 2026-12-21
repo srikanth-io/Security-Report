@@ -5,14 +5,14 @@ import { ui } from '@vapt/content';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/api';
 import { Button } from '../../components/ui/button';
-import { Card } from '../../components/ui/card';
+import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
 import { TableSkeleton } from '../../components/ui/misc';
 import { DataTable } from '../../components/ui/data-table';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Pagination } from '../../components/ui/pagination';
-import { EmptyState, ErrorState, Mono, Muted, PageHeader } from '../../components/page';
+import { DEFAULT_PAGE_SIZE, TablePager } from '../../components/ui/table-pager';
+import { EmptyState, ErrorState, Mono, Muted } from '../../components/page';
 import { errorText, formatDateTime } from './util';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 
@@ -70,8 +70,6 @@ type AuditEntry = {
   diff: unknown;
 };
 
-const PAGE_SIZES = [10, 20, 50, 100];
-const DEFAULT_PAGE_SIZE = 10;
 
 type AuditPage = { items: AuditEntry[]; total: number; page: number; pageSize: number; pageCount: number };
 
@@ -122,8 +120,6 @@ export function AuditSection() {
 
   const rows = q.data?.items ?? [];
   const total = q.data?.total ?? 0;
-  const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
-  const to = Math.min(page * pageSize, total);
 
   async function exportLog() {
     setExporting(true);
@@ -147,12 +143,10 @@ export function AuditSection() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader
-        size="sm"
-        title={t.title}
-        subtitle={t.description}
-        actions={
+    <SectionCard
+      title={t.title}
+      description={t.description}
+      action={
           <div className="flex flex-wrap gap-2">
             <Popover open={open} onOpenChange={setOpen}>
               <PopoverTrigger asChild>
@@ -184,55 +178,35 @@ export function AuditSection() {
             </Button>
           </div>
         }
-      />
+    >
+      <div className="flex flex-col gap-3">
 
 
       {exportError && <Muted className="text-sev-critical">{t.exportFailed}</Muted>}
 
       {q.isLoading ? (
-        <Card className="p-card">
-          <TableSkeleton rows={8} label={t.loading} />
-        </Card>
+        <TableSkeleton rows={8} label={t.loading} />
       ) : q.isError ? (
         <ErrorState message={errorText(q.error)} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState icon={<History aria-hidden="true" />} title={t.empty} />
       ) : (
-        <Card className="overflow-hidden p-0">
-          <DataTable columns={auditColumns(t)} data={rows} empty={t.empty} />
-        </Card>
+        <DataTable columns={auditColumns(t)} data={rows} empty={t.empty} />
       )}
 
-      {!q.isLoading && !q.isError && total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Muted>{t.rowsPerPage}</Muted>
-            <div className="w-[96px]">
-              <Select
-                aria-label={t.rowsPerPage}
-                value={String(pageSize)}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-              >
-                {PAGE_SIZES.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <Muted>{t.showingRange(from, to, total)}</Muted>
-          </div>
-          <Pagination
-            page={page}
-            pageCount={q.data?.pageCount ?? 1}
-            onPageChange={setPage}
-            labels={{ previous: t.previous, next: t.next, page: t.pageLabel }}
-          />
-        </div>
+      {!q.isLoading && !q.isError && (
+        <TablePager
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          onPage={setPage}
+          onPageSize={(n) => {
+            setPageSize(n);
+            setPage(1);
+          }}
+        />
       )}
-    </div>
+      </div>
+    </SectionCard>
   );
 }

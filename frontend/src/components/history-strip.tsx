@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ui } from '@vapt/content';
 import { StatusBadge } from './status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
+import { PagedRows } from './ui/table-pager';
 
 // History strip (LC35): one row per round the finding has a snapshot in —
 // round label, date, status. Renders nothing when there is no history.
@@ -21,34 +22,38 @@ export function HistoryStrip({ entries, className }: { entries: HistoryEntry[]; 
   if (entries.length === 0) return null;
   const c = ui.finding.history.columns;
   return (
-    <Table className={className}>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{c.round}</TableHead>
-          <TableHead>{c.date}</TableHead>
-          <TableHead>{c.status}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {entries.map((e) => (
-          <TableRow key={e.roundId} aria-current={e.current ? 'true' : undefined}>
-            <TableCell className="font-mono text-[13px]">
-              {e.to ? (
-                <Link to={e.to} className="text-foreground underline underline-offset-4">
-                  {e.label}
-                </Link>
-              ) : (
-                e.label
-              )}
-              {e.current && <span className="sr-only"> ({ui.finding.history.current})</span>}
-            </TableCell>
-            <TableCell className="text-muted-foreground">{e.date ?? ''}</TableCell>
-            <TableCell>
-              <StatusBadge status={e.status} reopened={e.reopened} />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <PagedRows rows={entries}>
+      {(pageRows) => (
+        <Table className={className}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{c.round}</TableHead>
+              <TableHead>{c.date}</TableHead>
+              <TableHead>{c.status}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {pageRows.map((e) => (
+              <TableRow key={e.roundId} aria-current={e.current ? 'true' : undefined}>
+                <TableCell className="font-mono text-[13px]">
+                  {e.to ? (
+                    <Link to={e.to} className="text-foreground underline underline-offset-4">
+                      {e.label}
+                    </Link>
+                  ) : (
+                    e.label
+                  )}
+                  {e.current && <span className="sr-only"> ({ui.finding.history.current})</span>}
+                </TableCell>
+                <TableCell className="text-muted-foreground">{e.date ?? ''}</TableCell>
+                <TableCell>
+                  <StatusBadge status={e.status} reopened={e.reopened} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </PagedRows>
   );
 }

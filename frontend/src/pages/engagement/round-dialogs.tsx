@@ -8,7 +8,7 @@ import { SEVERITY_ORDER } from '../../lib/status';
 import type { Round } from '../../lib/types';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
-import { CardDescription, CardTitle } from '../../components/ui/card';
+import { SectionCard } from '../../components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,7 @@ import { EmptyState, ErrorState, Field, Mono } from '../../components/page';
 import { useToast } from '../../providers/toast.provider';
 import { correctionSource, nextCorrectionLabel, nextRetestLabel, todayIso } from './format';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
+import { PagedRows } from '../../components/ui/table-pager';
 
 export type RoundSnapshot = {
   findingId: string;
@@ -237,49 +238,55 @@ export function StartRetestDialog({
           className="flex flex-col gap-4"
           noValidate
         >
-          <div className="flex flex-wrap items-start gap-5">
-            <section className="min-w-0 flex-[2_1_480px] rounded-2xl border border-border p-[18px]">
-              <div className="mb-3.5">
-                <CardTitle>{t.listTitle(latest?.label ?? '')}</CardTitle>
-                {snapshotsQ.data && <CardDescription>{t.listCount(live.length)}</CardDescription>}
-              </div>
+          {/* Two cards side by side, one height: the carried findings
+              (title, count, table, pager) and the new round details. */}
+          <div className="flex flex-wrap items-stretch gap-4">
+            <SectionCard
+              className="min-w-0 flex-[2_1_480px] border border-border shadow-none"
+              title={t.listTitle(latest?.label ?? '')}
+              description={snapshotsQ.data ? t.listCount(live.length) : undefined}
+            >
               {snapshotsQ.isLoading && <TableSkeleton rows={5} label={t.listLoading} />}
               {snapshotsQ.isError && <ErrorState onRetry={() => snapshotsQ.refetch()} />}
               {snapshotsQ.data && live.length === 0 && <EmptyState title={t.listEmpty} />}
               {live.length > 0 && (
-                <div className="max-h-[380px] overflow-y-auto">
-                  <Table style={{ minWidth: 480 }}>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead scope="col">{t.colId}</TableHead>
-                        <TableHead scope="col">{t.colFinding}</TableHead>
-                        <TableHead scope="col">{t.colSeverity}</TableHead>
-                        <TableHead scope="col">{t.colStatus(latest?.label ?? '')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {live.map((s) => (
-                        <TableRow key={s.findingId}>
-                          <TableHead scope="row">
-                            <Mono>{s.finding.code}</Mono>
-                          </TableHead>
-                          <TableCell>{s.finding.shortTitle ?? s.finding.title}</TableCell>
-                          <TableCell>
-                            <SeverityBadge severity={s.severity} />
-                          </TableCell>
-                          <TableCell>
-                            <StatusBadge status={s.status} />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                <div>
+                  <PagedRows rows={live}>
+                    {(pageRows) => (
+                      <Table style={{ minWidth: 480 }}>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead scope="col">{t.colId}</TableHead>
+                            <TableHead scope="col">{t.colFinding}</TableHead>
+                            <TableHead scope="col">{t.colSeverity}</TableHead>
+                            <TableHead scope="col">{t.colStatus(latest?.label ?? '')}</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {pageRows.map((s) => (
+                            <TableRow key={s.findingId}>
+                              <TableHead scope="row">
+                                <Mono>{s.finding.code}</Mono>
+                              </TableHead>
+                              <TableCell>{s.finding.shortTitle ?? s.finding.title}</TableCell>
+                              <TableCell>
+                                <SeverityBadge severity={s.severity} />
+                              </TableCell>
+                              <TableCell>
+                                <StatusBadge status={s.status} />
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    )}
+                  </PagedRows>
                 </div>
               )}
-            </section>
+            </SectionCard>
 
-            <section className="flex min-w-0 flex-[1_1_280px] flex-col gap-4">
-              <CardTitle>{t.detailsTitle}</CardTitle>
+            <SectionCard className="min-w-0 flex-[1_1_280px] border border-border shadow-none" title={t.detailsTitle}>
+              <div className="flex flex-col gap-4">
               <Field label={t.label} htmlFor="sr-label" hint={t.labelHint}>
                 <Input id="sr-label" mono value={nextLabel} disabled readOnly />
               </Field>
@@ -309,7 +316,8 @@ export function StartRetestDialog({
                   {t.moveBody}
                 </Alert>
               )}
-            </section>
+              </div>
+            </SectionCard>
           </div>
           {err && <Alert variant="error" title={err} />}
           <DialogFooter>

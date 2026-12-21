@@ -13,6 +13,7 @@ import {
   engagementTabHref,
   type EngagementTab,
 } from '../components/engagement-header';
+import { DeleteEngagementButton } from './engagement/delete-engagement';
 import { PageLoader } from '../components/math-loader';
 import { EmptyState, ErrorState, Page } from '../components/page';
 import { NarrativeTab } from './round-narrative.tab';
@@ -20,9 +21,10 @@ import { RoadmapTab } from './round-roadmap.tab';
 import { IssueTab } from './round-issue.tab';
 import { MatrixTab } from './engagement-matrix.tab';
 import { CompareTab } from './engagement-compare.tab';
-import { ScopeTab } from './engagement-scope.tab';
+import { ScopeTab, SCOPE_SECTIONS, isScopeSection } from './engagement-scope.tab';
+import { Select } from '../components/ui/select';
 import { CoverageTab } from './engagement-coverage.tab';
-import { EnumerationTab } from './engagement-enumeration.tab';
+import { BuildChecklistButton, EnumerationTab } from './engagement-enumeration.tab';
 import { OverviewTab } from './engagement/overview.tab';
 import { FindingsTab } from './engagement/findings.tab';
 import { StartCorrectionDialog, StartRetestDialog } from './engagement/round-dialogs';
@@ -64,6 +66,14 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
     () => rounds.find((r) => r.id === params.get('round')) ?? defaultRound(rounds),
     [rounds, params],
   );
+
+  const sectionParam = params.get('section');
+  const scopeSection = isScopeSection(sectionParam) ? sectionParam : 'assets';
+  function selectScopeSection(section: string) {
+    const next = new URLSearchParams(params);
+    next.set('section', section);
+    setParams(next, { replace: true });
+  }
 
   function selectRound(roundId: string) {
     const next = new URLSearchParams(params);
@@ -132,7 +142,7 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
       );
       break;
     case 'scope':
-      content = <ScopeTab engagementId={engagementId} />;
+      content = <ScopeTab engagementId={engagementId} section={scopeSection} />;
       break;
     case 'enumeration':
       content = <EnumerationTab engagementId={engagementId} />;
@@ -197,6 +207,28 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
           roundId={activeRound?.id ?? ''}
           onRoundChange={selectRound}
           activeTab={tab}
+          actions={
+            tab === 'overview' ? (
+              <DeleteEngagementButton engagement={eng} hasIssuedRound={rounds.some((r) => r.status === 'issued')} />
+            ) : tab === 'scope' ? (
+              // Scope sections: a dropdown before the round selector (Scope tab only).
+              <div className="w-44">
+                <Select
+                  aria-label={ui.engagement.scope.sections}
+                  value={scopeSection}
+                  onChange={(e) => selectScopeSection(e.target.value)}
+                >
+                  {SCOPE_SECTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      {ui.engagement.scope.tabs[s]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            ) : tab === 'enumeration' ? (
+              <BuildChecklistButton engagementId={engagementId} />
+            ) : null
+          }
         />
       }
     >

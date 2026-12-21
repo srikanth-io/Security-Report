@@ -22,6 +22,7 @@ import {
 } from '../lib/recon';
 import { useToast } from '../providers/toast.provider';
 import { Button } from '../components/ui/button';
+import { TablePager, usePaged } from '../components/ui/table-pager';
 import { SectionCard } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { SearchInput } from '../components/ui/search-input';
@@ -45,10 +46,27 @@ const t = r.enumeration;
 const errText = (e: unknown) => codeToText(e instanceof ApiError ? e.code : null, ui.common.state.genericError);
 const RUN_TONE: Record<EnumRun['status'], Tone> = { running: 'med', done: 'ok', failed: 'crit', cancelled: 'neutral' };
 
+/**
+ * "Build checklist" icon for the engagement header (Enumeration tab only,
+ * before the round selector): applies a checklist to Coverage from everything
+ * enumerated so far. Shares the tab's ['enum-items'] cache.
+ */
+export function BuildChecklistButton({ engagementId }: { engagementId: string }) {
+  const [open, setOpen] = useState(false);
+  const itemsQ = useQuery({ queryKey: ['enum-items', engagementId], queryFn: () => reconApi.items(engagementId) });
+  return (
+    <>
+      <Button variant="outline" size="icon" aria-label={t.toChecklistShort} onClick={() => setOpen(true)} disabled={!itemsQ.data?.length}>
+        <ListChecks aria-hidden="true" />
+      </Button>
+      <ApplyChecklistDialog engagementId={engagementId} open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
 export function EnumerationTab({ engagementId }: { engagementId: string }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const [applyOpen, setApplyOpen] = useState(false);
 
   const itemsQ = useQuery({ queryKey: ['enum-items', engagementId], queryFn: () => reconApi.items(engagementId) });
   const runsQ = useQuery({
@@ -95,8 +113,6 @@ export function EnumerationTab({ engagementId }: { engagementId: string }) {
             runs={runsQ.data}
             loading={runsQ.isLoading}
             className="flex flex-1 flex-col"
-            canBuildChecklist={items.length > 0}
-            onBuildChecklist={() => setApplyOpen(true)}
           />
           <AddPanel engagementId={engagementId} onDone={refresh} />
         </div>
@@ -110,8 +126,6 @@ export function EnumerationTab({ engagementId }: { engagementId: string }) {
         onChanged={refresh}
         onError={(e) => toast.error(errText(e))}
       />
-
-      <ApplyChecklistDialog engagementId={engagementId} open={applyOpen} onOpenChange={setApplyOpen} />
     </Stack>
   );
 }
@@ -225,15 +239,11 @@ function RunsPanel({
   runs,
   loading,
   className,
-  canBuildChecklist,
-  onBuildChecklist,
 }: {
   engagementId: string;
   runs?: EnumRun[];
   loading: boolean;
   className?: string;
-  canBuildChecklist: boolean;
-  onBuildChecklist: () => void;
 }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -259,34 +269,57 @@ function RunsPanel({
   return (
     <SectionCard
       title={t.runs.title}
+      description={t.runs.description}
       className={className}
-      action={
-        // Build a coverage checklist from everything enumerated so far.
-        <Button variant="outline" size="icon" aria-label={t.toChecklistShort} onClick={onBuildChecklist} disabled={!canBuildChecklist}>
-          <ListChecks aria-hidden="true" />
-        </Button>
-      }
     >
       {loading ? (
         <Skeleton className="h-[120px] rounded-xl" />
       ) : !runs?.length ? (
         <Muted>{t.runs.empty}</Muted>
       ) : (
-        <ul className="card-scroll m-stagger m-0 flex list-none flex-col gap-1 p-0">
-          {runs.map((run) => (
-            <li key={run.id} className="flex items-center gap-3 rounded-lg px-1 py-1.5 text-sm">
-              <Badge tone={RUN_TONE[run.status]}>{r.runStatus[run.status]}</Badge>
+        <ul className="card-scroll m-stagger m-0 flex list-none flex-col gap-2 p-0">
+          {runs.map((run) => {
+            const tool = r.tools[run.tool];
+            const label = tool?.label ?? run.tool;
+            const secs = run.finishedAt ? Math.max(0, Math.round((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000)) : null;
+            return (
+            // One row per run: tool + status, what it checks, then target,
+            // when, how long and what it found. The row opens the output.
+            <li key={run.id} className="flex items-start gap-3 rounded-lg bg-muted/50 p-3 text-sm transition-colors hover:bg-muted">
               <button
                 type="button"
-                className="group min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="group flex min-w-0 flex-1 flex-col gap-1 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                aria-label={t.runs.openOutput(label)}
                 onClick={() => setOpenId(run.id)}
               >
-                <span className="block truncate font-medium underline-offset-4 group-hover:underline">{r.tools[run.tool]?.label ?? run.tool}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                  {run.target} · {relativeTime(run.startedAt)}
-                  {run.status !== 'running' && ` · ${t.runs.items(run.itemCount)}`}
-                  {run.error && ` · ${codeToText(run.error)}`}
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="truncate font-semibold underline-offset-4 group-hover:underline">{label}</span>
+                  <Badge tone={RUN_TONE[run.status]}>{r.runStatus[run.status]}</Badge>
+                  <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                    {run.tool.startsWith('builtin-') ? t.runs.builtIn : t.runs.installed}
+                  </span>
                 </span>
+                {tool?.hint && (
+                  <span className="line-clamp-2 text-[13px] text-muted-foreground">{tool.hint.replace(/ Built in\.$/, '')}</span>
+                )}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                  <span className="break-all font-mono text-foreground">{run.target}</span>
+                  <span aria-hidden="true">·</span>
+                  <span title={formatDateTime(run.startedAt)}>{relativeTime(run.startedAt)}</span>
+                  {secs !== null && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{t.runs.took(secs)}</span>
+                    </>
+                  )}
+                  {run.status !== 'running' && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className={cn(run.itemCount > 0 && 'font-medium text-foreground')}>{t.runs.items(run.itemCount)}</span>
+                    </>
+                  )}
+                </span>
+                {run.error && <span className="text-xs text-sev-critical">{codeToText(run.error)}</span>}
               </button>
               {run.status === 'running' ? (
                 <Tooltip label={t.runs.cancel}>
@@ -302,7 +335,8 @@ function RunsPanel({
                 </Tooltip>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
       <Sheet open={!!openId} onOpenChange={(o) => !o && setOpenId(null)}>
@@ -352,30 +386,37 @@ function ImportPanel({ engagementId, onDone, className }: { engagementId: string
   };
 
   return (
-    <SectionCard title={t.import.title} description={t.import.description} className={className}>
-      <div className="flex flex-1 flex-col gap-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t.import.format} htmlFor="enum-format">
-            <Select id="enum-format" value={format} onChange={(e) => setFormat(e.target.value as ImportFormat)}>
+    <SectionCard
+      title={t.import.title}
+      description={t.import.description}
+      className={className}
+      action={
+        // Format (and, for a plain list, its item kind) at the header's right end.
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="w-full sm:w-[190px]">
+            <Select id="enum-format" aria-label={t.import.format} value={format} onChange={(e) => setFormat(e.target.value as ImportFormat)}>
               {IMPORT_FORMATS.map((f) => (
                 <option key={f} value={f}>
                   {r.formats[f]}
                 </option>
               ))}
             </Select>
-          </Field>
+          </div>
           {format === 'lines' && (
-            <Field label={t.import.kind} htmlFor="enum-lines-kind">
-              <Select id="enum-lines-kind" value={kind} onChange={(e) => setKind(e.target.value as EnumKind)}>
+            <div className="w-full sm:w-[150px]">
+              <Select id="enum-lines-kind" aria-label={t.import.kind} value={kind} onChange={(e) => setKind(e.target.value as EnumKind)}>
                 {ENUM_KINDS.map((k) => (
                   <option key={k} value={k}>
                     {r.kindOne[k]}
                   </option>
                 ))}
               </Select>
-            </Field>
+            </div>
           )}
         </div>
+      }
+    >
+      <div className="flex flex-1 flex-col gap-4">
         <FileDrop
           className="min-h-[200px] flex-1"
           onFiles={upload}
@@ -409,8 +450,18 @@ function AddPanel({ engagementId, onDone }: { engagementId: string; onDone: () =
     onError: (e) => toast.error(errText(e)),
   });
   return (
-    <SectionCard title={t.add.title}>
+    <SectionCard
+      title={t.add.title}
+      description={t.add.description}
+      action={
+        // Submits the form below from the card header (form attribute).
+        <Button size="icon" aria-label={t.add.submit} type="submit" form="enum-add-form" loading={add.isPending} disabled={!value.trim() || add.isPending}>
+          <Plus aria-hidden="true" />
+        </Button>
+      }
+    >
       <form
+        id="enum-add-form"
         className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
@@ -434,11 +485,6 @@ function AddPanel({ engagementId, onDone }: { engagementId: string; onDone: () =
         <Field label={t.add.detail} htmlFor="enum-add-detail">
           <Textarea id="enum-add-detail" rows={2} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={t.add.detailPlaceholder} maxLength={4000} />
         </Field>
-        <div>
-          <Button size="icon" aria-label={t.add.submit} type="submit" disabled={!value.trim() || add.isPending}>
-            <Plus aria-hidden="true" />
-          </Button>
-        </div>
       </form>
     </SectionCard>
   );
@@ -479,6 +525,7 @@ function ResultsPanel({
       (kind === 'all' || it.kind === kind) &&
       (!needle || it.value.toLowerCase().includes(needle) || (it.detail ?? '').toLowerCase().includes(needle)),
   );
+  const { pageRows, pager } = usePaged(shown, [kind, needle]);
 
   const remove = useMutation({
     mutationFn: (id: string) => api.del(`/engagements/${engagementId}/deleteEnumItem/${id}`),
@@ -557,7 +604,7 @@ function ResultsPanel({
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.slice(0, 500).map((it) => (
+                  {pageRows.map((it) => (
                     <tr
                       key={it.id}
                       className="cursor-pointer border-b border-input last:border-0 hover:bg-muted/50"
@@ -568,7 +615,7 @@ function ResultsPanel({
                         {/* The value is the keyboard way into the details sheet. */}
                         <button
                           type="button"
-                          className="break-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="break-all text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                           aria-label={t.results.openDetails(it.value)}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -604,7 +651,7 @@ function ResultsPanel({
               </table>
             </div>
           )}
-          {shown.length > 500 && <Muted>{ui.common.state.showing(500, shown.length)}</Muted>}
+          {shown.length > 0 && <TablePager {...pager} />}
         </div>
       )}
       <ItemDetailsSheet

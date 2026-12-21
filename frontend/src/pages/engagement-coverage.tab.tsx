@@ -96,6 +96,7 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
   const fields: FieldSpec<TestCase>[] = [
     {
       key: 'code',
+      required: true,
       label: t.code,
       width: 'w-28',
       renderCell: (r) => <Mono>{r.code}</Mono>,
@@ -105,6 +106,7 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
     },
     {
       key: 'title',
+      required: true,
       label: t.name,
       renderEditor: (v, onChange) => (
         <Input value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={t.namePlaceholder} />
@@ -188,17 +190,6 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
 
   return (
     <Stack>
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button size="icon" aria-label={ct.exportCsv} variant="outline" onClick={exportCsv} disabled={!summary.total}>
-          <Download aria-hidden="true" />
-        </Button>
-        <Button size="icon" aria-label={ct.importCsv} variant="outline" onClick={() => setImportOpen(true)}>
-          <Upload aria-hidden="true" />
-        </Button>
-        <Button size="icon" aria-label={ui.recon.checklists.apply.action} variant="outline" onClick={() => setApplyOpen(true)}>
-          <ListChecks aria-hidden="true" />
-        </Button>
-      </div>
       <ApplyChecklistDialog engagementId={engagementId} open={applyOpen} onOpenChange={setApplyOpen} />
       <TestCaseImportDialog engagementId={engagementId} open={importOpen} onOpenChange={setImportOpen} />
       {casesQ.isLoading && (
@@ -221,8 +212,11 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
         title={t.title}
         description={t.description}
         toolbar={
-          summary.total > 0 && (
-            <div className="flex flex-wrap items-center justify-end gap-2">
+          // Search and filters, then export / import / apply checklist, all at
+          // the card header's right end.
+          <div className="flex flex-wrap items-center justify-end gap-2">
+          {summary.total > 0 && (
+            <>
               <div className="w-full sm:w-[260px]">
                 <SearchInput
                   aria-label={t.search}
@@ -253,8 +247,18 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
                   ))}
                 </Select>
               </div>
-            </div>
-          )
+            </>
+          )}
+            <Button size="icon-sm" aria-label={ct.exportCsv} variant="outline" onClick={exportCsv} disabled={!summary.total}>
+              <Download aria-hidden="true" />
+            </Button>
+            <Button size="icon-sm" aria-label={ct.importCsv} variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload aria-hidden="true" />
+            </Button>
+            <Button size="icon-sm" aria-label={ui.recon.checklists.apply.action} variant="outline" onClick={() => setApplyOpen(true)}>
+              <ListChecks aria-hidden="true" />
+            </Button>
+          </div>
         }
         routes={{ list: `engagements/${engagementId}/listTestCases`, create: `engagements/${engagementId}/createTestCase`, update: `engagements/${engagementId}/updateTestCase`, remove: `engagements/${engagementId}/deleteTestCase` }}
         listQueryKey={['test-cases', engagementId]}

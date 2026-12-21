@@ -9,7 +9,7 @@ import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import type { Client } from '../lib/types';
 import { Button } from '../components/ui/button';
-import { Card } from '../components/ui/card';
+import { SectionCard } from '../components/ui/card';
 import { SearchInput } from '../components/ui/search-input';
 import { Select } from '../components/ui/select';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
@@ -21,6 +21,7 @@ import { relativeTime } from '../components/home/format';
 import { useToast } from '../providers/toast.provider';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/dropdown-menu';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
+import { PagedRows } from '../components/ui/table-pager';
 
 const t = ui.home.clients;
 
@@ -89,9 +90,9 @@ export function ClientsPage() {
         <PageHeader title={t.title} subtitle={t.subtitle} actions={addButton} />
 
         {q.isLoading ? (
-          <Card className="p-card">
+          <SectionCard title={t.listTitle}>
             <TableSkeleton label={t.loading} />
-          </Card>
+          </SectionCard>
         ) : q.isError ? (
           <ErrorState onRetry={() => q.refetch()} />
         ) : all.length === 0 ? (
@@ -103,9 +104,12 @@ export function ClientsPage() {
             actions={addButton}
           />
         ) : (
-          <Card className="p-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-0 pb-2.5 pt-1">
-              <div className="w-full sm:w-[260px]">
+          <SectionCard
+            title={t.listTitle}
+            description={t.listDescription(filtered.length, all.length)}
+            action={
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <div className="w-full sm:w-[240px]">
                 <SearchInput
                   aria-label={t.searchLabel}
                   placeholder={t.searchPlaceholder}
@@ -122,51 +126,57 @@ export function ClientsPage() {
                 </Select>
               </div>
             </div>
+            }
+          >
             {filtered.length === 0 ? (
               <EmptyState title={t.noMatch.title} body={t.noMatch.body} />
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead scope="col" className="w-[34%]">{t.columns.name}</TableHead>
-                    <TableHead scope="col" className="w-[14%]">{t.columns.code}</TableHead>
-                    <TableHead scope="col" className="w-[16%]">{t.columns.engagements}</TableHead>
-                    <TableHead scope="col" className="w-[22%]">{t.columns.lastReport}</TableHead>
-                    <TableHead scope="col" className="row-actions-head w-[14%]">
-                      <span className="sr-only">{t.columns.actions}</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtered.map((c) => (
-                    <TableRow key={c.id}>
-                      <TableHead scope="row" className="font-medium">
-                        <Link to={`/clients/${c.id}`}>{c.name}</Link>
-                      </TableHead>
-                      <TableCell>
-                        <Mono>{c.shortCode}</Mono>
-                      </TableCell>
-                      <TableCell>{c._count?.engagements ?? 0}</TableCell>
-                      <TableCell>
-                        {engagements.isLoading || engagements.detailsLoading ? (
-                          <Skeleton className="h-4 w-24" />
-                        ) : (
-                          <Muted>{lastReport(engagements.rows, c.id)}</Muted>
-                        )}
-                      </TableCell>
-                      <TableCell className="row-actions text-right">
-                        <RowMenu
-                          label={t.rowActions(c.name)}
-                          onEdit={() => setMode({ kind: 'edit', client: c })}
-                          onDelete={() => setMode({ kind: 'delete', client: c })}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <PagedRows rows={filtered} resetKey={[term, filter]}>
+                {(pageRows) => (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead scope="col" className="w-[34%]">{t.columns.name}</TableHead>
+                        <TableHead scope="col" className="w-[14%]">{t.columns.code}</TableHead>
+                        <TableHead scope="col" className="w-[16%]">{t.columns.engagements}</TableHead>
+                        <TableHead scope="col" className="w-[22%]">{t.columns.lastReport}</TableHead>
+                        <TableHead scope="col" className="row-actions-head w-[14%]">
+                          <span className="sr-only">{t.columns.actions}</span>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pageRows.map((c) => (
+                        <TableRow key={c.id}>
+                          <TableHead scope="row" className="font-medium">
+                            <Link to={`/clients/${c.id}`}>{c.name}</Link>
+                          </TableHead>
+                          <TableCell>
+                            <Mono>{c.shortCode}</Mono>
+                          </TableCell>
+                          <TableCell>{c._count?.engagements ?? 0}</TableCell>
+                          <TableCell>
+                            {engagements.isLoading || engagements.detailsLoading ? (
+                              <Skeleton className="h-4 w-24" />
+                            ) : (
+                              <Muted>{lastReport(engagements.rows, c.id)}</Muted>
+                            )}
+                          </TableCell>
+                          <TableCell className="row-actions text-right">
+                            <RowMenu
+                              label={t.rowActions(c.name)}
+                              onEdit={() => setMode({ kind: 'edit', client: c })}
+                              onDelete={() => setMode({ kind: 'delete', client: c })}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </PagedRows>
             )}
-          </Card>
+          </SectionCard>
         )}
       </Stack>
 

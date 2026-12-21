@@ -90,7 +90,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
                   <button
                     type="button"
                     onClick={() => onOpen(c.id)}
-                    className="min-w-0 text-left font-display text-[15px] font-semibold leading-snug hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="min-w-0 text-left font-display text-[15px] font-semibold leading-snug hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     {c.name}
                   </button>

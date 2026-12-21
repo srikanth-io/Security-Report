@@ -67,7 +67,7 @@ export function DataTable<TData>({
                     <button
                       type="button"
                       onClick={h.column.getToggleSortingHandler()}
-                      className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-md px-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-md px-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       {flexRender(h.column.columnDef.header, h.getContext())}
                       {dir === 'asc' ? (

@@ -4,9 +4,8 @@ import { Input } from '../components/ui/input';
 import { DateInput } from '../components/ui/date-input';
 import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
-import { Alert } from '../components/ui/alert';
 import { Badge, type Tone } from '../components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { Tabs, TabsContent } from '../components/ui/tabs';
 import { Mono, Stack } from '../components/page';
 import { formatDate } from './engagement/format';
 
@@ -37,7 +36,9 @@ const PHASE_TONE: Record<Phase['status'], Tone> = {
   skipped: 'neutral',
 };
 
-const SECTIONS = ['assets', 'exclusions', 'tools', 'phases', 'accounts', 'incidents'] as const;
+export const SCOPE_SECTIONS = ['assets', 'exclusions', 'tools', 'phases', 'accounts', 'incidents'] as const;
+export type ScopeSection = (typeof SCOPE_SECTIONS)[number];
+export const isScopeSection = (v: string | null): v is ScopeSection => !!v && (SCOPE_SECTIONS as readonly string[]).includes(v);
 
 const text = (v: unknown) => (v as string) ?? '';
 
@@ -47,12 +48,14 @@ const text = (v: unknown) => (v as string) ?? '';
  * exclusions and constraints in one ScopeNote table keyed on `kind`; they are
  * split here with listFilter + defaultsOnCreate so the kind is never typed.
  */
-export function ScopeTab({ engagementId }: { engagementId: string }) {
+/** `section` is picked in the engagement header (Scope tab only), before the round selector. */
+export function ScopeTab({ engagementId, section }: { engagementId: string; section: ScopeSection }) {
   const t = ui.engagement.scope;
 
   const assetFields: FieldSpec<Asset>[] = [
     {
       key: 'name',
+      required: true,
       label: t.assets.name,
       renderEditor: (v, onChange) => (
         <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.assets.namePlaceholder} />
@@ -78,6 +81,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
   const noteFields: FieldSpec<ScopeNote>[] = [
     {
       key: 'text',
+      required: true,
       label: t.note.text,
       renderEditor: (v, onChange) => (
         <Textarea
@@ -94,6 +98,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
   const toolFields: FieldSpec<Tool>[] = [
     {
       key: 'name',
+      required: true,
       label: t.tools.name,
       renderEditor: (v, onChange) => (
         <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.tools.namePlaceholder} />
@@ -101,6 +106,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
     },
     {
       key: 'use',
+      required: true,
       label: t.tools.use,
       renderEditor: (v, onChange) => (
         <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.tools.usePlaceholder} />
@@ -111,6 +117,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
   const phaseFields: FieldSpec<Phase>[] = [
     {
       key: 'name',
+      required: true,
       label: t.phases.name,
       // The order is assigned by the API when the phase is created.
       renderCell: (r) => (
@@ -153,6 +160,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
   const accountFields: FieldSpec<TestAccount>[] = [
     {
       key: 'role',
+      required: true,
       label: t.accounts.role,
       renderEditor: (v, onChange) => (
         <Input value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.accounts.rolePlaceholder} />
@@ -167,6 +175,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
     },
     {
       key: 'maskedIdentifier',
+      required: true,
       label: t.accounts.identifier,
       renderCell: (r) => <Mono>{r.maskedIdentifier}</Mono>,
       renderEditor: (v, onChange) => (
@@ -190,6 +199,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
   const incidentFields: FieldSpec<Incident>[] = [
     {
       key: 'date',
+      required: true,
       label: t.incidents.date,
       width: 'w-40',
       renderCell: (r) => <span className="whitespace-nowrap">{formatDate(r.date)}</span>,
@@ -199,6 +209,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
     },
     {
       key: 'description',
+      required: true,
       label: t.incidents.what,
       renderEditor: (v, onChange) => (
         <Textarea
@@ -211,6 +222,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
     },
     {
       key: 'cleanupStatus',
+      required: true,
       label: t.incidents.cleanup,
       width: 'w-56',
       renderCell: (r) => (r.cleanupStatus ? <Badge>{r.cleanupStatus}</Badge> : null),
@@ -221,16 +233,7 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
   ];
 
   return (
-    <Tabs defaultValue="assets" className="flex min-w-0 flex-col gap-4">
-      <div className="flex justify-end">
-        <TabsList aria-label={t.sections}>
-          {SECTIONS.map((s) => (
-            <TabsTrigger key={s} value={s}>
-              {t.tabs[s]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
+    <Tabs value={section} className="flex min-w-0 flex-col gap-4">
 
       <TabsContent value="assets" className="mt-0">
         <InlineList<Asset>
@@ -309,11 +312,9 @@ export function ScopeTab({ engagementId }: { engagementId: string }) {
 
       <TabsContent value="incidents" className="mt-0">
         <Stack>
-          <Alert variant="info" title={t.incidents.alertTitle}>
-            {t.incidents.alertBody}
-          </Alert>
           <InlineList<Incident>
             title={t.incidents.title}
+            description={t.incidents.description}
             routes={{ list: `engagements/${engagementId}/listIncidents`, create: `engagements/${engagementId}/createIncident`, update: `engagements/${engagementId}/updateIncident`, remove: `engagements/${engagementId}/deleteIncident` }}
             listQueryKey={['incidents', engagementId]}
             fields={incidentFields}

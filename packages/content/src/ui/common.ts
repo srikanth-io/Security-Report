@@ -71,6 +71,13 @@ export const common = {
     view: 'View',
     replace: 'Replace',
   },
+  pager: {
+    rowsPerPage: 'Rows per page',
+    showingRange: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
+    previous: 'Previous page',
+    next: 'Next page',
+    page: (n: number) => `Page ${n}`,
+  },
   state: {
     loading: 'Loading',
     loadingPage: 'Loading page',

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, X, Check, RefreshCw } from '../components/icons';
+import { Plus, Trash2, X, Check, RefreshCw, Grid3x3 } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
@@ -10,20 +10,49 @@ import { Alert } from '../components/ui/alert';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
 import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
 import { Tooltip } from '../components/ui/tooltip';
-import { ErrorState, LockedBanner, PageHeader } from '../components/page';
+import { ErrorState, LockedBanner } from '../components/page';
+import { SectionCard } from '../components/ui/card';
 import { PageLoader } from '../components/math-loader';
 import { RoadmapCard } from '../components/finding/roadmap-card';
 import { FindingPicker } from '../components/finding/finding-picker';
 import { useToast } from '../providers/toast.provider';
 
-type Priority = 'P0' | 'P1' | 'P2';
+/** P0-P2 are suggested from severity; the tester can add columns P3..P9. */
+type Priority = string;
 const PRIORITIES: Priority[] = ['P0', 'P1', 'P2'];
+const MAX_COLUMNS = 10;
+const isBase = (p: Priority) => PRIORITIES.includes(p);
+const byPriority = (a: { priority: string }, b: { priority: string }) =>
+  a.priority.localeCompare(b.priority, undefined, { numeric: true });
 
 // Tinted bucket label: P0 urgent, P1 soon, P2 later (same tones as severity badges).
+type Drag =
+  | { kind: 'action'; from: Priority; index: number }
+  | { kind: 'finding'; from: Priority; index: number; id: string };
+
+/** Six-dot drag grip for an action card. */
+function GripDots() {
+  return (
+    <span className="grid grid-cols-2 gap-[3px]">
+      {Array.from({ length: 6 }, (_, i) => (
+        <span key={i} className="size-[3px] rounded-full bg-current" />
+      ))}
+    </span>
+  );
+}
+
+/** Fix-within choices; a saved value that is not one of them stays listed. */
+const TIMELINE_DAYS = [7, 14, 30, 45, 60, 90, 180];
+function timelineOptions(current: string): string[] {
+  const opts = TIMELINE_DAYS.map((n) => ui.finding.roadmap.days(n));
+  return current && !opts.includes(current) ? [current, ...opts] : opts;
+}
+
+const toneOf = (p: Priority) => PRIORITY_TONE[p] ?? 'bg-muted text-foreground';
+
 const PRIORITY_TONE: Record<Priority, string> = {
   P0: 'bg-sev-critical/13 text-sev-critical',
   P1: 'bg-sev-medium/13 text-sev-medium',
@@ -32,12 +61,16 @@ const PRIORITY_TONE: Record<Priority, string> = {
 
 type RoadmapItem = {
   findingIds: string[];
+  /** Tester-given name; empty shows "Action N". */
+  title?: string;
   actionText: string;
   order: number;
 };
 
 type RoadmapBucket = {
   priority: Priority;
+  /** Name of a column the tester added (P3+); empty shows the code. */
+  label?: string;
   timeline: string;
   items: RoadmapItem[];
 };
@@ -45,6 +78,7 @@ type RoadmapBucket = {
 type ServerRoadmapItem = {
   id: string;
   order: number;
+  title?: string | null;
   actionText: string;
   findingIds: string; // JSON-encoded string[] from SQLite
 };
@@ -52,6 +86,7 @@ type ServerRoadmapItem = {
 type ServerRoadmapBucket = {
   id: string;
   priority: Priority;
+  label?: string | null;
   timeline: string;
   items: ServerRoadmapItem[];
 };
@@ -126,14 +161,19 @@ export function RoadmapTab({
     if (!round.data || loadedFor.current === roundId) return;
     loadedFor.current = roundId;
     const server = round.data.roadmapBuckets ?? [];
+    const all = [...PRIORITIES, ...server.map((b) => b.priority).filter((p) => !isBase(p))].sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true }),
+    );
     setBuckets(
-      PRIORITIES.map((p) => {
+      all.map((p) => {
         const found = server.find((b) => b.priority === p);
         return {
           priority: p,
-          timeline: found?.timeline ?? DEFAULT_BUCKETS.find((d) => d.priority === p)!.timeline,
+          label: found?.label ?? '',
+          timeline: found?.timeline ?? DEFAULT_BUCKETS.find((d) => d.priority === p)?.timeline ?? '',
           items: (found?.items ?? []).map((it) => ({
             findingIds: safeParseStringArray(it.findingIds),
+            title: it.title ?? '',
             actionText: it.actionText,
             order: it.order,
           })),
@@ -160,9 +200,11 @@ export function RoadmapTab({
       api.put(`/rounds/${roundId}/updateRoadmap`, {
         buckets: buckets.map((b) => ({
           priority: b.priority,
+          label: b.label?.trim() || null,
           timeline: b.timeline,
           items: b.items.map((it, i) => ({
             findingIds: it.findingIds,
+            title: it.title?.trim() || null,
             actionText: it.actionText,
             order: i + 1,
           })),
@@ -191,6 +233,66 @@ export function RoadmapTab({
     save.mutate();
   }
 
+  // Drag and drop between buckets (Jira-style board). `armed` is set by an
+  // action card's grip so its textarea keeps normal text selection.
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const [armed, setArmed] = useState<string | null>(null);
+  function endDrag() {
+    setDrag(null);
+    setOver(null);
+    setArmed(null);
+  }
+
+  /** Move a whole action (with its findings) to a bucket, before `toIndex` or at the end. */
+  function moveAction(from: Priority, index: number, to: Priority, toIndex?: number) {
+    if (from === to && (toIndex === undefined ? false : toIndex === index)) return;
+    setBuckets((prev) => {
+      const item = prev.find((b) => b.priority === from)?.items[index];
+      if (!item) return prev;
+      return prev
+        .map((b) => (b.priority === from ? { ...b, items: b.items.filter((_, i) => i !== index) } : b))
+        .map((b) => {
+          if (b.priority !== to) return b;
+          const items = [...b.items];
+          let at = toIndex ?? items.length;
+          if (from === to && toIndex !== undefined && index < toIndex) at -= 1;
+          items.splice(at, 0, item);
+          return { ...b, items };
+        });
+    });
+  }
+
+  /** Drop a finding onto an action (`toIndex`) or onto a bucket's free space (new action). */
+  function dropFinding(from: Priority, index: number, id: string, to: Priority, toIndex?: number) {
+    if (from === to && toIndex === index) return;
+    setBuckets((prev) =>
+      prev.map((b) => {
+        let items = b.priority === from
+          ? b.items.map((it, i) => (i === index ? { ...it, findingIds: it.findingIds.filter((x) => x !== id) } : it))
+          : b.items;
+        if (b.priority === to) {
+          items = toIndex === undefined
+            ? [...items, { findingIds: [id], actionText: '', order: 0 }]
+            : items.map((it, i) => (i === toIndex && !it.findingIds.includes(id) ? { ...it, findingIds: [...it.findingIds, id] } : it));
+        }
+        return items === b.items ? b : { ...b, items };
+      }),
+    );
+  }
+
+  /** Add the next column (P3, P4 … P9) at the right end of the board. */
+  function addColumn() {
+    setBuckets((prev) => {
+      if (prev.length >= MAX_COLUMNS) return prev;
+      const next = Math.max(...prev.map((b) => Number(b.priority.slice(1)) || 0)) + 1;
+      return [...prev, { priority: `P${next}`, label: '', timeline: ui.finding.roadmap.days(90), items: [] }].sort(byPriority);
+    });
+  }
+  function removeColumn(priority: Priority) {
+    setBuckets((prev) => prev.filter((b) => b.priority !== priority || isBase(b.priority) || b.items.length > 0));
+  }
+
   function patchBucket(priority: Priority, patch: Partial<RoadmapBucket>) {
     setBuckets((prev) => prev.map((b) => (b.priority === priority ? { ...b, ...patch } : b)));
   }
@@ -199,7 +301,7 @@ export function RoadmapTab({
     patchBucket(priority, {
       items: [
         ...(buckets.find((b) => b.priority === priority)?.items ?? []),
-        { findingIds: [], actionText: '', order: 0 },
+        { findingIds: [], title: '', actionText: '', order: 0 },
       ],
     });
   }
@@ -280,13 +382,15 @@ export function RoadmapTab({
     <div className="flex min-w-0 flex-col gap-4">
       {locked && <LockedBanner>{t.lockedBanner}</LockedBanner>}
 
-      <PageHeader
-        size="sm"
+      <SectionCard
         title={t.title}
-        subtitle={locked ? undefined : t.subtitle}
-        actions={
+        description={locked ? undefined : t.subtitle}
+        action={
           !locked && (
             <>
+              <Button aria-label={t.addColumn} variant="outline" size="icon-sm" disabled={buckets.length >= MAX_COLUMNS} onClick={addColumn}>
+                <Grid3x3 aria-hidden="true" />
+              </Button>
               {(snaps.data ?? []).some((s) => isLive(s.status)) && (
                 <Button aria-label={t.reset} variant="outline" size="icon-sm" onClick={() => setConfirmReset(true)}>
                   <RefreshCw aria-hidden="true" />
@@ -298,8 +402,11 @@ export function RoadmapTab({
             </>
           )
         }
-      />
-
+      >
+      {/* The card holds only the title, options and any warnings; the board
+          sits below it on the page. */}
+      {(showErrors && invalid) || unassigned.length > 0 || duplicates.length > 0 ? (
+      <div className="flex flex-col gap-3">
       {!locked && showErrors && invalid && <Alert variant="error" title={t.errors.summary} />}
       {!locked && unassigned.length > 0 && (
         <Alert variant="warning" title={t.unassignedTitle(unassigned.length)}>
@@ -311,84 +418,221 @@ export function RoadmapTab({
           {t.duplicateBody(duplicates.map(codeOf).join(', '))}
         </Alert>
       )}
+      </div>
+      ) : null}
+      </SectionCard>
 
-      {/* items-start: each bucket is as tall as its own content; columns share
-          the width and wrap below 300px each. */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-start gap-4">
+      {/* Kanban board: one column per bucket, each on its own background,
+          sized to its own content (stretched to one height only while dragging,
+          to make room to drop). Columns share the width (min 320px) and the
+          board scrolls sideways when they do not fit. Drag an action card by
+          its grip to another column (or onto another card to reorder); drag a
+          finding onto an action card, or onto a column's free space to start a
+          new action there. */}
+      <div className={cn('-mx-1 flex gap-3 overflow-x-auto px-1 pb-2', drag ? 'items-stretch' : 'items-start')}>
         {buckets.map((b) => {
           const count = new Set(b.items.flatMap((it) => it.findingIds)).size;
           const timelineId = `roadmap-timeline-${b.priority}`;
           const timelineError = showErrors && !b.timeline.trim();
+          const bucketKey = `b:${b.priority}`;
           return (
             <section
               key={b.priority}
               aria-label={b.priority}
-              className="surface flex min-w-0 flex-col gap-3 rounded-2xl bg-card p-card"
+              className={cn(
+                'surface flex w-[320px] min-w-[320px] flex-1 flex-col overflow-hidden rounded-2xl transition-shadow',
+                drag && over === bucketKey && 'ring-2 ring-primary/40',
+              )}
             >
-              <div className="flex flex-wrap items-center gap-3">
-                <span
-                  className={cn(
-                    'rounded-sm px-2.5 py-0.5 font-display text-sm font-semibold',
-                    PRIORITY_TONE[b.priority],
+              {/* Each column is its own card: colour bar, header, then a light
+                  well holding the action cards. */}
+              <div className="flex flex-col gap-2.5 border-b border-border px-3 py-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className={cn('rounded-sm px-2 py-0.5 font-display text-sm font-semibold', toneOf(b.priority))}>
+                    {b.priority}
+                  </span>
+                  {isBase(b.priority) ? (
+                    <span className="min-w-0 truncate text-[13px] text-muted-foreground">{t.bucketSeverities[b.priority]}</span>
+                  ) : locked ? (
+                    <span className="min-w-0 truncate text-[13px] font-medium">{b.label}</span>
+                  ) : (
+                    <input
+                      aria-label={t.columnName(b.priority)}
+                      value={b.label ?? ''}
+                      maxLength={60}
+                      placeholder={t.columnNamePlaceholder}
+                      onChange={(e) => patchBucket(b.priority, { label: e.target.value })}
+                      className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-medium placeholder:text-muted-foreground hover:border-input focus-visible:border-input focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    />
                   )}
-                >
-                  {b.priority}
-                </span>
-                {locked ? (
-                  b.timeline && <Badge dot={false}>{b.timeline}</Badge>
-                ) : (
-                  <Input
-                    id={timelineId}
-                    aria-label={t.timeline(b.priority)}
-                    aria-invalid={timelineError}
-                    value={b.timeline}
-                    maxLength={64}
-                    onChange={(e) => patchBucket(b.priority, { timeline: e.target.value })}
-                    className="h-[30px] w-28 px-2.5 text-xs"
-                    placeholder={t.timelinePlaceholder}
-                  />
-                )}
-                <span className="text-xs text-muted-foreground">{t.findings(count)}</span>
+                  <Badge dot={false} className="ml-auto shrink-0">{t.findings(count)}</Badge>
+                  {!locked && (
+                    <Button aria-label={t.addAction} variant="outline" size="icon-sm" className="shrink-0" onClick={() => addItem(b.priority)}>
+                      <Plus aria-hidden="true" />
+                    </Button>
+                  )}
+                  {!locked && !isBase(b.priority) && (
+                    <Button
+                      aria-label={b.items.length ? t.removeColumnBlocked : t.removeColumn}
+                      variant="ghost"
+                      size="icon-sm"
+                      className="shrink-0 text-muted-foreground hover:text-sev-critical"
+                      disabled={b.items.length > 0}
+                      onClick={() => removeColumn(b.priority)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
+                {/* Fix within: its own row under the header, label left, dropdown right. */}
+                <div className="-mx-3 flex items-center justify-between gap-3 border-t border-border px-3 pt-2.5">
+                  <label htmlFor={timelineId} className="whitespace-nowrap text-[13px] font-medium text-muted-foreground">{t.fixWithin}</label>
+                  {locked ? (
+                    b.timeline && <span className="text-[13px] font-medium">{b.timeline}</span>
+                  ) : (
+                    <Select
+                      id={timelineId}
+                      aria-label={t.timeline(b.priority)}
+                      aria-invalid={timelineError}
+                      value={b.timeline}
+                      onChange={(e) => patchBucket(b.priority, { timeline: e.target.value })}
+                      className="h-[32px] w-[150px] flex-none px-2.5 text-[13px]"
+                    >
+                      {!b.timeline && <option value="">{t.fixWithin}</option>}
+                      {timelineOptions(b.timeline).map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </div>
               </div>
+              <div
+                className={cn(
+                  'flex flex-col gap-3 bg-muted/40 p-2.5 transition-colors',
+                  drag && 'flex-1',
+                  drag && over === bucketKey && 'bg-muted/80',
+                )}
+                onDragOver={(e) => {
+                  if (!drag || locked) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                  if (over !== bucketKey) setOver(bucketKey);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver((o) => (o === bucketKey ? null : o));
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (!drag) return;
+                  if (drag.kind === 'action') moveAction(drag.from, drag.index, b.priority);
+                  else dropFinding(drag.from, drag.index, drag.id, b.priority);
+                  endDrag();
+                }}
+              >
               {timelineError && (
                 <div role="alert" className="text-xs text-sev-critical">
                   {t.errors.timeline}
                 </div>
               )}
 
-              {b.items.length === 0 && (
-                <div className="px-1 py-3 text-center text-xs text-muted-foreground">{t.emptyBucket}</div>
+              {b.items.length === 0 && locked && (
+                <div className="px-1 py-2 text-center text-xs text-muted-foreground">{t.emptyBucket}</div>
               )}
 
               {b.items.map((it, i) => {
                 const textId = `roadmap-action-${b.priority}-${i}`;
                 const textError = showErrors && !it.actionText.trim();
                 const findingsError = showErrors && it.findingIds.length === 0;
+                const cardKey = `a:${b.priority}:${i}`;
+                const isSource = drag?.kind === 'action' && drag.from === b.priority && drag.index === i;
                 return (
                   <div
                     key={i}
-                    className="m-fade-in flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-muted/60 p-3"
+                    draggable={!locked && armed === cardKey}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', cardKey);
+                      setDrag({ kind: 'action', from: b.priority, index: i });
+                    }}
+                    onDragEnd={endDrag}
+                    onDragOver={(e) => {
+                      if (!drag || locked || isSource) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (over !== cardKey) setOver(cardKey);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (!drag) return;
+                      if (drag.kind === 'action') moveAction(drag.from, drag.index, b.priority, i);
+                      else dropFinding(drag.from, drag.index, drag.id, b.priority, i);
+                      endDrag();
+                    }}
+                    className={cn(
+                      'm-fade-in flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-3 shadow-sm transition-[opacity,box-shadow]',
+                      isSource && 'opacity-50',
+                      drag && over === cardKey && !isSource && 'ring-2 ring-primary/40',
+                    )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        {t.actionN(i + 1)}
-                      </span>
+                    <div className="flex items-center gap-2">
                       {!locked && (
-                        <Tooltip label={t.removeAction}>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={t.removeAction}
-                            className="text-muted-foreground hover:text-sev-critical"
-                            onClick={() =>
-                              it.actionText.trim() || it.findingIds.length > 0
-                                ? setRemoving({ bucket: b.priority, item: i })
-                                : removeItem(b.priority, i)
-                            }
+                        <button
+                          type="button"
+                          aria-hidden="true"
+                          tabIndex={-1}
+                          title={t.dragAction}
+                          onPointerDown={() => setArmed(cardKey)}
+                          className="-ml-1 flex h-7 w-5 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
+                        >
+                          <GripDots />
+                        </button>
+                      )}
+                      {locked ? (
+                        <span className="min-w-0 truncate text-[13px] font-semibold">{it.title?.trim() || t.actionN(i + 1)}</span>
+                      ) : (
+                        <input
+                          aria-label={t.actionName(i + 1)}
+                          value={it.title ?? ''}
+                          maxLength={120}
+                          placeholder={t.actionN(i + 1)}
+                          onChange={(e) => patchItem(b.priority, i, { title: e.target.value })}
+                          className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-semibold placeholder:font-semibold placeholder:text-muted-foreground hover:border-input focus-visible:border-input focus-visible:bg-card focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        />
+                      )}
+                      {!locked && (
+                        <div className="ml-auto flex items-center gap-1">
+                          <Select
+                            aria-label={t.moveActionTo(i + 1)}
+                            className="h-[30px] w-20 px-2 text-xs"
+                            value={b.priority}
+                            onChange={(e) => moveAction(b.priority, i, e.target.value as Priority)}
                           >
-                            <Trash2 aria-hidden="true" />
-                          </Button>
-                        </Tooltip>
+                            {buckets.map(({ priority: p }) => (
+                              <option key={p} value={p}>
+                                {p}
+                              </option>
+                            ))}
+                          </Select>
+                          <Tooltip label={t.removeAction}>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={t.removeAction}
+                              className="text-muted-foreground hover:text-sev-critical"
+                              onClick={() =>
+                                it.actionText.trim() || it.findingIds.length > 0
+                                  ? setRemoving({ bucket: b.priority, item: i })
+                                  : removeItem(b.priority, i)
+                              }
+                            >
+                              <Trash2 aria-hidden="true" />
+                            </Button>
+                          </Tooltip>
+                        </div>
                       )}
                     </div>
 
@@ -402,7 +646,6 @@ export function RoadmapTab({
                       value={it.actionText}
                       onChange={(e) => patchItem(b.priority, i, { actionText: e.target.value })}
                       placeholder={locked ? undefined : t.actionPlaceholder}
-                      className="bg-card"
                     />
                     {textError && (
                       <div role="alert" className="-mt-1.5 text-xs text-sev-critical">
@@ -416,41 +659,55 @@ export function RoadmapTab({
                       </div>
                       {it.findingIds.map((id) => {
                         const f = findingById.get(id);
+                        const findingSource = drag?.kind === 'finding' && drag.id === id;
                         return (
-                          <RoadmapCard
+                          <div
                             key={id}
-                            code={codeOf(id)}
-                            title={f ? f.shortTitle || f.title : undefined}
-                            severity={snapById.get(id)?.severity}
-                            controls={
-                              !locked && (
-                                <>
-                                  <Select
-                                    aria-label={t.moveTo(codeOf(id))}
-                                    className="h-[30px] w-20 px-2 text-xs"
-                                    value={b.priority}
-                                    onChange={(e) => moveFinding(b.priority, i, id, e.target.value as Priority)}
-                                  >
-                                    {PRIORITIES.map((p) => (
-                                      <option key={p} value={p}>
-                                        {p}
-                                      </option>
-                                    ))}
-                                  </Select>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    aria-label={t.unlink(codeOf(id))}
-                                    onClick={() =>
-                                      patchItem(b.priority, i, { findingIds: it.findingIds.filter((x) => x !== id) })
-                                    }
-                                  >
-                                    <X aria-hidden="true" />
-                                  </Button>
-                                </>
-                              )
-                            }
-                          />
+                            draggable={!locked}
+                            title={locked ? undefined : t.dragFinding}
+                            onDragStart={(e) => {
+                              e.stopPropagation();
+                              e.dataTransfer.effectAllowed = 'move';
+                              e.dataTransfer.setData('text/plain', id);
+                              setDrag({ kind: 'finding', from: b.priority, index: i, id });
+                            }}
+                            onDragEnd={endDrag}
+                            className={cn(!locked && 'cursor-grab active:cursor-grabbing', findingSource && 'opacity-50')}
+                          >
+                            <RoadmapCard
+                              code={codeOf(id)}
+                              title={f ? f.shortTitle || f.title : undefined}
+                              severity={snapById.get(id)?.severity}
+                              controls={
+                                !locked && (
+                                  <>
+                                    <Select
+                                      aria-label={t.moveTo(codeOf(id))}
+                                      className="h-[30px] w-20 px-2 text-xs"
+                                      value={b.priority}
+                                      onChange={(e) => moveFinding(b.priority, i, id, e.target.value as Priority)}
+                                    >
+                                      {buckets.map(({ priority: p }) => (
+                                        <option key={p} value={p}>
+                                          {p}
+                                        </option>
+                                      ))}
+                                    </Select>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon-sm"
+                                      aria-label={t.unlink(codeOf(id))}
+                                      onClick={() =>
+                                        patchItem(b.priority, i, { findingIds: it.findingIds.filter((x) => x !== id) })
+                                      }
+                                    >
+                                      <X aria-hidden="true" />
+                                    </Button>
+                                  </>
+                                )
+                              }
+                            />
+                          </div>
                         );
                       })}
                       {it.findingIds.length === 0 && locked && (
@@ -476,13 +733,22 @@ export function RoadmapTab({
                 );
               })}
 
-              {!locked && (
-                <div>
-                  <Button aria-label={t.addAction} variant="outline" size="icon-sm" onClick={() => addItem(b.priority)}>
-                    <Plus aria-hidden="true" />
-                  </Button>
+              {/* Drop space only while something is being dragged. */}
+              {!locked && drag && (
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    'm-fade-in flex min-h-[64px] flex-1 items-center justify-center rounded-lg border-2 border-dashed border-input text-[13px] text-muted-foreground',
+                    over === bucketKey && 'border-primary/50 bg-card text-foreground',
+                  )}
+                >
+                  {t.dropHere}
                 </div>
               )}
+              {!locked && !drag && b.items.length === 0 && (
+                <div className="px-1 py-2 text-center text-xs text-muted-foreground">{t.emptyBucket}</div>
+              )}
+              </div>
             </section>
           );
         })}

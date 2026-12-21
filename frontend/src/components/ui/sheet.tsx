@@ -23,24 +23,27 @@ export const SheetContent = React.forwardRef<
       ref={ref}
       data-motion="sheet"
       className={cn(
-        'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full max-w-[880px] flex-col gap-5 overflow-y-auto rounded-t-3xl border border-b-0 border-[color:var(--card-border)] bg-card px-5 pb-5 pt-3 text-foreground shadow-dialog sm:px-6 sm:pb-6',
+        // The sheet itself never scrolls (its rounded top stays clean); the header
+        // stays put and only the body below it scrolls, with a slim scrollbar
+        // that shows while the pointer is over the sheet.
+        'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full max-w-[880px] flex-col overflow-hidden rounded-t-3xl border border-b-0 border-[color:var(--card-border)] bg-card pt-3 text-foreground shadow-dialog',
         className,
       )}
       {...props}
     >
-      <div aria-hidden="true" className="mx-auto -mb-2 h-1.5 w-11 shrink-0 rounded-full bg-input" />
-      <div className="flex items-start justify-between gap-3">
+      <div aria-hidden="true" className="mx-auto h-1.5 w-11 shrink-0 rounded-full bg-input" />
+      <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-4 pt-3 sm:px-6">
         <div className="min-w-0">
           <DialogPrimitive.Title className="m-0 font-display text-lg font-semibold">{title}</DialogPrimitive.Title>
           {description && <DialogPrimitive.Description className="m-0 text-sm text-muted-foreground">{description}</DialogPrimitive.Description>}
         </div>
         <Tooltip label={ui.common.actions.close}>
-          <DialogPrimitive.Close className="rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={ui.common.actions.close}>
+          <DialogPrimitive.Close className="rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label={ui.common.actions.close}>
             <X className="size-4" aria-hidden="true" />
           </DialogPrimitive.Close>
         </Tooltip>
       </div>
-      {children}
+      <div className="sheet-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>
     </DialogPrimitive.Content>
   </DialogPortal>
 ));

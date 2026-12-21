@@ -59,6 +59,7 @@ export const home = {
     engagements: {
       title: 'Engagements',
       sorted: 'Sorted by last update',
+      description: 'Every engagement with its current round, status and live findings.',
     },
     graphToggle: { trend: 'Trend', severity: 'Split' },
     trend: {
@@ -190,6 +191,8 @@ export const home = {
     subtitle: 'Organisations you test for.',
     add: 'Add client',
     searchLabel: 'Search clients',
+    listTitle: 'All clients',
+    listDescription: (shown: number, total: number) => (shown === total ? `${total} ${total === 1 ? 'client' : 'clients'}` : `${shown} of ${total} clients match`),
     searchPlaceholder: 'Search by name or code',
     filter: {
       label: 'Filter clients',
@@ -260,6 +263,7 @@ export const home = {
       title: 'Engagements',
       emptyTitle: 'No engagements for this client yet',
       emptyBody: 'Create one to start recording scope and findings.',
+      description: 'Engagements for this client, newest update first.',
     },
   },
   engagements: {

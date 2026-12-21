@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from '../components/icons';
+import { ArrowRight, Filter } from '../components/icons';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/dropdown-menu';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
@@ -19,6 +20,7 @@ import { StatusBadge } from '../components/status-badge';
 import { EmptyState, ErrorState, Field, Mono, Muted, Stack } from '../components/page';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
 import { isLive } from '../lib/status';
+import { PagedRows } from '../components/ui/table-pager';
 
 /** A round's snapshot as listSnapshots returns it (no steps / evidence). */
 type SnapLite = {
@@ -163,6 +165,7 @@ export function CompareTab({ engagementId }: { engagementId: string }) {
     ...KIND_ORDER.filter((k) => counts[k] > 0).map((k) => ({ key: k as Filter, label: t.kinds[k], n: counts[k] })),
     { key: 'all', label: t.filters.all, n: rows.length },
   ];
+  const active = chips.find((c) => c.key === filter) ?? chips[0]!;
 
   return (
     <Stack>
@@ -182,6 +185,28 @@ export function CompareTab({ engagementId }: { engagementId: string }) {
                 {roundOptions}
               </Select>
             </Field>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" className="relative shrink-0" aria-label={`${t.filters.label}: ${active.label}`} disabled={sameRound}>
+                  <Filter className="size-4" aria-hidden />
+                  {filter !== 'changed' && (
+                    <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-primary ring-2 ring-card" aria-hidden />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[220px]">
+                <DropdownMenuLabel>{t.filters.label}</DropdownMenuLabel>
+                {chips.map((c) => (
+                  <DropdownMenuCheckboxItem key={c.key} checked={filter === c.key} onCheckedChange={() => setFilter(c.key)}>
+                    <span className="flex-1">{c.label}</span>
+                    <span className="ml-4 tabular-nums text-muted-foreground">{c.n}</span>
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="w-full sm:w-[220px]">
+              <SearchInput aria-label={t.search} placeholder={t.search} value={search} onSearch={setSearch} />
+            </div>
           </div>
         }
       >
@@ -193,83 +218,63 @@ export function CompareTab({ engagementId }: { engagementId: string }) {
           <ErrorState onRetry={() => { fromQ.refetch(); toQ.refetch(); }} />
         ) : (
           <div className="flex flex-col gap-3">
-            {/* Change filters with counts, then search. */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.filters.label}>
-                {chips.map((c) => (
-                  <button
-                    key={c.key}
-                    type="button"
-                    aria-pressed={filter === c.key}
-                    onClick={() => setFilter(c.key)}
-                    className={cn(
-                      'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      filter === c.key ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {c.label}
-                    <span className="tabular-nums opacity-70">{c.n}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="w-full sm:w-[240px]">
-                <SearchInput aria-label={t.search} placeholder={t.search} value={search} onSearch={setSearch} />
-              </div>
-            </div>
-
             {shown.length === 0 ? (
               <EmptyState title={rows.length && filter === 'changed' ? t.emptyTitle : t.noMatch} body={filter === 'changed' ? t.emptyBody(counts.unchanged) : undefined} />
             ) : (
-              <Table style={{ minWidth: 760 }}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead scope="col">{t.cols.id}</TableHead>
-                    <TableHead scope="col">{t.cols.finding}</TableHead>
-                    <TableHead scope="col">{t.cols.status(fromRound?.label ?? '', toRound?.label ?? '')}</TableHead>
-                    <TableHead scope="col">{t.cols.score}</TableHead>
-                    <TableHead scope="col">{t.cols.change}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {shown.map((r) => (
-                    <TableRow key={r.findingId} className="cursor-pointer" onClick={() => setOpenId(r.findingId)}>
-                      <TableHead scope="row" className="whitespace-nowrap">
-                        <button
-                          type="button"
-                          className="font-mono text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          aria-label={t.openDetails(r.code)}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpenId(r.findingId);
-                          }}
-                        >
-                          {r.code}
-                        </button>
-                      </TableHead>
-                      <TableCell className="max-w-[320px]">
-                        <span className="line-clamp-2">{r.title}</span>
-                      </TableCell>
-                      <TableCell>
-                        <FromTo
-                          from={r.from ? <StatusBadge status={r.from.status} /> : <Muted>{t.notInRound}</Muted>}
-                          to={r.to ? <StatusBadge status={r.to.status} reopened={r.kind === 'reopened'} /> : <Muted>{t.notInRound}</Muted>}
-                          changed={r.from?.status !== r.to?.status}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <FromTo
-                          from={r.from ? <Mono>{r.from.cvssScore.toFixed(1)}</Mono> : <Muted>—</Muted>}
-                          to={r.to ? <Mono>{r.to.cvssScore.toFixed(1)}</Mono> : <Muted>—</Muted>}
-                          changed={r.from?.cvssScore !== r.to?.cvssScore}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Badge tone={KIND_TONE[r.kind]}>{t.kinds[r.kind]}</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <PagedRows rows={shown} resetKey={[fromId, toId, filter, search]}>
+                {(pageRows) => (
+                  <Table style={{ minWidth: 760 }}>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead scope="col">{t.cols.id}</TableHead>
+                        <TableHead scope="col">{t.cols.finding}</TableHead>
+                        <TableHead scope="col">{t.cols.status(fromRound?.label ?? '', toRound?.label ?? '')}</TableHead>
+                        <TableHead scope="col">{t.cols.score}</TableHead>
+                        <TableHead scope="col">{t.cols.change}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pageRows.map((r) => (
+                        <TableRow key={r.findingId} className="cursor-pointer" onClick={() => setOpenId(r.findingId)}>
+                          <TableHead scope="row" className="whitespace-nowrap">
+                            <button
+                              type="button"
+                              className="font-mono text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                              aria-label={t.openDetails(r.code)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenId(r.findingId);
+                              }}
+                            >
+                              {r.code}
+                            </button>
+                          </TableHead>
+                          <TableCell className="max-w-[320px]">
+                            <span className="line-clamp-2">{r.title}</span>
+                          </TableCell>
+                          <TableCell>
+                            <FromTo
+                              from={r.from ? <StatusBadge status={r.from.status} /> : <Muted>{t.notInRound}</Muted>}
+                              to={r.to ? <StatusBadge status={r.to.status} reopened={r.kind === 'reopened'} /> : <Muted>{t.notInRound}</Muted>}
+                              changed={r.from?.status !== r.to?.status}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <FromTo
+                              from={r.from ? <Mono>{r.from.cvssScore.toFixed(1)}</Mono> : <Muted>—</Muted>}
+                              to={r.to ? <Mono>{r.to.cvssScore.toFixed(1)}</Mono> : <Muted>—</Muted>}
+                              changed={r.from?.cvssScore !== r.to?.cvssScore}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Badge tone={KIND_TONE[r.kind]}>{t.kinds[r.kind]}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </PagedRows>
             )}
           </div>
         )}

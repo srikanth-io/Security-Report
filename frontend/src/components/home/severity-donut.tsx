@@ -97,7 +97,7 @@ export function SeverityDonut({
                 <button
                   type="button"
                   onClick={() => onSelect(s.severity)}
-                  className={cn(row, 'text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}
+                  className={cn(row, 'text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring')}
                 >
                   {body}
                 </button>

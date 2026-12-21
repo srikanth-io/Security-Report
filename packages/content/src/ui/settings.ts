@@ -62,14 +62,6 @@ export const settings = {
     },
   },
   account: {
-    password: {
-      title: 'Change password',
-      description: 'Signs you out of every other session. This session stays signed in.',
-      current: 'Current password',
-      next: 'New password',
-      submit: 'Change password',
-      done: 'Password changed',
-    },
     profile: {
       title: 'Profile',
       description: 'Shown in the profile menu and used as the author on reports.',
@@ -134,6 +126,8 @@ export const settings = {
         n === 0 ? 'No passkeys registered' : n === 1 ? '1 passkey registered' : `${n} passkeys registered`,
       addPasskey: 'Add passkey',
       passkeysLoading: 'Loading passkeys',
+      passkeysDescription: 'Fingerprint, face or security key sign-ins registered on this account.',
+      passkeysEmpty: 'No passkeys yet',
       table: { name: 'Passkey', added: 'Added', lastUsed: 'Last used', actions: 'Actions', never: 'Never' },
       removePasskey: 'Remove',
       removePasskeyLabel: (name: string) => `Remove passkey ${name}`,

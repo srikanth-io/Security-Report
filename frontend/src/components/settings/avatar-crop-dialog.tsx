@@ -153,7 +153,7 @@ export function AvatarCropDialog({
           role="img"
           aria-label={t.frameLabel}
           tabIndex={0}
-          className="relative mx-auto aspect-square w-full max-w-[320px] cursor-grab touch-none select-none overflow-hidden rounded-2xl bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+          className="relative mx-auto aspect-square w-full max-w-[320px] cursor-grab touch-none select-none overflow-hidden rounded-2xl bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}

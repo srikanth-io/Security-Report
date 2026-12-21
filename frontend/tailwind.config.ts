@@ -28,7 +28,7 @@ export default {
         border: c('--bd'),
         input: c('--bd2'),
         th: c('--th'),
-        ring: c('--pri'),
+        ring: c('--ring'),
         panel: c('--panel'),
         'sev-critical': c('--c-crit'),
         'sev-high': c('--c-high'),

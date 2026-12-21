@@ -53,15 +53,6 @@ test.describe('Settings', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('account: change password stays disabled until the rules pass', async ({ page }) => {
-    await page.goto('/settings/account');
-    const btn = page.getByRole('button', { name: 'Change password' });
-    await expect(btn).toBeDisabled();
-    await page.getByLabel('Current password').fill('whatever-123');
-    await page.getByLabel('New password').fill('short');
-    await expect(btn).toBeDisabled();
-  });
-
   test('glossary: add a term', async ({ page }) => {
     const term = `E2ETerm${uid()}`;
     await page.goto('/settings/glossary');

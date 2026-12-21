@@ -470,7 +470,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
           )}
 
           {history.length > 0 && (
-            <SectionCard title={t.history.title}>
+            <SectionCard title={t.history.title} description={t.history.description}>
               <HistoryStrip entries={history} />
             </SectionCard>
           )}

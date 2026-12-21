@@ -7,16 +7,16 @@ import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
 import type { Engagement } from '../../lib/types';
 import { Button } from '../../components/ui/button';
-import { SectionCard } from '../../components/ui/card';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { useToast } from '../../providers/toast.provider';
 
 /**
- * Danger zone on the Overview tab. Every engagement can be deleted (user
- * decision 2026-12-21), issued rounds included; with an issued round the card
- * and the confirmation say that the issued reports and their PDFs go too.
+ * Delete engagement: a destructive icon button in the engagement header, shown
+ * on the Overview tab only, before the round selector. Every engagement can be
+ * deleted (user decision 2026-12-21), issued rounds included; with an issued
+ * round the confirmation says that the issued reports and their PDFs go too.
  */
-export function DeleteEngagementCard({
+export function DeleteEngagementButton({
   engagement,
   hasIssuedRound,
 }: {
@@ -45,13 +45,10 @@ export function DeleteEngagementCard({
   });
 
   return (
-    <SectionCard title={t.title} description={t.description}>
-      <div className="flex flex-col items-start gap-3">
-        {hasIssuedRound && <div className="text-xs font-medium text-sev-high">{t.issuedWarning}</div>}
-        <Button size="icon" aria-label={t.action} variant="destructive" onClick={() => setOpen(true)}>
-          <Trash2 aria-hidden="true" />
-        </Button>
-      </div>
+    <>
+      <Button size="icon" aria-label={t.action} variant="outline" className="shrink-0 text-sev-critical hover:text-sev-critical" onClick={() => setOpen(true)}>
+        <Trash2 aria-hidden="true" />
+      </Button>
       <ConfirmDialog
         open={open}
         onOpenChange={(o) => !remove.isPending && setOpen(o)}
@@ -63,6 +60,6 @@ export function DeleteEngagementCard({
         icon={<Trash2 aria-hidden="true" />}
         onConfirm={() => remove.mutate()}
       />
-    </SectionCard>
+    </>
   );
 }

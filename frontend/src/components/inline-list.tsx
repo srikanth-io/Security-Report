@@ -1,5 +1,5 @@
 import { Check, X } from '../components/icons';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from './icons';
 import { ui } from '@vapt/content';
@@ -9,7 +9,8 @@ import { Button } from './ui/button';
 import { SectionCard } from './ui/card';
 import { ConfirmDialog } from './ui/alert-dialog';
 import { TableSkeleton } from './ui/misc';
-import { EmptyState, ErrorState, Pager } from './page';
+import { EmptyState, ErrorState } from './page';
+import { TablePager, usePaged } from './ui/table-pager';
 import { RowMenu } from './engagement/row-menu';
 import { useToast } from '../providers/toast.provider';
 import { Sheet, SheetContent } from './ui/sheet';
@@ -21,6 +22,8 @@ type Row = { id: string } & Record<string, unknown>;
 export type FieldSpec<T extends Row> = {
   key: keyof T & string;
   label: string;
+  /** Must be filled before save; checked here so the API is never sent an empty value. */
+  required?: boolean;
   /** How wide the cell is (Tailwind width class, e.g. "w-40"). */
   width?: string;
   /** Render function for a single row's cell when it is not in edit mode. */
@@ -35,7 +38,6 @@ export type FieldSpec<T extends Row> = {
   initial?: unknown;
 };
 
-const PAGE_SIZE = 25;
 
 /**
  * Generic list editor: fetch a list, add a row at the top, edit a row in
@@ -102,10 +104,30 @@ export function InlineList<T extends Row>({
   const [adding, setAdding] = useState(false);
   const [addDraft, setAddDraft] = useState<Partial<T>>({});
   const [pendingDelete, setPendingDelete] = useState<T | null>(null);
-  const [page, setPage] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
 
+  // Required fields left empty on the last save attempt.
+  const [missing, setMissing] = useState<string[]>([]);
+  function guard(values: Partial<T>, save: () => void) {
+    const m = fields
+      .filter((f) => f.required)
+      .filter((f) => {
+        const v = (values as Record<string, unknown>)[f.key];
+        return v === undefined || v === null || (typeof v === 'string' && !v.trim());
+      })
+      .map((f) => f.key as string);
+    setMissing(m);
+    if (m.length === 0) save();
+  }
+  const fieldError = (f: FieldSpec<T>) =>
+    missing.includes(f.key) ? (
+      <div role="alert" className="mt-1 text-xs text-sev-critical">
+        {t.required(f.label)}
+      </div>
+    ) : null;
+
   function reset() {
+    setMissing([]);
     setSheetOpen(false);
     setEditing(null);
     setDraft({});
@@ -176,14 +198,7 @@ export function InlineList<T extends Row>({
   }
 
   const rows = (q.data ?? []).filter((r) => (listFilter ? listFilter(r) : true));
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const safePage = Math.min(page, pageCount - 1);
-  const pageRows = rows.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
-
-  // A filter change can leave the current page past the end.
-  useEffect(() => {
-    if (page !== safePage) setPage(safePage);
-  }, [page, safePage]);
+  const { pageRows, pager } = usePaged(rows);
 
   const plainList = fields.length === 1 && !extraColumns?.length;
   const showTable = (adding && editMode === 'inline') || rows.length > 0;
@@ -257,19 +272,20 @@ export function InlineList<T extends Row>({
                     cell(
                       f.key,
                       i === 0,
-                      <div role="group" aria-label={f.label}>
+                      <div role="group" aria-label={f.label} aria-invalid={missing.includes(f.key) || undefined}>
                         {f.renderEditor(
                           (addDraft as Record<string, unknown>)[f.key],
                           (v) => setAddDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
                           null,
                         )}
+                        {fieldError(f)}
                       </div>,
                       'align-top',
                     ),
                   )}
                   {extraColumns?.map((c) => <TableCell key={c.label} />)}
                   <TableCell className="whitespace-nowrap align-top">
-                    {editActions(() => create.mutate(stripEmpty(addDraft)), create.isPending)}
+                    {editActions(() => guard(addDraft, () => create.mutate(stripEmpty(addDraft))), create.isPending)}
                   </TableCell>
                 </TableRow>
               )}
@@ -288,6 +304,7 @@ export function InlineList<T extends Row>({
                               (v) => setDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
                               row,
                             )}
+                            {fieldError(f)}
                           </div>
                         ) : f.renderCell ? (
                           f.renderCell(row)
@@ -301,7 +318,7 @@ export function InlineList<T extends Row>({
                     <TableCell className={cn('whitespace-nowrap text-right', isEditing ? 'align-top' : 'row-actions')}>
                       {isEditing
                         ? editActions(
-                            () => update.mutate({ id: row.id, input: stripEmpty(draft) }),
+                            () => guard(draft, () => update.mutate({ id: row.id, input: stripEmpty(draft) })),
                             update.isPending,
                           )
                         : !disabled && (
@@ -328,15 +345,7 @@ export function InlineList<T extends Row>({
               })}
             </TableBody>
           </Table>
-          {pageCount > 1 && (
-            <Pager
-              shown={pageRows.length}
-              total={rows.length}
-              page={safePage}
-              pageCount={pageCount}
-              onPage={setPage}
-            />
-          )}
+          <TablePager {...pager} className="mt-3" />
         </div>
       )}
 
@@ -352,6 +361,7 @@ export function InlineList<T extends Row>({
                     (v) => setDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
                     editing ? rows.find((r) => r.id === editing) ?? null : null,
                   )}
+                  {fieldError(f)}
                 </div>
               ))}
             </div>
@@ -364,9 +374,11 @@ export function InlineList<T extends Row>({
                 aria-label={t.save}
                 loading={create.isPending || update.isPending}
                 onClick={() =>
-                  adding
-                    ? create.mutate(stripEmpty(draft))
-                    : editing && update.mutate({ id: editing, input: stripEmpty(draft) })
+                  guard(draft, () =>
+                    adding
+                      ? create.mutate(stripEmpty(draft))
+                      : editing && update.mutate({ id: editing, input: stripEmpty(draft) }),
+                  )
                 }
               >
                 <Check aria-hidden="true" />
@@ -401,7 +413,7 @@ function renderDefault(v: unknown): ReactNode {
 function stripEmpty<T>(draft: Partial<T>): Partial<T> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(draft as Record<string, unknown>)) {
-    if (v === '' || v === undefined) continue;
+    if (v === '' || v === undefined || v === null) continue;
     out[k] = v;
   }
   return out as Partial<T>;

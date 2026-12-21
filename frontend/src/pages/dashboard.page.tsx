@@ -79,7 +79,7 @@ export function DashboardPage() {
             </div>
             <SectionCard
               title={t.engagements.title}
-              description={rows.length > 0 && rows.every((r) => r.stamp) ? t.engagements.sorted : undefined}
+              description={rows.length > 0 && rows.every((r) => r.stamp) ? `${t.engagements.description} ${t.engagements.sorted}.` : t.engagements.description}
             >
               {isLoading ? (
                 <TableSkeleton label={ui.home.engagementTable.loading} />

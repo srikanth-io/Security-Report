@@ -20,7 +20,6 @@ import { useToast } from '../../providers/toast.provider';
 import type { MatrixRow, MatrixVM } from '../engagement-matrix.tab';
 import type { RoundSnapshot } from './round-dialogs';
 import { formatDate } from './format';
-import { DeleteEngagementCard } from './delete-engagement';
 
 type TestCaseLite = { id: string; result: string };
 
@@ -67,8 +66,6 @@ export function OverviewTab({
             onStartCorrection={onStartCorrection}
             onRoundCreated={onRoundCreated}
           />
-          {/* Danger zone sits under Rounds in the right column. */}
-          <DeleteEngagementCard engagement={engagement} hasIssuedRound={rounds.some((r) => r.status === 'issued')} />
         </div>
       </div>
     </Stack>

@@ -16,6 +16,7 @@ import { StatusBadge } from '../components/status-badge';
 import { engagementTabHref } from '../components/engagement-header';
 import { useEngagementRows } from '../components/home/use-engagement-rows';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
+import { PagedRows } from '../components/ui/table-pager';
 
 const t = ui.home.search;
 
@@ -159,34 +160,38 @@ export function SearchPage() {
 
             {findingHits.length > 0 && (
               <SectionCard title={t.findings.title} description={t.matches(findingHits.length)}>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead scope="col" className="w-[10%]">{t.findings.id}</TableHead>
-                      <TableHead scope="col" className="w-[46%]">{t.findings.name}</TableHead>
-                      <TableHead scope="col" className="w-[24%]">{t.findings.engagement}</TableHead>
-                      <TableHead scope="col" className="w-[20%]">{t.findings.status}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {findingHits.map((f) => (
-                      <TableRow key={f.id}>
-                        <TableHead scope="row" className="font-medium">
-                          <Link to={f.to} className="font-mono text-[13px]">
-                            <Highlight text={f.code} term={term} />
-                          </Link>
-                        </TableHead>
-                        <TableCell>
-                          <Highlight text={f.title} term={term} />
-                        </TableCell>
-                        <TableCell>
-                          <Muted>{f.engagement}</Muted>
-                        </TableCell>
-                        <TableCell>{f.status && <StatusBadge status={f.status} />}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <PagedRows rows={findingHits}>
+                  {(pageRows) => (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead scope="col" className="w-[10%]">{t.findings.id}</TableHead>
+                          <TableHead scope="col" className="w-[46%]">{t.findings.name}</TableHead>
+                          <TableHead scope="col" className="w-[24%]">{t.findings.engagement}</TableHead>
+                          <TableHead scope="col" className="w-[20%]">{t.findings.status}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {pageRows.map((f) => (
+                          <TableRow key={f.id}>
+                            <TableHead scope="row" className="font-medium">
+                              <Link to={f.to} className="font-mono text-[13px]">
+                                <Highlight text={f.code} term={term} />
+                              </Link>
+                            </TableHead>
+                            <TableCell>
+                              <Highlight text={f.title} term={term} />
+                            </TableCell>
+                            <TableCell>
+                              <Muted>{f.engagement}</Muted>
+                            </TableCell>
+                            <TableCell>{f.status && <StatusBadge status={f.status} />}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </PagedRows>
               </SectionCard>
             )}
 

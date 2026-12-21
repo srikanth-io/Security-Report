@@ -104,7 +104,7 @@ export function ClientDetailPage() {
             )}
 
             {isLoading ? (
-              <SectionCard title={t.engagements.title}>
+              <SectionCard title={t.engagements.title} description={t.engagements.description}>
                 <TableSkeleton label={ui.home.engagementTable.loading} />
               </SectionCard>
             ) : rows.length === 0 ? (
@@ -115,7 +115,7 @@ export function ClientDetailPage() {
                 actions={newEngagement}
               />
             ) : (
-              <SectionCard title={t.engagements.title}>
+              <SectionCard title={t.engagements.title} description={t.engagements.description}>
                 <EngagementsTable rows={sortByStamp(rows)} columns={['environment']} detailsLoading={detailsLoading} />
               </SectionCard>
             )}

@@ -99,7 +99,7 @@ export function EvidenceTile({
       type="button"
       onClick={onView}
       aria-label={`${ui.common.actions.view}: ${evidence.caption}`}
-      className="block w-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="block w-full rounded-xl focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
       <EvidenceThumb evidence={evidence} className={compact ? 'h-24' : 'h-[130px]'} />
     </button>
