@@ -4,7 +4,9 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { CreateFinding, UpdateFinding } from '@vapt/shared';
+import { severityFromScore, type CreateFinding, type UpdateFinding } from '@vapt/shared';
+
+const UNSCORED_VECTOR = 'CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:N';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -131,6 +133,19 @@ export class FindingsService {
             affectedAsset: input.affectedAsset,
             closureCriterion: input.closureCriterion,
             firstSeenRoundId: draft.id,
+            // Its first snapshot in the draft round, so the editor can open it
+            // straight away (same starting state as an imported finding:
+            // Potential, unscored vector = 0.0 until the tester sets one).
+            snapshots: {
+              create: {
+                roundId: draft.id,
+                status: 'Potential',
+                severity: severityFromScore(0),
+                cvssVector: UNSCORED_VECTOR,
+                cvssScore: 0,
+                description: '[]',
+              },
+            },
           },
         });
       } catch (err: any) {

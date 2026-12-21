@@ -120,10 +120,14 @@ export class RoundsService {
           label,
           kind: input.kind,
           status: 'draft',
-          testedAppVersion: input.testedAppVersion,
+          // The column is required; a round started without a build version
+          // stores an empty string until the tester fills it in.
+          testedAppVersion: input.testedAppVersion ?? '',
+          // Required column: a round started without a report date gets
+          // today (UTC midnight); the tester changes it before issue.
           reportDate: input.reportDate
             ? new Date(`${input.reportDate}T00:00:00.000Z`)
-            : null,
+            : new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`),
           notes: input.notes,
           // The round a correction fixes; change notes are diffed against it.
           correctsRoundId:

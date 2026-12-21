@@ -320,7 +320,7 @@ The OWASP API Top 10 mapping moves onto each finding so the coverage table canno
 - Issuing stores the PDF and its SHA-256 with the round.
 - After issue, the round's snapshots, evidence, narrative and roadmap are read-only.
 - Fix an issued round with a **correction round** (`v1.1`, `R2.1`): copies the round, allows text edits, produces a new version. Original stays available.
-- Deleting an engagement, round or finding that appears in an issued round is **not possible**. A draft-only finding can be deleted.
+- Deleting a round or finding that appears in an issued round is **not possible**. A draft-only finding can be deleted. **An engagement can always be deleted** (user decision 2026-12-21), issued rounds included: the cascade removes its rows and `engagements.service.ts` unlinks its evidence files and issued PDFs.
 - Every create / change / issue / delete is written to the audit log.
 
 ---

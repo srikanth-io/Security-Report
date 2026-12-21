@@ -1,11 +1,17 @@
 import {
-  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import type { CreateEngagement, UpdateEngagement } from '@vapt/shared';
+import { promises as fs } from 'node:fs';
+import * as path from 'node:path';
 import { PrismaService } from '../../prisma/prisma.service';
+
+// Same folders the evidence and issue services write to.
+const DATA_DIR = path.resolve(__dirname, '..', '..', '..', '..', '..', 'data');
+const EVIDENCE_DIR = path.join(DATA_DIR, 'evidence');
+const PDF_DIR = path.join(DATA_DIR, 'pdfs');
 
 @Injectable()
 export class EngagementsService {
@@ -74,19 +80,28 @@ export class EngagementsService {
   }
 
   async remove(id: string) {
-    // §13: "Deleting an engagement [...] that appears in an issued round is
-    // NOT possible." Refuse if any round is issued; cascades handle the rest
-    // (findings, snapshots, evidence rows, roadmap, narrative — all parent-
-    // owned by the engagement via Prisma onDelete: Cascade).
+    // User decision 2026-12-21: every engagement can be deleted, issued
+    // rounds included (this replaces the §13 rule that refused one with an
+    // issued round). Cascades remove the rows (rounds, findings, snapshots,
+    // evidence rows, roadmap, narrative, coverage, enumeration); the files on
+    // disk (evidence images, issued PDFs) are unlinked after the rows go.
     const eng = await this.prisma.engagement.findUnique({
       where: { id },
-      select: { id: true, rounds: { select: { status: true } } },
+      select: { id: true, rounds: { select: { pdfPath: true } } },
     });
     if (!eng) throw new NotFoundException('ENGAGEMENT_NOT_FOUND');
-    if (eng.rounds.some((r) => r.status === 'issued')) {
-      throw new ConflictException('ENGAGEMENT_HAS_ISSUED_ROUND');
-    }
+    const evidence = await this.prisma.evidence.findMany({
+      where: { snapshot: { finding: { engagementId: id } } },
+      select: { filePath: true },
+    });
     await this.prisma.engagement.delete({ where: { id } });
+
+    const files = [
+      ...new Set(evidence.map((e) => path.join(EVIDENCE_DIR, e.filePath))),
+      ...eng.rounds.flatMap((r) => (r.pdfPath ? [path.join(PDF_DIR, r.pdfPath)] : [])),
+    ];
+    // A missing file is fine; the rows are already gone.
+    await Promise.all(files.map((p) => fs.unlink(p).catch(() => undefined)));
     return { ok: true };
   }
 
