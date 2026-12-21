@@ -20,7 +20,7 @@ export const SheetContent = React.forwardRef<
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
-      data-motion="modal"
+      data-motion="sheet"
       className={cn(
         'fixed inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col gap-5 overflow-y-auto border-l border-border bg-card p-6 text-foreground shadow-dialog',
         className,

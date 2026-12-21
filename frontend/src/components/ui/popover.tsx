@@ -16,6 +16,7 @@ export const PopoverContent = React.forwardRef<
       ref={ref}
       align={align}
       sideOffset={sideOffset}
+      data-motion="pop"
       className={cn('surface z-50 w-72 rounded-xl p-4 text-foreground shadow-lg outline-none', className)}
       {...props}
     />

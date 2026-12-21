@@ -117,7 +117,7 @@ export function EvidenceViewer({
             />
             <div className="flex flex-wrap items-center gap-3">
               <Button asChild variant="outline" size="sm">
-                <a href={evidenceFileUrl(item.evidence.id)} target="_blank" rel="noopener noreferrer">
+                <a href={evidenceFileUrl(item.evidence.id, item.evidence.sha256)} target="_blank" rel="noopener noreferrer">
                   <ExternalLink aria-hidden="true" />
                   {t.viewer.openFile}
                 </a>

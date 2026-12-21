@@ -101,5 +101,5 @@ export function useEvidence({
     onError: (e) => toast.error(t.deleteFailed, errorText(e)),
   });
 
-  return { uploadFiles, uploadingName, update, remove };
+  return { uploadFiles, uploadingName, update, remove, refresh: onChanged };
 }

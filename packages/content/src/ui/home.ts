@@ -60,11 +60,6 @@ export const home = {
       title: 'Engagements',
       sorted: 'Sorted by last update',
     },
-    engagementChart: {
-      title: 'Live findings per engagement',
-      description: 'Top engagements by live findings.',
-      empty: 'Engagement totals appear here once you add one.',
-    },
     graphToggle: { trend: 'Trend', severity: 'Split' },
     trend: {
       title: 'Findings by month',
@@ -88,6 +83,12 @@ export const home = {
       description: 'Counted from each engagement\u2019s current round.',
       empty: 'No live findings right now.',
       total: (n: number) => `${n} live`,
+      findings: {
+        title: (severity: string) => `${severity} findings`,
+        description: (n: number) => `${n} live in the current round. Select one to open it.`,
+        empty: 'No live findings at this severity.',
+        score: 'CVSS',
+      },
     },
     activity: {
       title: 'Recent activity',
@@ -147,6 +148,13 @@ export const home = {
     add: 'Add client',
     searchLabel: 'Search clients',
     searchPlaceholder: 'Search by name or code',
+    filter: {
+      label: 'Filter clients',
+      all: 'All clients',
+      withEngagements: 'With engagements',
+      noEngagements: 'No engagements',
+      draft: 'Draft report in progress',
+    },
     loading: 'Loading clients',
     columns: {
       name: 'Name',

@@ -1,0 +1,230 @@
+/* Motion system — every frontend action gets a matching motion.
+   Rules (see .claude/skills/motion-system/SKILL.md):
+   - Animate only transform and opacity (plus colour/shadow transitions).
+   - Enter: ease-out, 180–480ms. Exit: ease-in, faster than enter.
+   - Popups grow from their trigger (Radix --radix-*-transform-origin).
+   - prefers-reduced-motion turns every animation and transition off.
+   Tokens are plain custom properties so components can reuse them inline. */
+
+:root {
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-slow: 420ms;
+  --stagger: 45ms;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes m-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes m-pop-in { from { opacity: 0; transform: scale(0.94) translateY(var(--m-pop-y, -4px)); } to { opacity: 1; transform: none; } }
+@keyframes m-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
+@keyframes m-slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes m-slide-out-right { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes m-height-open { from { height: 0; opacity: 0; } to { height: var(--m-h); opacity: 1; } }
+@keyframes m-height-close { from { height: var(--m-h); opacity: 1; } to { height: 0; opacity: 0; } }
+@keyframes m-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+@keyframes m-bump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes m-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes m-spin-in { from { opacity: 0; transform: rotate(-90deg) scale(0.5); } to { opacity: 1; transform: none; } }
+@keyframes m-row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Utilities ---------- */
+.m-fade-in { animation: m-fade-in var(--dur) var(--ease-out) both; }
+.m-rise { animation: m-rise var(--dur-slow) var(--ease-out) both; }
+.m-pop { animation: m-pop-in var(--dur) var(--ease-spring) both; }
+.m-shake { animation: m-shake 420ms var(--ease-out) both; }
+.m-bump { animation: m-bump 320ms var(--ease-bounce); }
+.m-float { animation: m-float 3.2s ease-in-out infinite; }
+.m-spin-in { animation: m-spin-in 320ms var(--ease-spring) both; }
+
+/* Stagger: direct children rise in one after another (first 12 are delayed;
+   the rest arrive with the 12th so long lists never feel slow). */
+.m-stagger > * { animation: m-rise var(--dur-slow) var(--ease-out) both; }
+.m-stagger > *:nth-child(1) { animation-delay: calc(var(--stagger) * 0); }
+.m-stagger > *:nth-child(2) { animation-delay: calc(var(--stagger) * 1); }
+.m-stagger > *:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.m-stagger > *:nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.m-stagger > *:nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.m-stagger > *:nth-child(6) { animation-delay: calc(var(--stagger) * 5); }
+.m-stagger > *:nth-child(7) { animation-delay: calc(var(--stagger) * 6); }
+.m-stagger > *:nth-child(8) { animation-delay: calc(var(--stagger) * 7); }
+.m-stagger > *:nth-child(9) { animation-delay: calc(var(--stagger) * 8); }
+.m-stagger > *:nth-child(10) { animation-delay: calc(var(--stagger) * 9); }
+.m-stagger > *:nth-child(11) { animation-delay: calc(var(--stagger) * 10); }
+.m-stagger > *:nth-child(n + 12) { animation-delay: calc(var(--stagger) * 11); }
+
+/* ---------- Surfaces & cards ---------- */
+.surface {
+  transition: box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+/* Clickable cards (links, buttons, or opt-in .m-lift) lift on hover. */
+a.surface:hover,
+.surface[role='button']:hover,
+.m-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05), 0 16px 40px rgba(0, 0, 0, 0.09);
+}
+.dark a.surface:hover,
+.dark .surface[role='button']:hover,
+.dark .m-lift:hover {
+  border-color: rgb(var(--bd2));
+}
+.m-lift { transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
+
+/* ---------- Form controls ---------- */
+input:not([type='checkbox']):not([type='radio']),
+textarea,
+select {
+  transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out);
+}
+input:not([type='checkbox']):not([type='radio']):not([aria-invalid='true']):hover:not(:disabled):not(:focus),
+textarea:not([aria-invalid='true']):hover:not(:disabled):not(:focus) {
+  border-color: rgb(var(--mfg) / 0.55);
+}
+input[type='checkbox'],
+input[type='radio'] {
+  transition: transform var(--dur-fast) var(--ease-bounce);
+}
+input[type='checkbox']:active:not(:disabled),
+input[type='radio']:active:not(:disabled) {
+  transform: scale(0.85);
+}
+input[type='checkbox']:checked { animation: m-bump 300ms var(--ease-bounce); }
+[aria-invalid='true'] { animation: m-shake 420ms var(--ease-out); }
+
+/* Radix switch thumb springs across; radio dot pops in. */
+button[role='switch'] > span { transition: transform 260ms var(--ease-bounce) !important; }
+button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms var(--ease-bounce) both; --m-pop-y: 0px; }
+
+/* Inline field errors and alerts slide in. */
+[role='alert'] { animation: m-rise 300ms var(--ease-out) both; }
+
+/* ---------- Navigation: underline bars grow from centre ---------- */
+[data-motion='navlink']::after,
+[role='tab']::after {
+  transition: transform 280ms var(--ease-spring), background-color var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+[data-motion='navlink']:not([aria-current='page'])::after { transform: scaleX(0); }
+[data-motion='navlink']:not([aria-current='page']):hover::after { transform: scaleX(0.5); opacity: 0.35; }
+[data-motion='navlink'][aria-current='page']::after { transform: scaleX(1); }
+[role='tab'][data-state='inactive']::after { transform: scaleX(0); }
+[role='tab'][data-state='active']::after { transform: scaleX(1); }
+[role='tab'][data-state='inactive']:hover::after { background-color: rgb(var(--bd2)); transform: scaleX(0.6); }
+
+/* Tab panels fade up when switched. */
+[role='tabpanel'][data-state='active'] { animation: m-rise 320ms var(--ease-out) both; }
+
+/* ---------- Popups: dropdown, popover, tooltip, select list ---------- */
+[data-motion='pop'][data-state='open'],
+[data-motion='pop'][data-state='delayed-open'],
+[data-motion='pop'][data-state='instant-open'] {
+  animation: m-pop-in 200ms var(--ease-spring) both;
+}
+[data-motion='pop'][data-state='closed'] { animation: m-pop-out 130ms var(--ease-in) both; }
+[data-motion='pop'][data-side='top'] { --m-pop-y: 4px; }
+[data-motion='pop'][data-side='left'],
+[data-motion='pop'][data-side='right'] { --m-pop-y: 0px; }
+[data-motion='pop'] {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin,
+    var(--radix-popover-content-transform-origin, var(--radix-tooltip-content-transform-origin, top)));
+}
+[data-floating-list] { transform-origin: top; animation: m-pop-in 200ms var(--ease-spring) both; }
+[role='menuitem'],
+[role='menuitemcheckbox'],
+[role='option'] {
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    padding-left var(--dur) var(--ease-spring);
+}
+[role='menuitem'][data-highlighted] { padding-left: 0.95rem; }
+
+/* ---------- Disclosure: accordion & collapsible height ---------- */
+[data-motion='accordion'][data-state='open'] { --m-h: var(--radix-accordion-content-height); animation: m-height-open 260ms var(--ease-out); }
+[data-motion='accordion'][data-state='closed'] { --m-h: var(--radix-accordion-content-height); animation: m-height-close 200ms var(--ease-in); }
+[data-motion='collapsible'] { overflow: hidden; }
+[data-motion='collapsible'][data-state='open'] { --m-h: var(--radix-collapsible-content-height); animation: m-height-open 260ms var(--ease-out); }
+[data-motion='collapsible'][data-state='closed'] { --m-h: var(--radix-collapsible-content-height); animation: m-height-close 200ms var(--ease-in); }
+[data-state] > svg.lucide-chevron-down,
+[data-state] > svg.lucide-chevron-right { transition: transform 260ms var(--ease-spring); }
+[data-state='open'] > svg.lucide-chevron-down { transform: rotate(180deg); }
+[data-state='open'] > svg.lucide-chevron-right { transform: rotate(90deg); }
+
+/* ---------- Side sheet slides from the right ---------- */
+[data-motion='sheet'][data-state='open'] { animation: m-slide-in-right 380ms var(--ease-spring) both; }
+[data-motion='sheet'][data-state='closed'] { animation: m-slide-out-right 220ms var(--ease-in) both; }
+
+/* ---------- Tables: rows rise in on mount, highlight on hover ---------- */
+tbody > tr { animation: m-row-in 320ms var(--ease-out) both; }
+tbody > tr:nth-child(2) { animation-delay: 25ms; }
+tbody > tr:nth-child(3) { animation-delay: 50ms; }
+tbody > tr:nth-child(4) { animation-delay: 75ms; }
+tbody > tr:nth-child(5) { animation-delay: 100ms; }
+tbody > tr:nth-child(6) { animation-delay: 125ms; }
+tbody > tr:nth-child(7) { animation-delay: 150ms; }
+tbody > tr:nth-child(8) { animation-delay: 175ms; }
+tbody > tr:nth-child(9) { animation-delay: 200ms; }
+tbody > tr:nth-child(n + 10) { animation-delay: 225ms; }
+tbody > tr { transition: background-color var(--dur-fast) var(--ease-out); }
+
+/* ---------- Badges, icons, misc ---------- */
+button svg,
+a svg { transition: transform var(--dur) var(--ease-spring); }
+button:not(:disabled):hover > svg.lucide-chevron-left,
+a:hover > svg.lucide-chevron-left { transform: translateX(-3px); }
+button:not(:disabled):hover > svg.lucide-chevron-right,
+a:hover > svg.lucide-chevron-right,
+button:not(:disabled):hover > svg.lucide-arrow-right,
+a:hover > svg.lucide-arrow-right { transform: translateX(3px); }
+button:not(:disabled):hover > svg.lucide-plus { transform: rotate(90deg); }
+button:not(:disabled):hover > svg.lucide-refresh-cw,
+button:not(:disabled):hover > svg.lucide-rotate-ccw { transform: rotate(-180deg); }
+button:not(:disabled):hover > svg.lucide-x { transform: rotate(90deg); }
+button:not(:disabled):hover > svg.lucide-trash-2 { transform: rotate(-8deg) scale(1.08); }
+button:not(:disabled):hover > svg.lucide-download,
+a:hover > svg.lucide-download { transform: translateY(2px); }
+button:not(:disabled):hover > svg.lucide-upload { transform: translateY(-2px); }
+button:not(:disabled):hover > svg.lucide-pencil { transform: rotate(-12deg); }
+button:not(:disabled):hover > svg.lucide-copy { transform: scale(1.1); }
+
+/* Global loader overlay fades in. */
+[data-motion='overlay'] { animation: m-fade-in 200ms var(--ease-out) both; }
+[data-motion='overlay'] > * { animation: m-pop-in 260ms var(--ease-spring) both; --m-pop-y: 6px; }
+
+/* Selection + focus ring ease in instead of snapping. */
+:focus-visible { transition: box-shadow var(--dur-fast) var(--ease-out), outline-offset var(--dur-fast) var(--ease-out); }
+
+/* Theme switch: circular reveal from the toggle (View Transitions API). */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Slow, smooth ease-in-out so the circle starts gently, glides, then settles. */
+::view-transition-new(root) { animation: m-theme-reveal 950ms cubic-bezier(0.65, 0, 0.35, 1); }
+.m-theme-icon { animation: m-spin-in 700ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes m-theme-reveal {
+  from { clip-path: circle(0 at var(--m-vt-x, 100%) var(--m-vt-y, 0)); }
+  to { clip-path: circle(var(--m-vt-r, 150vmax) at var(--m-vt-x, 100%) var(--m-vt-y, 0)); }
+}
+
+/* ---------- Reduced motion: switch everything off ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-new(root) { animation: none; }
+}

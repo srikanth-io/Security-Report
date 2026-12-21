@@ -3,20 +3,22 @@
 // grouped in the centre, search + theme toggle + avatar on the right.
 // Settings and Sign out live only in the profile menu. Each page renders its
 // own back button and breadcrumb through <Page>.
-import { useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { BookOpen, Home, LogOut, Moon, Search, Settings, Sun, Users } from 'lucide-react';
+import { type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { BookOpen, ListChecks, Home, LogOut, Moon, Search, Settings, Sun, Users } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { useSession } from '../providers/session.provider';
 import { useTheme } from '../providers/theme.provider';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
 import { Tooltip } from './ui/tooltip';
-import { Input } from './ui/input';
 import { Wordmark } from './page';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Avatar, AvatarFallback } from './ui/avatar';
-import { Kbd } from './ui/kbd';
+import { CommandProvider, useCommandCenter } from './command/command-provider';
+import { CommandCenter } from './command/command-center';
+import { BackupDueBanner } from './backup-due-banner';
 
 const t = ui.common;
 
@@ -24,22 +26,27 @@ const nav = [
   { to: '/', label: t.nav.dashboard, icon: Home, match: /^\/($|engagements)/ },
   { to: '/clients', label: t.nav.clients, icon: Users, match: /^\/clients/ },
   { to: '/library', label: t.nav.library, icon: BookOpen, match: /^\/library/ },
+  { to: '/checklists', label: t.nav.checklists, icon: ListChecks, match: /^\/checklists/ },
 ];
 
 export function AppShell() {
   const location = useLocation();
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <div className="sticky top-0 z-40">
-        <TopNav />
-      </div>
-      <main className="mx-auto w-full max-w-page flex-1 px-8">
-        {/* Keyed by path so every route change plays the entry animation. */}
-        <div key={location.pathname} className="page-enter">
-          <Outlet />
+    <CommandProvider>
+      <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <div className="sticky top-0 z-40">
+          <TopNav />
+          <BackupDueBanner />
         </div>
-      </main>
-    </div>
+        <main className="mx-auto w-full max-w-page flex-1 px-8">
+          {/* Keyed by path so every route change plays the entry animation. */}
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+      <CommandCenter />
+    </CommandProvider>
   );
 }
 
@@ -59,10 +66,13 @@ function TopNav() {
             key={to}
             to={to}
             aria-current={match.test(pathname) ? 'page' : undefined}
+            data-motion="navlink"
             className={cn(
                 'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-3.5 text-sm no-underline transition-colors',
+                // The underline exists on every link; motion.css scales it in for the active one.
+                'after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-foreground',
                 match.test(pathname)
-                  ? 'font-semibold text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-foreground'
+                  ? 'font-semibold text-foreground'
                   : 'font-medium text-muted-foreground hover:text-foreground',
               )}
           >
@@ -83,58 +93,51 @@ function TopNav() {
   );
 }
 
-// Submits to /search?q=…; Ctrl K (or ⌘K) focuses the field.
+// Search icon: opens the command center (also Ctrl K / ⌘K or /).
 function GlobalSearch() {
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [q, setQ] = useState(params.get('q') ?? '');
-  const ref = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        ref.current?.focus();
-        ref.current?.select();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
+  const { setOpen } = useCommandCenter();
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   return (
-    <form
-      role="search"
-      className="relative min-w-[180px] w-[320px] max-w-full"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const term = q.trim();
-        if (term) navigate(`/search?q=${encodeURIComponent(term)}`);
-      }}
-    >
-      <Search aria-hidden="true" className="pointer-events-none absolute left-[13px] top-3 h-4 w-4 text-muted-foreground" />
-      <Input
-        ref={ref}
-        type="search"
-        aria-label={t.nav.search}
-        placeholder={t.nav.search}
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        className="pl-9 pr-16"
-      />
-      <span className="pointer-events-none absolute right-2.5 top-2.5 hidden items-center gap-1 sm:flex" aria-hidden="true">
-        <Kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}</Kbd>
-        <Kbd>K</Kbd>
-      </span>
-    </form>
+    <Tooltip label={`${t.command.open} · ${isMac ? '⌘' : 'Ctrl'} K`}>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => setOpen(true)}
+        aria-label={t.command.open}
+        aria-keyshortcuts="Control+K Meta+K"
+      >
+        <Search aria-hidden="true" />
+      </Button>
+    </Tooltip>
   );
 }
 
 function ThemeToggle() {
   const { theme, toggle } = useTheme();
+  // The new theme is revealed as a circle growing out of the toggle
+  // (View Transitions API; browsers without it just switch).
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!doc.startViewTransition || reduce) return toggle();
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const root = document.documentElement.style;
+    root.setProperty('--m-vt-x', `${x}px`);
+    root.setProperty('--m-vt-y', `${y}px`);
+    root.setProperty('--m-vt-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+    doc.startViewTransition(() => {
+      flushSync(toggle);
+      // Apply the class now so the new snapshot already shows the new theme.
+      document.documentElement.classList.toggle('dark', theme !== 'dark');
+    });
+  };
   return (
-    <Button variant="ghost" size="icon" onClick={toggle} aria-label={t.nav.switchTheme}>
-      {theme === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+    <Button variant="ghost" size="icon" onClick={onClick} aria-label={t.nav.switchTheme}>
+      <span key={theme} className="m-theme-icon inline-flex">
+        {theme === 'dark' ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}
+      </span>
     </Button>
   );
 }

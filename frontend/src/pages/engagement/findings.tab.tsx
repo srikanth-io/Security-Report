@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { BookOpen, ChevronRight, Download, Plus } from 'lucide-react';
+import { BookOpen, ChevronRight, Download, Plus, ScanSearch, Upload } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
@@ -19,6 +19,10 @@ import { SeverityBadge } from '../../components/severity-badge';
 import { StatusBadge } from '../../components/status-badge';
 import { EmptyState, ErrorState, LockedBanner, Mono, Muted, Pager, Stack } from '../../components/page';
 import { AddFindingDialog, FromLibraryDialog } from './finding-dialogs';
+import { ScanImportDialog } from './scan-import-dialog';
+import { useToast } from '../../providers/toast.provider';
+import { FindingsImportDialog } from './findings-transfer-dialog';
+import { downloadText } from '../../lib/transfer';
 import { formatDate, owaspShort } from './format';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
 
@@ -56,6 +60,23 @@ export function FindingsTab({
 
   const [addOpen, setAddOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [bundleOpen, setBundleOpen] = useState(false);
+  const toast = useToast();
+  const [exporting, setExporting] = useState(false);
+  const ft = ui.engagement.findingsTransfer;
+  const exportFindings = async () => {
+    setExporting(true);
+    try {
+      const b = await api.get<{ findings: unknown[] }>(`/engagements/${engagementId}/exportFindings`);
+      downloadText(`findings-${round.label}-${engagementId.slice(-6)}.json`, JSON.stringify(b, null, 2), 'application/json');
+      toast.success(ft.exported(b.findings.length));
+    } catch (e) {
+      toast.error(ft.exportFailed, codeToText(e instanceof ApiError ? e.code : null, ui.common.state.genericError));
+    } finally {
+      setExporting(false);
+    }
+  };
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('');
   const [status, setStatus] = useState('');
@@ -176,6 +197,22 @@ export function FindingsTab({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" onClick={exportFindings} disabled={exporting || total === 0}>
+            <Download aria-hidden="true" />
+            {ft.export}
+          </Button>
+          {!locked && (
+            <Button variant="outline" onClick={() => setBundleOpen(true)}>
+              <Upload aria-hidden="true" />
+              {ft.import}
+            </Button>
+          )}
+          {!locked && (
+            <Button variant="outline" onClick={() => setScanOpen(true)}>
+              <ScanSearch aria-hidden="true" />
+              {ui.engagement.scanImport.action}
+            </Button>
+          )}
           {!locked && (
             <Button variant="outline" onClick={() => setLibraryOpen(true)}>
               <BookOpen aria-hidden="true" />
@@ -215,6 +252,9 @@ export function FindingsTab({
                 </Button>
                 <Button variant="outline" onClick={() => setLibraryOpen(true)}>
                   {t.fromLibrary}
+                </Button>
+                <Button variant="outline" onClick={() => setScanOpen(true)}>
+                  {ui.engagement.scanImport.action}
                 </Button>
               </>
             )
@@ -301,6 +341,12 @@ export function FindingsTab({
       )}
 
       <AddFindingDialog open={addOpen} engagementId={engagementId} roundId={roundId} onClose={() => setAddOpen(false)} />
+      {!locked && (
+        <FindingsImportDialog open={bundleOpen} onOpenChange={setBundleOpen} engagementId={engagementId} roundId={roundId} />
+      )}
+      {!locked && (
+        <ScanImportDialog open={scanOpen} onOpenChange={setScanOpen} engagementId={engagementId} roundId={roundId} />
+      )}
       <FromLibraryDialog
         open={libraryOpen}
         engagementId={engagementId}

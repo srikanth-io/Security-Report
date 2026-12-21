@@ -18,6 +18,7 @@ export const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       align={align}
+      data-motion="pop"
       className={cn('surface z-50 min-w-[180px] rounded-lg p-1 shadow-lg', className)}
       {...props}
     />

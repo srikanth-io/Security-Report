@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidVector } from '../cvss';
 import { Cuid } from './common.schema';
 
 /**
@@ -50,12 +51,8 @@ const RemediationInput = z.object({
  */
 export const PutFindingSnapshot = z.object({
   status: StatusEnum,
-  cvssVector: z
-    .string()
-    .regex(
-      /^CVSS:3\.1\/AV:[NALP]\/AC:[LH]\/PR:[NLH]\/UI:[NR]\/S:[UC]\/C:[NLH]\/I:[NLH]\/A:[NLH]$/,
-      'invalid CVSS 3.1 vector',
-    ),
+  // CVSS 3.1 or 4.0: each finding picks its version through the vector.
+  cvssVector: z.string().max(400).refine(isValidVector, 'invalid CVSS vector'),
   description: z.array(z.string().min(1).max(4000)).min(1),
   impact: z.array(z.string().min(1).max(2000)).default([]),
   expectedResult: z.string().max(2000).optional(),

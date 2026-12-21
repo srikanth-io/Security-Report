@@ -46,6 +46,8 @@ type FetchOpts = {
   form?: FormData;
   // For endpoints that return raw bytes (PDF, image).
   responseType?: 'json' | 'blob' | 'text';
+  // Background requests (polling, type-ahead search) skip the global loader.
+  quiet?: boolean;
 };
 
 function isEnvelope(v: unknown): v is Envelope {
@@ -86,9 +88,9 @@ async function doRequest<T>(path: string, opts: FetchOpts = {}): Promise<T> {
   return (json ?? ({} as T)) as T;
 }
 
-/** Every request is tracked so the global loader shows while it is in flight. */
+/** Every request is tracked so the global loader shows while it is in flight, unless `quiet`. */
 function request<T>(path: string, opts: FetchOpts = {}): Promise<T> {
-  return trackRequest(doRequest<T>(path, opts));
+  return opts.quiet ? doRequest<T>(path, opts) : trackRequest(doRequest<T>(path, opts));
 }
 
 async function errorFrom(res: Response): Promise<ApiError> {

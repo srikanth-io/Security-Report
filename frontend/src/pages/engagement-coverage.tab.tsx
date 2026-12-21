@@ -13,6 +13,12 @@ import { ResultBadge } from '../components/status-badge';
 import { Mono, Stack } from '../components/page';
 import { owaspShort } from './engagement/format';
 import type { Phase } from './engagement-scope.tab';
+import { Download, ListChecks, Upload } from 'lucide-react';
+import { downloadText, toCsv } from '../lib/transfer';
+import { useToast } from '../providers/toast.provider';
+import { TestCaseImportDialog } from './engagement/test-case-import-dialog';
+import { Button } from '../components/ui/button';
+import { ApplyChecklistDialog } from './checklists/apply-checklist-dialog';
 
 type TestCase = {
   id: string;
@@ -40,6 +46,21 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
   const [search, setSearch] = useState('');
   const [phaseFilter, setPhaseFilter] = useState('');
   const [resultFilter, setResultFilter] = useState('');
+  const [applyOpen, setApplyOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const toast = useToast();
+  const ct = ui.engagement.coverageTransfer;
+
+  const exportCsv = () => {
+    const all = casesQ.data ?? [];
+    const rows = all.map((c) => {
+      const p = c.phaseId ? phaseById.get(c.phaseId) : undefined;
+      const f = c.findingId ? findingById.get(c.findingId) : undefined;
+      return [c.code, c.title, p ? t.phaseOption(p.order, p.name) : '', c.owaspRef ?? '', resultLabel(c.result), f?.code ?? ''];
+    });
+    downloadText(`coverage-${engagementId.slice(-6)}.csv`, toCsv(ct.header, rows), 'text/csv;charset=utf-8');
+    toast.success(ct.exported(all.length));
+  };
 
   const phasesQ = useQuery({
     queryKey: ['phases', engagementId],
@@ -166,6 +187,22 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
 
   return (
     <Stack>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" onClick={exportCsv} disabled={!summary.total}>
+          <Download aria-hidden="true" />
+          {ct.exportCsv}
+        </Button>
+        <Button variant="outline" onClick={() => setImportOpen(true)}>
+          <Upload aria-hidden="true" />
+          {ct.importCsv}
+        </Button>
+        <Button variant="outline" onClick={() => setApplyOpen(true)}>
+          <ListChecks aria-hidden="true" />
+          {ui.recon.checklists.apply.action}
+        </Button>
+      </div>
+      <ApplyChecklistDialog engagementId={engagementId} open={applyOpen} onOpenChange={setApplyOpen} />
+      <TestCaseImportDialog engagementId={engagementId} open={importOpen} onOpenChange={setImportOpen} />
       {casesQ.isLoading && (
         <Card className="p-[18px]" role="status" aria-label={t.loading}>
           <Skeleton className="mb-2 h-4 w-64" />

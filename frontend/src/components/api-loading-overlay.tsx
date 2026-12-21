@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { ui } from '@vapt/content';
 import { getPendingRequests, subscribeActivity } from '../lib/api-activity';
 import { Spinner } from './ui/spinner';
+import { Card } from './ui/card';
 
 const SHOW_AFTER_MS = 0;
 // Once shown, the loader stays at least this long, so fast responses still
@@ -35,11 +36,12 @@ export function ApiLoadingOverlay() {
   return (
     <div
       aria-busy="true"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-background/60 backdrop-blur-[2px]"
+      data-motion="overlay"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-background/50 backdrop-blur-[1px]"
     >
-      <div className="surface flex flex-col items-center rounded-xl px-7 py-6">
+      <Card className="flex items-center justify-center p-6">
         <Spinner size={96} label={ui.common.state.loading} />
-      </div>
+      </Card>
     </div>
   );
 }

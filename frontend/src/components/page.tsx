@@ -7,6 +7,7 @@ import { Card } from './ui/card';
 import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { Label } from './ui/label';
+import { CountUp } from './ui/count-up';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from './ui/breadcrumb';
 
 // Layout pieces shared by every signed-in screen. A screen file should hold
@@ -102,7 +103,9 @@ export function StatCard({ label, value, note }: { label: string; value: React.R
   return (
     <Card className="p-[18px]">
       <div className="text-[13px] text-muted-foreground">{label}</div>
-      <div className="font-display text-[30px] font-bold leading-[1.2]">{value}</div>
+      <div className="font-display text-[30px] font-bold leading-[1.2]">
+        {typeof value === 'number' ? <CountUp value={value} /> : value}
+      </div>
       {note && <div className="text-xs text-muted-foreground">{note}</div>}
     </Card>
   );
@@ -129,7 +132,7 @@ export function EmptyState({
         size === 'lg' ? 'px-8 py-14' : 'p-8',
       )}
     >
-      <span className={cn('text-muted-foreground', size === 'lg' ? '[&_svg]:size-8' : '[&_svg]:size-7')}>
+      <span className={cn('m-float text-muted-foreground', size === 'lg' ? '[&_svg]:size-8' : '[&_svg]:size-7')}>
         {icon ?? <FileText aria-hidden="true" />}
       </span>
       <div className={size === 'lg' ? 'font-display text-lg font-semibold' : 'font-medium'}>{title}</div>
@@ -316,7 +319,8 @@ export function Page({
     <>
       <PageTrail back={back} crumbs={crumbs} />
       {header && <div className="pt-3.5">{header}</div>}
-      <div className="flex flex-col gap-5 pb-9 pt-5">{children}</div>
+      {/* Each top-level block rises in after the one above it. */}
+      <div className="m-stagger flex flex-col gap-5 pb-9 pt-5">{children}</div>
     </>
   );
 }

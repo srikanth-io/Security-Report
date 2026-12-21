@@ -89,6 +89,7 @@ export type EvidenceRow = {
   sha256: string;
   capturedAt: string;
   mime: string | null;
+  redactedAt?: string | null;
 };
 
 export type Snapshot = {

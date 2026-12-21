@@ -1,12 +1,13 @@
 import type { ComponentType } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { BookOpen, History, Link2, UserRound } from 'lucide-react';
+import { BookOpen, DatabaseBackup, History, Link2, UserRound } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { Page, PageHeader } from '../components/page';
 import { GlossarySection } from './settings/glossary';
 import { ReferencesSection } from './settings/references';
 import { AccountSection } from './settings/account';
 import { AuditSection } from './settings/audit';
+import { BackupSection } from './settings/backup';
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 
 // Settings frame (L06, LC47): page title, section navigation on the left,
@@ -24,6 +25,7 @@ const SECTIONS: Array<{
   { id: 'glossary', icon: BookOpen, view: GlossarySection },
   { id: 'references', icon: Link2, view: ReferencesSection },
   { id: 'account', icon: UserRound, view: AccountSection },
+  { id: 'backup', icon: DatabaseBackup, view: BackupSection },
   { id: 'audit', icon: History, view: AuditSection },
 ];
 

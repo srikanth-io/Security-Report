@@ -1,17 +1,22 @@
-import { FileText, Trash2 } from 'lucide-react';
+import { EyeOff, FileText, Trash2 } from 'lucide-react';
 import { ui } from '@vapt/content';
 import type { EvidenceRow } from '../lib/types';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 import { Tooltip } from './ui/tooltip';
 import { Input } from './ui/input';
 import { Select } from './ui/select';
 import { PhaseBadge } from './status-badge';
 import { baseName, isImagePath, shortHash } from './finding/format';
 
-/** URL of the stored file. Served only through the authenticated endpoint. */
-export function evidenceFileUrl(id: string): string {
-  return `/api/evidence/getEvidenceFile/${id}`;
+/**
+ * URL of the stored file. Served only through the authenticated endpoint.
+ * The hash is a cache key: a redacted copy has a new hash, so the browser
+ * never shows the cached unredacted image.
+ */
+export function evidenceFileUrl(id: string, sha256?: string | null): string {
+  return `/api/evidence/getEvidenceFile/${id}${sha256 ? `?v=${sha256.slice(0, 16)}` : ''}`;
 }
 
 /**
@@ -24,7 +29,7 @@ export function EvidenceThumb({
   className,
   fit = 'cover',
 }: {
-  evidence: Pick<EvidenceRow, 'id' | 'filePath' | 'caption'>;
+  evidence: Pick<EvidenceRow, 'id' | 'filePath' | 'caption'> & { sha256?: string | null };
   className?: string;
   fit?: 'cover' | 'contain';
 }) {
@@ -39,7 +44,7 @@ export function EvidenceThumb({
     >
       {isImagePath(evidence.filePath) ? (
         <img
-          src={evidenceFileUrl(evidence.id)}
+          src={evidenceFileUrl(evidence.id, evidence.sha256)}
           alt={evidence.caption}
           loading="lazy"
           className={cn('h-full w-full', fit === 'cover' ? 'object-cover' : 'object-contain')}
@@ -70,6 +75,7 @@ export function EvidenceTile({
   onCaption,
   onPhase,
   onDelete,
+  onRedact,
 }: {
   evidence: EvidenceRow;
   roundLabel: string;
@@ -81,6 +87,8 @@ export function EvidenceTile({
   onCaption?: (next: string) => void;
   onPhase?: (next: 'before' | 'after') => void;
   onDelete?: () => void;
+  /** Opens the redaction editor; offered on editable image evidence only. */
+  onRedact?: () => void;
 }) {
   const t = ui.finding.evidence;
   const p = ui.common.evidencePhase;
@@ -116,7 +124,10 @@ export function EvidenceTile({
       {thumb}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PhaseBadge phase={phase} round={roundLabel} />
-        <span className="text-xs text-muted-foreground">{t.figOrder(evidence.order)}</span>
+        <span className="flex items-center gap-2">
+          {evidence.redactedAt && <Badge tone="ok">{t.redacted}</Badge>}
+          <span className="text-xs text-muted-foreground">{t.figOrder(evidence.order)}</span>
+        </span>
       </div>
       <Input
         // Uncontrolled: the caption is written on blur. Re-keyed so a server
@@ -156,6 +167,12 @@ export function EvidenceTile({
             <option value="before">{p.beforePlain}</option>
             <option value="after">{p.afterPlain}</option>
           </Select>
+        )}
+        {editable && onRedact && isImagePath(evidence.filePath) && (
+          <Button variant="outline" size="sm" onClick={onRedact} aria-label={t.redactLabel(evidence.caption)}>
+            <EyeOff aria-hidden="true" />
+            {t.redactAction}
+          </Button>
         )}
         {onDelete && (
           <Button

@@ -1,3 +1,4 @@
+import { CorrectionChangesCard } from './correction-changes.card';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
@@ -48,6 +49,7 @@ export function OverviewTab({
   return (
     <Stack>
       {activeRound && <Stats engagement={engagement} round={activeRound} matrix={matrixQ.data} />}
+      {activeRound?.kind === 'correction' && <CorrectionChangesCard engagementId={engagement.id} round={activeRound} />}
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-0 flex-[2_1_480px]">
           <DocumentControl

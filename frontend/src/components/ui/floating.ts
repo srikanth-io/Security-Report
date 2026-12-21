@@ -11,12 +11,6 @@ export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: b
 
   React.useLayoutEffect(() => {
     if (!open) return;
-    // Bring the anchor into the middle of the screen when there is no room
-    // below it, so the list opens below the field instead of above.
-    const first = anchor.current;
-    if (first && window.innerHeight - first.getBoundingClientRect().bottom < height + 12) {
-      first.scrollIntoView({ block: 'center' });
-    }
     const place = () => {
       const el = anchor.current;
       if (!el) return;
@@ -24,12 +18,15 @@ export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: b
       const spaceBelow = window.innerHeight - r.bottom;
       // Above only when the screen cannot fit the list below, even after scrolling.
       const up = spaceBelow < height + 12 && r.top > spaceBelow;
+      // Never scroll the page on open: shorten the list to the space that is available.
       setStyle({
         position: 'fixed',
         left: r.left,
         width: r.width,
         zIndex: 80,
-        ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
+        ...(up
+          ? { bottom: window.innerHeight - r.top + 6, maxHeight: Math.max(120, r.top - 12) }
+          : { top: r.bottom + 6, maxHeight: Math.max(120, spaceBelow - 12) }),
       });
     };
     place();

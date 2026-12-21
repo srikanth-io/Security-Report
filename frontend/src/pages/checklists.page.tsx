@@ -1,0 +1,331 @@
+// Checklist builder. The list shows built-in and custom checklists;
+// `?checklist=<id>` (or `?checklist=new`) opens the editor as a sub-page.
+// Built-ins open read-only: duplicate one to change it.
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2 } from 'lucide-react';
+import { ui } from '@vapt/content';
+import { ApiError, api } from '../lib/api';
+import { codeToText } from '../lib/utils';
+import { ENUM_KINDS, cleanItem, reconApi, type Checklist, type ChecklistItem, type ChecklistSummary, type EnumKind } from '../lib/recon';
+import { useToast } from '../providers/toast.provider';
+import { Button } from '../components/ui/button';
+import { Card, SectionCard } from '../components/ui/card';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Select } from '../components/ui/select';
+import { Badge } from '../components/ui/badge';
+import { Alert } from '../components/ui/alert';
+import { Skeleton } from '../components/ui/misc';
+import { Tooltip } from '../components/ui/tooltip';
+import { ConfirmDialog } from '../components/ui/alert-dialog';
+import { EmptyState, ErrorState, Field, Muted, Page, PageHeader, Stack } from '../components/page';
+import { PageLoader } from '../components/math-loader';
+
+const t = ui.recon.checklists;
+const e = t.editor;
+const errText = (err: unknown) => codeToText(err instanceof ApiError ? err.code : null, ui.common.state.genericError);
+
+export function ChecklistsPage() {
+  const [params, setParams] = useSearchParams();
+  const open = params.get('checklist');
+  if (open) return <ChecklistEditor id={open === 'new' ? null : open} onClose={() => setParams({})} />;
+  return <ChecklistList onOpen={(id) => setParams({ checklist: id })} />;
+}
+
+// ------------------------------------------------------------- list
+
+function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const listQ = useQuery({ queryKey: ['checklists'], queryFn: reconApi.checklists });
+  const [removing, setRemoving] = useState<ChecklistSummary | null>(null);
+
+  const duplicate = useMutation({
+    mutationFn: (c: ChecklistSummary) =>
+      api.post<Checklist>(`/checklists/duplicateChecklist/${c.id}`, { name: t.duplicateName(c.name) }),
+    onSuccess: (c) => {
+      toast.success(t.duplicated, c.name);
+      qc.invalidateQueries({ queryKey: ['checklists'] });
+      onOpen(c.id);
+    },
+    onError: (err) => toast.error(errText(err)),
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.del(`/checklists/deleteChecklist/${id}`),
+    onSuccess: () => {
+      toast.success(t.removed);
+      setRemoving(null);
+      qc.invalidateQueries({ queryKey: ['checklists'] });
+    },
+    onError: (err) => toast.error(errText(err)),
+  });
+
+  const create = (
+    <Button onClick={() => onOpen('new')}>
+      <Plus aria-hidden="true" />
+      {t.create}
+    </Button>
+  );
+
+  return (
+    <Page crumbs={[ui.common.crumbs.home, ui.common.crumbs.checklists]}>
+      <Stack>
+        <PageHeader title={t.title} subtitle={t.subtitle} actions={create} />
+        {listQ.isLoading ? (
+          <div role="status" aria-label={t.loading} className="grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+            {Array.from({ length: 3 }, (_, i) => (
+              <Skeleton key={i} className="h-[150px] rounded-[18px]" />
+            ))}
+          </div>
+        ) : listQ.isError ? (
+          <ErrorState onRetry={() => listQ.refetch()} />
+        ) : !listQ.data?.length ? (
+          <EmptyState icon={<ListChecks aria-hidden="true" />} title={t.empty} actions={create} />
+        ) : (
+          <div className="m-stagger grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+            {listQ.data.map((c) => (
+              <Card key={c.id} className="m-lift flex flex-col gap-3 p-[18px]">
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(c.id)}
+                    className="min-w-0 text-left font-display text-[15px] font-semibold leading-snug hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {c.name}
+                  </button>
+                  {c.builtIn && <Badge tone="neutral">{t.builtIn}</Badge>}
+                </div>
+                <Muted className="text-[13px]">{c.framework}</Muted>
+                {c.description && <p className="m-0 line-clamp-2 text-[13px] text-muted-foreground">{c.description}</p>}
+                <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[13px] font-medium">{t.items(c.itemCount)}</span>
+                  <div className="flex gap-1">
+                    <Tooltip label={t.duplicate}>
+                      <Button variant="ghost" size="icon-sm" aria-label={t.duplicate} onClick={() => duplicate.mutate(c)} disabled={duplicate.isPending}>
+                        <Copy aria-hidden="true" />
+                      </Button>
+                    </Tooltip>
+                    {!c.builtIn && (
+                      <Tooltip label={t.remove}>
+                        <Button variant="ghost" size="icon-sm" aria-label={t.remove} onClick={() => setRemoving(c)}>
+                          <Trash2 aria-hidden="true" />
+                        </Button>
+                      </Tooltip>
+                    )}
+                    <Button variant="outline" size="sm" onClick={() => onOpen(c.id)}>
+                      {c.builtIn ? t.view : t.edit}
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </Stack>
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={(o) => !o && setRemoving(null)}
+        title={t.removeTitle}
+        description={t.removeBody}
+        confirmLabel={ui.common.actions.delete}
+        cancelLabel={ui.common.actions.cancel}
+        loading={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing.id)}
+      />
+    </Page>
+  );
+}
+
+// ------------------------------------------------------------- editor
+
+const blankItem = (n: number): ChecklistItem => ({ code: `TC-${String(n).padStart(2, '0')}`, title: '' });
+
+function ChecklistEditor({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const q = useQuery({ queryKey: ['checklist', id], queryFn: () => reconApi.checklist(id!), enabled: !!id });
+  const [name, setName] = useState('');
+  const [framework, setFramework] = useState('');
+  const [description, setDescription] = useState('');
+  const [items, setItems] = useState<ChecklistItem[]>(() => (id ? [] : [blankItem(1)]));
+
+  useEffect(() => {
+    if (!q.data) return;
+    setName(q.data.name);
+    setFramework(q.data.framework);
+    setDescription(q.data.description ?? '');
+    setItems(q.data.items);
+  }, [q.data]);
+
+  const readOnly = !!q.data?.builtIn;
+  const valid = name.trim() && framework.trim() && items.length > 0 && items.every((it) => it.code.trim() && it.title.trim());
+
+  const save = useMutation({
+    mutationFn: () => {
+      const body = { name: name.trim(), framework: framework.trim(), description: description.trim() || undefined, items: items.map(cleanItem) };
+      return id ? api.put<Checklist>(`/checklists/updateChecklist/${id}`, body) : api.post<Checklist>('/checklists/createChecklist', body);
+    },
+    onSuccess: (c) => {
+      toast.success(e.saved, c.name);
+      qc.invalidateQueries({ queryKey: ['checklists'] });
+      qc.setQueryData(['checklist', c.id], c);
+      if (!id) navigate(`/checklists?checklist=${c.id}`, { replace: true });
+    },
+    onError: (err) => toast.error(errText(err)),
+  });
+  const duplicate = useMutation({
+    mutationFn: () => api.post<Checklist>(`/checklists/duplicateChecklist/${id}`, { name: t.duplicateName(name) }),
+    onSuccess: (c) => {
+      toast.success(t.duplicated, c.name);
+      qc.invalidateQueries({ queryKey: ['checklists'] });
+      navigate(`/checklists?checklist=${c.id}`);
+    },
+    onError: (err) => toast.error(errText(err)),
+  });
+
+  const back = { to: '/checklists', label: e.back };
+  const crumbs = [ui.common.crumbs.home, ui.common.crumbs.checklists, id ? name || '…' : e.newTitle];
+  if (id && q.isLoading) {
+    return (
+      <Page back={back} crumbs={crumbs}>
+        <PageLoader label={t.loading} />
+      </Page>
+    );
+  }
+  if (id && q.isError) {
+    return (
+      <Page back={back} crumbs={crumbs}>
+        <ErrorState onRetry={() => q.refetch()} />
+      </Page>
+    );
+  }
+
+  const patch = (i: number, p: Partial<ChecklistItem>) => setItems((list) => list.map((it, j) => (j === i ? { ...it, ...p } : it)));
+  const move = (i: number, d: -1 | 1) =>
+    setItems((list) => {
+      const next = [...list];
+      [next[i], next[i + d]] = [next[i + d], next[i]];
+      return next;
+    });
+
+  const actions = readOnly ? (
+    <Button onClick={() => duplicate.mutate()} disabled={duplicate.isPending}>
+      <Copy aria-hidden="true" />
+      {t.duplicate}
+    </Button>
+  ) : (
+    <Button onClick={() => save.mutate()} disabled={!valid || save.isPending}>
+      {e.save}
+    </Button>
+  );
+
+  return (
+    <Page back={back} crumbs={crumbs}>
+      <Stack>
+        <PageHeader title={id ? (readOnly ? e.viewTitle : e.editTitle) : e.newTitle} subtitle={id ? name : undefined} actions={actions} />
+        {readOnly && <Alert title={e.readOnly} />}
+        <SectionCard>
+          <fieldset disabled={readOnly} className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
+            <Field label={e.name} htmlFor="cl-name">
+              <Input id="cl-name" value={name} onChange={(ev) => setName(ev.target.value)} maxLength={120} />
+            </Field>
+            <Field label={e.framework} htmlFor="cl-framework">
+              <Input id="cl-framework" value={framework} onChange={(ev) => setFramework(ev.target.value)} placeholder={e.frameworkPlaceholder} maxLength={80} />
+            </Field>
+            <Field label={e.description} htmlFor="cl-desc" className="sm:col-span-2">
+              <Textarea id="cl-desc" rows={2} value={description} onChange={(ev) => setDescription(ev.target.value)} maxLength={1000} />
+            </Field>
+          </fieldset>
+        </SectionCard>
+
+        <SectionCard
+          title={e.itemsTitle}
+          description={e.itemsHint}
+          action={
+            !readOnly && (
+              <Button variant="outline" size="sm" onClick={() => setItems((l) => [...l, blankItem(l.length + 1)])}>
+                <Plus aria-hidden="true" />
+                {e.addItem}
+              </Button>
+            )
+          }
+        >
+          {items.length === 0 ? (
+            <Muted>{e.noItems}</Muted>
+          ) : (
+            <ol className="m-stagger m-0 flex list-none flex-col gap-3 p-0">
+              {items.map((it, i) => (
+                <li key={it.id ?? i} className="rounded-xl border border-input p-3">
+                  <fieldset disabled={readOnly} className="m-0 grid gap-3 border-0 p-0 md:grid-cols-[120px_1fr_200px]">
+                    <Field label={e.code} htmlFor={`cl-code-${i}`}>
+                      <Input id={`cl-code-${i}`} mono value={it.code} onChange={(ev) => patch(i, { code: ev.target.value })} maxLength={32} />
+                    </Field>
+                    <Field label={e.caseTitle} htmlFor={`cl-title-${i}`}>
+                      <Input id={`cl-title-${i}`} value={it.title} onChange={(ev) => patch(i, { title: ev.target.value })} maxLength={200} />
+                    </Field>
+                    <Field label={e.appliesTo} htmlFor={`cl-applies-${i}`}>
+                      <Select
+                        id={`cl-applies-${i}`}
+                        value={it.appliesTo ?? ''}
+                        onChange={(ev) => patch(i, { appliesTo: (ev.target.value || null) as EnumKind | null })}
+                      >
+                        <option value="">{e.appliesNone}</option>
+                        {ENUM_KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {ui.recon.kindOne[k]}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field label={e.category} htmlFor={`cl-cat-${i}`}>
+                      <Input id={`cl-cat-${i}`} value={it.category ?? ''} onChange={(ev) => patch(i, { category: ev.target.value })} maxLength={120} />
+                    </Field>
+                    <Field label={e.owasp} htmlFor={`cl-owasp-${i}`}>
+                      <Input id={`cl-owasp-${i}`} mono value={it.owaspRef ?? ''} onChange={(ev) => patch(i, { owaspRef: ev.target.value })} maxLength={40} />
+                    </Field>
+                    <Field label={e.phase} htmlFor={`cl-phase-${i}`} hint={i === 0 ? e.phaseHint : undefined}>
+                      <Input id={`cl-phase-${i}`} value={it.phase ?? ''} onChange={(ev) => patch(i, { phase: ev.target.value })} maxLength={120} />
+                    </Field>
+                    <Field label={e.howTo} htmlFor={`cl-how-${i}`} className="md:col-span-3">
+                      <Textarea id={`cl-how-${i}`} rows={2} value={it.howTo ?? ''} onChange={(ev) => patch(i, { howTo: ev.target.value })} maxLength={4000} />
+                    </Field>
+                  </fieldset>
+                  {!readOnly && (
+                    <div className="mt-2 flex justify-end gap-1">
+                      <Tooltip label={e.moveUp}>
+                        <Button variant="ghost" size="icon-sm" aria-label={e.moveUp} disabled={i === 0} onClick={() => move(i, -1)}>
+                          <ArrowUp aria-hidden="true" />
+                        </Button>
+                      </Tooltip>
+                      <Tooltip label={e.moveDown}>
+                        <Button variant="ghost" size="icon-sm" aria-label={e.moveDown} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
+                          <ArrowDown aria-hidden="true" />
+                        </Button>
+                      </Tooltip>
+                      <Tooltip label={e.removeItem}>
+                        <Button variant="ghost" size="icon-sm" aria-label={e.removeItem} onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
+                          <Trash2 aria-hidden="true" />
+                        </Button>
+                      </Tooltip>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+        </SectionCard>
+        {!readOnly && (
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={onClose}>
+              {ui.common.actions.cancel}
+            </Button>
+            {actions}
+          </div>
+        )}
+      </Stack>
+    </Page>
+  );
+}

@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 export const ENGAGEMENT_TABS = [
   'overview',
   'scope',
+  'enumeration',
   'coverage',
   'findings',
   'narrative',

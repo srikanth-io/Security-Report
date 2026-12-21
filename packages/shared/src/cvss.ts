@@ -1,6 +1,9 @@
 import type { Severity } from './enums';
+import { isValidVector4, scoreVector4 } from './cvss4';
 
-// CVSS v3.1 — full calculator for base metrics.
+// CVSS v3.1 — full calculator for base metrics. CVSS v4.0 lives in ./cvss4.ts;
+// the vector prefix picks the version per finding, and the helpers below that
+// take a vector string accept either.
 // Reference: https://www.first.org/cvss/v3.1/specification-document
 //
 // A finding never stores its score — the vector is the input, and the score
@@ -15,8 +18,22 @@ export function severityFromScore(score: number): Severity {
   return 'Informational';
 }
 
+export type CvssVersion = '3.1' | '4.0';
+
+/** Which CVSS version a vector is, or null when it is not a valid vector. */
+export function cvssVersion(vector: string): CvssVersion | null {
+  if (isValidVector31(vector)) return '3.1';
+  if (isValidVector4(vector)) return '4.0';
+  return null;
+}
+
+/** A valid CVSS 3.1 or 4.0 vector. */
 export function isValidVector(vector: string): boolean {
-  return CVSS_VECTOR_RE.test(vector);
+  return cvssVersion(vector) !== null;
+}
+
+export function isValidVector31(vector: string): boolean {
+  return typeof vector === 'string' && CVSS_VECTOR_RE.test(vector);
 }
 
 const CVSS_VECTOR_RE =
@@ -61,7 +78,7 @@ const PR_W: Record<Scope, Record<PrivilegesRequired, number>> = {
  * and surprise the tester.
  */
 export function parseVector(vector: string): CvssMetrics | null {
-  if (!isValidVector(vector)) return null;
+  if (!isValidVector31(vector)) return null;
   const parts = vector.slice('CVSS:3.1/'.length).split('/');
   const m: Partial<Record<string, string>> = {};
   for (const p of parts) {
@@ -87,10 +104,14 @@ export function formatVector(m: CvssMetrics): string {
 // --------------------------------------------------------------- scoring
 
 /**
- * Base score for a CVSS 3.1 vector, 0.0 – 10.0, rounded up to one decimal
- * place as the spec requires.
+ * Score for a CVSS vector, 0.0 – 10.0. A 3.1 vector is rounded up to one
+ * decimal place as its spec requires; a 4.0 vector is scored by the FIRST
+ * reference calculator.
  */
 export function scoreVector(vectorOrMetrics: string | CvssMetrics): number {
+  if (typeof vectorOrMetrics === 'string' && vectorOrMetrics.startsWith('CVSS:4.0/')) {
+    return scoreVector4(vectorOrMetrics) ?? 0;
+  }
   const m =
     typeof vectorOrMetrics === 'string'
       ? parseVector(vectorOrMetrics)

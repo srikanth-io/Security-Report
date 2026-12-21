@@ -1,11 +1,12 @@
-// Dashboard (screens 02 and 02a). Four stat cards, the engagements table,
+// Dashboard (screens 02 and 02a). Four stat cards, the severity chart (click a
+// slice or trend area to list its findings), the engagements table,
 // then Recent activity and Needs attention. Everything is derived from
 // existing endpoints; blocking checks come from /rounds/:id/validate for
 // each draft round.
 import { lazy, Suspense, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { FolderOpen, Plus, Users } from 'lucide-react';
+import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, Users } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -14,14 +15,20 @@ import { Select } from '../components/ui/select';
 import { Card, CardDescription, CardTitle, SectionCard } from '../components/ui/card';
 import { Alert } from '../components/ui/alert';
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
-import { EmptyState, ErrorState, Muted, Page, PageHeader, Stack, StatCard } from '../components/page';
+import { EmptyState, ErrorState, Mono, Muted, Page, PageHeader, Stack, StatCard } from '../components/page';
 import { engagementTabHref } from '../components/engagement-header';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
 import { COUNTED_SEVERITIES, useEngagementRows, type EngagementRow } from '../components/home/use-engagement-rows';
 import { SeverityDonut } from '../components/home/severity-donut';
+import type { ChartSeverity } from '../components/home/chart-colors';
+import { Sheet, SheetContent } from '../components/ui/sheet';
+import { SeverityBadge } from '../components/severity-badge';
+import { StatusBadge } from '../components/status-badge';
+import { isLive } from '../lib/status';
 // recharts is only needed for the trend view, so it loads on demand.
 const SeverityTrendChart = lazy(() => import('../components/home/severity-trend-chart').then((m) => ({ default: m.SeverityTrendChart })));
 import { ToggleGroup, ToggleGroupItem } from '../components/ui/toggle-group';
+import { Tooltip } from '../components/ui/tooltip';
 
 const t = ui.home.dashboard;
 
@@ -52,11 +59,19 @@ export function DashboardPage() {
         ) : (
           <>
             <Stats rows={rows} loading={isLoading || detailsLoading} />
-            <div className="grid items-stretch gap-4 lg:grid-cols-2">
-              <SeverityChart rows={rows} loading={isLoading || detailsLoading} />
-              <EngagementChart rows={rows} loading={isLoading || detailsLoading} />
-              <NeedsAttention rows={rows} loading={isLoading || detailsLoading} />
-              <RoundStatusCard rows={rows} loading={isLoading || detailsLoading} />
+            {/* 5-column grid: the severity chart is the wide card (3/5) beside
+                Needs attention (2/5); Round status spans the row below. A card
+                that renders nothing leaves an :empty wrapper, which is hidden. */}
+            <div className="grid items-stretch gap-4 lg:grid-cols-5">
+              <div className="empty:hidden lg:col-span-3 [&>*]:h-full">
+                <SeverityChart rows={rows} loading={isLoading || detailsLoading} />
+              </div>
+              <div className="empty:hidden lg:col-span-2 [&>*]:h-full">
+                <NeedsAttention rows={rows} loading={isLoading || detailsLoading} />
+              </div>
+              <div className="empty:hidden lg:col-span-5 [&>*]:h-full">
+                <RoundStatusCard rows={rows} loading={isLoading || detailsLoading} />
+              </div>
             </div>
             <SectionCard
               title={t.engagements.title}
@@ -127,6 +142,7 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
   const b = t.breakdown;
   const [view, setView] = useState<'severity' | 'trend'>('severity');
   const [engagementId, setEngagementId] = useState('all');
+  const [selected, setSelected] = useState<ChartSeverity | null>(null);
   const scoped = engagementId === 'all' ? rows : rows.filter((r) => r.engagement.id === engagementId);
   const totals = COUNTED_SEVERITIES.map((severity) => ({
     severity,
@@ -137,23 +153,15 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
 
   return (
     <Card className="flex flex-col gap-6 border border-border p-[22px]">
-      <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
-        <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <div className="flex min-w-[200px] flex-1 flex-col gap-2">
           <CardTitle>{view === 'trend' ? t.trend.title : b.title}</CardTitle>
           <CardDescription>{view === 'trend' ? t.trend.description : b.description}</CardDescription>
         </div>
-        <div className="flex min-w-0 flex-col items-stretch gap-4 sm:items-end">
-          <ToggleGroup
-            type="single"
-            value={view}
-            aria-label={t.title}
-            onValueChange={(v) => { if (v) setView(v as 'severity' | 'trend'); }}
-          >
-            <ToggleGroupItem value="severity">{t.graphToggle.severity}</ToggleGroupItem>
-            <ToggleGroupItem value="trend">{t.graphToggle.trend}</ToggleGroupItem>
-          </ToggleGroup>
+        {/* One row: engagement picker on the left, icon view toggle on the right. */}
+        <div className="flex shrink-0 flex-nowrap items-center gap-3">
           {view === 'severity' && rows.length > 0 && (
-            <div className="w-full min-w-[160px] max-w-[220px]">
+            <div className="m-fade-in w-[200px] min-w-0">
               <Select aria-label={b.picker} value={engagementId} onChange={(e) => setEngagementId(e.target.value)}>
                 <option value="all">{b.allEngagements}</option>
                 {rows.map((r) => (
@@ -162,52 +170,109 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
               </Select>
             </div>
           )}
+          <ToggleGroup
+            type="single"
+            value={view}
+            aria-label={t.title}
+            className="shrink-0"
+            onValueChange={(v) => { if (v) setView(v as 'severity' | 'trend'); }}
+          >
+            <Tooltip label={t.graphToggle.severity}>
+              <ToggleGroupItem value="severity" aria-label={t.graphToggle.severity} className="w-8 px-0">
+                <ChartPie aria-hidden="true" className="size-4" />
+              </ToggleGroupItem>
+            </Tooltip>
+            <Tooltip label={t.graphToggle.trend}>
+              <ToggleGroupItem value="trend" aria-label={t.graphToggle.trend} className="w-8 px-0">
+                <TrendingUp aria-hidden="true" className="size-4" />
+              </ToggleGroupItem>
+            </Tooltip>
+          </ToggleGroup>
         </div>
       </div>
       <div>
         {view === 'trend' ? (
           <Suspense fallback={<Skeleton className="h-[240px] rounded-xl" />}>
-            <SeverityTrendChart />
+            <SeverityTrendChart onSelect={setSelected} />
           </Suspense>
         ) : loading ? (
           <Skeleton className="h-[180px] rounded-xl" />
         ) : (
           <>
-            <SeverityDonut slices={totals} total={total} unit={b.unit} />
+            <SeverityDonut slices={totals} total={total} unit={b.unit} onSelect={setSelected} />
             {scoped.length === 1 && scoped[0].round && (
               <div className="mt-3"><Muted>{`${scoped[0].round.label} · ${scoped[0].round.status}`}</Muted></div>
             )}
           </>
         )}
       </div>
+      {/* The trend covers every engagement, so its sheet does too. */}
+      <SeverityFindingsSheet rows={view === 'trend' ? rows : scoped} severity={selected} onClose={() => setSelected(null)} />
     </Card>
   );
 }
 
-function EngagementChart({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
-  const c = t.engagementChart;
-  const top = [...rows].sort((x, y) => y.live - x.live).slice(0, 6);
-  const max = Math.max(1, ...top.map((r) => r.live));
-  const hasData = top.some((r) => r.live > 0);
-  if (!loading && !hasData) return null;
+/**
+ * Side sheet listing the live findings of one severity, taken from each
+ * engagement's current round. Each row opens the finding editor.
+ */
+function SeverityFindingsSheet({
+  rows,
+  severity,
+  onClose,
+}: {
+  rows: EngagementRow[];
+  severity: ChartSeverity | null;
+  onClose: () => void;
+}) {
+  const f = t.breakdown.findings;
+  const items = severity
+    ? rows.flatMap((r) =>
+        r.round
+          ? r.snapshots
+              .filter((s) => s.severity === severity && isLive(s.status))
+              .map((s) => ({ row: r, roundId: r.round!.id, snap: s }))
+          : [],
+      ).sort((a, b) => b.snap.cvssScore - a.snap.cvssScore)
+    : [];
   return (
-    <SectionCard title={c.title} description={c.description}>
-      {loading ? (
-        <Skeleton className="h-[170px] rounded-xl" />
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-3 p-0">
-          {top.map((r) => (
-            <li key={r.engagement.id} className="grid grid-cols-[minmax(0,160px)_minmax(0,1fr)_32px] items-center gap-3 text-sm">
-              <span className="truncate">{r.engagement.title}</span>
-              <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="presentation">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${(r.live / max) * 100}%` }} />
-              </div>
-              <span className="text-right font-semibold tabular-nums">{r.live}</span>
-            </li>
-          ))}
-        </ul>
+    <Sheet open={!!severity} onOpenChange={(o) => { if (!o) onClose(); }}>
+      {severity && (
+        <SheetContent title={f.title(severity)} description={f.description(items.length)} className="max-w-[480px]">
+          {items.length === 0 ? (
+            <Muted>{f.empty}</Muted>
+          ) : (
+            <ul className="m-stagger m-0 flex list-none flex-col gap-2.5 p-0">
+              {items.map(({ row, roundId, snap }) => (
+                <li key={`${row.engagement.id}-${snap.findingId}`}>
+                  <Link
+                    to={`/engagements/${row.engagement.id}/rounds/${roundId}/findings/${snap.findingId}`}
+                    onClick={onClose}
+                    className="m-lift flex flex-col gap-2 rounded-xl border border-border bg-card p-3.5 text-foreground no-underline hover:bg-muted/40"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          {snap.finding?.code && <Mono className="text-muted-foreground">{snap.finding.code}</Mono>}
+                          <span className="truncate text-sm font-semibold">{snap.finding?.title ?? snap.findingId}</span>
+                        </div>
+                        <div className="truncate text-xs text-muted-foreground">{row.engagement.title}</div>
+                      </div>
+                      <ChevronRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <SeverityBadge severity={snap.severity} />
+                      <StatusBadge status={snap.status} />
+                      <Mono className="ml-auto text-xs text-muted-foreground">{`${f.score} ${snap.cvssScore.toFixed(1)}`}</Mono>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SheetContent>
       )}
-    </SectionCard>
+    </Sheet>
   );
 }
 
@@ -232,6 +297,7 @@ function Stats({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
     </div>
   );
 }
+
 
 function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const a = t.attention;

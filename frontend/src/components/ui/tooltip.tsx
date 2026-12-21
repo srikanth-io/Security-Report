@@ -15,6 +15,7 @@ export function Tooltip({ label, children }: { label: React.ReactNode; children:
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
           sideOffset={6}
+          data-motion="pop"
           className="z-[70] rounded-lg bg-foreground px-[9px] py-[5px] text-xs text-background"
         >
           {label}

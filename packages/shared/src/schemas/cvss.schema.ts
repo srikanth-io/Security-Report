@@ -8,7 +8,7 @@ import { isValidVector } from '../cvss';
  */
 export const CvssScoreRequest = z.union([
   z.object({
-    vector: z.string().refine(isValidVector, 'invalid CVSS 3.1 vector'),
+    vector: z.string().refine(isValidVector, 'invalid CVSS vector'),
   }),
   z.object({
     AV: z.enum(['N', 'A', 'L', 'P']),

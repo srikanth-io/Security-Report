@@ -11,7 +11,6 @@ import { Input } from '../../components/ui/input';
 import { PasswordInput } from '../../components/password-input';
 import { PasswordRules } from '../../components/password-rules';
 import { newPasswordValid } from '../../lib/auth-form';
-import { BackupSection } from './backup';
 import { Select } from '../../components/ui/select';
 import { Skeleton, TableSkeleton } from '../../components/ui/misc';
 import { Textarea } from '../../components/ui/textarea';
@@ -33,10 +32,7 @@ export function AccountSection() {
       <ProfileCard />
       <div className="grid items-start gap-5 md:grid-cols-2">
         <ChangePasswordCard />
-        <div className="flex min-w-0 flex-col gap-5">
-          <SecurityCard />
-          <BackupSection />
-        </div>
+        <SecurityCard />
       </div>
     </>
   );

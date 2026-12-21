@@ -4,6 +4,7 @@ import { home } from './home';
 import { settings } from './settings';
 import { engagement } from './engagement';
 import { finding } from './finding';
+import { recon } from './recon';
 
-export const ui = { common, home, settings, engagement, finding } as const;
+export const ui = { common, home, settings, engagement, finding, recon } as const;
 export type Ui = typeof ui;

@@ -1,8 +1,8 @@
 // Clients (screen 03). Table of clients with a row menu; "Add client" and
 // "Edit" open the client dialog; delete asks for confirmation first.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { MoreHorizontal, Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
@@ -11,6 +11,7 @@ import type { Client } from '../lib/types';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
+import { Select } from '../components/ui/select';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Mono, Muted, Page, PageHeader, Stack } from '../components/page';
@@ -33,7 +34,18 @@ export function ClientsPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const [mode, setMode] = useState<Mode>({ kind: 'closed' });
+  // ?new=1 (command center "New client", N C) opens the create dialog once.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get('new') !== '1') return;
+    setMode({ kind: 'create' });
+    setParams((p) => {
+      p.delete('new');
+      return p;
+    }, { replace: true });
+  }, [params, setParams]);
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'with' | 'without' | 'draft'>('all');
 
   const q = useQuery({
     queryKey: ['clients'],
@@ -57,9 +69,14 @@ export function ClientsPage() {
 
   const all = q.data ?? [];
   const term = search.trim().toLowerCase();
-  const filtered = all.filter(
-    (c) => !term || c.name.toLowerCase().includes(term) || c.shortCode.toLowerCase().includes(term),
-  );
+  const filtered = all.filter((c) => {
+    if (term && !c.name.toLowerCase().includes(term) && !c.shortCode.toLowerCase().includes(term)) return false;
+    const count = c._count?.engagements ?? 0;
+    if (filter === 'with') return count > 0;
+    if (filter === 'without') return count === 0;
+    if (filter === 'draft') return engagements.rows.some((r) => r.engagement.client.id === c.id && r.round?.status === 'draft');
+    return true;
+  });
   const addButton = (
     <Button onClick={() => setMode({ kind: 'create' })}>
       <Plus aria-hidden="true" />
@@ -71,18 +88,6 @@ export function ClientsPage() {
     <Page crumbs={[ui.common.crumbs.home, ui.common.crumbs.clients]}>
       <Stack>
         <PageHeader title={t.title} subtitle={t.subtitle} actions={addButton} />
-
-        {all.length > 0 && (
-          <div className="w-[280px] max-w-full">
-            <Input
-              type="search"
-              aria-label={t.searchLabel}
-              placeholder={t.searchPlaceholder}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-        )}
 
         {q.isLoading ? (
           <Card className="p-2.5">
@@ -98,50 +103,71 @@ export function ClientsPage() {
             body={t.empty.body}
             actions={addButton}
           />
-        ) : filtered.length === 0 ? (
-          <EmptyState title={t.noMatch.title} body={t.noMatch.body} />
         ) : (
           <Card className="p-2.5">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col" className="w-[34%]">{t.columns.name}</TableHead>
-                  <TableHead scope="col" className="w-[14%]">{t.columns.code}</TableHead>
-                  <TableHead scope="col" className="w-[16%]">{t.columns.engagements}</TableHead>
-                  <TableHead scope="col" className="w-[22%]">{t.columns.lastReport}</TableHead>
-                  <TableHead scope="col" className="w-[14%]">
-                    <span className="sr-only">{t.columns.actions}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableHead scope="row" className="font-medium">
-                      <Link to={`/clients/${c.id}`}>{c.name}</Link>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-0 pb-2.5 pt-1">
+              <div className="w-[260px] max-w-full">
+                <Input
+                  type="search"
+                  aria-label={t.searchLabel}
+                  placeholder={t.searchPlaceholder}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div className="w-[220px] max-w-full">
+                <Select aria-label={t.filter.label} value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
+                  <option value="all">{t.filter.all}</option>
+                  <option value="with">{t.filter.withEngagements}</option>
+                  <option value="without">{t.filter.noEngagements}</option>
+                  <option value="draft">{t.filter.draft}</option>
+                </Select>
+              </div>
+            </div>
+            {filtered.length === 0 ? (
+              <EmptyState title={t.noMatch.title} body={t.noMatch.body} />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col" className="w-[34%]">{t.columns.name}</TableHead>
+                    <TableHead scope="col" className="w-[14%]">{t.columns.code}</TableHead>
+                    <TableHead scope="col" className="w-[16%]">{t.columns.engagements}</TableHead>
+                    <TableHead scope="col" className="w-[22%]">{t.columns.lastReport}</TableHead>
+                    <TableHead scope="col" className="w-[14%]">
+                      <span className="sr-only">{t.columns.actions}</span>
                     </TableHead>
-                    <TableCell>
-                      <Mono>{c.shortCode}</Mono>
-                    </TableCell>
-                    <TableCell>{c._count?.engagements ?? 0}</TableCell>
-                    <TableCell>
-                      {engagements.isLoading || engagements.detailsLoading ? (
-                        <Skeleton className="h-4 w-24" />
-                      ) : (
-                        <Muted>{lastReport(engagements.rows, c.id)}</Muted>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <RowMenu
-                        label={t.rowActions(c.name)}
-                        onEdit={() => setMode({ kind: 'edit', client: c })}
-                        onDelete={() => setMode({ kind: 'delete', client: c })}
-                      />
-                    </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((c) => (
+                    <TableRow key={c.id}>
+                      <TableHead scope="row" className="font-medium">
+                        <Link to={`/clients/${c.id}`}>{c.name}</Link>
+                      </TableHead>
+                      <TableCell>
+                        <Mono>{c.shortCode}</Mono>
+                      </TableCell>
+                      <TableCell>{c._count?.engagements ?? 0}</TableCell>
+                      <TableCell>
+                        {engagements.isLoading || engagements.detailsLoading ? (
+                          <Skeleton className="h-4 w-24" />
+                        ) : (
+                          <Muted>{lastReport(engagements.rows, c.id)}</Muted>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <RowMenu
+                          label={t.rowActions(c.name)}
+                          onEdit={() => setMode({ kind: 'edit', client: c })}
+                          onDelete={() => setMode({ kind: 'delete', client: c })}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </Card>
         )}
       </Stack>

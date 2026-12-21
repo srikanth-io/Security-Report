@@ -21,6 +21,7 @@ import { MatrixTab } from './engagement-matrix.tab';
 import { CompareTab } from './engagement-compare.tab';
 import { ScopeTab } from './engagement-scope.tab';
 import { CoverageTab } from './engagement-coverage.tab';
+import { EnumerationTab } from './engagement-enumeration.tab';
 import { OverviewTab } from './engagement/overview.tab';
 import { FindingsTab } from './engagement/findings.tab';
 import { StartCorrectionDialog, StartRetestDialog } from './engagement/round-dialogs';
@@ -127,6 +128,9 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
       break;
     case 'scope':
       content = <ScopeTab engagementId={engagementId} />;
+      break;
+    case 'enumeration':
+      content = <EnumerationTab engagementId={engagementId} />;
       break;
     case 'coverage':
       content = <CoverageTab engagementId={engagementId} roundId={activeRound?.id} />;

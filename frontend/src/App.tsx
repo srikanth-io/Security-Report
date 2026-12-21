@@ -8,6 +8,7 @@ import { PageLoader } from './components/math-loader';
 import { AppShell } from './components/app-shell';
 import { DashboardPage } from './pages/dashboard.page';
 import { LibraryPage } from './pages/library.page';
+import { ChecklistsPage } from './pages/checklists.page';
 import { SettingsPage } from './pages/settings.page';
 import { ClientsPage } from './pages/clients.page';
 import { ClientDetailPage } from './pages/client-detail.page';
@@ -66,6 +67,7 @@ export function App() {
         <Route path="engagements/:id" element={<EngagementDetailPage />} />
         <Route path="engagements/:id/*" element={<EngagementDetailPage />} />
         <Route path="library" element={<LibraryPage />} />
+        <Route path="checklists" element={<ChecklistsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="settings/:section" element={<SettingsPage />} />
         <Route path="search" element={<SearchPage />} />

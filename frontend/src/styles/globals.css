@@ -28,6 +28,12 @@
     --c-low: 74 83 97;        /* #4A5361 */
     --c-ok: 17 96 58;         /* #11603A */
     --c-pur: 90 39 166;       /* #5A27A6 */
+    /* Chart fills (validated for #FFFFFF card): magenta-red, orange, amber, blue.
+       Kept apart from the badge tones above, which are text colours. */
+    --chart-crit: 194 24 91;    /* #C2185B */
+    --chart-high: 224 96 26;    /* #E0601A */
+    --chart-med: 212 162 0;     /* #D4A200 */
+    --chart-low: 79 124 196;    /* #4F7CC4 */
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.05);
     --card-border: transparent;
   }
@@ -52,6 +58,11 @@
     --c-low: 180 188 200;     /* #B4BCC8 */
     --c-ok: 111 211 160;      /* #6FD3A0 */
     --c-pur: 195 161 245;     /* #C3A1F5 */
+    /* Chart fills (validated for #161616 card). */
+    --chart-crit: 243 102 154;  /* #F3669A */
+    --chart-high: 212 79 19;    /* #D44F13 */
+    --chart-med: 197 149 59;    /* #C5953B */
+    --chart-low: 88 165 228;    /* #58A5E4 */
     --shadow: none;
     --card-border: rgb(36 36 36);
   }

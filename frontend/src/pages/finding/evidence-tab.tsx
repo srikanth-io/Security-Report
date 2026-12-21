@@ -10,6 +10,7 @@ import { Skeleton } from '../../components/ui/misc';
 import { EvidenceTile } from '../../components/evidence-tile';
 import { FileDrop } from '../../components/file-drop';
 import { EvidenceViewer, type ViewerItem } from '../../components/finding/evidence-viewer';
+import { RedactDialog } from '../../components/finding/redact-dialog';
 import type { HistoryRow, RawSnapshot } from './types';
 import { EVIDENCE_ACCEPT, EVIDENCE_SIZE_LABEL, type useEvidence } from './use-evidence';
 
@@ -39,6 +40,7 @@ export function EvidenceTab({
   const t = ui.finding.evidence;
   const [viewing, setViewing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<EvidenceRow | null>(null);
+  const [redacting, setRedacting] = useState<EvidenceRow | null>(null);
 
   const earlierQ = useQueries({
     queries: earlierRounds.map((h) => ({
@@ -77,6 +79,7 @@ export function EvidenceTab({
                 onCaption={(caption) => ev.update.mutate({ id: e.id, caption })}
                 onPhase={(phase) => ev.update.mutate({ id: e.id, phase })}
                 onDelete={locked ? undefined : () => setDeleting(e)}
+                onRedact={locked ? undefined : () => setRedacting(e)}
               />
             ))}
             {!locked && (
@@ -124,6 +127,15 @@ export function EvidenceTab({
         onCaption={(id, caption) => ev.update.mutate({ id, caption })}
         onDelete={(e) => setDeleting(e)}
       />
+
+      {redacting && (
+        <RedactDialog
+          evidence={redacting}
+          open={!!redacting}
+          onOpenChange={(o) => !o && setRedacting(null)}
+          onSaved={ev.refresh}
+        />
+      )}
 
       <ConfirmDialog
         open={!!deleting}
