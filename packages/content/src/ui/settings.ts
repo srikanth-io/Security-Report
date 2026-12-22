@@ -149,7 +149,6 @@ export const settings = {
   templates: {
     title: 'Report templates',
     description: 'The look of every PDF report. Report preview and new PDFs use the template selected here.',
-    note: 'Issued reports keep the template they were issued with.',
     selected: 'In use',
     chip: (name: string) => `Template: ${name}`,
     change: 'Change the report template in Settings',

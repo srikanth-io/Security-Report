@@ -81,7 +81,7 @@ export function TemplatesSection() {
                     {/* Options and the description appear over the page on hover or
                         keyboard focus (always on touch screens); the pale veil and its
                         light blur fade in together. */}
-                    <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-card/0 p-4 opacity-0 backdrop-blur-0 transition-[opacity,backdrop-filter,background-color] duration-300 ease-out group-focus-within/tpl:bg-card/60 group-focus-within/tpl:opacity-100 group-focus-within/tpl:backdrop-blur-[1px] group-hover/tpl:bg-card/60 group-hover/tpl:opacity-100 group-hover/tpl:backdrop-blur-[1px] [@media(hover:none)]:bg-card/60 [@media(hover:none)]:opacity-100">
+                    <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-black/0 p-4 opacity-0 backdrop-blur-0 transition-[opacity,backdrop-filter,background-color] duration-300 ease-out group-focus-within/tpl:bg-black/55 group-focus-within/tpl:opacity-100 group-focus-within/tpl:backdrop-blur-[1px] group-hover/tpl:bg-black/55 group-hover/tpl:opacity-100 group-hover/tpl:backdrop-blur-[1px] [@media(hover:none)]:bg-black/55 [@media(hover:none)]:opacity-100">
                       <div className="flex items-center gap-2">
                       <Button aria-label={t.view(nameOf(id))} variant="outline" size="icon" onClick={() => setViewing(id)}>
                         <Eye aria-hidden="true" />
@@ -98,14 +98,14 @@ export function TemplatesSection() {
                         </Button>
                       )}
                       </div>
-                      <p className="m-0 max-w-[30ch] text-center text-[13px] font-medium leading-snug text-foreground">{t.descriptions[id]}</p>
+                      <p className="m-0 max-w-[30ch] text-center text-[13px] font-medium leading-snug text-white">{t.descriptions[id]}</p>
                     </div>
                   </div>
                 </li>
               );
             })}
           </ul>
-          <Muted className="mt-3 text-[13px]">{roundQ.data === false ? t.noRound : t.note}</Muted>
+          {roundQ.data === false ? <Muted className="mt-3 text-[13px]">{t.noRound}</Muted> : null}
         </>
       )}
 
