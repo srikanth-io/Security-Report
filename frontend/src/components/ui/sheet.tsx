@@ -30,7 +30,7 @@ export const SheetContent = React.forwardRef<
         // The sheet itself never scrolls (its rounded top stays clean); the header
         // stays put and only the body below it scrolls, with a slim scrollbar
         // that shows while the pointer is over the sheet.
-        'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[calc(88dvh/var(--app-zoom,1))] w-full max-w-[880px] flex-col overflow-hidden rounded-t-3xl border border-b-0 border-[color:var(--card-border)] bg-card pt-3 text-foreground shadow-dialog',
+        'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full max-w-[880px] flex-col overflow-hidden rounded-t-3xl border border-b-0 border-[color:var(--card-border)] bg-card pt-3 text-foreground shadow-dialog',
         className,
       )}
       {...props}

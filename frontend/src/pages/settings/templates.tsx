@@ -126,7 +126,7 @@ export function TemplatesSection() {
                 title={t.frame(nameOf(viewing))}
                 src={previewUrl(viewing, stamp)}
 
-                className="h-[calc(70dvh/var(--app-zoom,1))] w-full rounded-xl border border-border bg-muted"
+                className="h-[70dvh] w-full rounded-xl border border-border bg-muted"
               />
             )}
           </SheetContent>

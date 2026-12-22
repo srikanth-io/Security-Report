@@ -14,9 +14,6 @@ export default {
     extend: {
       // One inner padding for every card (globals.css --card-pad).
       spacing: { card: 'var(--card-pad)' },
-      // Viewport sizes undo the page zoom (globals.css --app-zoom) so they still fill the window.
-      height: { screen: 'calc(100vh / var(--app-zoom, 1))' },
-      minHeight: { screen: 'calc(100vh / var(--app-zoom, 1))' },
       colors: {
         background: c('--bg'),
         foreground: c('--fg'),

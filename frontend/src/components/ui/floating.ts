@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { pageZoom } from '../../lib/page-zoom';
 
 // Positions a floating list (dropdown, calendar) under or above its anchor with
 // position: fixed, so it is never clipped by a scrolling dialog or card. It
@@ -15,12 +14,8 @@ export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: b
     const place = () => {
       const el = anchor.current;
       if (!el) return;
-      // The rect and the window size are unzoomed pixels; the list is laid out
-      // inside the zoomed page (globals.css --app-zoom), so convert to its CSS px.
-      const z = pageZoom();
-      const b = el.getBoundingClientRect();
-      const r = { left: b.left / z, top: b.top / z, bottom: b.bottom / z, width: b.width / z };
-      const viewH = window.innerHeight / z;
+      const r = el.getBoundingClientRect();
+      const viewH = window.innerHeight;
       const spaceBelow = viewH - r.bottom;
       // Above only when the screen cannot fit the list below, even after scrolling.
       const up = spaceBelow < height + 12 && r.top > spaceBelow;
