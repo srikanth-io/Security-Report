@@ -1,0 +1,73 @@
+name: Deploy to private host
+
+# Runs on the self-hosted runner installed on the deploy PC (see deploy/README.md).
+# The PC is only reachable through Tailscale, so no inbound port is opened.
+on:
+  push:
+    branches: [backend]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-private-host
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, windows, vapt-deploy]
+    timeout-minutes: 60
+    steps:
+      - name: Checkout backend branch
+        uses: actions/checkout@v4
+        with:
+          ref: backend
+          path: app/backend
+
+      - name: Checkout frontend branch
+        uses: actions/checkout@v4
+        with:
+          ref: frontend
+          path: app/frontend
+
+      - name: Write production .env (from GitHub secrets)
+        shell: bash
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          DATA_DIR: ${{ secrets.DATA_DIR }}
+          SITE_HOST: ${{ secrets.SITE_HOST }}
+          ACME_EMAIL: ${{ secrets.ACME_EMAIL }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          TAILSCALE_IP: ${{ secrets.TAILSCALE_IP }}
+        run: |
+          umask 077
+          : > app/backend/.env
+          for k in POSTGRES_PASSWORD DATA_DIR SITE_HOST ACME_EMAIL CF_API_TOKEN TAILSCALE_IP; do
+            printf '%s=%s\n' "$k" "${!k}" >> app/backend/.env
+          done
+
+      - name: Build and start the production stack
+        shell: bash
+        working-directory: app/backend
+        run: docker compose --profile prod up -d --build
+
+      - name: Wait for the site to answer
+        shell: bash
+        env:
+          SITE_HOST: ${{ secrets.SITE_HOST }}
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 10 "https://${SITE_HOST}/api/auth/getSignupStatus" >/dev/null; then
+              echo "Site is up."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Site did not respond in time."
+          exit 1
+
+      - name: Remove the .env file
+        if: always()
+        shell: bash
+        run: rm -f app/backend/.env

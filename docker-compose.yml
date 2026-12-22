@@ -1,7 +1,8 @@
-# Local PostgreSQL for the VAPT Report Manager.
-#   docker compose up -d        start the database
-#   docker compose down         stop it (data is kept in the named volume)
-#   docker compose down -v      stop it AND delete all data (irreversible)
+# Postgres for the VAPT Report Manager (local dev and production).
+#   docker compose up -d                        start the database only (dev)
+#   docker compose --profile prod up -d --build  start db + api + web (production)
+#   docker compose down                          stop (data is kept in the named volume)
+#   docker compose down -v                       stop AND delete all data (irreversible)
 name: supabase
 
 services:
@@ -12,7 +13,7 @@ services:
     environment:
       POSTGRES_DB: vapt
       POSTGRES_USER: vapt
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the root .env file}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the .env file}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -23,7 +24,48 @@ services:
       timeout: 3s
       retries: 20
 
+  # Production only. Build context is the folder that holds app/backend and app/frontend
+  # (the deploy workflow creates it). Nothing is published to the host except web.
+  api:
+    profiles: ["prod"]
+    build:
+      context: ../
+      dockerfile: backend/deploy/api.Dockerfile
+    container_name: vapt-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # deploy/api-start.sh builds DATABASE_URL from this.
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      # Encrypted backups live here (outside the image); stored files are in Postgres.
+      - ${DATA_DIR:-./data}:/app/backend/data
+
+  web:
+    profiles: ["prod"]
+    build:
+      context: ../
+      dockerfile: backend/deploy/web.Dockerfile
+    container_name: vapt-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      SITE_HOST: ${SITE_HOST:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+      CF_API_TOKEN: ${CF_API_TOKEN:-}
+    ports:
+      # Bound to the Tailscale address only, so only your tailnet devices can connect.
+      - "${TAILSCALE_IP:-127.0.0.1}:443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
 volumes:
   vapt_pgdata:
-    # Keep the existing volume so the data stays in place.
+    # Same volume as before the rename, so the existing data is kept.
     name: vapt_vapt_pgdata
+  caddy_data:
+  caddy_config:
