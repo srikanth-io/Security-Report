@@ -19,6 +19,8 @@ import { PageLoader } from '../components/math-loader';
 import { RoadmapCard } from '../components/finding/roadmap-card';
 import { FindingPicker } from '../components/finding/finding-picker';
 import { useToast } from '../providers/toast.provider';
+import { GripDots } from '../components/ui/grip-dots';
+import { startDragPreview } from '../lib/drag-preview';
 
 /** P0-P2 are suggested from severity; the tester can add columns P3..P9. */
 type Priority = string;
@@ -32,17 +34,6 @@ const byPriority = (a: { priority: string }, b: { priority: string }) =>
 type Drag =
   | { kind: 'action'; from: Priority; index: number }
   | { kind: 'finding'; from: Priority; index: number; id: string };
-
-/** Six-dot drag grip for an action card. */
-function GripDots() {
-  return (
-    <span className="grid grid-cols-2 gap-[3px]">
-      {Array.from({ length: 6 }, (_, i) => (
-        <span key={i} className="size-[3px] rounded-full bg-current" />
-      ))}
-    </span>
-  );
-}
 
 /** Fix-within choices; a saved value that is not one of them stays listed. */
 const TIMELINE_DAYS = [7, 14, 30, 45, 60, 90, 180];
@@ -554,6 +545,7 @@ export function RoadmapTab({
                     onDragStart={(e) => {
                       e.dataTransfer.effectAllowed = 'move';
                       e.dataTransfer.setData('text/plain', cardKey);
+                      startDragPreview(e);
                       setDrag({ kind: 'action', from: b.priority, index: i });
                     }}
                     onDragEnd={endDrag}
@@ -669,6 +661,7 @@ export function RoadmapTab({
                               e.stopPropagation();
                               e.dataTransfer.effectAllowed = 'move';
                               e.dataTransfer.setData('text/plain', id);
+                              startDragPreview(e);
                               setDrag({ kind: 'finding', from: b.priority, index: i, id });
                             }}
                             onDragEnd={endDrag}

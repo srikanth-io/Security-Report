@@ -180,6 +180,7 @@ export const recon = {
       howTo: 'How to test',
       addItem: 'Add test case',
       removeItem: 'Remove test case',
+      dragItem: 'Drag to reorder',
       moveUp: 'Move up',
       moveDown: 'Move down',
       save: 'Save checklist',

@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2, Check, Eye } from '../components/icons';
 import { ui } from '@vapt/content';
 import { ApiError, api } from '../lib/api';
-import { codeToText } from '../lib/utils';
+import { cn, codeToText } from '../lib/utils';
 import { ENUM_KINDS, cleanItem, reconApi, type Checklist, type ChecklistItem, type ChecklistSummary, type EnumKind } from '../lib/recon';
 import { useToast } from '../providers/toast.provider';
 import { Button } from '../components/ui/button';
@@ -19,6 +19,8 @@ import { Badge } from '../components/ui/badge';
 import { Alert } from '../components/ui/alert';
 import { Skeleton } from '../components/ui/misc';
 import { Tooltip } from '../components/ui/tooltip';
+import { GripDots } from '../components/ui/grip-dots';
+import { startDragPreview } from '../lib/drag-preview';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { EmptyState, ErrorState, Field, Muted, Page, PageHeader, Stack } from '../components/page';
 import { PageLoader } from '../components/math-loader';
@@ -150,6 +152,10 @@ function ChecklistEditor({ id }: { id: string | null }) {
   const [framework, setFramework] = useState('');
   const [description, setDescription] = useState('');
   const [items, setItems] = useState<ChecklistItem[]>(() => (id ? [] : [blankItem(1)]));
+  // Drag to reorder: the grip arms its card so the fields keep text selection.
+  const [armed, setArmed] = useState<number | null>(null);
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
 
   useEffect(() => {
     if (!q.data) return;
@@ -203,6 +209,20 @@ function ChecklistEditor({ id }: { id: string | null }) {
   }
 
   const patch = (i: number, p: Partial<ChecklistItem>) => setItems((list) => list.map((it, j) => (j === i ? { ...it, ...p } : it)));
+  const endDrag = () => {
+    setArmed(null);
+    setDragFrom(null);
+    setDragOver(null);
+  };
+  const moveTo = (from: number, to: number) =>
+    setItems((list) => {
+      if (from === to) return list;
+      const next = [...list];
+      const [it] = next.splice(from, 1);
+      next.splice(to, 0, it);
+      return next;
+    });
+
   const move = (i: number, d: -1 | 1) =>
     setItems((list) => {
       const next = [...list];
@@ -257,7 +277,66 @@ function ChecklistEditor({ id }: { id: string | null }) {
           ) : (
             <ol className="m-stagger m-0 flex list-none flex-col gap-3 p-0">
               {items.map((it, i) => (
-                <li key={it.id ?? i} className="rounded-xl border border-input p-3">
+                <li
+                  key={it.id ?? i}
+                  draggable={!readOnly && armed === i}
+                  onDragStart={(ev) => {
+                    ev.dataTransfer.effectAllowed = 'move';
+                    ev.dataTransfer.setData('text/plain', String(i));
+                    startDragPreview(ev);
+                    setDragFrom(i);
+                  }}
+                  onDragOver={(ev) => {
+                    if (dragFrom === null) return;
+                    ev.preventDefault();
+                    ev.dataTransfer.dropEffect = 'move';
+                    if (dragOver !== i) setDragOver(i);
+                  }}
+                  onDrop={(ev) => {
+                    ev.preventDefault();
+                    if (dragFrom !== null) moveTo(dragFrom, i);
+                    endDrag();
+                  }}
+                  onDragEnd={endDrag}
+                  className={cn(
+                    'rounded-xl border border-input p-3 transition-[opacity,box-shadow] duration-200',
+                    dragFrom === i && 'opacity-50',
+                    dragFrom !== null && dragOver === i && dragFrom !== i && 'ring-1 ring-ring',
+                  )}
+                >
+                  {!readOnly && (
+                    <div className="-mr-1 -mt-1 flex items-center justify-between gap-1">
+                      <Tooltip label={e.dragItem}>
+                        <button
+                          type="button"
+                          aria-label={e.dragItem}
+                          tabIndex={-1}
+                          onPointerDown={() => setArmed(i)}
+                          onPointerUp={() => dragFrom === null && setArmed(null)}
+                          className="-ml-1 flex h-7 w-6 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
+                        >
+                          <GripDots />
+                        </button>
+                      </Tooltip>
+                      <div className="flex gap-1">
+                      <Tooltip label={e.moveUp}>
+                        <Button variant="ghost" size="icon-sm" aria-label={e.moveUp} disabled={i === 0} onClick={() => move(i, -1)}>
+                          <ArrowUp aria-hidden="true" />
+                        </Button>
+                      </Tooltip>
+                      <Tooltip label={e.moveDown}>
+                        <Button variant="ghost" size="icon-sm" aria-label={e.moveDown} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
+                          <ArrowDown aria-hidden="true" />
+                        </Button>
+                      </Tooltip>
+                      <Tooltip label={e.removeItem}>
+                        <Button variant="ghost" size="icon-sm" aria-label={e.removeItem} className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
+                          <Trash2 aria-hidden="true" />
+                        </Button>
+                      </Tooltip>
+                      </div>
+                    </div>
+                  )}
                   <fieldset disabled={readOnly} className="m-0 grid gap-3 border-0 p-0 md:grid-cols-[120px_1fr_200px]">
                     <Field label={e.code} htmlFor={`cl-code-${i}`}>
                       <Input id={`cl-code-${i}`} mono value={it.code} onChange={(ev) => patch(i, { code: ev.target.value })} maxLength={32} />
@@ -292,25 +371,6 @@ function ChecklistEditor({ id }: { id: string | null }) {
                       <Textarea id={`cl-how-${i}`} rows={2} value={it.howTo ?? ''} onChange={(ev) => patch(i, { howTo: ev.target.value })} maxLength={4000} />
                     </Field>
                   </fieldset>
-                  {!readOnly && (
-                    <div className="mt-2 flex justify-end gap-1">
-                      <Tooltip label={e.moveUp}>
-                        <Button variant="ghost" size="icon-sm" aria-label={e.moveUp} disabled={i === 0} onClick={() => move(i, -1)}>
-                          <ArrowUp aria-hidden="true" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip label={e.moveDown}>
-                        <Button variant="ghost" size="icon-sm" aria-label={e.moveDown} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
-                          <ArrowDown aria-hidden="true" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip label={e.removeItem}>
-                        <Button variant="ghost" size="icon-sm" aria-label={e.removeItem} onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
-                          <Trash2 aria-hidden="true" />
-                        </Button>
-                      </Tooltip>
-                    </div>
-                  )}
                 </li>
               ))}
             </ol>
