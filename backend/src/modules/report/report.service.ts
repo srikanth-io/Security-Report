@@ -5,6 +5,8 @@ import { renderReportHtml } from '@vapt/report';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportRenderer } from './report.renderer';
 import { ViewModelLoader } from './view-model.loader';
+import { ReportTemplateService } from './report-template.service';
+import type { ReportTemplateId } from '@vapt/report';
 
 const PDF_DIR = path.resolve(
   __dirname,
@@ -26,12 +28,26 @@ export class ReportService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(ViewModelLoader) private readonly loader: ViewModelLoader,
     @Inject(ReportRenderer) private readonly renderer: ReportRenderer,
+    @Inject(ReportTemplateService) private readonly templates: ReportTemplateService,
   ) {}
 
   async renderHtml(roundId: string): Promise<string | null> {
     const vm = await this.loader.load(roundId);
     if (!vm) return null;
-    return renderReportHtml(vm);
+    return renderReportHtml(vm, { template: await this.templates.current() });
+  }
+
+  /**
+   * A template shown on real data for Settings → Report templates: the latest
+   * draft round (else the latest round). Null when there is no round yet.
+   */
+  async renderTemplatePreview(template: ReportTemplateId): Promise<string | null> {
+    const round =
+      (await this.prisma.round.findFirst({ where: { status: 'draft' }, orderBy: { reportDate: 'desc' }, select: { id: true } })) ??
+      (await this.prisma.round.findFirst({ orderBy: { reportDate: 'desc' }, select: { id: true } }));
+    if (!round) return null;
+    const vm = await this.loader.load(round.id);
+    return vm ? renderReportHtml(vm, { template }) : null;
   }
 
   async renderPdf(roundId: string): Promise<Buffer | null> {
@@ -67,7 +83,7 @@ export class ReportService {
         const vm = await this.loader.load(roundId);
         if (!vm) throw new NotFoundException('ROUND_NOT_FOUND');
         return {
-          buffer: await this.renderer.renderTwoPass(vm),
+          buffer: await this.renderer.renderTwoPass(vm, await this.templates.current()),
           fromDisk: false,
           issuedButMissing: true,
         } as RenderedPdf;
@@ -76,6 +92,6 @@ export class ReportService {
 
     const vm = await this.loader.load(roundId);
     if (!vm) throw new NotFoundException('ROUND_NOT_FOUND');
-    return { buffer: await this.renderer.renderTwoPass(vm), fromDisk: false };
+    return { buffer: await this.renderer.renderTwoPass(vm, await this.templates.current()), fromDisk: false };
   }
 }

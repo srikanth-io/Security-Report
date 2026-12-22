@@ -356,6 +356,12 @@ model User {
   avatarPath      String?
   totpSecret      String?
   totpEnabledAt   DateTime?
+  // Sign-in history for the profile menu: the latest sign-in, and the one
+  // before it (time, address, browser) so the user can spot one they did not make.
+  lastLoginAt        DateTime?
+  previousLoginAt    DateTime?
+  previousLoginIp    String?
+  previousLoginAgent String?
 
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?
@@ -469,6 +475,13 @@ model ChecklistItem {
 // Backup schedule (single row, id "default"). Reminder mode by default; auto
 // mode keeps the archive passphrase protected with Windows DPAPI (current
 // user only) so the API can back up unattended.
+/// App-wide settings as key/value rows (e.g. report.template = the PDF template id).
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 model BackupSchedule {
   id            String    @id @default("default")
   frequency     String    @default("weekly") // off | daily | weekly

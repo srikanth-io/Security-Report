@@ -5,9 +5,14 @@ import {
   verifyRegistrationResponse,
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
-  type AuthenticationResponseJSON,
-  type RegistrationResponseJSON,
 } from '@simplewebauthn/server';
+
+// @simplewebauthn/server is pinned at 10.0.1: its response types live in
+// @simplewebauthn/types (not a direct dependency), so take them from the
+// verify functions, and use the v10 field names (credentialID /
+// credentialPublicKey, `authenticator`), not the v11 `credential` object.
+type RegistrationResponseJSON = Parameters<typeof verifyRegistrationResponse>[0]['response'];
+type AuthenticationResponseJSON = Parameters<typeof verifyAuthenticationResponse>[0]['response'];
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   WEBAUTHN_CHALLENGE_TTL_MS,
@@ -119,15 +124,16 @@ export class PasskeyService {
       err('AUTH_PASSKEY_VERIFY_FAILED');
     }
 
-    const { credential } = verification.registrationInfo;
+    const { credentialID, credentialPublicKey, counter } = verification.registrationInfo;
+    const transports = response.response?.transports;
     await this.prisma.passkey.create({
       data: {
         userId,
         name,
-        credentialId: credential.id,
-        publicKey: Buffer.from(credential.publicKey).toString('base64url'),
-        counter: credential.counter,
-        transports: credential.transports ? JSON.stringify(credential.transports) : null,
+        credentialId: credentialID,
+        publicKey: Buffer.from(credentialPublicKey).toString('base64url'),
+        counter,
+        transports: transports?.length ? JSON.stringify(transports) : null,
       },
     });
   }
@@ -170,9 +176,9 @@ export class PasskeyService {
       expectedChallenge: pending.challenge,
       expectedOrigin: WEBAUTHN_ORIGIN,
       expectedRPID: WEBAUTHN_RP_ID,
-      credential: {
-        id: passkey.credentialId,
-        publicKey: Buffer.from(passkey.publicKey, 'base64url'),
+      authenticator: {
+        credentialID: passkey.credentialId,
+        credentialPublicKey: new Uint8Array(Buffer.from(passkey.publicKey, 'base64url')),
         counter: passkey.counter,
         transports: passkey.transports ? JSON.parse(passkey.transports) : undefined,
       },

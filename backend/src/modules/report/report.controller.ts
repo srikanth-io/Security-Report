@@ -1,13 +1,62 @@
-import { Controller, Get, Inject, Param, Res, NotFoundException } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Put, Res, NotFoundException, BadRequestException } from '@nestjs/common';
+import { isReportTemplate } from '@vapt/report';
 import type { Response } from 'express';
 import { ReportService } from './report.service';
+import { ReportTemplateService } from './report-template.service';
+
+/** Headers for report HTML framed by the SPA: same-origin framing only, no script, no network. */
+function setPreviewHeaders(res: Response) {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'none'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "frame-ancestors 'self'",
+      "img-src 'self' data:",
+      "style-src 'self' 'unsafe-inline'",
+      "script-src 'none'",
+      "connect-src 'none'",
+      "font-src 'self' data:",
+    ].join('; '),
+  );
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+}
 
 // Reports are sensitive; the global SessionGuard protects these routes.
 // The report CLI bypasses HTTP and talks to ViewModelLoader
 // directly, so it is unaffected.
 @Controller()
 export class ReportController {
-  constructor(@Inject(ReportService) private readonly svc: ReportService) {}
+  constructor(
+    @Inject(ReportService) private readonly svc: ReportService,
+    @Inject(ReportTemplateService) private readonly templates: ReportTemplateService,
+  ) {}
+
+  // ------------------------------------------------ report templates
+
+  @Get('reportTemplates/getReportTemplate')
+  getTemplate() {
+    return this.templates.describe();
+  }
+
+  @Put('reportTemplates/setReportTemplate')
+  async setTemplate(@Body() body: { template?: unknown }) {
+    return { template: await this.templates.set(body?.template) };
+  }
+
+  // The template drawn on the latest round, for the Settings gallery.
+  @Get('reportTemplates/getTemplatePreview/:template')
+  async templatePreview(@Param('template') template: string, @Res() res: Response) {
+    if (!isReportTemplate(template)) throw new BadRequestException('REPORT_TEMPLATE_UNKNOWN');
+    const html = await this.svc.renderTemplatePreview(template);
+    if (!html) throw new NotFoundException('ROUND_NOT_FOUND');
+    setPreviewHeaders(res);
+    // The gallery shows pages on a pale backdrop instead of the print preview grey.
+    res.send(html.replace('</head>', '<style>body{background:#F6F6F4}</style></head>'));
+  }
 
   // GET /api/rounds/:id/report.html — live preview
   //

@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { chromium, type Browser } from 'playwright';
 import type { ReportViewModel } from '@vapt/shared';
-import { renderReportHtml } from '@vapt/report';
+import { renderReportHtml, type ReportTemplateId } from '@vapt/report';
 
 /**
  * Two-pass Chromium renderer, per CLAUDE.md §11:
@@ -35,7 +35,7 @@ export class ReportRenderer implements OnModuleDestroy {
     }
   }
 
-  async renderTwoPass(vm: ReportViewModel): Promise<Buffer> {
+  async renderTwoPass(vm: ReportViewModel, template?: ReportTemplateId): Promise<Buffer> {
     const browser = await this.browser();
     const context = await browser.newContext({
       javaScriptEnabled: false,
@@ -51,7 +51,7 @@ export class ReportRenderer implements OnModuleDestroy {
     const page = await context.newPage();
     try {
       // ---- Pass 1
-      const html1 = renderReportHtml(vm);
+      const html1 = renderReportHtml(vm, { template });
       await page.setContent(html1, { waitUntil: 'load' });
 
       // Measure PDF page height from the first .page element's bounding box.
@@ -76,7 +76,7 @@ export class ReportRenderer implements OnModuleDestroy {
       const pageCount = await page.$$eval('section.page', (ns) => ns.length);
 
       // ---- Pass 2
-      const html2 = renderReportHtml(vm, { tocPages, pageCount });
+      const html2 = renderReportHtml(vm, { tocPages, pageCount, template });
       await page.setContent(html2, { waitUntil: 'load' });
 
       const pdf = await page.pdf({

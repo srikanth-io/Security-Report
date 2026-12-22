@@ -3,10 +3,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReportViewModel } from '@vapt/shared';
 import { REPORT_CSS } from './styles';
 import { Report } from './components/Report';
+import { templateCss, type ReportTemplateId } from './templates';
 
 export interface RenderOptions {
   tocPages?: Record<string, number>; // heading id → page number (second pass)
   pageCount?: number; // total pages, for the "NN / total" footer
+  template?: ReportTemplateId; // look of the report (Settings → Report templates); classic when unset
 }
 
 /**
@@ -27,7 +29,7 @@ export function renderReportHtml(
 <head>
 <meta charset="utf-8">
 <title>${escape(vm.engagement.title)} · ${escape(vm.round.label)}</title>
-<style>${REPORT_CSS}</style>
+<style>${REPORT_CSS}${templateCss(opts.template)}</style>
 </head>
 <body>
 ${body}

@@ -173,9 +173,29 @@ export class AuthController {
     sendEnvelope(res, 200, { ok: true });
   }
 
+  // ---------------------------------------------------------- sessions
+
+  @Get('listSessions')
+  async listSessions(@Req() req: AuthenticatedRequest) {
+    return this.auth.listSessions(req.session!.userId, req.session!.sessionId);
+  }
+
+  @Delete('revokeSession/:key')
+  @HttpCode(200)
+  async revokeSession(@Req() req: AuthenticatedRequest, @Param('key') key: string) {
+    await this.auth.revokeSession(req.session!.userId, req.session!.sessionId, key);
+    return { ok: true };
+  }
+
+  @Post('revokeOtherSessions')
+  @HttpCode(200)
+  async revokeOtherSessions(@Req() req: AuthenticatedRequest) {
+    return { ended: await this.auth.revokeOtherSessions(req.session!.userId, req.session!.sessionId) };
+  }
+
   @Get('getCurrentUser')
   async me(@Req() req: AuthenticatedRequest) {
-    return this.auth.getMe(req.session!.userId);
+    return this.auth.getMe(req.session!.userId, req.session!.sessionId);
   }
 
   // ------------------------------------------------------------------ TOTP

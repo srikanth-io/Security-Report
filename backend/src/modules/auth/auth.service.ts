@@ -1,6 +1,28 @@
 import { Inject, Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { randomBytes, createHash } from 'node:crypto';
+import { networkInterfaces } from 'node:os';
+
+/**
+ * This machine's network (LAN) IPv4 addresses, for the profile menu: the app is
+ * bound to 127.0.0.1, so the request address is always loopback. Virtual
+ * adapters (Hyper-V / WSL / Docker / VirtualBox / VMware) are skipped. Read from
+ * the OS only; nothing is sent anywhere.
+ */
+/** Public handle for a session: a hash of its id, so the id itself is never sent. */
+function sessionKey(id: string): string {
+  return createHash('sha256').update(`session:${id}`).digest('hex').slice(0, 24);
+}
+
+function lanAddresses(): string[] {
+  const virtual = /vEthernet|WSL|docker|VirtualBox|VMware|Hyper-V|br-|veth|Loopback/i;
+  const out: string[] = [];
+  for (const [name, addrs] of Object.entries(networkInterfaces())) {
+    if (virtual.test(name)) continue;
+    for (const a of addrs ?? []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
+  }
+  return out;
+}
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   LOCKOUT_MS,
@@ -162,6 +184,24 @@ export class AuthService {
   // -------------------------------------------------------------- sessions
 
   async createSession(userId: string, meta: { userAgent?: string; ipAddress?: string }) {
+    // Shift the last sign-in into "previous" before recording this one.
+    const prev = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { lastLoginAt: true, sessions: { orderBy: { createdAt: "desc" }, take: 1, select: { ipAddress: true, userAgent: true } } },
+    });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        lastLoginAt: new Date(),
+        ...(prev?.lastLoginAt
+          ? {
+              previousLoginAt: prev.lastLoginAt,
+              previousLoginIp: prev.sessions[0]?.ipAddress ?? null,
+              previousLoginAgent: prev.sessions[0]?.userAgent ?? null,
+            }
+          : {}),
+      },
+    });
     const session = await this.prisma.session.create({
       data: {
         userId,
@@ -191,13 +231,40 @@ export class AuthService {
     return { userId: s.userId };
   }
 
+  /**
+   * Signed-in sessions of this user for Settings → Security. The session id is
+   * the cookie value, so it never leaves the server: each row carries `key`, a
+   * one-way hash of it, which is what revokeSession takes back.
+   */
+  async listSessions(userId: string, currentSessionId: string) {
+    const rows = await this.prisma.session.findMany({
+      where: { userId, expiresAt: { gt: new Date() } },
+      orderBy: { lastSeenAt: 'desc' },
+      select: { id: true, createdAt: true, lastSeenAt: true, expiresAt: true, userAgent: true, ipAddress: true },
+    });
+    return rows.map(({ id, ...r }) => ({ ...r, key: sessionKey(id), current: id === currentSessionId }));
+  }
+
+  /** Ends one other session by its key; unknown keys and the current session are ignored. */
+  async revokeSession(userId: string, currentSessionId: string, key: string) {
+    const rows = await this.prisma.session.findMany({ where: { userId }, select: { id: true } });
+    const hit = rows.find((r) => r.id !== currentSessionId && sessionKey(r.id) === key);
+    if (hit) await this.prisma.session.delete({ where: { id: hit.id } }).catch(() => undefined);
+  }
+
+  /** Ends every session of this user except the current one. Returns how many ended. */
+  async revokeOtherSessions(userId: string, currentSessionId: string) {
+    const { count } = await this.prisma.session.deleteMany({ where: { userId, NOT: { id: currentSessionId } } });
+    return count;
+  }
+
   async destroySession(sessionId: string) {
     await this.prisma.session.delete({ where: { id: sessionId } }).catch(() => undefined);
   }
 
   // ----------------------------------------------------- user profile 'me'
 
-  async getMe(userId: string) {
+  async getMe(userId: string, sessionId?: string) {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: {
@@ -210,8 +277,21 @@ export class AuthService {
         organisation: true,
         timeZone: true,
         totpEnabledAt: true,
+        previousLoginAt: true,
+        previousLoginIp: true,
+        previousLoginAgent: true,
       },
     });
+    const now = new Date();
+    const [current, activeSessions] = await Promise.all([
+      sessionId
+        ? this.prisma.session.findUnique({
+            where: { id: sessionId },
+            select: { createdAt: true, lastSeenAt: true, expiresAt: true, ipAddress: true },
+          })
+        : null,
+      this.prisma.session.count({ where: { userId, expiresAt: { gt: now } } }),
+    ]);
     const passkeyCount = await this.prisma.passkey.count({ where: { userId } });
     const recoveryCount = await this.prisma.recoveryCode.count({
       where: { userId, usedAt: null },
@@ -221,6 +301,9 @@ export class AuthService {
       totpEnabled: !!user.totpEnabledAt,
       passkeyCount,
       recoveryCodesRemaining: recoveryCount,
+      session: current,
+      activeSessions,
+      lanAddresses: lanAddresses(),
     };
   }
 
