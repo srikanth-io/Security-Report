@@ -213,8 +213,8 @@ export function FindingPages({
                 return (
                   <div key={i} className="figure">
                     <div className="shot">
-                      {e.filePath ? (
-                        <img src={`file://${e.filePath}`} alt={e.caption} />
+                      {e.src ? (
+                        <img src={e.src} alt={e.caption} />
                       ) : null}
                     </div>
                     <div className="cap">

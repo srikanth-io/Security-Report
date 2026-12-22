@@ -15,6 +15,7 @@ import type {
 import { severityFromScore } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CorrectionService } from '../correction/correction.service';
+import { FileBlobService } from '../files/file-blob.service';
 
 /**
  * Builds a ReportViewModel for one round from the database.
@@ -28,6 +29,7 @@ export class ViewModelLoader {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CorrectionService) private readonly corrections: CorrectionService,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
   ) {}
 
   /** Correction change list for the report; left out when there is nothing to list. */
@@ -317,6 +319,15 @@ export class ViewModelLoader {
       };
     });
 
+    // Evidence images go into the HTML as data: URLs read from blob storage
+    // (the renderer has no file or network access).
+    for (const f of findings) {
+      for (const e of f.evidence as { src?: string; blobId?: string | null }[]) {
+        if (e.blobId) e.src = (await this.blobs.dataUrl(e.blobId)) ?? undefined;
+        delete e.blobId;
+      }
+    }
+
     // ----------------------------------- evidence register (Appendix C)
     // Only this round's own evidence enters the register. Rows stitched in
     // from earlier rounds are context on the finding pages and are already
@@ -444,17 +455,18 @@ function safeJsonArray(s: string): any[] {
  */
 function buildEvidenceForFinding(
   current: {
-    evidence: { caption: string; phase: string; filePath: string; order: number }[];
+    evidence: { caption: string; phase: string; blobId: string | null; order: number }[];
     roundId: string;
   },
-  history: { roundId: string; round: { label: string; seq: number }; evidence: { caption: string; phase: string; filePath: string; order: number }[] }[],
+  history: { roundId: string; round: { label: string; seq: number }; evidence: { caption: string; phase: string; blobId: string | null; order: number }[] }[],
   round: { id: string; label: string; kind: string },
 ) {
   const out: {
     caption: string;
     phase: 'before' | 'after';
     roundLabel: string;
-    filePath: string;
+    src?: string;
+    blobId: string | null;
   }[] = [];
 
   // Earlier rounds, oldest first; skip the current one.
@@ -466,7 +478,7 @@ function buildEvidenceForFinding(
         caption: e.caption,
         phase: e.phase as 'before' | 'after',
         roundLabel: past.round.label,
-        filePath: e.filePath,
+        blobId: e.blobId,
       });
     }
   }
@@ -475,7 +487,7 @@ function buildEvidenceForFinding(
       caption: e.caption,
       phase: e.phase as 'before' | 'after',
       roundLabel: round.label,
-      filePath: e.filePath,
+      blobId: e.blobId,
     });
   }
   return out;

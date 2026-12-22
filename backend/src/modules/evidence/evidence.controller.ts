@@ -98,7 +98,7 @@ export class EvidenceController {
    */
   @Get('evidence/getEvidenceFile/:id')
   async file(@Param('id') id: string, @Res() res: Response) {
-    const { stream, size, mime, sha256, filename } = await this.svc.openFile(id);
+    const { buffer, size, mime, sha256, filename } = await this.svc.openFile(id);
     res.setHeader('Content-Type', mime);
     res.setHeader('Content-Length', size);
     res.setHeader('X-SHA256', sha256);
@@ -108,7 +108,6 @@ export class EvidenceController {
     res.setHeader('Content-Security-Policy', "default-src 'none'");
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
-    stream.on('error', () => res.end());
-    stream.pipe(res);
+    res.end(buffer);
   }
 }

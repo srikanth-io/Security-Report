@@ -143,7 +143,8 @@ model Round {
   status           String   @default("draft") // draft | issued
   issuedAt         DateTime?
   notes            String?
-  pdfPath          String?
+  pdfPath          String? // legacy on-disk PDF; moved into FileBlob at startup
+  pdfBlobId        String?
   pdfSha256        String?
   // Correction rounds: the round this one corrects (change notes diff against it).
   correctsRoundId  String?
@@ -276,7 +277,11 @@ model Evidence {
   snapshotId String
   snapshot   FindingSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
   order      Int
-  filePath   String
+  // File name shown in the app (its extension gives the type). Not a disk
+  // path: the bytes live in FileBlob.
+  filePath   String?
+  // The image bytes (base64) in FileBlob. Files are never kept on disk.
+  blobId     String?         @unique
   caption    String
   phase      String // before | after
   sha256     String
@@ -353,7 +358,8 @@ model User {
   phone           String?
   timeZone        String?
   reportSignature String?
-  avatarPath      String?
+  avatarPath      String? // legacy on-disk photo; moved into FileBlob at startup
+  avatarBlobId    String?
   totpSecret      String?
   totpEnabledAt   DateTime?
   // Sign-in history for the profile menu: the latest sign-in, and the one
@@ -497,4 +503,17 @@ model BackupSchedule {
   updatedAt     DateTime  @updatedAt
   // Folder the manual backup writes to; null = data/backups.
   directory   String?
+}
+
+// Every stored file (evidence images, profile photos, issued report PDFs) is
+// kept here as base64 text, never as a plain file on disk (user decision
+// 2026-12-22). sha256 is of the decoded bytes.
+model FileBlob {
+  id        String   @id @default(cuid())
+  kind      String // evidence | avatar | report-pdf
+  mime      String
+  size      Int
+  sha256    String
+  data      String // base64
+  createdAt DateTime @default(now())
 }

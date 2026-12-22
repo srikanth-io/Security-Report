@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from './prisma/prisma.module';
+import { FileBlobModule } from './modules/files/file-blob.module';
 import { ReportModule } from './modules/report/report.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AuditModule } from './modules/audit/audit.module';
@@ -26,6 +27,7 @@ import { TransferModule } from './modules/transfer/transfer.module';
   // request to the audit log, success or failure, with secrets redacted.
   imports: [
     PrismaModule,
+    FileBlobModule,
     AuthModule,
     AuditModule,
     ClientsModule,

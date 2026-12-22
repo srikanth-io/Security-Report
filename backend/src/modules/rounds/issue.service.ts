@@ -1,7 +1,3 @@
-import * as fs from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
-import * as path from 'node:path';
-import { createHash } from 'node:crypto';
 import {
   ConflictException,
   Inject,
@@ -11,12 +7,13 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportService } from '../report/report.service';
 import { ValidationService } from './validation.service';
+import { FileBlobService } from '../files/file-blob.service';
 
 /**
  * The issue flow (CLAUDE.md §6, §13 "Locking"):
  *
- *   validate -> render PDF -> write to data/pdfs/<round-id>.pdf ->
- *   SHA-256 the file -> transaction: store pdfPath + pdfSha256, flip
+ *   validate -> render PDF -> store it as a blob (base64, never a file
+ *   on disk) -> transaction: store pdfBlobId + pdfSha256, flip
  *   status to "issued", set issuedAt.
  *
  * ROUND_LOCKED is enforced by checking the status before anything runs,
@@ -24,17 +21,13 @@ import { ValidationService } from './validation.service';
  * so the "Preview and issue" screen can list every missing field without
  * calling validate() again.
  */
-const PDF_DIR = path.resolve(
-  __dirname,
-  '..', '..', '..', '..', '..', 'data', 'pdfs',
-);
-
 @Injectable()
 export class IssueService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(ValidationService) private readonly validator: ValidationService,
     @Inject(ReportService) private readonly report: ReportService,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
   ) {}
 
   async issue(roundId: string) {
@@ -59,21 +52,12 @@ export class IssueService {
     const pdf = await this.report.renderPdf(roundId);
     if (!pdf) throw new NotFoundException('ROUND_NOT_FOUND');
 
-    await fs.mkdir(PDF_DIR, { recursive: true });
-    const filename = `${roundId}.pdf`;
-    const absPath = path.join(PDF_DIR, filename);
-    await fs.writeFile(absPath, pdf, { mode: 0o600 });
+    const blob = await this.blobs.put('report-pdf', 'application/pdf', pdf);
+    const sha256 = blob.sha256;
 
-    // From here on, any failure must unlink the PDF we just wrote so the
-    // row and the disk never disagree. The status-race branch inside the
-    // transaction used to be the only cleanup path; now a Prisma error
-    // in the UPDATE itself (lost connection, FK, anything) also unlinks.
+    // From here on, any failure must drop the blob we just stored so the
+    // row and the stored PDF never disagree.
     try {
-      const written = await fs.stat(absPath);
-      if (written.size !== pdf.length) {
-        throw new ConflictException('PDF_WRITE_TRUNCATED');
-      }
-      const sha256 = await sha256OfFile(absPath);
 
       return await this.prisma.$transaction(async (tx) => {
         // Re-check inside the transaction so two concurrent "issue" calls
@@ -91,21 +75,15 @@ export class IssueService {
           data: {
             status: 'issued',
             issuedAt: new Date(),
-            pdfPath: filename,
+            pdfBlobId: blob.id,
+            pdfPath: null,
             pdfSha256: sha256,
           },
         });
       });
     } catch (err) {
-      await fs.unlink(absPath).catch(() => undefined);
+      await this.blobs.remove([blob.id]);
       throw err;
     }
   }
-}
-
-async function sha256OfFile(absPath: string): Promise<string> {
-  const hash = createHash('sha256');
-  const stream = createReadStream(absPath);
-  for await (const chunk of stream) hash.update(chunk as Buffer);
-  return hash.digest('hex');
 }

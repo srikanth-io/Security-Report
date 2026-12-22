@@ -72,7 +72,7 @@ vapt-suite/
     shared/     zod schemas, types, CVSS 3.1 scoring, status rules
     ui/         reusable components (shadcn re-exports + SeverityBadge, StatusBadge, CvssCalculator, HistoryStrip, EvidenceTile)
     report/     report sections as React components + the print CSS from VAPT-report-template.html
-  data/         SQLite file, evidence, issued PDFs — git-ignored
+  data/         backups only — git-ignored. Every stored file (evidence images, profile photos, issued PDFs) is base64 in the `FileBlob` table, never a plain file on disk (user decision 2026-12-22, `modules/files/file-blob.service.ts`); files older versions left in data/ are moved in at startup and wiped.
 ```
 
 `packages/shared` is imported by both apps so a field's type and validation rule exist once.

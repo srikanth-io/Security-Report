@@ -1,17 +1,11 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { renderReportHtml } from '@vapt/report';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportRenderer } from './report.renderer';
 import { ViewModelLoader } from './view-model.loader';
 import { ReportTemplateService } from './report-template.service';
+import { FileBlobService, sha256Of } from '../files/file-blob.service';
 import type { ReportTemplateId } from '@vapt/report';
-
-const PDF_DIR = path.resolve(
-  __dirname,
-  '..', '..', '..', '..', '..', 'data', 'pdfs',
-);
 
 export interface RenderedPdf {
   buffer: Buffer;
@@ -29,6 +23,7 @@ export class ReportService {
     @Inject(ViewModelLoader) private readonly loader: ViewModelLoader,
     @Inject(ReportRenderer) private readonly renderer: ReportRenderer,
     @Inject(ReportTemplateService) private readonly templates: ReportTemplateService,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
   ) {}
 
   async renderHtml(roundId: string): Promise<string | null> {
@@ -57,7 +52,7 @@ export class ReportService {
 
   /**
    * Returns the PDF alongside provenance. An issued round is served
-   * directly from `data/pdfs/<round-id>.pdf` so the bytes — and the
+   * directly from its stored blob so the bytes — and the
    * stored SHA-256 — are frozen. A draft is rendered live from the DB
    * so the preview tracks what the tester is still editing.
    */
@@ -65,16 +60,15 @@ export class ReportService {
 
     const round = await this.prisma.round.findUnique({
       where: { id: roundId },
-      select: { id: true, status: true, pdfPath: true, pdfSha256: true },
+      select: { id: true, status: true, pdfBlobId: true, pdfSha256: true },
     });
     if (!round) throw new NotFoundException('ROUND_NOT_FOUND');
 
-    if (round.status === 'issued' && round.pdfPath && round.pdfSha256) {
-      const absPath = path.join(PDF_DIR, round.pdfPath);
-      try {
-        const buffer = await fs.readFile(absPath);
-        return { buffer, sha256: round.pdfSha256, fromDisk: true };
-      } catch {
+    if (round.status === 'issued' && round.pdfSha256) {
+      const blob = round.pdfBlobId ? await this.blobs.get(round.pdfBlobId) : null;
+      if (blob && sha256Of(blob.buffer) === round.pdfSha256) {
+        return { buffer: blob.buffer, sha256: round.pdfSha256, fromDisk: true };
+      } else {
         // The row says we have a PDF but the file is gone. Fall through
         // to a live render so the tester can see the current state; the
         // audit log keeps the record of the original issue. The

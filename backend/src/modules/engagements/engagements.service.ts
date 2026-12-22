@@ -4,18 +4,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { CreateEngagement, UpdateEngagement } from '@vapt/shared';
-import { promises as fs } from 'node:fs';
-import * as path from 'node:path';
 import { PrismaService } from '../../prisma/prisma.service';
+import { FileBlobService } from '../files/file-blob.service';
 
 // Same folders the evidence and issue services write to.
-const DATA_DIR = path.resolve(__dirname, '..', '..', '..', '..', '..', 'data');
-const EVIDENCE_DIR = path.join(DATA_DIR, 'evidence');
-const PDF_DIR = path.join(DATA_DIR, 'pdfs');
 
 @Injectable()
 export class EngagementsService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
+  ) {}
 
   async list() {
     const rows = await this.prisma.engagement.findMany({
@@ -83,25 +82,20 @@ export class EngagementsService {
     // User decision 2026-12-21: every engagement can be deleted, issued
     // rounds included (this replaces the §13 rule that refused one with an
     // issued round). Cascades remove the rows (rounds, findings, snapshots,
-    // evidence rows, roadmap, narrative, coverage, enumeration); the files on
-    // disk (evidence images, issued PDFs) are unlinked after the rows go.
+    // evidence rows, roadmap, narrative, coverage, enumeration); the stored
+    // blobs (evidence images, issued PDFs) are deleted after the rows go.
     const eng = await this.prisma.engagement.findUnique({
       where: { id },
-      select: { id: true, rounds: { select: { pdfPath: true } } },
+      select: { id: true, rounds: { select: { pdfBlobId: true } } },
     });
     if (!eng) throw new NotFoundException('ENGAGEMENT_NOT_FOUND');
     const evidence = await this.prisma.evidence.findMany({
       where: { snapshot: { finding: { engagementId: id } } },
-      select: { filePath: true },
+      select: { blobId: true },
     });
     await this.prisma.engagement.delete({ where: { id } });
 
-    const files = [
-      ...new Set(evidence.map((e) => path.join(EVIDENCE_DIR, e.filePath))),
-      ...eng.rounds.flatMap((r) => (r.pdfPath ? [path.join(PDF_DIR, r.pdfPath)] : [])),
-    ];
-    // A missing file is fine; the rows are already gone.
-    await Promise.all(files.map((p) => fs.unlink(p).catch(() => undefined)));
+    await this.blobs.remove([...evidence.map((e) => e.blobId), ...eng.rounds.map((r) => r.pdfBlobId)]);
     return { ok: true };
   }
 

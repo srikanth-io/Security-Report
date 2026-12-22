@@ -1,6 +1,3 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
-import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   Inject,
@@ -13,17 +10,7 @@ import {
   type UpdateProfile,
 } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
-
-const AVATAR_DIR = path.resolve(
-  __dirname,
-  '..', '..', '..', '..', '..', 'data', 'avatars',
-);
-
-const EXT_BY_MIME: Record<string, string> = {
-  'image/png': '.png',
-  'image/jpeg': '.jpg',
-  'image/gif': '.gif',
-};
+import { FileBlobService } from '../files/file-blob.service';
 
 /** Real type from the file's first bytes; the client's mimetype is not trusted. */
 function sniffImage(buf: Buffer): 'image/png' | 'image/jpeg' | 'image/gif' | null {
@@ -45,7 +32,7 @@ const PROFILE_FIELDS = {
   phone: true,
   timeZone: true,
   reportSignature: true,
-  avatarPath: true,
+  avatarBlobId: true,
   totpEnabledAt: true,
 } as const;
 
@@ -58,7 +45,10 @@ const PROFILE_FIELDS = {
  */
 @Injectable()
 export class ProfileService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
+  ) {}
 
   async get(userId: string) {
     const u = await this.prisma.user.findUnique({
@@ -69,9 +59,9 @@ export class ProfileService {
     return {
       ...u,
       // Don't leak the disk path; the client fetches the bytes from
-      // /profile/avatar if avatarPath is non-null.
-      avatarPath: u.avatarPath ? true : null,
-      hasAvatar: !!u.avatarPath,
+      // /profile/avatar if a photo is stored.
+      avatarPath: u.avatarBlobId ? true : null,
+      hasAvatar: !!u.avatarBlobId,
       totpEnabled: !!u.totpEnabledAt,
     };
   }
@@ -85,8 +75,8 @@ export class ProfileService {
       });
       return {
         ...u,
-        avatarPath: u.avatarPath ? true : null,
-        hasAvatar: !!u.avatarPath,
+        avatarPath: u.avatarBlobId ? true : null,
+        hasAvatar: !!u.avatarBlobId,
         totpEnabled: !!u.totpEnabledAt,
       };
     } catch (err: any) {
@@ -113,75 +103,43 @@ export class ProfileService {
 
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, avatarPath: true },
+      select: { id: true, avatarBlobId: true },
     });
     if (!u) throw new NotFoundException('PROFILE_NOT_FOUND');
 
-    await fs.mkdir(AVATAR_DIR, { recursive: true, mode: 0o700 });
-    const base = randomBytes(16).toString('hex');
-    const filename = base + (EXT_BY_MIME[file.mimetype] ?? '.bin');
-    const absPath = path.join(AVATAR_DIR, filename);
-    await fs.writeFile(absPath, file.buffer, { mode: 0o600 });
-    const written = await fs.stat(absPath);
-    if (written.size !== file.size) {
-      await fs.unlink(absPath).catch(() => undefined);
-      throw new BadRequestException('AVATAR_WRITE_TRUNCATED');
-    }
-
-    // Swap the DB pointer first, then unlink the previous file. If the unlink
-    // fails the old file is orphaned but not the active avatar.
+    // The photo is stored as a blob (base64), never as a file on disk.
+    // Point the user at the new blob first, then drop the previous one.
+    const blob = await this.blobs.put('avatar', sniffed, file.buffer);
     await this.prisma.user.update({
       where: { id: userId },
-      data: { avatarPath: absPath },
+      data: { avatarBlobId: blob.id, avatarPath: null },
     });
-    if (u.avatarPath && u.avatarPath !== absPath) {
-      await fs.unlink(u.avatarPath).catch(() => undefined);
-    }
+    if (u.avatarBlobId) await this.blobs.remove([u.avatarBlobId]);
     return { hasAvatar: true, bytes: file.size, mime: file.mimetype };
   }
 
   async readAvatar(userId: string): Promise<{ buffer: Buffer; mime: string } | null> {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { avatarPath: true },
+      select: { avatarBlobId: true },
     });
-    if (!u?.avatarPath) return null;
-
-    // Guard: make sure the resolved path is inside AVATAR_DIR. The path was
-    // written by uploadAvatar which only ever puts files under AVATAR_DIR,
-    // but a DB that was tampered with (or a restored backup with a stale
-    // path) shouldn't give a reader /etc/passwd.
-    const abs = path.resolve(u.avatarPath);
-    if (!abs.startsWith(AVATAR_DIR + path.sep) && abs !== AVATAR_DIR) {
-      return null;
-    }
-    try {
-      const buffer = await fs.readFile(abs);
-      const ext = path.extname(abs).toLowerCase();
-      const mime =
-        ext === '.png' ? 'image/png' :
-        ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' :
-        ext === '.gif' ? 'image/gif' :
-        ext === '.webp' ? 'image/webp' :
-        'application/octet-stream';
-      return { buffer, mime };
-    } catch {
-      return null;
-    }
+    if (!u?.avatarBlobId) return null;
+    const blob = await this.blobs.get(u.avatarBlobId);
+    return blob ? { buffer: blob.buffer, mime: blob.mime } : null;
   }
 
   async deleteAvatar(userId: string) {
     const u = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { avatarPath: true },
+      select: { avatarBlobId: true },
     });
     if (!u) throw new NotFoundException('PROFILE_NOT_FOUND');
-    if (u.avatarPath) {
-      await fs.unlink(u.avatarPath).catch(() => undefined);
+    if (u.avatarBlobId) {
       await this.prisma.user.update({
         where: { id: userId },
-        data: { avatarPath: null },
+        data: { avatarBlobId: null, avatarPath: null },
       });
+      await this.blobs.remove([u.avatarBlobId]);
     }
     return { hasAvatar: false };
   }

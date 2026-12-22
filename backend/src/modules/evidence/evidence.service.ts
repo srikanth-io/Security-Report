@@ -1,7 +1,3 @@
-import * as fs from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
-import * as path from 'node:path';
-import { randomBytes, createHash } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -17,21 +13,15 @@ import {
 } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RoundsService } from '../rounds/rounds.service';
+import { randomBytes } from 'node:crypto';
+import { FileBlobService } from '../files/file-blob.service';
 
 /**
- * Evidence files live OUTSIDE any Nest static folder, in
- *   <repo-root>/data/evidence/<random>.<ext>
- * and are served only through the authenticated /evidence/:id/file
- * endpoint (CLAUDE.md §14). The random base name is a 32-char hex
- * string from crypto.randomBytes, the extension comes from the
- * accepted MIME type, and SHA-256 is computed on write and stored on
- * the row so the issue-time validator can detect a disk mismatch.
+ * Evidence bytes live in blob storage (FileBlob, base64), never as a plain
+ * file on disk (user decision 2026-12-22), and are served only through the
+ * authenticated getEvidenceFile endpoint. SHA-256 of the bytes is stored on
+ * the row so the issue-time validator can detect a mismatch.
  */
-const EVIDENCE_DIR = path.resolve(
-  __dirname,
-  '..', '..', '..', '..', '..', 'data', 'evidence',
-);
-
 const EXT_BY_MIME: Record<string, string> = {
   'image/png': '.png',
   'image/jpeg': '.jpg',
@@ -46,6 +36,7 @@ export class EvidenceService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(RoundsService) private readonly rounds: RoundsService,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
   ) {}
 
   async upload(
@@ -68,22 +59,7 @@ export class EvidenceService {
     if (!snap) throw new NotFoundException('SNAPSHOT_NOT_FOUND');
     await this.rounds.assertDraft(snap.roundId);
 
-    await fs.mkdir(EVIDENCE_DIR, { recursive: true });
-    const base = randomBytes(16).toString('hex');
-    const filename = base + (EXT_BY_MIME[file.mimetype] ?? '.bin');
-    const absPath = path.join(EVIDENCE_DIR, filename);
-
-    // Write first, then hash the FILE (not the buffer) so the stored SHA-256
-    // matches what a later serve or validate step will see on disk. A
-    // short write or a disk failure here throws instead of leaving a row
-    // with a hash the file can't match.
-    await fs.writeFile(absPath, file.buffer, { mode: 0o600 });
-    const sha256 = await sha256OfFile(absPath);
-    const written = await fs.stat(absPath);
-    if (written.size !== file.size) {
-      await fs.unlink(absPath).catch(() => undefined);
-      throw new BadRequestException('EVIDENCE_WRITE_TRUNCATED');
-    }
+    const blob = await this.blobs.put('evidence', file.mimetype, file.buffer);
 
     // Next order number — append to the end of the snapshot.
     const max = await this.prisma.evidence.aggregate({
@@ -91,17 +67,23 @@ export class EvidenceService {
       _max: { order: true },
     });
 
-    return this.prisma.evidence.create({
+    try {
+      return await this.prisma.evidence.create({
       data: {
         snapshot: { connect: { id: snapshotId } },
         order: (max._max.order ?? -1) + 1,
-        filePath: filename, // relative to EVIDENCE_DIR — never a user-supplied path
+        blobId: blob.id,
+        filePath: fileName(file.mimetype),
         caption: meta.caption,
         phase: meta.phase,
-        sha256,
+        sha256: blob.sha256,
         capturedAt: meta.capturedAt ? new Date(meta.capturedAt) : new Date(),
       },
-    });
+      });
+    } catch (err) {
+      await this.blobs.remove([blob.id]);
+      throw err;
+    }
   }
 
   async patch(id: string, input: UpdateEvidence) {
@@ -114,93 +96,65 @@ export class EvidenceService {
 
   async remove(id: string) {
     const row = await this.loadAndAssertDraft(id);
-    const absPath = path.join(EVIDENCE_DIR, row.filePath);
-    try {
-      await fs.unlink(absPath);
-    } catch (err: any) {
-      // A missing file on delete is not a hard failure — the row goes anyway.
-      if (err?.code !== 'ENOENT') throw err;
-    }
     await this.prisma.evidence.delete({ where: { id } });
+    await this.blobs.remove([row.blobId]);
   }
 
-  /**
-   * Resolve a stored evidence row and stream the on-disk file. Used by
-   * the GET /evidence/:id/file controller, always behind the session
-   * guard. Path join is done against EVIDENCE_DIR and the row's own
-   * filename — never a request-supplied segment.
-   */
+  /** Bytes of a stored evidence file, for the getEvidenceFile endpoint. */
   async openFile(id: string) {
     const row = await this.prisma.evidence.findUnique({
       where: { id },
-      select: { id: true, filePath: true, sha256: true },
+      select: { id: true, blobId: true, sha256: true },
     });
     if (!row) throw new NotFoundException('NOT_FOUND');
-    const absPath = path.join(EVIDENCE_DIR, row.filePath);
-    try {
-      const stat = await fs.stat(absPath);
-      return {
-        stream: createReadStream(absPath),
-        size: stat.size,
-        mime: mimeFromExt(row.filePath),
-        sha256: row.sha256,
-        filename: row.filePath,
-      };
-    } catch (err: any) {
-      if (err?.code === 'ENOENT') {
-        throw new ConflictException('EVIDENCE_FILE_MISSING');
-      }
-      throw err;
-    }
+    const blob = row.blobId ? await this.blobs.get(row.blobId) : null;
+    if (!blob) throw new ConflictException('EVIDENCE_FILE_MISSING');
+    return {
+      buffer: blob.buffer,
+      size: blob.size,
+      mime: blob.mime,
+      sha256: row.sha256,
+      filename: row.id + (EXT_BY_MIME[blob.mime] ?? ''),
+    };
   }
 
   /**
    * Replace an image with its redacted copy (drawn in the app). The new
-   * bytes get a fresh random name and hash; the unredacted file is
-   * overwritten with random bytes and then deleted, so the secret does not
-   * survive on disk or in a later backup. Evidence rows never share a file
-   * (retest and correction rounds reference rows, they do not copy them),
-   * so wiping the old file cannot break another round.
+   * bytes go into a new blob and the unredacted blob is deleted, so the
+   * secret does not survive in the database or a later backup. Evidence rows
+   * never share a blob, so deleting the old one cannot break another round.
    */
   async redact(id: string, file: { mimetype: string; size: number; buffer: Buffer } | undefined) {
     if (!file) throw new BadRequestException('EVIDENCE_NO_FILE');
     const row = await this.loadAndAssertDraft(id);
-    if (!REDACTABLE.has(mimeFromExt(row.filePath))) {
+    const old = row.blobId ? await this.blobs.get(row.blobId) : null;
+    if (!old || !REDACTABLE.has(old.mime)) {
       throw new BadRequestException('EVIDENCE_REDACT_NOT_IMAGE');
     }
     const kind = imageKind(file.buffer);
     if (!kind || kind !== file.mimetype) throw new BadRequestException('EVIDENCE_TYPE_NOT_ALLOWED');
     if (file.size > EVIDENCE_MAX_BYTES) throw new BadRequestException('EVIDENCE_TOO_LARGE');
 
-    await fs.mkdir(EVIDENCE_DIR, { recursive: true });
-    const filename = randomBytes(16).toString('hex') + EXT_BY_MIME[kind];
-    const absPath = path.join(EVIDENCE_DIR, filename);
-    await fs.writeFile(absPath, file.buffer, { mode: 0o600 });
-    const written = await fs.stat(absPath);
-    if (written.size !== file.size) {
-      await fs.unlink(absPath).catch(() => undefined);
-      throw new BadRequestException('EVIDENCE_WRITE_TRUNCATED');
-    }
-    const sha256 = await sha256OfFile(absPath);
+    const blob = await this.blobs.put('evidence', kind, file.buffer);
 
     let updated;
     try {
       updated = await this.prisma.evidence.update({
         where: { id: row.id },
-        data: { filePath: filename, sha256, redactedAt: new Date() },
+        data: { blobId: blob.id, filePath: fileName(kind), sha256: blob.sha256, redactedAt: new Date() },
       });
     } catch (err) {
-      await fs.unlink(absPath).catch(() => undefined);
+      await this.blobs.remove([blob.id]);
       throw err;
     }
-    await wipeFile(path.join(EVIDENCE_DIR, row.filePath));
+    await this.blobs.remove([row.blobId]);
     return updated;
   }
 
   private async loadAndAssertDraft(id: string) {
     const row = await this.prisma.evidence.findUnique({
       where: { id },
-      select: { id: true, filePath: true, snapshot: { select: { roundId: true } } },
+      select: { id: true, blobId: true, snapshot: { select: { roundId: true } } },
     });
     if (!row) throw new NotFoundException('NOT_FOUND');
     await this.rounds.assertDraft(row.snapshot.roundId);
@@ -208,12 +162,9 @@ export class EvidenceService {
   }
 }
 
-function mimeFromExt(filename: string): string {
-  const ext = path.extname(filename).toLowerCase();
-  for (const [mime, e] of Object.entries(EXT_BY_MIME)) {
-    if (e === ext) return mime;
-  }
-  return 'application/octet-stream';
+/** Display name for a stored file: random, with the extension of its type. */
+function fileName(mime: string) {
+  return randomBytes(16).toString('hex') + (EXT_BY_MIME[mime] ?? '.bin');
 }
 
 const REDACTABLE = new Set(['image/png', 'image/jpeg', 'image/webp']);
@@ -226,29 +177,3 @@ function imageKind(buf: Buffer): string | null {
   return null;
 }
 
-/** Overwrite with random bytes, flush, then delete. A missing file is fine. */
-async function wipeFile(absPath: string) {
-  try {
-    const { size } = await fs.stat(absPath);
-    const fh = await fs.open(absPath, 'r+');
-    try {
-      const chunk = 1024 * 1024;
-      for (let pos = 0; pos < size; pos += chunk) {
-        await fh.write(randomBytes(Math.min(chunk, size - pos)), 0, Math.min(chunk, size - pos), pos);
-      }
-      await fh.sync();
-    } finally {
-      await fh.close();
-    }
-    await fs.unlink(absPath);
-  } catch (err: any) {
-    if (err?.code !== 'ENOENT') throw err;
-  }
-}
-
-async function sha256OfFile(absPath: string): Promise<string> {
-  const hash = createHash('sha256');
-  const stream = createReadStream(absPath);
-  for await (const chunk of stream) hash.update(chunk as Buffer);
-  return hash.digest('hex');
-}

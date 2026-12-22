@@ -30,6 +30,9 @@ const SECRET_KEYS = new Set([
                 // with the backup file and plaintext data. Must never land
                 // in the audit log.
   'avatarPath', // Full disk path of the current avatar — leaks the layout.
+  'avatarBlobId',
+  'pdfBlobId',
+  'blobId',
 ]);
 
 /** Filters shared by the list view and the Excel export. All optional. */

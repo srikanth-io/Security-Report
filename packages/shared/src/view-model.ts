@@ -126,7 +126,7 @@ export interface EvidenceVM {
   caption: string;
   phase: EvidencePhase;
   roundLabel: string;
-  filePath?: string; // absolute path to the image file for the renderer
+  src?: string; // data: URL of the image, read from blob storage
   figureNumber?: number; // filled at render time
 }
 

@@ -1,8 +1,7 @@
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { isValidVector } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { FileBlobService } from '../files/file-blob.service';
 
 /**
  * Pre-issue validator for a round (CLAUDE.md §13).
@@ -79,7 +78,10 @@ const SECRET_PATTERNS: Array<{ re: RegExp; }> = [
 
 @Injectable()
 export class ValidationService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
+  ) {}
 
   async validate(roundId: string): Promise<ValidationResult> {
     const round = await this.prisma.round.findUnique({
@@ -204,17 +206,13 @@ export class ValidationService {
     }
   }
 
+  /** Every evidence row must have its stored blob, with bytes matching the hash. */
   private async checkEvidenceOnDisk(snapshots: any[], out: ValidationItem[]) {
-    const dir = path.resolve(
-      __dirname,
-      '..', '..', '..', '..', '..', 'data', 'evidence',
-    );
+    const ids = snapshots.flatMap((s) => (s.evidence ?? []).map((e: any) => e.blobId).filter(Boolean));
+    const broken = await this.blobs.broken(ids);
     for (const snap of snapshots) {
       for (const e of snap.evidence ?? []) {
-        const absPath = path.join(dir, e.filePath);
-        try {
-          await fs.stat(absPath);
-        } catch {
+        if (!e.blobId || broken.has(e.blobId)) {
           out.push({
             code: 'FINDING_EVIDENCE_DISK_MISSING',
             entity: 'evidence',
