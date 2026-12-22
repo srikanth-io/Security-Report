@@ -1,11 +1,15 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cn } from '../../lib/utils';
+import { ui } from '@vapt/content';
+import { X } from '../icons';
 import { ActionSlotPortal, ActionSlotProvider, ActionSlotTarget } from './action-slot';
+import { Tooltip } from './tooltip';
 
 // Dialog (LC18): card surface, 18px radius, 24px padding, dimmed backdrop.
-// No corner close button: every dialog in the reference closes from its
-// footer (Cancel) or Escape.
+// One built-in close (X) at the right end of the title row, after the
+// dialog's own actions; dialogs never add a Cancel button (user decision
+// 2026-12-22).
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogPortal = DialogPrimitive.Portal;
@@ -54,10 +58,29 @@ export const DialogContent = React.forwardRef<
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 // Title on the left, the dialog's actions (moved up from DialogFooter) on the right.
-export const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+export const DialogHeader = ({
+  className,
+  close = true,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & {
+  /** Show the built-in close button (off only while the dialog must not be dismissed). */
+  close?: boolean;
+}) => (
   <div className="flex items-start justify-between gap-3">
     <div className={cn('flex min-w-0 flex-1 flex-col text-left', className)} {...props} />
-    <ActionSlotTarget />
+    <div className="flex flex-none items-center gap-2">
+      <ActionSlotTarget />
+      {close && (
+        <Tooltip label={ui.common.actions.close}>
+          <DialogPrimitive.Close
+            className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            aria-label={ui.common.actions.close}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </DialogPrimitive.Close>
+        </Tooltip>
+      )}
+    </div>
   </div>
 );
 DialogHeader.displayName = 'DialogHeader';

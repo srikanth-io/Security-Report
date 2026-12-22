@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Fingerprint, KeyRound, X } from '../icons';
+import { Fingerprint, KeyRound } from '../icons';
 import { startRegistration } from '@simplewebauthn/browser';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
@@ -101,10 +101,7 @@ export function AddPasskeyDialog({ open, onClose }: { open: boolean; onClose: ()
               <div className="text-[13px] text-muted-foreground">{t.noteBody}</div>
             </div>
           </div>
-          <DialogFooter>
-            <Button size="icon" aria-label={ui.common.actions.cancel} type="button" variant="outline" disabled={register.isPending} onClick={onClose}>
-              <X aria-hidden="true" />
-            </Button>
+          <DialogFooter>
             <Button type="submit" size="icon" aria-label={t.submit} loading={register.isPending}>
               <KeyRound aria-hidden="true" />
             </Button>

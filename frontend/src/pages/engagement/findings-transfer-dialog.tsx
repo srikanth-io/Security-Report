@@ -159,9 +159,6 @@ export function FindingsImportDialog({
           </div>
         )}
         <DialogFooter>
-          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-            <X aria-hidden="true" />
-          </Button>
           {bundle && (
             <Button size="icon" aria-label={t.submit(chosen.length)} onClick={run} disabled={!chosen.length || busy}>
               <Check aria-hidden="true" />

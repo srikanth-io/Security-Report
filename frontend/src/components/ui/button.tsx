@@ -12,11 +12,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border-primary bg-primary text-primary-foreground hover:bg-primary/90',
+        // Pale fills, never solid dark (user decision 2026-12-22): a tint of the
+        // colour with text in the full colour.
+        default: 'border-transparent bg-primary/[0.09] text-foreground hover:bg-primary/[0.15]',
         secondary: 'border-muted bg-muted text-foreground hover:bg-accent',
         outline: 'border-input bg-card text-foreground hover:bg-muted',
         ghost: 'border-transparent bg-transparent text-foreground hover:bg-muted',
-        destructive: 'border-destructive bg-destructive text-white hover:bg-destructive/90',
+        // Delete: red icon/text, no background; a pale red tint on hover.
+        destructive: 'border-transparent bg-transparent text-destructive hover:bg-destructive/10',
         link: 'h-auto border-transparent p-0 text-[13px] font-medium text-foreground underline underline-offset-4',
       },
       size: {

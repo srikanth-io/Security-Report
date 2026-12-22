@@ -42,13 +42,17 @@ export const SheetContent = React.forwardRef<
           <DialogPrimitive.Title className="m-0 font-display text-lg font-semibold">{title}</DialogPrimitive.Title>
           {description && <DialogPrimitive.Description className="m-0 text-sm text-muted-foreground">{description}</DialogPrimitive.Description>}
         </div>
-        <ActionSlotTarget />
-        {/* The built-in close hides while the sheet shows its own actions (they include Cancel/Close). */}
-        <Tooltip label={ui.common.actions.close}>
-          <DialogPrimitive.Close className="[[data-action-slot]:not(:empty)~&]:hidden rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label={ui.common.actions.close}>
-            <X className="size-4" aria-hidden="true" />
-          </DialogPrimitive.Close>
-        </Tooltip>
+        {/* Right end of the title row: the sheet's own actions, then the one
+            built-in close (user decision 2026-12-22: sheets never add a second
+            Close/Cancel button of their own). */}
+        <div className="flex flex-none items-center gap-2">
+          <ActionSlotTarget />
+          <Tooltip label={ui.common.actions.close}>
+            <DialogPrimitive.Close className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label={ui.common.actions.close}>
+              <X className="size-4" aria-hidden="true" />
+            </DialogPrimitive.Close>
+          </Tooltip>
+        </div>
       </div>
       <div className="sheet-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>
       </ActionSlotProvider>

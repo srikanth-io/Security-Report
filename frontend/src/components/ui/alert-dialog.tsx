@@ -50,9 +50,6 @@ export function ConfirmDialog({
             )}
           </div>
           <div className="flex flex-none flex-wrap items-center justify-end gap-2">
-            <AlertDialogPrimitive.Cancel asChild>
-              <Button size="icon" aria-label={cancelLabel} variant="outline"><X aria-hidden="true" /></Button>
-            </AlertDialogPrimitive.Cancel>
             <Button
               variant={destructive ? 'destructive' : 'default'}
               size="icon"
@@ -62,6 +59,10 @@ export function ConfirmDialog({
             >
               {icon ?? (destructive ? <Trash2 aria-hidden="true" /> : <Check aria-hidden="true" />)}
             </Button>
+            {/* The close X at the end of the title row, like every dialog and sheet (no separate Cancel). */}
+            <AlertDialogPrimitive.Cancel asChild>
+              <Button size="icon" aria-label={cancelLabel} variant="ghost" className="text-muted-foreground hover:text-foreground"><X aria-hidden="true" /></Button>
+            </AlertDialogPrimitive.Cancel>
           </div>
           </div>
         </AlertDialogPrimitive.Content>

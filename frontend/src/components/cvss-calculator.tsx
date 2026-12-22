@@ -119,7 +119,7 @@ export function CvssCalculator({
                       value={v}
                       aria-label={names[v]}
                       disabled={disabled}
-                      className="h-7 w-full flex-1 rounded-sm px-0 text-xs font-medium text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-none"
+                      className="h-7 w-full flex-1 rounded-sm px-0 text-xs font-medium text-foreground data-[state=on]:bg-primary/[0.12] data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-none"
                     >
                       {v}
                     </ToggleGroupItem>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Copy, Download, RefreshCw, Check, X } from '../icons';
+import { Copy, Download, RefreshCw, Check } from '../icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
@@ -86,7 +86,7 @@ export function RecoveryCodesDialog({
         }}
       >
         <DialogContent className="max-w-[480px]">
-          <DialogHeader>
+          <DialogHeader close={!codes}>
             <DialogTitle>{t.title}</DialogTitle>
             <DialogDescription>{t.description}</DialogDescription>
           </DialogHeader>
@@ -128,13 +128,9 @@ export function RecoveryCodesDialog({
           )}
 
           <DialogFooter>
-            {codes ? (
+            {codes && (
               <Button size="icon" aria-label={t.done} disabled={!saved} onClick={onClose}>
                 <Check aria-hidden="true" />
-              </Button>
-            ) : (
-              <Button size="icon" aria-label={ui.common.actions.close} variant="outline" onClick={onClose}>
-                <X aria-hidden="true" />
               </Button>
             )}
           </DialogFooter>

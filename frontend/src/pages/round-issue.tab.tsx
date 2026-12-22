@@ -111,6 +111,11 @@ function ReportPreview({
     });
     setCurrentPage(idx + 1);
   };
+  const templateQ = useQuery({
+    queryKey: ['report-template'],
+    queryFn: () => api.get<{ template: string }>('/reportTemplates/getReportTemplate'),
+  });
+
   useEffect(() => {
     updateCurrent();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,6 +126,16 @@ function ReportPreview({
       <div className="flex flex-wrap items-center justify-between gap-2">
         {title && <h3 className="m-0 mr-auto font-display text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>}
         <div className={`flex flex-wrap items-center gap-2 ${title ? '' : 'ml-auto'}`}>
+          {/* The template the preview is drawn in (Settings → Report templates). */}
+          {templateQ.data && (
+            <Link
+              to="/settings/templates"
+              title={ui.settings.templates.change}
+              className="mr-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {ui.settings.templates.chip(ui.settings.templates.names[templateQ.data.template] ?? templateQ.data.template)}
+            </Link>
+          )}
           <Button variant="outline" size="icon-sm" aria-label={t.refresh} title={t.refresh} onClick={onRefresh}>
             <RefreshCcw aria-hidden="true" />
           </Button>

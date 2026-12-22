@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Copy, ListChecks, Play, Plus, Radar, RefreshCw, Square, Trash2, ArrowRight, X } from '../components/icons';
+import { Copy, ListChecks, Play, Plus, Radar, RefreshCw, Square, Trash2, ArrowRight } from '../components/icons';
 import { ui } from '@vapt/content';
 import { ApiError, api } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
@@ -767,9 +767,6 @@ function ItemDetailsSheet({
             </section>
 
             <SheetActions>
-              <Button size="icon" aria-label={ui.common.actions.close} variant="ghost" onClick={onClose}>
-                <X aria-hidden="true" />
-              </Button>
               <Button size="icon" aria-label={t.results.remove} variant="destructive" onClick={() => onDelete(item.id)}>
                 <Trash2 aria-hidden="true" />
               </Button>

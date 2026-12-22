@@ -8,6 +8,7 @@ import { ToastProvider } from './providers/toast.provider';
 import { ThemeProvider } from './providers/theme.provider';
 import { TooltipProvider } from './components/ui/tooltip';
 import { ApiLoadingOverlay } from './components/api-loading-overlay';
+import { installElasticScroll } from './lib/elastic-scroll';
 // Fonts are self-hosted so the app works offline and never leaves 127.0.0.1.
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -26,6 +27,8 @@ const query = new QueryClient({
     queries: { retry: false, refetchOnWindowFocus: false, staleTime: 15_000 },
   },
 });
+
+installElasticScroll();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

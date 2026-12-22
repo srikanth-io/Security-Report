@@ -366,9 +366,6 @@ export function InlineList<T extends Row>({
               ))}
             </div>
             <SheetActions>
-              <Button size="icon" aria-label={t.cancel} variant="ghost" onClick={reset} disabled={create.isPending || update.isPending}>
-                <X aria-hidden="true" />
-              </Button>
               <Button
                 size="icon"
                 aria-label={t.save}

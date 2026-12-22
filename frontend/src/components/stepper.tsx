@@ -23,7 +23,7 @@ export function Stepper({ steps, current, label }: { steps: readonly string[]; c
                 className={cn(
                   'flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold',
                   done || active
-                    ? 'border-primary bg-primary text-primary-foreground'
+                    ? 'border-primary/20 bg-primary/[0.09] text-foreground'
                     : 'border-border text-muted-foreground',
                 )}
               >

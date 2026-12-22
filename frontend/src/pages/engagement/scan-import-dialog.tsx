@@ -224,9 +224,6 @@ export function ScanImportDialog({
         )}
 
         <DialogFooter>
-          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={() => onOpenChange(false)} disabled={importing}>
-            <X aria-hidden="true" />
-          </Button>
           {candidates && (
             <Button size="icon" aria-label={t.submit(chosen.length)} onClick={run} disabled={!chosen.length || importing}>
               <Check aria-hidden="true" />

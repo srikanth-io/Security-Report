@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2, Check, Eye, X } from '../components/icons';
+import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2, Check, Eye } from '../components/icons';
 import { ui } from '@vapt/content';
 import { ApiError, api } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -30,7 +30,7 @@ const errText = (err: unknown) => codeToText(err instanceof ApiError ? err.code 
 export function ChecklistsPage() {
   const [params, setParams] = useSearchParams();
   const open = params.get('checklist');
-  if (open) return <ChecklistEditor id={open === 'new' ? null : open} onClose={() => setParams({})} />;
+  if (open) return <ChecklistEditor id={open === 'new' ? null : open} />;
   return <ChecklistList onOpen={(id) => setParams({ checklist: id })} />;
 }
 
@@ -141,7 +141,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
 
 const blankItem = (n: number): ChecklistItem => ({ code: `TC-${String(n).padStart(2, '0')}`, title: '' });
 
-function ChecklistEditor({ id, onClose }: { id: string | null; onClose: () => void }) {
+function ChecklistEditor({ id }: { id: string | null }) {
   const qc = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
@@ -216,9 +216,6 @@ function ChecklistEditor({ id, onClose }: { id: string | null; onClose: () => vo
     </Button>
   ) : (
     <div className="flex items-center gap-2">
-      <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
-        <X aria-hidden="true" />
-      </Button>
       <Button size="icon" aria-label={e.save} onClick={() => save.mutate()} disabled={!valid || save.isPending}>
         <Check aria-hidden="true" />
       </Button>

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fingerprint, Plus, ShieldCheck, Upload, UserRound, Check, Trash2, Eye, X } from '../../components/icons';
+import { Upload, UserRound, Check, Trash2 } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
@@ -9,28 +9,22 @@ import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar'
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
-import { Skeleton, TableSkeleton } from '../../components/ui/misc';
+import { Skeleton } from '../../components/ui/misc';
 import { Textarea } from '../../components/ui/textarea';
-import { EmptyState, ErrorState, Field, FieldGrid, Muted } from '../../components/page';
-import { AddPasskeyDialog } from '../../components/settings/add-passkey-dialog';
-import { RecoveryCodesDialog } from '../../components/settings/recovery-codes-dialog';
+import { ErrorState, Field, FieldGrid } from '../../components/page';
 import { AvatarCropDialog } from '../../components/settings/avatar-crop-dialog';
 import { AVATAR_ALLOWED_MIME, AVATAR_MAX_BYTES } from '@vapt/shared';
-import { TotpDisableDialog, TotpSetupDialog } from '../../components/settings/totp-dialogs';
 import { useSession } from '../../providers/session.provider';
 import { useToast } from '../../providers/toast.provider';
-import { errorText, formatDate, formatDateTime } from './util';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table';
-import { PagedRows } from '../../components/ui/table-pager';
+import { errorText } from './util';
 
-// Account (L06f): profile, sign-in methods and the session.
+// Account (L06f): the profile. Sign-in methods and sessions live in Settings → Security.
 const t = ui.settings.account;
 
 export function AccountSection() {
   return (
     <>
       <ProfileCard />
-      <SecurityCard />
     </>
   );
 }
@@ -366,196 +360,3 @@ function ProfileCard() {
     </>
   );
 }
-
-// ------------------------------------------------------------- Security
-
-type Passkey = { id: string; name: string; createdAt: string; lastUsedAt: string | null };
-
-/** One sign-in method row: icon tile, title + state, actions on the right. */
-function MethodRow({
-  icon,
-  title,
-  detail,
-  actions,
-}: {
-  icon: ReactNode;
-  title: string;
-  detail: ReactNode;
-  actions: ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-3.5 border-t border-border py-3.5 first:border-t-0 first:pt-0">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted [&_svg]:size-[18px]">
-        {icon}
-      </span>
-      <div className="min-w-[160px] flex-1">
-        <div className="font-medium">{title}</div>
-        <div className="text-[13px] text-muted-foreground">{detail}</div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">{actions}</div>
-    </div>
-  );
-}
-
-function SecurityCard() {
-  const s = t.security;
-  const qc = useQueryClient();
-  const toast = useToast();
-  const { state, refresh } = useSession();
-  const me = state.status === 'authed' ? state.me : undefined;
-  const totpEnabled = !!me?.totpEnabled;
-
-  const [setupOpen, setSetupOpen] = useState(false);
-  const [disableOpen, setDisableOpen] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  // `codes` is set when two-factor was just turned on: the API returns the
-  // new recovery codes once and they go straight into the dialog.
-  const [recovery, setRecovery] = useState<{ open: boolean; codes: string[] | null }>({
-    open: false,
-    codes: null,
-  });
-  const [removing, setRemoving] = useState<Passkey | null>(null);
-
-  const passkeysQ = useQuery({
-    queryKey: ['passkeys'],
-    queryFn: () => api.get<Passkey[]>('/auth/listPasskeys'),
-  });
-  const passkeys = passkeysQ.data ?? [];
-
-  const removePasskey = useMutation({
-    mutationFn: (id: string) => api.del(`/auth/deletePasskey/${id}`),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['passkeys'] });
-      setRemoving(null);
-      toast.success(s.passkeyRemoved);
-    },
-    onError: (e) => {
-      setRemoving(null);
-      toast.error(s.passkeyRemoveFailed, errorText(e));
-    },
-  });
-
-  return (
-    <>
-    <SectionCard title={s.title} description={s.description}>
-      <div className="flex flex-col">
-        <MethodRow
-          icon={<ShieldCheck aria-hidden="true" />}
-          title={s.twoFactor}
-          detail={
-            totpEnabled ? <span className="text-state-ok">{s.twoFactorOn}</span> : s.twoFactorOff
-          }
-          actions={
-            <>
-              <Button aria-label={s.recoveryCodes} variant="outline" size="icon-sm" onClick={() => setRecovery({ open: true, codes: null })}>
-                <Eye aria-hidden="true" />
-              </Button>
-              {totpEnabled ? (
-                <Button aria-label={s.turnOff} variant="outline" size="icon-sm" onClick={() => setDisableOpen(true)}>
-                  <X aria-hidden="true" />
-                </Button>
-              ) : (
-                <Button aria-label={s.setUp} size="icon-sm" onClick={() => setSetupOpen(true)}>
-                  <Plus aria-hidden="true" />
-                </Button>
-              )}
-            </>
-          }
-        />
-        <MethodRow
-          icon={<Fingerprint aria-hidden="true" />}
-          title={s.passkeys}
-          detail={passkeysQ.isSuccess ? s.passkeyCount(passkeys.length) : null}
-          actions={null}
-        />
-      </div>
-    </SectionCard>
-
-    {/* Passkeys: own card with title, subtitle, add, table and pager. */}
-    <SectionCard
-      title={s.passkeys}
-      description={s.passkeysDescription}
-      action={
-        <Button aria-label={s.addPasskey} variant="outline" size="icon-sm" onClick={() => setAddOpen(true)}>
-          <Plus aria-hidden="true" />
-        </Button>
-      }
-    >
-      {passkeysQ.isLoading && <TableSkeleton rows={2} label={s.passkeysLoading} />}
-      {passkeysQ.isError && (
-        <ErrorState message={errorText(passkeysQ.error)} onRetry={() => void passkeysQ.refetch()} />
-      )}
-      {passkeysQ.isSuccess && passkeys.length === 0 && <EmptyState title={s.passkeysEmpty} />}
-      {passkeys.length > 0 && (
-        <PagedRows rows={passkeys}>
-          {(pageRows) => (
-            <Table style={{ minWidth: 520 }}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">{s.table.name}</TableHead>
-                  <TableHead scope="col">{s.table.added}</TableHead>
-                  <TableHead scope="col">{s.table.lastUsed}</TableHead>
-                  <TableHead scope="col" className="row-actions-head">
-                    <span className="sr-only">{s.table.actions}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pageRows.map((pk) => (
-                  <TableRow key={pk.id}>
-                    <TableHead scope="row">{pk.name}</TableHead>
-                    <TableCell>
-                      <Muted>{formatDate(pk.createdAt)}</Muted>
-                    </TableCell>
-                    <TableCell>
-                      <Muted>{pk.lastUsedAt ? formatDateTime(pk.lastUsedAt) : s.table.never}</Muted>
-                    </TableCell>
-                    <TableCell className="row-actions text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={s.removePasskeyLabel(pk.name)}
-                        onClick={() => setRemoving(pk)}
-                      >
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </PagedRows>
-      )}
-    </SectionCard>
-
-      <TotpSetupDialog
-        open={setupOpen}
-        onClose={() => setSetupOpen(false)}
-        onEnabled={(codes) => {
-          setSetupOpen(false);
-          void refresh();
-          if (codes.length > 0) setRecovery({ open: true, codes });
-        }}
-      />
-      <TotpDisableDialog open={disableOpen} onClose={() => setDisableOpen(false)} onDisabled={() => void refresh()} />
-      <RecoveryCodesDialog
-        open={recovery.open}
-        initialCodes={recovery.codes}
-        onClose={() => setRecovery({ open: false, codes: null })}
-      />
-      <AddPasskeyDialog open={addOpen} onClose={() => setAddOpen(false)} />
-      <ConfirmDialog
-        open={!!removing}
-        onOpenChange={(v) => !v && setRemoving(null)}
-        title={removing ? s.removePasskeyTitle(removing.name) : ''}
-        description={s.removePasskeyBody}
-        confirmLabel={s.removePasskeyConfirm}
-        cancelLabel={ui.common.actions.cancel}
-        loading={removePasskey.isPending}
-        onConfirm={() => removing && removePasskey.mutate(removing.id)}
-      />
-    </>
-  );
-}
-

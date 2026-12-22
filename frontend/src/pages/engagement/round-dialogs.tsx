@@ -1,4 +1,4 @@
-import { X, Check } from '../../components/icons';
+import { Check } from '../../components/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ui } from '@vapt/content';
@@ -134,9 +134,6 @@ export function StartCorrectionDialog({
             <Alert variant="error" title={err} />
           )}
           <DialogFooter>
-            <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
-              <X aria-hidden="true" />
-            </Button>
             <Button size="icon" aria-label={t.submit(nextLabel)} type="submit" loading={create.isPending} disabled={!source || !!draft}>
               <Check aria-hidden="true" />
             </Button>
@@ -321,9 +318,6 @@ export function StartRetestDialog({
           </div>
           {err && <Alert variant="error" title={err} />}
           <DialogFooter>
-            <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
-              <X aria-hidden="true" />
-            </Button>
             <Button size="icon" aria-label={t.submit(nextLabel)}
               type="submit"
               loading={create.isPending}

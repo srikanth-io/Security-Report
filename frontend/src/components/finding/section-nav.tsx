@@ -30,7 +30,7 @@ export function SectionNav<K extends string>({
               value={it.key}
               className={tabsVerticalTriggerClass}
             >
-              <span className={`${it.done ? 'text-state-ok' : 'text-muted-foreground'} inline-flex group-data-[state=active]:text-primary-foreground`}>
+              <span className={`${it.done ? 'text-state-ok' : 'text-muted-foreground'} inline-flex group-data-[state=active]:text-foreground`}>
                 {it.done ? <CircleCheck aria-hidden="true" className="h-4 w-4" /> : <Circle aria-hidden="true" className="h-4 w-4" />}
               </span>
               <span className="min-w-0 flex-1 truncate">{it.label}</span>

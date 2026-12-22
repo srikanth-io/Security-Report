@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Copy, X, Check } from '../icons';
+import { Copy, Check } from '../icons';
 import QRCode from 'qrcode';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
@@ -149,10 +149,7 @@ export function TotpSetupDialog({
           {t.nextBody}
         </Alert>
 
-        <DialogFooter>
-          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
-            <X aria-hidden="true" />
-          </Button>
+        <DialogFooter>
           <Button size="icon" aria-label={t.submit} disabled={!ready} loading={verify.isPending} onClick={() => verify.mutate()}>
             <Check aria-hidden="true" />
           </Button>
@@ -223,10 +220,7 @@ export function TotpDisableDialog({
             </div>
           )}
         </div>
-        <DialogFooter>
-          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
-            <X aria-hidden="true" />
-          </Button>
+        <DialogFooter>
           <Button size="icon" aria-label={t.submit}
             variant="destructive"
             disabled={code.length !== 6}

@@ -1,4 +1,4 @@
-import { X, Check } from '../../components/icons';
+import { Check } from '../../components/icons';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ui } from '@vapt/content';
@@ -142,10 +142,7 @@ export function AddFindingDialog({
             />
           </Field>
           {err && <Alert variant="error" title={err} />}
-          <DialogFooter>
-            <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
-              <X aria-hidden="true" />
-            </Button>
+          <DialogFooter>
             <Button size="icon" aria-label={t.submit} type="submit" loading={create.isPending}>
               <Check aria-hidden="true" />
             </Button>
@@ -266,10 +263,7 @@ export function FromLibraryDialog({
           )}
           {err && <Alert variant="error" title={err} />}
         </div>
-        <DialogFooter>
-          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={onClose}>
-            <X aria-hidden="true" />
-          </Button>
+        <DialogFooter>
           <Button size="icon" aria-label={t.submit(nextCode)} disabled={!selected} loading={add.isPending} onClick={() => selected && add.mutate(selected)}>
             <Check aria-hidden="true" />
           </Button>

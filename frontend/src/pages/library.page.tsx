@@ -386,9 +386,6 @@ function UseInEngagementDialog({ template, onClose }: { template: LibraryFinding
         )}
         {error && <Alert variant="error" title={d.failed}>{error}</Alert>}
         <DialogFooter>
-          <Button size="icon" aria-label={ui.common.actions.cancel} variant="outline" onClick={close} disabled={add.isPending}>
-            <X aria-hidden="true" />
-          </Button>
           <Button size="icon" aria-label={d.confirm} disabled={!engagementId} loading={add.isPending} onClick={() => add.mutate()}>
             <Check aria-hidden="true" />
           </Button>
@@ -544,15 +541,10 @@ function TemplateForm({
           actions={
             <>
               {initial && (
-                <Button size="icon" aria-label={ui.common.actions.delete} variant="ghost" onClick={() => setConfirmDelete(true)}>
+                <Button size="icon" aria-label={ui.common.actions.delete} variant="destructive" onClick={() => setConfirmDelete(true)}>
                   <Trash2 aria-hidden="true" />
                 </Button>
               )}
-              <Button size="icon" aria-label={ui.common.actions.cancel} asChild variant="outline">
-                <Link to="/library" className="no-underline">
-                  <X aria-hidden="true" />
-                </Link>
-              </Button>
               <Button
                 size="icon"
                 aria-label={e.save}

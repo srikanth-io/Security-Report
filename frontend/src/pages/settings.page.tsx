@@ -1,12 +1,14 @@
 import type { ComponentType } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { BookOpen, DatabaseBackup, History, Link2, UserRound } from '../components/icons';
+import { BookOpen, DatabaseBackup, FileText, History, Link2, ShieldCheck, UserRound } from '../components/icons';
 import { ui } from '@vapt/content';
 import { Page, PageHeader } from '../components/page';
 import { GlossarySection } from './settings/glossary';
 import { ReferencesSection } from './settings/references';
 import { AccountSection } from './settings/account';
 import { AuditSection } from './settings/audit';
+import { SecuritySection } from './settings/security';
+import { TemplatesSection } from './settings/templates';
 import { BackupSection } from './settings/backup';
 import { Tabs, TabsList, TabsTrigger, tabsVerticalTriggerClass } from '../components/ui/tabs';
 
@@ -25,6 +27,8 @@ const SECTIONS: Array<{
   { id: 'glossary', icon: BookOpen, view: GlossarySection },
   { id: 'references', icon: Link2, view: ReferencesSection },
   { id: 'account', icon: UserRound, view: AccountSection },
+  { id: 'security', icon: ShieldCheck, view: SecuritySection },
+  { id: 'templates', icon: FileText, view: TemplatesSection },
   { id: 'backup', icon: DatabaseBackup, view: BackupSection },
   { id: 'audit', icon: History, view: AuditSection },
 ];
