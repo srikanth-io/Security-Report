@@ -53,8 +53,9 @@ export function SettingsPage() {
     >
       <div className="flex flex-col gap-[22px]">
         <PageHeader size="lg" title={t.title} />
-        <div className="flex flex-wrap items-start gap-7">
-          <div className="w-full shrink-0 sm:w-[210px]">
+        <div className="flex flex-wrap items-start gap-4">
+          {/* The section list stays put below the navbar; only the section scrolls. */}
+          <div className="w-full shrink-0 sm:sticky sm:top-20 sm:z-10 sm:max-h-[calc(100dvh-6rem)] sm:w-[210px] sm:overflow-y-auto">
             <Tabs value={active.id} orientation="vertical" aria-label={t.navLabel}>
               <TabsList variant="vertical">
                 {SECTIONS.map(({ id, icon: Icon }) => (

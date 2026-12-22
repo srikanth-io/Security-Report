@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Upload, UserRound, Check, Trash2 } from '../../components/icons';
+import { Upload, UserRound, Check, Trash2, Eye } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
@@ -13,6 +13,7 @@ import { Skeleton } from '../../components/ui/misc';
 import { Textarea } from '../../components/ui/textarea';
 import { ErrorState, Field, FieldGrid } from '../../components/page';
 import { AvatarCropDialog } from '../../components/settings/avatar-crop-dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '../../components/ui/dialog';
 import { AVATAR_ALLOWED_MIME, AVATAR_MAX_BYTES } from '@vapt/shared';
 import { useSession } from '../../providers/session.provider';
 import { useToast } from '../../providers/toast.provider';
@@ -103,6 +104,7 @@ function ProfileCard() {
 
   // A picked photo waits here for cropping; the cropped square is uploaded.
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [viewOpen, setViewOpen] = useState(false);
 
   function pickPhoto(f: File) {
     const ext = f.name.toLowerCase().split('.').pop() ?? '';
@@ -144,6 +146,7 @@ function ProfileCard() {
       void qc.invalidateQueries({ queryKey: ['profile'] });
       setAvatarVersion((n) => n + 1);
       setRemoveOpen(false);
+      setViewOpen(false);
       toast.success(p.removed);
     },
     onError: (e) => {
@@ -201,14 +204,34 @@ function ProfileCard() {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar className="size-[72px] rounded-2xl bg-muted text-muted-foreground">
-            {profile.hasAvatar && (
-              <AvatarImage src={`/api/profile/getAvatar?v=${avatarVersion}`} alt={p.photoAlt} />
-            )}
-            <AvatarFallback className="bg-muted">
-              <UserRound aria-hidden="true" className="h-7 w-7" />
-            </AvatarFallback>
-          </Avatar>
+          {/* The photo is the control: with no photo, hovering shows an upload
+              icon and a click picks a file; with one, a click opens it large
+              with upload and delete (user decision 2026-12-22). */}
+          <button
+            type="button"
+            aria-label={profile.hasAvatar ? p.view : p.upload}
+            disabled={uploadAvatar.isPending}
+            onClick={() => (profile.hasAvatar ? setViewOpen(true) : fileRef.current?.click())}
+            className="group/photo relative size-[72px] shrink-0 cursor-pointer overflow-hidden rounded-2xl border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/40"
+          >
+            <Avatar className="size-full rounded-2xl bg-muted text-muted-foreground">
+              {profile.hasAvatar && (
+                <AvatarImage src={`/api/profile/getAvatar?v=${avatarVersion}`} alt={p.photoAlt} />
+              )}
+              <AvatarFallback className="bg-muted">
+                <UserRound aria-hidden="true" className="h-7 w-7" />
+              </AvatarFallback>
+            </Avatar>
+            <span
+              aria-hidden="true"
+              className={
+                "absolute inset-0 grid place-items-center rounded-2xl bg-foreground/45 text-background opacity-0 backdrop-blur-[1px] transition-opacity duration-200 group-hover/photo:opacity-100 group-focus-visible/photo:opacity-100" +
+                (uploadAvatar.isPending ? " opacity-100" : "")
+              }
+            >
+              {profile.hasAvatar ? <Eye className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
+            </span>
+          </button>
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="text-sm font-medium">{p.photo}</div>
             <span className="text-xs text-muted-foreground">{p.photoHint}</span>
@@ -225,22 +248,6 @@ function ProfileCard() {
                 e.target.value = '';
               }}
             />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="icon-sm"
-                aria-label={p.upload}
-                loading={uploadAvatar.isPending}
-                onClick={() => fileRef.current?.click()}
-              >
-                <Upload aria-hidden="true" />
-              </Button>
-              {profile.hasAvatar && (
-                <Button aria-label={p.remove} variant="ghost" size="icon-sm" onClick={() => setRemoveOpen(true)}>
-                  <Trash2 aria-hidden="true" />
-                </Button>
-              )}
-            </div>
           </div>
         </div>
 
@@ -340,6 +347,33 @@ function ProfileCard() {
         </Field>
       </div>
 
+      <Dialog open={viewOpen && profile.hasAvatar} onOpenChange={setViewOpen}>
+        <DialogContent className="max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>{p.photo}</DialogTitle>
+            <DialogDescription>{p.photoHint}</DialogDescription>
+          </DialogHeader>
+          <img
+            src={`/api/profile/getAvatar?v=${avatarVersion}`}
+            alt={p.photoAlt}
+            className="aspect-square w-full rounded-2xl bg-muted object-cover"
+          />
+          <DialogFooter>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={p.upload}
+              loading={uploadAvatar.isPending}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload aria-hidden="true" />
+            </Button>
+            <Button variant="destructive" size="icon" aria-label={p.remove} onClick={() => setRemoveOpen(true)}>
+              <Trash2 aria-hidden="true" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <AvatarCropDialog
         file={cropFile}
         saving={uploadAvatar.isPending}
