@@ -1,6 +1,6 @@
 # Postgres for the VAPT Report Manager (local dev and production).
 #   docker compose up -d                        start the database only (dev)
-#   docker compose --profile prod up -d --build  start db + api + web (production)
+#   docker compose --profile prod up -d --build  start db + api + web + tunnel (production)
 #   docker compose down                          stop (data is kept in the named volume)
 #   docker compose down -v                       stop AND delete all data (irreversible)
 name: supabase
@@ -25,7 +25,7 @@ services:
       retries: 20
 
   # Production only. Build context is the folder that holds app/backend and app/frontend
-  # (the deploy workflow creates it). Nothing is published to the host except web.
+  # (the deploy workflow creates it). Nothing is published to the host: the site is reached through the tunnel.
   api:
     profiles: ["prod"]
     build:
@@ -54,20 +54,25 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+    # Not published to the host: only cloudflared reaches it.
+    expose:
+      - "80"
+
+  # Cloudflare Tunnel: an outbound connection from this PC to Cloudflare, so the
+  # site is reachable on the public host name without opening a router port.
+  # The tunnel's public hostname (SITE_HOST) points at http://web:80.
+  tunnel:
+    profiles: ["prod"]
+    image: cloudflare/cloudflared:latest
+    container_name: vapt-tunnel
+    restart: unless-stopped
+    depends_on:
+      - web
+    command: tunnel --no-autoupdate run
     environment:
-      SITE_HOST: ${SITE_HOST:-}
-      ACME_EMAIL: ${ACME_EMAIL:-}
-      CF_API_TOKEN: ${CF_API_TOKEN:-}
-    ports:
-      # Bound to the Tailscale address only, so only your tailnet devices can connect.
-      - "${TAILSCALE_IP:-127.0.0.1}:443:443"
-    volumes:
-      - caddy_data:/data
-      - caddy_config:/config
+      TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:-}
 
 volumes:
   vapt_pgdata:
     # Same volume as before the rename, so the existing data is kept.
     name: vapt_vapt_pgdata
-  caddy_data:
-  caddy_config:

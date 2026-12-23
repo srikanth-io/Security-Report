@@ -1,7 +1,6 @@
-import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { ApplyChecklist, SaveChecklistTemplate } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
-import { BUILTIN_TEMPLATES } from './checklist.seed';
 
 const CODE_MAX = 40;
 
@@ -15,35 +14,15 @@ const CODE_MAX = 40;
 export class ChecklistService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  private async seed() {
-    // Every company gets its own copy of the built-in checklists.
-    if ((await this.prisma.checklistTemplate.count({ where: { builtIn: true } })) >= BUILTIN_TEMPLATES.length) return;
-    for (const t of BUILTIN_TEMPLATES) {
-      const exists = await this.prisma.checklistTemplate.findFirst({ where: { name: t.name }, select: { id: true } });
-      if (exists) continue;
-      await this.prisma.checklistTemplate.create({
-        data: {
-          name: t.name,
-          framework: t.framework,
-          description: t.description,
-          builtIn: true,
-          items: { create: t.items.map((it, order) => ({ ...it, order })) },
-        },
-      });
-    }
-  }
-
   async list() {
-    await this.seed();
     const rows = await this.prisma.checklistTemplate.findMany({
-      orderBy: [{ builtIn: 'desc' }, { name: 'asc' }],
+      orderBy: { name: 'asc' },
       include: { _count: { select: { items: true } } },
     });
     return rows.map(({ _count, ...t }) => ({ ...t, itemCount: _count.items }));
   }
 
   async get(id: string) {
-    await this.seed();
     const t = await this.prisma.checklistTemplate.findUnique({
       where: { id },
       include: { items: { orderBy: { order: 'asc' } } },
@@ -71,8 +50,7 @@ export class ChecklistService {
   }
 
   async update(id: string, input: SaveChecklistTemplate) {
-    const t = await this.get(id);
-    if (t.builtIn) throw new ForbiddenException('CHECKLIST_BUILTIN_READONLY');
+    await this.get(id);
     this.assertUniqueCodes(input);
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -113,8 +91,7 @@ export class ChecklistService {
   }
 
   async remove(id: string) {
-    const t = await this.get(id);
-    if (t.builtIn) throw new ForbiddenException('CHECKLIST_BUILTIN_READONLY');
+    await this.get(id);
     await this.prisma.checklistTemplate.delete({ where: { id } });
   }
 

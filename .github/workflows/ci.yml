@@ -1,0 +1,81 @@
+name: Checks (backend)
+
+# Runs on every push and pull request: a failing step marks the commit red in
+# GitHub with the error, so it can be fixed before it reaches the server.
+# The deploy workflow runs these same checks first and stops if they fail.
+on:
+  push:
+    branches: [backend]
+  pull_request:
+    branches: [backend, main]
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Throwaway password for the CI-only database below; not a secret.
+  CI_DB_PASSWORD: ci-only
+
+jobs:
+  checks:
+    name: Type-check, lint, build, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # Throwaway database for migrations and the company-isolation test.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: vapt_ci
+          POSTGRES_USER: vapt
+          POSTGRES_PASSWORD: ci-only # same as CI_DB_PASSWORD above (services cannot read env)
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vapt -d vapt_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Point the API at the CI database
+        run: printf 'DATABASE_URL=postgresql://%s:%s@%s/vapt_ci?schema=public\n' vapt "$CI_DB_PASSWORD" localhost:5432 >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        # --ignore-scripts skips the git-hook 'prepare' script; Prisma is generated below.
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Generate the Prisma client
+        run: |
+          pnpm rebuild prisma @prisma/engines
+          pnpm --filter @vapt/api exec prisma generate --schema prisma/schema.prisma
+
+      - name: Lint
+        run: pnpm exec eslint backend/src packages --ext .ts,.tsx --max-warnings=0
+
+      - name: Type-check and build every package
+        run: pnpm -r build
+
+      - name: Unit tests (CVSS, shared rules)
+        run: pnpm --filter @vapt/shared test
+
+      - name: Apply database migrations
+        run: pnpm --filter @vapt/api exec prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Company isolation test
+        run: pnpm --filter @vapt/api test:isolation
+
+      - name: Dependency audit (high and critical)
+        run: pnpm audit --prod --audit-level high

@@ -1,24 +1,28 @@
-# Private deployment (Tailscale only)
+# Server deployment (Docker + Cloudflare Tunnel)
 
-Runs on the deploy PC with Docker Desktop and Tailscale. The app is reachable only from devices on your tailnet.
+One Docker stack on the server PC builds and hosts everything: Postgres (`db`), the API (`api`), the web app behind Caddy (`web`) and a Cloudflare Tunnel (`tunnel`). The tunnel makes an outbound connection to Cloudflare, so the site is reachable online on your domain over HTTPS without opening any router port; nothing in the stack is published on the PC's network. The web app and the API share the one host name: `https://<domain>/` serves the app and `https://<domain>/api/` the API.
 
-## One-time setup on the PC
-1. Install Docker Desktop, Git and Tailscale. Keep the PC awake (Power settings: never sleep when plugged in).
-2. Run `tailscale ip -4` and note the `100.x.y.z` address.
-3. In GitHub: Settings > Actions > Runners > New self-hosted runner (Windows). Follow its steps, then run it as a service with the labels `vapt-deploy`.
-4. Add these repository secrets (Settings > Secrets and variables > Actions):
-   - `POSTGRES_PASSWORD`, `DATA_DIR` (for example `D:/Security Report Manager/Database`)
-   - `SITE_HOST` (your domain, for example `www.securityreport.io`), `ACME_EMAIL`
-   - `CF_API_TOKEN` (Cloudflare token with Zone.DNS Edit for the domain)
-   - `TAILSCALE_IP` (the `100.x.y.z` address from step 2)
-5. DNS: in Cloudflare, add an `A` record for the domain pointing to the `100.x.y.z` address (DNS only, not proxied). The name is public, but only tailnet devices can reach that address.
+## One-time setup
+1. On the server PC install Docker Desktop and Git, and keep the PC awake (Power settings: never sleep when plugged in).
+2. Domain: add it to a Cloudflare account (free plan is enough) and point its name servers at Cloudflare.
+3. Tunnel: Cloudflare dashboard > Zero Trust > Networks > Tunnels > Create a tunnel (type Cloudflared). Copy the token from its install command. Under Public Hostnames add your host name (for example `report.example.com`) with service `HTTP` and URL `web:80`.
+4. GitHub runner: Settings > Actions > Runners > New self-hosted runner (Windows) on the server PC. Follow its steps, then run it as a service with the label `vapt-deploy`.
+5. Repository secrets (Settings > Secrets and variables > Actions > Secrets):
+   - `POSTGRES_PASSWORD`: a long random password for the database
+   - `DATA_DIR`: folder for backups on the PC, for example `D:/Security Report Manager/Database`
+   - `SITE_HOST`: the public host name from step 3 (passkeys are tied to it)
+   - `CF_TUNNEL_TOKEN`: the tunnel token from step 3
+6. Repository variable (same page > Variables): `DEPLOY_ENABLED` = `true`. Until it is set, pushes only run the checks.
+7. Recommended, because the site is now public: in Cloudflare Zero Trust > Access, add an application for the host name so only your people can reach the sign-in page (email one-time code or your identity provider). The app's own sign-in, two-factor and lockout stay on behind it.
 
-## Deploy
-Push to the `backend` branch, or run the "Deploy to private host" workflow manually. Frontend changes are deployed with the same run, because the workflow checks out the `frontend` branch.
+## Checks and deploy
+- **Checks** (`.github/workflows/ci.yml` on each branch) run on every push and pull request on GitHub's machines: lint, type-check and build every package, unit tests, database migrations and the company isolation test (backend), and a dependency audit. A red check shows the failing step and its error on the commit.
+- **Deploy** (`.github/workflows/deploy.yml`) runs after a push to `backend`, or after the frontend checks pass on a push to `frontend`, or by hand (Actions > Deploy > Run workflow). It runs the backend checks first and stops if they fail, then on the server PC checks out both branches, runs `docker compose --profile prod up -d --build` and waits for `https://<SITE_HOST>/api/auth/getSignupStatus` to answer through the tunnel.
+- The first visit to the site opens first-run setup: create the owner account there straight after the first deploy.
 
 ## Local
 - `docker compose up -d` starts only Postgres for development.
-- `docker compose --profile prod up -d --build` runs the whole stack by hand, using a `.env` file (see `env.example`).
+- `docker compose --profile prod up -d --build` runs the whole stack by hand from a folder holding both checkouts as `backend/` and `frontend/`, using a `.env` file (see `env.example`).
 
 ## Backups
 Settings > Backup writes an encrypted archive of the whole database, every company included, to `DATA_DIR/backups` on the deploy PC. Copy archives to another machine: a backup on the same disk does not survive the disk. Automatic backups need Windows and do not run in the container, so take them by hand.

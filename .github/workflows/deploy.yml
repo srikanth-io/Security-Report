@@ -1,21 +1,29 @@
-name: Deploy to private host
+name: Deploy
 
-# Runs on the self-hosted runner installed on the deploy PC (see deploy/README.md).
-# The PC is only reachable through Tailscale, so no inbound port is opened.
+# Builds and starts the whole stack (Postgres, API, web, Cloudflare Tunnel) on
+# the self-hosted runner installed on the server PC (see deploy/README.md).
+# Runs after every push to `backend` (the frontend branch's checks start it
+# too), only when the checks pass, and only once the repository variable
+# DEPLOY_ENABLED is `true` (set it after the runner, domain and tunnel exist).
 on:
   push:
     branches: [backend]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-private-host
+  group: deploy-server
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  checks:
+    if: vars.DEPLOY_ENABLED == 'true'
+    uses: ./.github/workflows/ci.yml
+
   deploy:
+    needs: checks
     runs-on: [self-hosted, windows, vapt-deploy]
     timeout-minutes: 60
     steps:
@@ -37,22 +45,20 @@ jobs:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           DATA_DIR: ${{ secrets.DATA_DIR }}
           SITE_HOST: ${{ secrets.SITE_HOST }}
-          ACME_EMAIL: ${{ secrets.ACME_EMAIL }}
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          TAILSCALE_IP: ${{ secrets.TAILSCALE_IP }}
+          CF_TUNNEL_TOKEN: ${{ secrets.CF_TUNNEL_TOKEN }}
         run: |
           umask 077
           : > app/backend/.env
-          for k in POSTGRES_PASSWORD DATA_DIR SITE_HOST ACME_EMAIL CF_API_TOKEN TAILSCALE_IP; do
+          for k in POSTGRES_PASSWORD DATA_DIR SITE_HOST CF_TUNNEL_TOKEN; do
             printf '%s=%s\n' "$k" "${!k}" >> app/backend/.env
           done
 
       - name: Build and start the production stack
         shell: bash
         working-directory: app/backend
-        run: docker compose --profile prod up -d --build
+        run: docker compose --profile prod up -d --build --remove-orphans
 
-      - name: Wait for the site to answer
+      - name: Wait for the site to answer through the tunnel
         shell: bash
         env:
           SITE_HOST: ${{ secrets.SITE_HOST }}
@@ -65,6 +71,7 @@ jobs:
             sleep 5
           done
           echo "Site did not respond in time."
+          docker compose -f app/backend/docker-compose.yml --profile prod logs --tail 80 api web tunnel || true
           exit 1
 
       - name: Remove the .env file

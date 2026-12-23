@@ -1,12 +1,20 @@
+# Web container: serves the built frontend and proxies /api to the API.
+# It is not published to the host. Public traffic arrives only through the
+# Cloudflare Tunnel (the cloudflared container), which terminates HTTPS at
+# Cloudflare and forwards plain HTTP to web:80 inside the Docker network.
 {
-	email {$ACME_EMAIL}
+	auto_https off
+	admin off
+	servers {
+		# cloudflared is the only client of this server: trust it, and take the
+		# visitor's address from the header Cloudflare sets (sign-in lockout and
+		# rate limits work per visitor, not per tunnel).
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
 }
 
-{$SITE_HOST} {
-	tls {
-		dns cloudflare {env.CF_API_TOKEN}
-	}
-
+:80 {
 	encode zstd gzip
 
 	header {
@@ -18,7 +26,11 @@
 	}
 
 	handle /api/* {
-		reverse_proxy api:3001
+		reverse_proxy api:3001 {
+			# The API trusts one proxy hop (TRUST_PROXY=1): give it the visitor's address.
+			header_up X-Forwarded-For {client_ip}
+			header_up X-Forwarded-Proto https
+		}
 	}
 
 	handle {

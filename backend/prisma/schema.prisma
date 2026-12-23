@@ -666,7 +666,6 @@ model ChecklistTemplate {
   name        String
   framework   String
   description String?
-  builtIn     Boolean         @default(false)
   items       ChecklistItem[]
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt

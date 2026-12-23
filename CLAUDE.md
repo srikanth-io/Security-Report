@@ -18,7 +18,7 @@ Treat the two `.docx` specs as the source of truth for behaviour, the report `.h
 A **private, self-hosted** tool for penetration testers, on one PC or on a private server for several companies. It turns a VAPT engagement into structured data and generates the initial report and every retest report from that data.
 
 - Not a scanner, not an exploit tool — it records and reports what the tester found.
-- Local use binds to `127.0.0.1`; a private server is reached through Caddy only (`deploy/`).
+- Local use binds to `127.0.0.1`. The server is one Docker stack (backend `deploy/`, `docker-compose.yml --profile prod`: db, api, web/Caddy, cloudflared) reached online only through a Cloudflare Tunnel on one host name (`/` app, `/api` API); no port is published (user decision 2026-12-23, replacing the Tailscale-only setup). GitHub Actions: `ci.yml` checks on every push/PR of both branches; `deploy.yml` (backend branch, self-hosted runner `vapt-deploy`) runs once `DEPLOY_ENABLED` is true.
 - Several companies can share one instance, each with its own people and data (user decision 2026-12-22). Two roles, owner and member. No review workflow, no billing, no open sign-up.
 
 ### Why it exists
