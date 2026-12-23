@@ -41,7 +41,17 @@ jobs:
           --health-cmd "pg_isready -U vapt -d vapt_ci"
           --health-interval 5s --health-timeout 3s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses SHA-256 commit ids, which actions/checkout cannot
+      # fetch; plain git can.
+      - name: Check out the pushed commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" fetch -q --depth 1 "https://github.com/${{ github.repository }}.git" "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
 
       - name: Point the API at the CI database
         run: printf 'DATABASE_URL=postgresql://%s:%s@%s/vapt_ci?schema=public\n' vapt "$CI_DB_PASSWORD" localhost:5432 >> "$GITHUB_ENV"

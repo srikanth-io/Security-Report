@@ -27,17 +27,35 @@ jobs:
     runs-on: [self-hosted, windows, vapt-deploy]
     timeout-minutes: 60
     steps:
-      - name: Checkout backend branch
-        uses: actions/checkout@v4
-        with:
-          ref: backend
-          path: app/backend
+      - name: Start from a clean app folder
+        shell: bash
+        run: rm -rf app && mkdir app
 
-      - name: Checkout frontend branch
-        uses: actions/checkout@v4
-        with:
-          ref: frontend
-          path: app/frontend
+      # The repository uses SHA-256 commit ids, which actions/checkout cannot
+      # fetch; plain git can.
+      - name: Check out app/backend
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 "app/backend"
+          cd "app/backend"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" fetch -q --depth 1 "https://github.com/${{ github.repository }}.git" "refs/heads/backend"
+          git checkout -q FETCH_HEAD
+
+      # The repository uses SHA-256 commit ids, which actions/checkout cannot
+      # fetch; plain git can.
+      - name: Check out app/frontend
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 "app/frontend"
+          cd "app/frontend"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" fetch -q --depth 1 "https://github.com/${{ github.repository }}.git" "refs/heads/frontend"
+          git checkout -q FETCH_HEAD
 
       - name: Write production .env (from GitHub secrets)
         shell: bash
