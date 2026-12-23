@@ -37,12 +37,21 @@ export class ReportService {
    * draft round (else the latest round). Null when there is no round yet.
    */
   async renderTemplatePreview(): Promise<string | null> {
+    const vm = await this.templatePreviewModel();
+    return vm ? renderReportHtml(vm, { fontCss: reportFontCss() }) : null;
+  }
+
+  /** The same template preview printed as a PDF, for Settings → Report templates → Download. */
+  async renderTemplatePreviewPdf(): Promise<Buffer | null> {
+    const vm = await this.templatePreviewModel();
+    return vm ? this.renderer.renderTwoPass(vm) : null;
+  }
+
+  private async templatePreviewModel() {
     const round =
       (await this.prisma.round.findFirst({ where: { status: 'draft' }, orderBy: { reportDate: 'desc' }, select: { id: true } })) ??
       (await this.prisma.round.findFirst({ orderBy: { reportDate: 'desc' }, select: { id: true } }));
-    if (!round) return null;
-    const vm = await this.loader.load(round.id);
-    return vm ? renderReportHtml(vm, { fontCss: reportFontCss() }) : null;
+    return round ? this.loader.load(round.id) : null;
   }
 
   /** Current value of every narrative count token, for the narrative editor. */

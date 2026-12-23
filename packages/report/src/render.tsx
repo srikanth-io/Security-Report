@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReportViewModel } from '@vapt/shared';
-import { SwiftAntReport, swiftantHeader, swiftantFooter } from './components/swiftant/SwiftAntReport';
+import { SwiftAntReport, swiftantPageCss } from './components/swiftant/SwiftAntReport';
 import { SWIFTANT_CSS } from './components/swiftant/styles';
 
 export interface RenderOptions {
@@ -9,23 +9,18 @@ export interface RenderOptions {
   fontCss?: string; // @font-face rules (data: URLs) for a font the machine lacks
 }
 
-/** Print settings: the report's pages flow on Letter paper with a running header and footer. */
+/**
+ * Print settings. Page size, margins and the running header and footer are
+ * set by the document's @page rules, so the cover and back cover can print
+ * full-bleed without them.
+ */
 export interface FlowPrint {
-  width: string;
-  height: string;
-  margin: { top: string; right: string; bottom: string; left: string };
-  headerTemplate: string;
-  footerTemplate: string;
+  preferCSSPageSize: true;
+  displayHeaderFooter: false;
 }
 
-export function flowPrint(vm: ReportViewModel, opts: RenderOptions = {}): FlowPrint {
-  return {
-    width: '8.5in',
-    height: '11in',
-    margin: { top: '0.75in', right: '0.73in', bottom: '0.695in', left: '0.778in' },
-    headerTemplate: `<style>${opts.fontCss ?? ''}</style>${renderToStaticMarkup(swiftantHeader(vm))}`,
-    footerTemplate: renderToStaticMarkup(swiftantFooter(vm)),
-  };
+export function flowPrint(): FlowPrint {
+  return { preferCSSPageSize: true, displayHeaderFooter: false };
 }
 
 /**
@@ -43,7 +38,7 @@ export function renderReportHtml(vm: ReportViewModel, opts: RenderOptions = {}):
 <head>
 <meta charset="utf-8">
 <title>${escape(vm.engagement.title)} · ${escape(vm.round.label)}</title>
-<style>${opts.fontCss ?? ''}${SWIFTANT_CSS}</style>
+<style>${opts.fontCss ?? ''}${SWIFTANT_CSS}${swiftantPageCss(vm)}</style>
 </head>
 <body>
 ${body}

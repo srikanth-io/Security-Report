@@ -59,12 +59,12 @@ export class ReportRenderer implements OnModuleDestroy {
     const page = await context.newPage();
     try {
       const fontCss = reportFontCss();
-      const flow = flowPrint(vm, { fontCss });
+      const flow = flowPrint();
       // Pages flow, so page numbers only exist in the printed PDF: print,
       // read where each heading landed, fill the contents page, print again.
       const print = async (tocPages?: Record<string, number>) => {
         await page.setContent(renderReportHtml(vm, { tocPages, fontCss }), { waitUntil: 'load' });
-        return page.pdf({ ...flow, printBackground: true, displayHeaderFooter: true });
+        return page.pdf({ ...flow, printBackground: true });
       };
       return await print(pdfAnchorPages(await print()));
     } finally {

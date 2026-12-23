@@ -24,6 +24,9 @@ function longDate(iso: string): string {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+/** An assessment window; one date when it starts and ends on the same day. */
+const span = (from: string, to: string) => (!from ? '' : !to || to === from ? longDate(from) : `${longDate(from)} - ${longDate(to)}`);
+
 function sevClass(s: Severity): string {
   return s === 'Informational' ? 'k-info' : `k-${s.toLowerCase()}`;
 }
@@ -79,7 +82,8 @@ function Bullets({ items }: { items: string[] }) {
 
 function Grid({ head, widths, long, children }: { head: string[]; widths?: (string | undefined)[]; long?: boolean; children: React.ReactNode }) {
   return (
-    <div className={long ? 'tw long' : 'tw'}>
+    // A table taller than about half a page may break across pages; a short one stays whole.
+    <div className={long || React.Children.count(children) > 10 ? 'tw long' : 'tw'}>
       <table>
         <thead>
           <tr>{head.map((h, i) => <th key={h} scope="col" style={{ width: widths?.[i] }}>{h}</th>)}</tr>
@@ -242,25 +246,31 @@ function FooterBar({ vm, pages }: { vm: ReportViewModel; pages?: React.ReactNode
   );
 }
 
-const RESET = '#header,#footer{padding:0 !important}';
-const slot = (edge: React.CSSProperties): React.CSSProperties => ({ position: 'absolute', left: '56pt', right: '56pt', ...edge });
+/** A CSS string literal: quotes, backslashes and "<" escaped, so text cannot leave the string or the style element. */
+const cssText = (text: string, max = 0) => {
+  const t = text.replace(/[ \t\r\n]+/g, ' ');
+  const cut = max && t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+  return `"${cut.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/</g, '\\3C ')}"`;
+};
 
-export function swiftantHeader(vm: ReportViewModel) {
-  return (
-    <>
-      <style>{RESET}</style>
-      <div style={slot({ top: '22pt' })}><HeaderBar vm={vm} /></div>
-    </>
-  );
-}
-
-export function swiftantFooter(vm: ReportViewModel) {
-  const num = (cls: string) => <b className={cls} style={{ color: NAVY }} />;
-  return (
-    <div style={slot({ bottom: '22pt' })}>
-      <FooterBar vm={vm} pages={<span>{`${T.page} `}{num('pageNumber')}{` ${T.of} `}{num('totalPages')}</span>} />
-    </div>
-  );
+/**
+ * The printed page: Letter, with the running header and footer drawn in the
+ * page margins. The cover and back cover are full-bleed pages without them.
+ */
+export function swiftantPageCss(vm: ReportViewModel): string {
+  const box = `font-family:${FONT};font-size:7pt;line-height:1.2;color:${SLATE};`;
+  const top = `${box}vertical-align:bottom;padding-bottom:7pt;margin-bottom:13pt;border-bottom:.6pt solid #cfdceb;white-space:nowrap;`;
+  const bottom = `${box}vertical-align:top;padding-top:7pt;margin-top:12pt;border-top:.6pt solid #cfdceb;white-space:nowrap;`;
+  const none = '@top-left{content:none}@top-center{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}';
+  return `@page{size:8.5in 11in;margin:.8in .75in .78in .75in;
+@top-left{content:${cssText(T.brand)};${top}font-weight:700;letter-spacing:.9pt;color:${NAVY};width:22%}
+@top-center{content:${cssText(targetLine(vm), 64)};${top}}
+@top-right{content:${cssText(`${vm.round.label}\u00a0\u00a0·\u00a0\u00a0${longDate(vm.round.reportDate)}`)};${top}font-weight:700;color:${NAVY};width:22%}
+@bottom-left{content:${cssText(vm.classification.toUpperCase())};${bottom}font-weight:700;letter-spacing:.9pt;color:#b84a4a;width:22%}
+@bottom-center{content:${cssText(T.footerNotice)};${bottom}font-style:italic}
+@bottom-right{content:${cssText(`${T.page}\u00a0`)} counter(page) ${cssText(`\u00a0${T.of}\u00a0`)} counter(pages);${bottom}color:${NAVY};width:22%}}
+@page :first{margin:0;${none}}
+@page bleed{margin:0;${none}}`;
 }
 
 /** One chapter: starts on a new page in print, one sheet on screen. */
@@ -304,12 +314,13 @@ export function SwiftAntReport({ vm, tocPages }: { vm: ReportViewModel; tocPages
         <Scope {...ctx} />
         <RiskFramework {...ctx} />
         <Summary {...ctx} />
-        <H2 id="detail" next />
       </Sheet>
-      {vm.findings.map((f) => <Finding key={f.code} f={f} {...ctx} />)}
+      {/* The Detailed Findings heading opens the first finding's page, so it is never left alone at the foot of the summary. */}
+      {vm.findings.map((f, i) => <Finding key={f.code} f={f} {...ctx} first={i === 0} />)}
       <Closing {...ctx} />
       <AppendixA {...ctx} />
       <AppendixBCD {...ctx} />
+      <BackCover vm={vm} />
     </>
   );
 }
@@ -323,27 +334,92 @@ interface Ctx {
   figures: Figure[];
 }
 
+/** Concentric arcs that echo the logo's swoosh: decoration on the cover and back cover. */
+function Arcs({ className, stroke, accent }: { className: string; stroke: string; accent: string }) {
+  const radii = [70, 120, 170, 220, 270, 320];
+  return (
+    <svg className={className} viewBox="0 0 340 340" aria-hidden="true">
+      {radii.map((r, i) => (
+        <circle key={r} cx="340" cy="0" r={r} fill="none" stroke={i === 2 ? accent : stroke} strokeWidth={i === 2 ? 2.2 : 1} />
+      ))}
+      <circle cx="340" cy="0" r="40" fill={stroke} />
+    </svg>
+  );
+}
+
+/** Long target names step down in size so the cover never spills onto a second page. */
+const fitSize = (text: string, sizes: [number, number][], base: number) => sizes.find(([len]) => text.length > len)?.[1] ?? base;
+
 function Cover({ vm }: { vm: ReportViewModel }) {
   const e = vm.engagement;
-  const line = [
-    e.platformOperator ? fill(T.coverOperator, { operator: e.platformOperator }) : '',
-    vm.round.label,
-    e.clientReference ? fill(T.coverReference, { reference: e.clientReference }) : '',
-  ].filter(Boolean).join(' - ');
+  const D = T.docControl;
+  const sub = [e.platformOperator ? fill(T.coverOperator, { operator: e.platformOperator }) : '', e.environment].filter(Boolean).join('  ·  ');
+  const meta: [string, string][] = [
+    [D.client, e.clientName],
+    [D.version, vm.round.label],
+    [D.date, longDate(vm.round.reportDate)],
+    [D.window, span(e.windowStart, e.windowEnd)],
+    [T.coverReferenceLabel, e.clientReference ?? ''],
+    [D.preparedBy, e.preparedBy ?? ''],
+  ];
   return (
-    <Sheet vm={vm} name="cover">
-      <div className="cover">
-        <img className="logo" src={SWIFTANT_LOGO} alt={T.logoAlt} />
-        <h1>
-          {T.coverTitle.map((l) => <span key={l}>{l}</span>)}
-          <span className="accent">{T.coverTitleAccent}</span>
-        </h1>
-        <div className="rule" />
-        <div className="c1">{e.targetName}</div>
-        <div className="c2">{T.coverSubtitle}</div>
-        <div className="c3">{line}</div>
+    <section className="page bleed cover-page" data-page="cover">
+      <div className="cv">
+        <Arcs className="cv-art" stroke="#e6eef8" accent="#8eb8e1" />
+        <img className="cv-logo" src={SWIFTANT_LOGO} alt={T.logoAlt} />
+        <div className="cv-main">
+          <div className="cv-eyebrow">{T.coverEyebrow}</div>
+          <h1>
+            {T.coverTitle.map((l) => <span key={l}>{l}</span>)}
+            <span className="accent">{T.coverTitleAccent}</span>
+          </h1>
+          <div className="cv-rule" />
+          <div className="cv-target" style={{ fontSize: `${fitSize(e.targetName, [[90, 14], [60, 16]], 19)}pt` }}>{e.targetName}</div>
+          {sub ? <div className="cv-sub">{sub}</div> : null}
+        </div>
+        <div className="cv-panel">
+          <div className="cv-grid">
+            {meta.filter(([, v]) => v).map(([k, v]) => <div key={k}><i>{k}</i><b>{v}</b></div>)}
+          </div>
+          <div className="cv-foot">
+            <b>{vm.classification.toUpperCase()}</b>
+            <span>{T.footerNotice}</span>
+          </div>
+        </div>
       </div>
-    </Sheet>
+    </section>
+  );
+}
+
+function BackCover({ vm }: { vm: ReportViewModel }) {
+  const e = vm.engagement;
+  const D = T.docControl;
+  const title = /vapt|report/i.test(e.title) ? e.title : fill(D.titleValue, { title: e.title });
+  const meta: [string, string][] = [
+    [D.version, vm.round.label],
+    [D.date, longDate(vm.round.reportDate)],
+    [T.coverReferenceLabel, e.clientReference ?? ''],
+    [D.classification, vm.classification.toUpperCase()],
+  ];
+  return (
+    <section className="page bleed back-page" data-page="back">
+      <div className="bk">
+        <Arcs className="bk-art" stroke="#16365e" accent="#3d6fa6" />
+        <div className="bk-logo"><img src={SWIFTANT_LOGO} alt={T.logoAlt} /></div>
+        <div className="bk-main">
+          <div className="bk-eyebrow">{T.backEyebrow}</div>
+          <div className="bk-title" style={{ fontSize: `${fitSize(title, [[90, 16], [55, 19]], 23)}pt` }}>{title}</div>
+          <p>{vm.reportText?.distribution ?? T.distribution}</p>
+        </div>
+        <div className="bk-meta">
+          {meta.filter(([, v]) => v).map(([k, v]) => <div key={k}><i>{k}</i><b>{v}</b></div>)}
+        </div>
+        <div className="bk-foot">
+          <span>{e.preparedBy ? fill(T.backPrepared, { by: e.preparedBy }) : T.brand}</span>
+          <span>{T.footerNotice}</span>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -370,7 +446,7 @@ function DocumentControl({ vm, H2 }: Ctx) {
           [D.operator, e.platformOperator],
           [D.preparedBy, e.preparedBy],
           [D.build, vm.round.testedAppVersion],
-          [D.window, `${longDate(e.windowStart)} - ${longDate(e.windowEnd)}`],
+          [D.window, span(e.windowStart, e.windowEnd)],
           [D.target, isProd ? '' : fill(D.targetNonProd, { environment: e.environment })],
           [D.testCases, e.testCasesExecuted > 0 ? fill(D.testCasesValue, { count: e.testCasesExecuted, phases: e.phaseCount }) : ''],
           [D.findings, live.count > 0 ? fill(D.findingsValue, live) : ''],
@@ -379,6 +455,7 @@ function DocumentControl({ vm, H2 }: Ctx) {
           [D.frameworks, e.frameworks.join(' - ')],
           [D.classification, vm.classification.toUpperCase()],
         ]}
+        meta
       />
       {history.length > 1 ? (
         <>
@@ -530,7 +607,7 @@ function Summary({ vm, H2 }: Ctx) {
       {vm.findings.length ? (
         <>
           <p className="small">{T.summaryOrder}</p>
-          <Grid head={T.summaryHead} widths={['10%', '18%', '8%', undefined, '10%', '18%']} long>
+          <Grid head={T.summaryHead} widths={['13%', '13%', '8%', undefined, '9%', '17%']} long>
             {vm.findings.map((f) => (
               <tr key={f.code}>
                 <td className="nw"><a href={`#${findingId(f.code)}`}>{f.code}</a></td>
@@ -557,7 +634,7 @@ function Command({ text }: { text: string }) {
   );
 }
 
-function Finding({ f, vm, figures }: Ctx & { f: FindingVM }) {
+function Finding({ f, vm, figures, H2, first }: Ctx & { f: FindingVM; first?: boolean }) {
   const L = T.finding;
   const v = verdict(f.status);
   const headClass = f.status === 'Closed' ? 'k-pass' : sevClass(f.severity);
@@ -567,8 +644,9 @@ function Finding({ f, vm, figures }: Ctx & { f: FindingVM }) {
   const results = ([[L.expected, f.expectedResult], [L.actual, f.actualResult]] as [string, string | undefined][]).filter(([, x]) => x);
   return (
     <Sheet vm={vm} name="finding">
+      {first ? <H2 id="detail" /> : null}
       <div id={findingId(f.code)} className={`fhead ${headClass}`}>
-        <div className="fbanner"><b>{f.code}</b>{`  -  ${f.title}`}</div>
+        <div className="fbanner"><span className="fid">{f.code}</span><span className="ft">{f.title}</span></div>
         <div className="fsub">
           <span className="pill">{f.severity.toUpperCase()}</span>{' '}
           <b>{score}</b>
@@ -579,11 +657,7 @@ function Finding({ f, vm, figures }: Ctx & { f: FindingVM }) {
       <KeyValues
         meta
         rows={[
-          [L.id, f.code],
-          [L.score, score],
-          [L.vector, f.cvssVector],
           [L.status, <><span className={`mark ${v.cls}`}>{v.mark}</span>{f.status.toUpperCase()}</>],
-          [L.owasp, f.owaspTop10],
           [L.owaspApi, f.owaspApi],
           [L.cwe, f.cweIds?.join(', ')],
           [L.asset, f.affectedAsset],

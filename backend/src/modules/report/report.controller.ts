@@ -62,6 +62,19 @@ export class ReportController {
     res.send(html.replace('</head>', '<style>body{background:#F6F6F4}</style></head>'));
   }
 
+  // The same preview printed as a PDF, downloaded from the gallery.
+  @Get('reportTemplates/downloadTemplatePdf/:template')
+  async templatePdf(@Param('template') template: string, @Res() res: Response) {
+    if (!isReportTemplate(template)) throw new BadRequestException('REPORT_TEMPLATE_UNKNOWN');
+    const pdf = await this.svc.renderTemplatePreviewPdf();
+    if (!pdf) throw new NotFoundException('ROUND_NOT_FOUND');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${template}-template.pdf"`);
+    res.setHeader('Content-Length', pdf.length);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(pdf);
+  }
+
   // ------------------------------------------------ report text
 
   @Get('reportText/getReportText')
