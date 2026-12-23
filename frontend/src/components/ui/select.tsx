@@ -55,6 +55,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     const btnRef = React.useRef<HTMLButtonElement | null>(null);
     const listRef = React.useRef<HTMLUListElement>(null);
     const listStyle = useFloating(btnRef, open, 256);
+    const { visibility, maxHeight } = listStyle;
 
     const setRefs = React.useCallback(
       (node: HTMLButtonElement | null) => {
@@ -79,7 +80,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
         currentTarget: { value: opt.value, name },
       } as unknown as React.ChangeEvent<HTMLSelectElement>);
       close();
-      btnRef.current?.focus();
+      btnRef.current?.focus({ preventScroll: true });
     };
 
     const openList = () => {
@@ -99,10 +100,16 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     }, [open, close]);
 
     React.useEffect(() => {
-      if (open && active >= 0) {
-        listRef.current?.querySelector<HTMLElement>(`[data-idx="${active}"]`)?.scrollIntoView({ block: 'nearest' });
-      }
-    }, [open, active]);
+      // Scroll the list only: scrollIntoView would move the page as well.
+      const list = listRef.current;
+      const item = open && active >= 0 ? list?.querySelector<HTMLElement>(`[data-idx="${active}"]`) : null;
+      if (!list || !item) return;
+      // Offsets, not on-screen boxes: the opening motion scales those.
+      const pad = 4;
+      if (item.offsetTop - pad < list.scrollTop) list.scrollTop = item.offsetTop - pad;
+      else if (item.offsetTop + item.offsetHeight + pad > list.scrollTop + list.clientHeight)
+        list.scrollTop = item.offsetTop + item.offsetHeight + pad - list.clientHeight;
+    }, [open, active, visibility, maxHeight]);
 
     const step = (dir: 1 | -1) => {
       if (options.length === 0) return;

@@ -6,8 +6,12 @@ import * as React from 'react';
 
 export const FLOATING_ATTR = 'data-floating-list';
 
+// Before it is placed the list must already be out of the page flow: at the end
+// of <body> it would make the page longer, and the browser would scroll to it.
+const UNPLACED: React.CSSProperties = { position: 'fixed', top: 0, left: 0, visibility: 'hidden' };
+
 export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: boolean, height: number) {
-  const [style, setStyle] = React.useState<React.CSSProperties>({});
+  const [style, setStyle] = React.useState<React.CSSProperties>(UNPLACED);
 
   React.useLayoutEffect(() => {
     if (!open) return;

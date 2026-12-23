@@ -51,7 +51,7 @@ test.describe('Phone', () => {
     for (const path of paths) {
       await page.goto(path);
       // The gallery loads its previews as they scroll into view, so its network never goes idle.
-      if (path === '/settings/templates') await expect(page.getByText('Swiss').first()).toBeVisible();
+      if (path === '/settings/templates') await expect(page.getByText('SwiftAnt Security Report').first()).toBeVisible();
       else await settle(page);
       await fits(page, path);
     }

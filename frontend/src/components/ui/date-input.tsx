@@ -79,7 +79,7 @@ export function DateInput({ id, value = '', onChange, min, max, disabled, classN
   const choose = (v: string) => {
     onChange?.({ target: { value: v } });
     setOpen(false);
-    btnRef.current?.focus();
+    btnRef.current?.focus({ preventScroll: true });
   };
 
   const selected = fromIso(value);
