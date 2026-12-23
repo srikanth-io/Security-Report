@@ -1,14 +1,15 @@
 # Web container: serves the built frontend and proxies /api to the API.
-# It is not published to the host. Public traffic arrives only through the
-# Cloudflare Tunnel (the cloudflared container), which terminates HTTPS at
-# Cloudflare and forwards plain HTTP to web:80 inside the Docker network.
+# It listens on plain HTTP and is published on the PC's 127.0.0.1 only.
+# Public traffic arrives through Tailscale Funnel (HTTPS at the machine's
+# ts.net address) or, with a domain, the Cloudflare Tunnel; both terminate
+# HTTPS and forward plain HTTP here.
 {
 	auto_https off
 	admin off
 	servers {
-		# cloudflared is the only client of this server: trust it, and take the
-		# visitor's address from the header Cloudflare sets (sign-in lockout and
-		# rate limits work per visitor, not per tunnel).
+		# Only the local tunnel (Funnel or cloudflared) connects here: trust it,
+		# and take the visitor's address from the header it sets (sign-in
+		# lockout and rate limits work per visitor, not per tunnel).
 		trusted_proxies static private_ranges
 		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
 	}
