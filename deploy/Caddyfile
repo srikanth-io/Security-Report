@@ -26,10 +26,25 @@
 	}
 
 	handle /api/* {
-		reverse_proxy api:3001 {
+		# Requests proxied by the web app on Vercel (securityreports.vercel.app)
+		# reach us from Vercel's servers, so Cf-Connecting-Ip is Vercel, not the
+		# visitor. Vercel's middleware sends the visitor's address in
+		# X-Vapt-Client-Ip together with the shared key VAPT_PROXY_KEY; only a
+		# request carrying that key (32+ characters) is trusted for it. Anyone
+		# else is keyed by the address Cloudflare saw.
+		@vercel expression `{http.request.header.X-Vapt-Proxy-Key} == "{$VAPT_PROXY_KEY}" && size("{$VAPT_PROXY_KEY}") >= 32 && {http.request.header.X-Vapt-Client-Ip} != ""`
+		reverse_proxy @vercel api:3001 {
 			# The API trusts one proxy hop (TRUST_PROXY=1): give it the visitor's address.
+			header_up X-Forwarded-For {http.request.header.X-Vapt-Client-Ip}
+			header_up X-Forwarded-Proto https
+			header_up -X-Vapt-Proxy-Key
+			header_up -X-Vapt-Client-Ip
+		}
+		reverse_proxy api:3001 {
 			header_up X-Forwarded-For {client_ip}
 			header_up X-Forwarded-Proto https
+			header_up -X-Vapt-Proxy-Key
+			header_up -X-Vapt-Client-Ip
 		}
 	}
 

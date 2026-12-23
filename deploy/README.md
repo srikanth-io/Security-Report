@@ -12,6 +12,7 @@ One Docker stack on the server PC builds and hosts everything: Postgres (`db`), 
    - `DATA_DIR`: folder for backups on the PC, for example `D:/Security Report Manager/Database`
    - `SITE_HOST`: the public host name from step 3 (passkeys are tied to it)
    - `CF_TUNNEL_TOKEN`: the tunnel token from step 3
+   - `VAPT_PROXY_KEY`: a random hex key of 32+ characters (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Put the same value in the Vercel project's environment variable `VAPT_PROXY_KEY`: the web app on Vercel sends each visitor's address with it, so sign-in lockout, rate limits, sessions and the audit log record the visitor, not Vercel. Without it every Vercel request counts as one address.
 6. Repository variable (same page > Variables): `DEPLOY_ENABLED` = `true`. Until it is set, pushes only run the checks.
 7. Recommended, because the site is now public: in Cloudflare Zero Trust > Access, add an application for the host name so only your people can reach the sign-in page (email one-time code or your identity provider). The app's own sign-in, two-factor and lockout stay on behind it.
 

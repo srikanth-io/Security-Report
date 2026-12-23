@@ -54,6 +54,10 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+    environment:
+      # Shared with the Vercel middleware: lets the web app on Vercel pass the
+      # visitor's address to the API (see deploy/Caddyfile). Hex, 32+ characters.
+      VAPT_PROXY_KEY: ${VAPT_PROXY_KEY:-}
     # Not published to the host: only cloudflared reaches it.
     expose:
       - "80"
