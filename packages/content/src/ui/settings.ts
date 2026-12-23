@@ -225,6 +225,8 @@ export const settings = {
     change: 'Change the report template in Settings',
     use: (name: string) => `Use ${name}`,
     view: (name: string) => `Preview ${name}`,
+    download: (name: string) => `Download ${name} as PDF`,
+    downloadFailed: 'Could not download the template PDF',
     saved: (name: string) => `${name} is now the report template`,
     failed: 'Could not change the report template',
     loading: 'Loading templates',
@@ -233,10 +235,10 @@ export const settings = {
     previewDescription: 'Drawn on your latest round. Nothing is saved until you choose Use.',
     frame: (name: string) => `Report preview in the ${name} template`,
     names: {
-      swiftant: 'SwiftAnt',
+      swiftant: 'SwiftAnt Security Report',
     } as Record<string, string>,
     descriptions: {
-      swiftant: 'The SwiftAnt Security report',
+      swiftant: 'SwiftAnt Security Report',
     } as Record<string, string>,
   },
   securityPage: {

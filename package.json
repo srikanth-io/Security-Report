@@ -7,7 +7,6 @@
   "scripts": {
     "dev": "pnpm --filter @vapt/web dev",
     "build": "pnpm -r build",
-    "lint": "eslint packages/report/src --ext .ts,.tsx --max-warnings=0",
     "lint:all": "eslint backend frontend packages --ext .ts,.tsx --max-warnings=0",
     "report:spike": "pnpm --filter @vapt/api report:spike",
     "security:audit": "node scripts/security-audit.mjs",

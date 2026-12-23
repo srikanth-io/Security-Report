@@ -188,31 +188,6 @@ importers:
         specifier: 5.5.4
         version: 5.5.4
 
-  packages/report:
-    dependencies:
-      '@vapt/content':
-        specifier: workspace:*
-        version: link:../content
-      '@vapt/shared':
-        specifier: workspace:*
-        version: link:../shared
-      react:
-        specifier: 18.3.1
-        version: 18.3.1
-      react-dom:
-        specifier: 18.3.1
-        version: 18.3.1(react@18.3.1)
-    devDependencies:
-      '@types/react':
-        specifier: 18.3.3
-        version: 18.3.3
-      '@types/react-dom':
-        specifier: 18.3.0
-        version: 18.3.0
-      typescript:
-        specifier: 5.5.4
-        version: 5.5.4
-
   packages/shared:
     dependencies:
       zod:

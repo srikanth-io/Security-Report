@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Eye } from '../../components/icons';
+import { Check, Download, Eye } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
@@ -24,6 +24,18 @@ const PAGE_W = 842; // the report page (794px) plus its 24px side margins
 const previewUrl = (id: string, v: number) => `/api/reportTemplates/getTemplatePreview/${id}?v=${v}`;
 const nameOf = (id: string) => t.names[id] ?? id;
 
+/** Saves a PDF the API returned through a temporary object URL. */
+function saveFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function TemplatesSection() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -46,6 +58,27 @@ export function TemplatesSection() {
     },
     onError: (e) => toast.error(t.failed, errorText(e)),
   });
+
+  // The template printed on the latest round, the same PDF the report renderer makes.
+  const download = useMutation({
+    mutationFn: (template: string) =>
+      api.get<Blob>(`/reportTemplates/downloadTemplatePdf/${encodeURIComponent(template)}`, { responseType: 'blob' }),
+    onSuccess: (blob, template) => saveFile(blob, `${template}-template.pdf`),
+    onError: (e) => toast.error(t.downloadFailed, errorText(e)),
+  });
+  const downloadButton = (id: string) => (
+    <Button
+      aria-label={t.download(nameOf(id))}
+      title={t.download(nameOf(id))}
+      variant="outline"
+      size="icon"
+      disabled={roundQ.data === false}
+      loading={download.isPending && download.variables === id}
+      onClick={() => download.mutate(id)}
+    >
+      <Download aria-hidden="true" />
+    </Button>
+  );
 
   const current = q.data?.template;
 
@@ -86,6 +119,7 @@ export function TemplatesSection() {
                       <Button aria-label={t.view(nameOf(id))} variant="outline" size="icon" onClick={() => setViewing(id)}>
                         <Eye aria-hidden="true" />
                       </Button>
+                      {downloadButton(id)}
                       {!inUse && (
                         <Button
                           aria-label={t.use(nameOf(id))}
@@ -112,13 +146,14 @@ export function TemplatesSection() {
       <Sheet open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         {viewing && (
           <SheetContent title={t.previewTitle(nameOf(viewing))} description={t.previewDescription} className="max-w-[1000px]">
-            {viewing !== current && (
-              <SheetActions>
+            <SheetActions>
+              {downloadButton(viewing)}
+              {viewing !== current && (
                 <Button aria-label={t.use(nameOf(viewing))} size="icon" loading={choose.isPending} onClick={() => choose.mutate(viewing)}>
                   <Check aria-hidden="true" />
                 </Button>
-              </SheetActions>
-            )}
+              )}
+            </SheetActions>
             {roundQ.data === false ? (
               <Muted>{t.noRound}</Muted>
             ) : (

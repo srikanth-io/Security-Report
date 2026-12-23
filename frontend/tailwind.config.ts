@@ -4,7 +4,7 @@ import animate from 'tailwindcss-animate';
 // Tokens mirror security-report-ui.html (v2, matte black). The shadcn colour
 // names are kept so primitives stay conventional; each maps onto one of the
 // reference tokens declared in src/styles/globals.css. The PDF renderer in
-// packages/report keeps its own print palette.
+// The report package (backend repo) keeps its own print palette.
 const c = (v: string) => `rgb(var(${v}) / <alpha-value>)`;
 
 export default {

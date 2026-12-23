@@ -76,7 +76,7 @@ vapt-suite/
 ```
 
 `packages/shared` is imported by both apps so a field's type and validation rule exist once.
-`packages/report` renders to a typed view model → static HTML, which the API feeds to Chromium for the PDF and the web app shows as live preview.
+`packages/report` renders to a typed view model → static HTML, which the API feeds to Chromium for the PDF and the web app shows as live preview. It lives in the backend repo only (the frontend repo's stale classic copy was deleted 2026-12-23); the web app shows the report through `GET rounds/:id/getReportHtml`, never by importing it.
 `data/` never enters Git.
 
 **Not in v1:** scanner imports (Burp/Nuclei/Nmap), ticketing integration, Word output, cloud sync.
