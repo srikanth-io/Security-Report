@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
+import { CardSlotCtx } from './action-slot';
 
 // Card (LC27). 18px radius, soft shadow in light, 1px border in dark (`.surface`).
 // Every card uses one inner padding, --card-pad (14px, `p-card`); CardHeader/CardContent keep the shadcn API so
@@ -70,6 +71,7 @@ export function SectionCard({
   // One padding for every card (--card-pad): header and content share the
   // same inset. `pad` is kept for callers but no longer changes it.
   void pad;
+  const [slot, setSlot] = React.useState<HTMLElement | null>(null);
   const padding = 'p-card';
   return (
     <Card className={cn(padding, className)}>
@@ -79,10 +81,11 @@ export function SectionCard({
             {title && <CardTitle>{title}</CardTitle>}
             {description && <CardDescription>{description}</CardDescription>}
           </div>
+          {title && <div ref={setSlot} className="flex-none empty:hidden" />}
           {action}
         </div>
       )}
-      {children}
+      <CardSlotCtx.Provider value={title ? slot : undefined}>{children}</CardSlotCtx.Provider>
     </Card>
   );
 }

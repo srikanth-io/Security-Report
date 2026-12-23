@@ -45,6 +45,7 @@ export const home = {
   dashboard: {
     viewAll: (n: number) => `View all ${n}`,
     allItems: (n: number) => plural(n, 'item', 'items'),
+    showMore: (n: number) => `Show ${n} more`,
     title: 'Dashboard',
     subtitle: 'Every engagement and where it stands.',
     stats: {
@@ -82,6 +83,7 @@ export const home = {
       empty: 'No rounds yet.',
     },
     breakdown: {
+      informational: (n: number) => `${n} informational ${n === 1 ? 'finding is' : 'findings are'} not in this chart.`,
       unit: 'live',
       allEngagements: 'All engagements',
       picker: 'Engagement',
@@ -176,6 +178,7 @@ export const home = {
       name: 'Title',
       engagement: 'Engagement',
       status: 'Status',
+      caption: 'Evidence',
     },
     engagements: {
       title: 'Engagements',
@@ -232,6 +235,20 @@ export const home = {
       shortCodePlaceholder: '3 to 5 letters',
       shortCodeHint: '2 to 8 capital letters or digits.',
       shortCodeInvalid: 'Use 2 to 8 capital letters or digits.',
+      contacts: 'Contacts',
+      contactsHint: 'Who to call about the test and who receives the report. Not printed.',
+      addContact: 'Add contact',
+      removeContact: (n: number) => `Remove contact ${n}`,
+      contactName: 'Name',
+      contactRole: 'Role',
+      contactEmail: 'Email',
+      contactPhone: 'Phone',
+      contactOf: (field: string, n: number) => `${field} of contact ${n}`,
+      contactNameRequired: 'Enter the contact’s name.',
+      contactEmailInvalid: 'Enter a valid email address.',
+      notes: 'Notes',
+      notesHint: 'Only seen here, never printed in a report.',
+      notesPlaceholder: 'Escalation path, preferred testing hours, how to send files…',
       save: 'Save client',
       saveFailed: 'The client could not be saved.',
       created: 'Client added',
@@ -256,6 +273,15 @@ export const home = {
       engagements: 'Engagements',
       live: 'Live findings',
       issued: 'Reports issued',
+    },
+    contacts: {
+      title: 'Contacts',
+      description: 'Who to call about the test and who receives the report.',
+      empty: 'No contacts yet. Use Edit to add one.',
+    },
+    notes: {
+      title: 'Notes',
+      description: 'Only seen here, never printed in a report.',
     },
     engagements: {
       title: 'Engagements',

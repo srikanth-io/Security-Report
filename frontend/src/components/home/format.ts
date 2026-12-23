@@ -21,11 +21,14 @@ export function relativeTime(iso: string | null | undefined): string | null {
   return new Date(iso).toLocaleDateString();
 }
 
+// Made once: building a formatter for every date is slow on long lists.
+const dateFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
 /** "24 Nov 2026" from a YYYY-MM-DD or ISO date. */
 export function formatDate(value: string): string {
   const d = new Date(value.length === 10 ? `${value}T00:00:00` : value);
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return dateFormat.format(d);
 }
 
 /** Display label for a stored option value; falls back to the raw value. */

@@ -9,12 +9,14 @@ import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
+import { Masonry } from '../../components/ui/masonry';
 import { Skeleton, TableSkeleton } from '../../components/ui/misc';
 import { Sheet, SheetActions, SheetContent } from '../../components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import { PagedRows } from '../../components/ui/table-pager';
 import { EmptyState, ErrorState, Muted } from '../../components/page';
 import { ChangePasswordDialog } from '../../components/settings/change-password-dialog';
+import { DeleteAccountDialog, deleteScope } from '../../components/settings/delete-account-dialog';
 import { AddPasskeyDialog } from '../../components/settings/add-passkey-dialog';
 import { RecoveryCodesDialog } from '../../components/settings/recovery-codes-dialog';
 import { TotpDisableDialog, TotpSetupDialog } from '../../components/settings/totp-dialogs';
@@ -63,8 +65,10 @@ function deviceName(ua: string | null | undefined): string {
 
 export function SecuritySection() {
   const qc = useQueryClient();
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const toast = useToast();
-  const { refresh } = useSession();
+  const { refresh, state } = useSession();
+  const sessionMe = state.status === 'authed' ? state.me : null;
 
   const meQ = useQuery({ queryKey: ME_KEY, queryFn: () => api.get<MeDetails>('/auth/getCurrentUser'), staleTime: 0 });
   const passkeysQ = useQuery({ queryKey: ['passkeys'], queryFn: () => api.get<Passkey[]>('/auth/listPasskeys') });
@@ -130,10 +134,13 @@ export function SecuritySection() {
 
   return (
     <>
-      <CheckupCard me={me} passkeys={passkeysQ.isSuccess ? passkeys.length : undefined} others={sessionsQ.isSuccess ? others : undefined} />
-
+      {/* Masonry: each card is placed under the shortest column, so cards of
+          different heights leave no holes (one column on narrow screens).
+          This order makes the two columns end closest together. */}
+      <Masonry minColumnWidth={380}>
+          <CheckupCard key="checkup" me={me} passkeys={passkeysQ.isSuccess ? passkeys.length : undefined} others={sessionsQ.isSuccess ? others : undefined} />
       {/* Sign-in methods: Add when a method is not set up, View (bottom sheet) when it is. */}
-      <SectionCard title={t.methods.title} description={t.methods.description}>
+      <SectionCard key="methods" title={t.methods.title} description={t.methods.description}>
         <div className="flex flex-col">
           <MethodRow
             icon={<KeyRound aria-hidden="true" />}
@@ -152,14 +159,9 @@ export function SecuritySection() {
             detail={me ? me.totpEnabled ? <span className="text-state-ok">{a.twoFactorOn}</span> : a.twoFactorOff : null}
             action={
               !me ? null : me.totpEnabled ? (
-                <>
-                  <Button aria-label={t.methods.view(a.twoFactor)} variant="outline" size="icon-sm" onClick={() => setTwoFactorSheet(true)}>
-                    <Eye aria-hidden="true" />
-                  </Button>
-                  <Button aria-label={t.methods.removeAuthenticator} variant="destructive" size="icon-sm" onClick={() => setDisableOpen(true)}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </>
+                <Button aria-label={t.methods.view(a.twoFactor)} variant="outline" size="icon-sm" onClick={() => setTwoFactorSheet(true)}>
+                  <Eye aria-hidden="true" />
+                </Button>
               ) : (
                 <Button aria-label={t.methods.add(a.twoFactor)} size="icon-sm" onClick={() => setSetupOpen(true)}>
                   <Plus aria-hidden="true" />
@@ -185,6 +187,26 @@ export function SecuritySection() {
           />
         </div>
       </SectionCard>
+      <ActivityCard key="activity" me={me} loading={meQ.isLoading} />
+        {/* Delete account: permanent, wipes every piece of data */}
+        <SectionCard
+          key="delete"
+          title={t.deleteAccount.title}
+          className="bg-[color-mix(in_srgb,rgb(var(--dest))_7%,rgb(var(--card)))] [--card-border:rgb(var(--dest)/0.22)]"
+          description={deleteScope(sessionMe).card}
+          action={
+            <Button
+              aria-label={t.deleteAccount.open}
+              variant="destructive"
+              size="icon-sm"
+              disabled={!me}
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+          }
+        />
+      </Masonry>
 
       {/* Active sessions */}
       <SectionCard
@@ -255,7 +277,6 @@ export function SecuritySection() {
         )}
       </SectionCard>
 
-      <ActivityCard me={me} loading={meQ.isLoading} />
 
       {/* Two-factor details */}
       <Sheet open={twoFactorSheet} onOpenChange={setTwoFactorSheet}>
@@ -345,6 +366,8 @@ export function SecuritySection() {
           </SheetContent>
         )}
       </Sheet>
+
+      <DeleteAccountDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} totpEnabled={!!me?.totpEnabled} />
 
       <ChangePasswordDialog
         open={passwordOpen}
@@ -503,32 +526,22 @@ function CheckupCard({ me, passkeys, others }: { me: MeDetails | undefined; pass
 /** This sign-in and the one before it. */
 function ActivityCard({ me, loading }: { me: MeDetails | undefined; loading: boolean }) {
   const c = t.activity;
-  const prev = me?.previousLoginAgent ? deviceName(me.previousLoginAgent) : '';
+  const prev = me?.previousLoginAgent ? parseAgent(me.previousLoginAgent) : { browser: '', os: '' };
   return (
     <SectionCard title={c.title} description={c.description}>
       {loading || !me ? (
         <Skeleton className="h-[96px] rounded-xl" />
       ) : (
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3">
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {me.session && <Fact label={c.thisSignIn} value={formatDateTime(me.session.createdAt)} />}
           {me.session && <Fact label={c.sessionEnds} value={formatDateTime(me.session.expiresAt)} />}
           <Fact
             label={c.previous}
-            value={
-              me.previousLoginAt ? (
-                <span className="flex flex-col gap-0.5">
-                  <span>{formatDateTime(me.previousLoginAt)}</span>
-                  {(prev || me.previousLoginIp) && (
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {c.from} {[prev, ip(me.previousLoginIp)].filter(Boolean).join(' · ')}
-                    </span>
-                  )}
-                </span>
-              ) : (
-                <span className="font-normal text-muted-foreground">{c.firstSignIn}</span>
-              )
-            }
+            value={me.previousLoginAt ? formatDateTime(me.previousLoginAt) : <span className="font-normal text-muted-foreground">{c.firstSignIn}</span>}
           />
+          {me.previousLoginAt && prev.browser && <Fact label={c.previousBrowser} value={prev.browser} />}
+          {me.previousLoginAt && prev.os && <Fact label={c.previousSystem} value={prev.os} />}
+          {me.previousLoginAt && me.previousLoginIp && <Fact label={c.previousAddress} value={<span className="font-mono">{ip(me.previousLoginIp)}</span>} />}
         </dl>
       )}
     </SectionCard>

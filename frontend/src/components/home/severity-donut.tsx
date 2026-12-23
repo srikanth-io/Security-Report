@@ -46,7 +46,7 @@ export function SeverityDonut({
   const clickable = !!onSelect && !empty;
   return (
     <div className="flex flex-wrap items-center gap-8">
-      <div className="relative h-[180px] w-[180px] shrink-0">
+      <div className="relative h-[180px] w-[180px] shrink-0 max-sm:mx-auto">
         <ChartContainer config={SEVERITY_CHART_CONFIG} className="h-full w-full">
           <PieChart>
             <ChartTooltip wrapperStyle={{ zIndex: 20 }} content={<SliceTooltip total={total} />} />
@@ -87,7 +87,7 @@ export function SeverityDonut({
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: colors[s.severity] }} aria-hidden="true" />
               <span className="flex-1 text-left">{s.severity}</span>
               <span className="text-xs text-muted-foreground tabular-nums">{pct}%</span>
-              <span className="w-8 text-right font-semibold tabular-nums">{s.n}</span>
+              <span className="min-w-8 text-right font-semibold tabular-nums">{s.n}</span>
             </>
           );
           const row = 'flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-sm';

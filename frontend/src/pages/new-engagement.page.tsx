@@ -182,7 +182,7 @@ export function NewEngagementPage() {
             {clients.isError ? (
               <ErrorState onRetry={() => clients.refetch()} />
             ) : (
-              <Stack>
+              <div className="flex min-w-0 flex-col gap-4">
                 <div className="flex flex-wrap items-end gap-3">
                   <Field
                     className="min-w-[200px] flex-1"
@@ -304,14 +304,14 @@ export function NewEngagementPage() {
                     <Plus aria-hidden="true" />
                   </Button>
                 </div>
-              </Stack>
+              </div>
             )}
           </SectionCard>
         )}
 
         {step === 1 && (
           <SectionCard pad="lg" title={t.window.title} description={t.window.description} action={footer}>
-            <Stack>
+            <div className="flex min-w-0 flex-col gap-4">
               <FieldGrid className="max-sm:grid-cols-1">
                 <Field label={t.window.start} htmlFor="ne-start" error={show(1) && e1.start}>
                   <DateInput
@@ -384,7 +384,7 @@ export function NewEngagementPage() {
                   </Select>
                 </Field>
               </FieldGrid>
-            </Stack>
+            </div>
           </SectionCard>
         )}
 

@@ -7,3 +7,4 @@ export * from './evidence.schema';
 export * from './cvss.schema';
 export * from './library.schema';
 export * from './profile.schema';
+export * from './report-text.schema';

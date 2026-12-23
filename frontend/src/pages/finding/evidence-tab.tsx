@@ -6,6 +6,7 @@ import type { EvidenceRow } from '../../lib/types';
 import { SectionCard } from '../../components/ui/card';
 import { Alert } from '../../components/ui/alert';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
+import { ErrorState } from '../../components/page';
 import { Skeleton } from '../../components/ui/misc';
 import { EvidenceTile } from '../../components/evidence-tile';
 import { FileDrop } from '../../components/file-drop';
@@ -49,6 +50,7 @@ export function EvidenceTab({
     })),
   });
   const earlierLoading = earlierQ.some((q) => q.isLoading);
+  const earlierFailed = earlierQ.filter((q) => q.isError);
   const earlier: ViewerItem[] = earlierRounds.flatMap((h, i) =>
     (earlierQ[i]?.data?.evidence ?? []).map((e) => ({
       evidence: e,
@@ -95,6 +97,7 @@ export function EvidenceTab({
         </SectionCard>
       )}
 
+      {earlierFailed.length > 0 && <ErrorState onRetry={() => earlierFailed.forEach((q) => void q.refetch())} />}
       {earlierLoading && <Skeleton className="h-[220px] rounded-2xl" />}
       {earlier.length > 0 && (
         <SectionCard title={t.earlierTitle} description={t.earlierHint}>
@@ -112,7 +115,7 @@ export function EvidenceTab({
         </SectionCard>
       )}
 
-      {locked && evidence.length === 0 && earlier.length === 0 && !earlierLoading && (
+      {locked && evidence.length === 0 && earlier.length === 0 && !earlierLoading && earlierFailed.length === 0 && (
         <div className="text-[13px] text-muted-foreground">{t.empty}</div>
       )}
 

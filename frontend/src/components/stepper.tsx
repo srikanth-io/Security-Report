@@ -8,7 +8,7 @@ import { cn } from '../lib/utils';
  */
 export function Stepper({ steps, current, label }: { steps: readonly string[]; current: number; label: string }) {
   return (
-    <ol aria-label={label} className="m-0 flex list-none flex-wrap items-center gap-3 p-0">
+    <ol aria-label={label} className="m-0 flex list-none items-center gap-2 p-0 sm:flex-wrap sm:gap-3">
       {steps.map((step, i) => {
         const done = i < current;
         const active = i === current;
@@ -16,7 +16,7 @@ export function Stepper({ steps, current, label }: { steps: readonly string[]; c
           <li
             key={step}
             aria-current={active ? 'step' : undefined}
-            className={cn('flex items-center gap-3', i < steps.length - 1 && 'flex-1')}
+            className={cn('flex items-center gap-2 sm:gap-3', i < steps.length - 1 && 'flex-1')}
           >
             <span className="flex items-center gap-2">
               <span
@@ -34,6 +34,8 @@ export function Stepper({ steps, current, label }: { steps: readonly string[]; c
                   'whitespace-nowrap text-sm',
                   active && 'font-medium',
                   !done && !active && 'text-muted-foreground',
+                  // Phones have room for the current step's name only.
+                  !active && 'max-sm:sr-only',
                 )}
               >
                 {step}

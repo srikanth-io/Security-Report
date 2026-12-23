@@ -1,3 +1,4 @@
+import { owaspTop10Label } from '../../lib/types';
 import type { Round } from '../../lib/types';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -48,5 +49,5 @@ export function defaultRound(rounds: Round[]): Round | null {
 
 /** "A01" from "A01:2025 Broken Access Control". */
 export function owaspShort(ref: string | null | undefined): string {
-  return ref ? ref.split(/[:\s]/)[0] : '';
+  return ref ? owaspTop10Label(ref).split(/[:\s]/)[0] : '';
 }

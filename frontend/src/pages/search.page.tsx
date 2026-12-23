@@ -1,8 +1,8 @@
-// Search results (screen 02b). Built in the browser from the lists the app
-// already loads: findings (per engagement), engagements, clients and library
-// templates, filtered by the `q` query parameter. Matches are marked.
+// Search results (screen 02b) for the `q` query parameter. The API searches
+// findings; engagements, clients and library templates are filtered here from
+// the lists the app already loads. Matches are marked.
 import { Fragment } from 'react';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search } from '../components/icons';
 import { ui } from '@vapt/content';
@@ -13,14 +13,14 @@ import { Alert } from '../components/ui/alert';
 import { TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Muted, Page, PageHeader, Stack } from '../components/page';
 import { StatusBadge } from '../components/status-badge';
-import { engagementTabHref } from '../components/engagement-header';
 import { useEngagementRows } from '../components/home/use-engagement-rows';
+import { findingHref, useFindingSearch } from '../components/home/use-finding-search';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/table';
 import { PagedRows } from '../components/ui/table-pager';
+import { Masonry } from '../components/ui/masonry';
 
 const t = ui.home.search;
 
-type FindingRow = { id: string; code: string; title: string };
 type Template = { id: string; title: string };
 
 /** Splits text on the search term and wraps each match in <mark>. Text stays escaped. */
@@ -47,13 +47,7 @@ export function SearchPage() {
   const engagements = useEngagementRows();
   const clients = useQuery({ queryKey: ['clients'], queryFn: () => api.get<Client[]>('/clients/listClients') });
   const library = useQuery({ queryKey: ['library'], queryFn: () => api.get<Template[]>('/library/listLibraryFindings') });
-  const findingQueries = useQueries({
-    queries: engagements.rows.map(({ engagement }) => ({
-      queryKey: ['findings', engagement.id],
-      queryFn: () => api.get<FindingRow[]>(`/engagements/${engagement.id}/listFindings`),
-      enabled: !!term,
-    })),
-  });
+  const findings = useFindingSearch(term);
 
   const back = { to: '/', label: ui.common.back.dashboard };
   const crumbs = [ui.common.crumbs.home, ui.common.nav.search];
@@ -71,36 +65,20 @@ export function SearchPage() {
 
   const loading =
     engagements.isLoading ||
-    engagements.detailsLoading ||
     clients.isLoading ||
     library.isLoading ||
-    findingQueries.some((q) => q.isLoading);
+    findings.isLoading;
   const allFailed = engagements.isError && clients.isError && library.isError;
   const partial =
-    engagements.isError || clients.isError || library.isError || findingQueries.some((q) => q.isError);
+    engagements.isError || clients.isError || library.isError || findings.isError;
 
-  const findingHits = engagements.rows.flatMap(({ engagement, round, snapshots }, i) =>
-    (findingQueries[i]?.data ?? [])
-      .filter((f) => has(f.code) || has(f.title))
-      .map((f) => {
-        const snapshot = snapshots.find((s) => s.findingId === f.id);
-        return {
-          ...f,
-          engagement: engagement.title,
-          status: snapshot?.status,
-          to:
-            round && snapshot
-              ? `/engagements/${engagement.id}/rounds/${round.id}/findings/${f.id}`
-              : engagementTabHref(engagement.id, 'findings', round?.id),
-        };
-      }),
-  );
+  const findingHits = (findings.data?.rows ?? []).map((f) => ({ ...f, engagement: f.engagement.title, to: findingHref(f) }));
   const engagementHits = engagements.rows
     .map((r) => r.engagement)
     .filter((e) => has(e.title) || has(e.targetName) || has(e.client.name));
   const clientHits = (clients.data ?? []).filter((c) => has(c.name) || has(c.shortCode));
   const libraryHits = (library.data ?? []).filter((x) => has(x.title));
-  const total = findingHits.length + engagementHits.length + clientHits.length + libraryHits.length;
+  const total = (findings.data?.total ?? 0) + engagementHits.length + clientHits.length + libraryHits.length;
 
   const linkGroups = [
     {
@@ -145,6 +123,7 @@ export function SearchPage() {
               engagements.refetch();
               clients.refetch();
               library.refetch();
+              findings.refetch();
             }}
           />
         ) : (
@@ -154,12 +133,12 @@ export function SearchPage() {
                 {t.partial.body}
               </Alert>
             )}
-            {total === 0 && (
+            {total === 0 && !findings.isError && (
               <EmptyState size="lg" icon={<Search aria-hidden="true" />} title={t.noneTitle} body={t.noneBody(term)} />
             )}
 
             {findingHits.length > 0 && (
-              <SectionCard title={t.findings.title} description={t.matches(findingHits.length)}>
+              <SectionCard title={t.findings.title} description={t.matches(findings.data?.total ?? 0)}>
                 <PagedRows rows={findingHits}>
                   {(pageRows) => (
                     <Table>
@@ -180,7 +159,14 @@ export function SearchPage() {
                               </Link>
                             </TableHead>
                             <TableCell>
-                              <Highlight text={f.title} term={term} />
+                              <div>
+                                <Highlight text={f.title} term={term} />
+                                {f.caption && (
+                                  <div className="text-xs text-muted-foreground">
+                                    {t.findings.caption}: <Highlight text={f.caption} term={term} />
+                                  </div>
+                                )}
+                              </div>
                             </TableCell>
                             <TableCell>
                               <Muted>{f.engagement}</Muted>
@@ -196,7 +182,7 @@ export function SearchPage() {
             )}
 
             {linkGroups.length > 0 && (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,420px),1fr))] items-start gap-4">
+              <Masonry minColumnWidth={420}>
                 {linkGroups.map((g) => (
                   <SectionCard key={g.key} title={g.title} description={t.matches(g.items.length)}>
                     <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -215,7 +201,7 @@ export function SearchPage() {
                     </ul>
                   </SectionCard>
                 ))}
-              </div>
+              </Masonry>
             )}
           </>
         )}

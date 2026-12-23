@@ -75,7 +75,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
       <Stack>
         <PageHeader title={t.title} subtitle={t.subtitle} actions={create} />
         {listQ.isLoading ? (
-          <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
+          <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-[var(--section-gap)]">
             {Array.from({ length: 3 }, (_, i) => (
               <Skeleton key={i} className="h-[150px] rounded-2xl" />
             ))}
@@ -85,14 +85,14 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
         ) : !listQ.data?.length ? (
           <EmptyState icon={<ListChecks aria-hidden="true" />} title={t.empty} actions={create} />
         ) : (
-          <div className="m-stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
+          <div className="m-stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-[var(--section-gap)]">
             {listQ.data.map((c) => (
               <Card key={c.id} className="m-lift flex flex-col gap-3 p-card">
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onOpen(c.id)}
-                    className="min-w-0 text-left font-display text-[15px] font-semibold leading-snug hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="min-h-6 min-w-0 text-left font-display text-[15px] font-semibold leading-snug hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     {c.name}
                   </button>

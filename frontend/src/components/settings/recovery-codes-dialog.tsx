@@ -9,6 +9,8 @@ import { ConfirmDialog } from '../ui/alert-dialog';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import { Field } from '../page';
+import { PasswordInput } from '../password-input';
 import { useToast } from '../../providers/toast.provider';
 
 // Recovery codes (L06i). The API stores hashes only, so codes can be shown
@@ -30,6 +32,8 @@ export function RecoveryCodesDialog({
   const [codes, setCodes] = useState<string[] | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -41,18 +45,21 @@ export function RecoveryCodesDialog({
     }
   }, [open, initialCodes]);
 
+  useEffect(() => {
+    if (confirmOpen) return;
+    setPassword('');
+    setError(null);
+  }, [confirmOpen]);
+
   const generate = useMutation({
-    mutationFn: () => api.post<{ codes: string[] }>('/auth/regenerateRecoveryCodes', {}),
+    mutationFn: () => api.post<{ codes: string[] }>('/auth/regenerateRecoveryCodes', { password }),
     onSuccess: (data) => {
       setCodes(data.codes);
       setSaved(false);
       setConfirmOpen(false);
       toast.success(t.generated);
     },
-    onError: (e) => {
-      setConfirmOpen(false);
-      toast.error(t.generateFailed, codeToText(e instanceof ApiError ? e.code : 'HTTP_0'));
-    },
+    onError: (e) => setError(codeToText(e instanceof ApiError ? e.code : 'HTTP_0', t.generateFailed)),
   });
 
   const locked = !!codes && !saved;
@@ -119,15 +126,15 @@ export function RecoveryCodesDialog({
               <Alert variant="info" title={t.hiddenTitle}>
                 {t.hiddenBody}
               </Alert>
-              <div>
-                <Button aria-label={t.generate} variant="outline" size="icon-sm" onClick={() => setConfirmOpen(true)}>
-                  <RefreshCw aria-hidden="true" />
-                </Button>
-              </div>
             </>
           )}
 
           <DialogFooter>
+            {!codes && (
+              <Button size="icon" aria-label={t.generate} onClick={() => setConfirmOpen(true)}>
+                <RefreshCw aria-hidden="true" />
+              </Button>
+            )}
             {codes && (
               <Button size="icon" aria-label={t.done} disabled={!saved} onClick={onClose}>
                 <Check aria-hidden="true" />
@@ -145,8 +152,28 @@ export function RecoveryCodesDialog({
         confirmLabel={t.confirm}
         cancelLabel={ui.common.actions.cancel}
         loading={generate.isPending}
+        confirmDisabled={!password}
         onConfirm={() => generate.mutate()}
-      />
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (password && !generate.isPending) generate.mutate();
+          }}
+        >
+          <Field label={t.password} htmlFor="recovery-password" error={error ?? undefined}>
+            <PasswordInput
+              id="recovery-password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError(null);
+              }}
+            />
+          </Field>
+        </form>
+      </ConfirmDialog>
     </>
   );
 }

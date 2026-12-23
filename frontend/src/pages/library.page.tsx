@@ -11,7 +11,7 @@ import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import { SEVERITY_ORDER } from '../lib/status';
-import { OWASP_TOP_10_2025, REMEDIATION_PRIORITIES } from '../lib/types';
+import { OWASP_TOP_10_2025, owaspTop10Label, REMEDIATION_PRIORITIES } from '../lib/types';
 import type { EngagementListItem } from '../lib/types';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
@@ -76,7 +76,7 @@ function scoreOf(vector: string | null | undefined): number | null {
 }
 
 /** "A02" from "A02:2025 Security Misconfiguration". */
-const owaspCode = (value: string | null | undefined) => (value ? value.split(':')[0]!.trim() : null);
+const owaspCode = (value: string | null | undefined) => (value ? owaspTop10Label(value).split(':')[0]!.trim() : null);
 
 export function LibraryPage() {
   const [params] = useSearchParams();
@@ -127,7 +127,7 @@ function LibraryGrid({
       (r) =>
         (!s ||
           r.title.toLowerCase().includes(s) ||
-          (r.owaspTop10 ?? '').toLowerCase().includes(s) ||
+          owaspTop10Label(r.owaspTop10 ?? '').toLowerCase().includes(s) ||
           (r.cweIds ?? []).some((c) => c.toLowerCase().includes(s))) &&
         (!owasp || owaspCode(r.owaspTop10) === owasp) &&
         (!severity || severityOf(r.defaultVector) === severity),
@@ -463,7 +463,7 @@ function TemplateForm({
   const [remediation, setRemediation] = useState<Remediation[]>(
     initial?.remediation?.length ? initial.remediation : [{ priority: 'short-term', text: '' }],
   );
-  const [owaspTop10, setOwaspTop10] = useState(initial?.owaspTop10 ?? '');
+  const [owaspTop10, setOwaspTop10] = useState(owaspTop10Label(initial?.owaspTop10 ?? ''));
   const [owaspApi, setOwaspApi] = useState(initial?.owaspApi ?? '');
   const [cwe, setCwe] = useState((initial?.cweIds ?? []).join(', '));
   const [vector, setVector] = useState(initial?.defaultVector ?? '');
@@ -560,9 +560,9 @@ function TemplateForm({
           }
         />
 
-        <div className="flex flex-wrap items-start gap-5">
+        <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
           <Card className="min-w-0 flex-[2_1_520px] p-card">
-            <Stack>
+            <div className="flex min-w-0 flex-col gap-4">
               <Field label={e.title} htmlFor="tpl-title" error={submitted && errors.title}>
                 <Input
                   id="tpl-title"
@@ -634,7 +634,7 @@ function TemplateForm({
                   </div>
                 </div>
               </Group>
-            </Stack>
+            </div>
           </Card>
 
           <Card className="min-w-0 flex-[1_1_280px] p-card">

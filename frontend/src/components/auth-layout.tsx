@@ -100,7 +100,7 @@ function Chip() {
   return (
     <span className="inline-flex h-[30px] items-center gap-2 whitespace-nowrap rounded-md bg-white/10 px-3 font-mono text-[11px] tracking-[0.06em]">
       <span className="au-live size-[7px] rounded-full bg-[#6FD3A0]" aria-hidden="true" />
-      {t.localChip}
+      {window.location.host}
     </span>
   );
 }
@@ -145,7 +145,7 @@ function SplitShell({
             <h2 className="m-0 font-display text-[40px] font-bold leading-[1.02] tracking-[-0.035em]">{t.tagline}</h2>
             <p className="m-0 text-[14px] opacity-70">{t.heroes.signIn.body}</p>
           </div>
-          <div className="mt-6 font-mono text-[11px] tracking-[0.06em] opacity-50">{t.footer}</div>
+          <div className="mt-6 font-mono text-[11px] tracking-[0.06em] opacity-50">{t.footer(window.location.host)}</div>
 </>
           )}
         </section>
@@ -165,7 +165,7 @@ function FullShell({ form }: { form: React.ReactNode }) {
         <Wordmark size={18} />
         <span className="inline-flex h-[30px] items-center gap-2 rounded-md bg-muted px-3 font-mono text-[11px] tracking-[0.06em] text-muted-foreground">
           <span className="au-live size-[7px] rounded-full bg-[rgb(var(--c-ok))]" aria-hidden="true" />
-          {t.localChip}
+          {window.location.host}
         </span>
       </header>
       <div className="flex flex-1 items-center justify-center px-6 pb-10">

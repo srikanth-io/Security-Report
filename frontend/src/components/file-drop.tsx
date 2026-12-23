@@ -96,7 +96,7 @@ export function FileDrop({
             type="button"
             disabled={off}
             onClick={() => inputRef.current?.click()}
-            className="rounded-sm font-medium text-foreground underline underline-offset-4 after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed"
+            className="min-h-6 rounded-sm font-medium text-foreground underline underline-offset-4 after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed"
           >
             {paste ? t.promptPaste : t.prompt}
           </button>

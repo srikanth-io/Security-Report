@@ -1,10 +1,10 @@
 // Command center (Ctrl K): one box that finds anything in the product and runs
-// any action. Results come from the lists the app already loads — findings
-// of every engagement, engagements and their sections, clients, library
-// templates — plus the static commands in commands.ts. Arrow keys move,
+// any action. Findings are searched by the API; engagements and their sections,
+// clients and library templates come from lists the app already loads, and the
+// static commands from commands.ts. Arrow keys move,
 // Enter opens, Escape closes. Free text can always fall through to /search.
 import * as React from 'react';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { CornerDownLeft, FileText, Folder, Layers, Search, Shield, Building2, ArrowUp, ArrowDown } from '../icons';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
@@ -16,13 +16,13 @@ import { Spinner } from '../ui/spinner';
 import { StatusBadge } from '../status-badge';
 import { ENGAGEMENT_TABS, engagementTabHref } from '../engagement-header';
 import { useEngagementRows } from '../home/use-engagement-rows';
+import { findingHref, useFindingSearch } from '../home/use-finding-search';
 import { COMMANDS, matches, type Command } from './commands';
 import { useCommandCenter } from './command-context';
 
 const c = ui.common.command;
 const PER_GROUP = 6;
 
-type FindingRow = { id: string; code: string; title: string };
 type Template = { id: string; title: string };
 
 type Item = {
@@ -57,16 +57,10 @@ function Palette() {
   const engagements = useEngagementRows();
   const clients = useQuery({ queryKey: ['clients'], queryFn: () => api.get<Client[]>('/clients/listClients', { quiet: true }) });
   const library = useQuery({ queryKey: ['library'], queryFn: () => api.get<Template[]>('/library/listLibraryFindings', { quiet: true }) });
-  const findingQueries = useQueries({
-    queries: engagements.rows.map(({ engagement }) => ({
-      queryKey: ['findings', engagement.id],
-      queryFn: () => api.get<FindingRow[]>(`/engagements/${engagement.id}/listFindings`, { quiet: true }),
-      enabled: q.length > 0,
-    })),
-  });
+  const findings = useFindingSearch(q, { asYouType: true });
   const loading =
     q.length > 0 &&
-    (engagements.isLoading || clients.isLoading || library.isLoading || findingQueries.some((x) => x.isLoading));
+    (engagements.isLoading || clients.isLoading || library.isLoading || findings.isLoading);
 
   const go = (to: string) => () => {
     setOpen(false);
@@ -87,27 +81,19 @@ function Palette() {
     const push = (list: Item[]) => out.push(...list.slice(0, PER_GROUP));
 
     push(
-      engagements.rows.flatMap(({ engagement, round, snapshots }, i) =>
-        (findingQueries[i]?.data ?? [])
-          .filter((f) => matches(q, f.code, f.title, engagement.title))
-          .map((f) => {
-            const snap = snapshots.find((s) => s.findingId === f.id);
-            return {
-              id: `finding-${f.id}`,
-              group: 'findings' as const,
-              label: f.title,
-              mono: f.code,
-              detail: engagement.title,
-              icon: Shield,
-              badge: snap ? <StatusBadge status={snap.status} /> : undefined,
-              select: go(
-                round && snap
-                  ? `/engagements/${engagement.id}/rounds/${round.id}/findings/${f.id}`
-                  : engagementTabHref(engagement.id, 'findings', round?.id),
-              ),
-            };
-          }),
-      ),
+      (findings.data?.rows ?? [])
+        // Results of the previous letters stay until the new ones arrive.
+        .filter((f) => matches(q, f.code, f.title, f.engagement.title, f.caption ?? ''))
+        .map((f) => ({
+          id: `finding-${f.id}`,
+          group: 'findings' as const,
+          label: f.title,
+          mono: f.code,
+          detail: f.caption ? `${f.engagement.title} · ${f.caption}` : f.engagement.title,
+          icon: Shield,
+          badge: f.status ? <StatusBadge status={f.status} /> : undefined,
+          select: go(findingHref(f)),
+        })),
     );
     push(
       engagements.rows
@@ -176,7 +162,7 @@ function Palette() {
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, engagements.rows, findingQueries, clients.data, library.data]);
+  }, [q, engagements.rows, findings.data, clients.data, library.data]);
 
   React.useEffect(() => setActive(0), [q]);
   const current = Math.min(active, items.length - 1);

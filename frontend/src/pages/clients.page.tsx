@@ -89,6 +89,8 @@ export function ClientsPage() {
       <Stack>
         <PageHeader title={t.title} subtitle={t.subtitle} actions={addButton} />
 
+        {/* Last-report dates and the draft filter come from here; without it they would look empty. */}
+        {!q.isError && engagements.isError && <ErrorState onRetry={() => engagements.refetch()} />}
         {q.isLoading ? (
           <SectionCard title={t.listTitle}>
             <TableSkeleton label={t.loading} />
@@ -156,7 +158,7 @@ export function ClientsPage() {
                           </TableCell>
                           <TableCell>{c._count?.engagements ?? 0}</TableCell>
                           <TableCell>
-                            {engagements.isLoading || engagements.detailsLoading ? (
+                            {engagements.isLoading ? (
                               <Skeleton className="h-4 w-24" />
                             ) : (
                               <Muted>{lastReport(engagements.rows, c.id)}</Muted>

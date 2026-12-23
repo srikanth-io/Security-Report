@@ -14,10 +14,21 @@ type SlotState = { slot: HTMLElement | null; setSlot: (el: HTMLElement | null) =
 
 const SlotCtx = React.createContext<SlotState | null>(null);
 
+/**
+ * The right end of a SectionCard's title row, for the retry button of an
+ * ErrorState inside it (user decision 2026-12-22). Undefined outside a card.
+ */
+export const CardSlotCtx = React.createContext<HTMLElement | null | undefined>(undefined);
+
 export function ActionSlotProvider({ children }: { children: React.ReactNode }) {
   const [slot, setSlot] = React.useState<HTMLElement | null>(null);
   const value = React.useMemo(() => ({ slot, setSlot }), [slot]);
-  return <SlotCtx.Provider value={value}>{children}</SlotCtx.Provider>;
+  // A dialog opened from a card is not part of that card.
+  return (
+    <CardSlotCtx.Provider value={undefined}>
+      <SlotCtx.Provider value={value}>{children}</SlotCtx.Provider>
+    </CardSlotCtx.Provider>
+  );
 }
 
 /** Where moved actions land: the right end of the title row. */

@@ -100,8 +100,16 @@ export const common = {
     loadFailedTitle: 'Could not load this',
     loadFailedBody: 'Check that the local API is running, then try again.',
     genericError: 'Something went wrong.',
+    apiDown: 'The API is not answering. Check that it is running, then try again.',
+    crashed: 'This screen stopped working. Try again, or open another page.',
     none: 'None',
     showing: (shown: number, total: number) => `Showing ${shown} of ${total}`,
+  },
+  notFound: {
+    crumb: 'Not found',
+    title: 'Page not found',
+    body: 'Nothing is at this address. It may have been deleted, or the link is wrong.',
+    action: 'Go to the dashboard',
   },
   severity: {
     Critical: 'Critical',
@@ -165,8 +173,7 @@ export const common = {
       { title: 'Every retest is a locked version', body: 'Compare any two rounds and see what changed.' },
       { title: 'Reports generated, not retyped', body: 'Counts and tables always match the findings.' },
     ],
-    footer: 'Local instance · 127.0.0.1 · data stays on this machine',
-    localChip: 'LOCAL · 127.0.0.1',
+    footer: (host: string) => `${host} · data stays on this server`,
     heroes: {
       signIn: {
         eyebrow: '01 / SIGN IN',
@@ -174,8 +181,8 @@ export const common = {
       },
       firstRun: {
         eyebrow: '00 / FIRST RUN',
-        title: 'One account. One machine. Your data.',
-        body: 'Everything lives in the data folder you choose. Nothing leaves this computer.',
+        title: 'Your reports. Your company. Nobody else.',
+        body: 'Each company’s data is kept apart in the database itself.',
       },
       legal: {
         eyebrow: '03 / LEGAL',
@@ -196,8 +203,7 @@ export const common = {
       submit: 'Log In',
       or: 'or',
       passkey: 'Sign in with a passkey',
-      noAccount: "Don't you have an account?",
-      createAccount: 'Create your account',
+      noAccount: 'No account? Ask an owner of your company for an invitation link.',
       forgot: 'Forgot password?',
       failed: 'Sign-in failed. Check your details and try again.',
     },
@@ -238,7 +244,9 @@ export const common = {
     },
     firstRun: {
       title: 'Create your account',
-      subtitle: 'One account for this instance. You can change these later in Settings.',
+      subtitle: 'You will own this instance and can invite others later. All of this can be changed in Settings.',
+      company: 'Company',
+      companyPlaceholder: 'Your company name',
       username: 'Username',
       usernamePlaceholder: 'Choose a username',
       password: 'Password',
@@ -256,7 +264,6 @@ export const common = {
       emailPlaceholder: 'name@example.com',
       submit: 'Create Account',
       failed: 'Setup failed. Check your details and try again.',
-      alreadyHaveAccount: 'Already have an account?',
       signIn: 'Sign in',
       terms: {
         prefix: 'I agree to the ',
@@ -267,18 +274,30 @@ export const common = {
         error: 'You need to accept the terms to create the account.',
       },
     },
+    join: {
+      loading: 'Checking the invitation',
+      title: (company: string) => `Join ${company}`,
+      newCompany: 'Create your account. You will be the owner of this company.',
+      existingCompany: 'Create your account to work on this company’s reports.',
+      invalidTitle: 'This invitation does not work',
+      invalidBody: 'It was already used, was cancelled or has expired. Ask for a new link.',
+      signedInTitle: 'You are signed in',
+      signedInBody: (name: string) => `To use this invitation, sign out of ${name} first.`,
+      signOut: 'Sign out and continue',
+      stay: 'Stay signed in',
+    },
     forgot: {
       title: 'Reset your password',
-      subtitle: 'Enter the username or email on the account. Then choose a new password.',
+      subtitle: 'You need a code from your authenticator app, or a recovery code.',
       identifier: 'Username or email',
       identifierPlaceholder: 'Username or name@example.com',
       lookup: 'Continue',
-      notFound: 'No account matches that username or email.',
       change: 'Use a different account',
       newPassword: 'New password',
       newPasswordPlaceholder: 'Create a new password',
       code: 'Authenticator code',
-      codeHint: 'This account has two-factor authentication. Enter the 6-digit code from your app.',
+      codeHint: 'Enter the 6-digit code from your app.',
+      noFactor: 'If two-factor is off on this account, the password can only be reset on the computer that runs the app. Run: pnpm --filter @vapt/api account:reset-password',
       recovery: 'Recovery code',
       recoveryPlaceholder: 'XXXXX-XXXXX-XXXXX',
       useRecovery: 'Use a recovery code instead',
@@ -292,7 +311,7 @@ export const common = {
     },
     tos: {
       title: 'Terms of Service',
-      subtitle: 'How this local tool is meant to be used.',
+      subtitle: 'How this tool is meant to be used.',
       sections: [
         {
           heading: 'What this tool does',
@@ -304,7 +323,7 @@ export const common = {
         },
         {
           heading: 'Where the data lives',
-          body: 'All data stays in data/vapt.db on this machine. There is no cloud sync, no telemetry, and no automatic upload. Backups are made and stored by you.',
+          body: 'All data stays in the database of the server you opened this app on. There is no telemetry and no automatic upload. Colleagues in your company see the same data as you; other companies on the server do not. Whoever runs the server makes the backups, and they hold every company’s data.',
         },
         {
           heading: 'Secrets and client data',
@@ -318,7 +337,7 @@ export const common = {
     },
     privacy: {
       title: 'Privacy Notice',
-      subtitle: 'What this local tool records about you, and what it sends out.',
+      subtitle: 'What this tool records about you, and what it sends out.',
       sections: [
         {
           heading: 'What the tool records about you',
@@ -326,15 +345,15 @@ export const common = {
         },
         {
           heading: 'What it sends out',
-          body: 'Nothing. The API binds to 127.0.0.1 and does not call home. Browser requests go to 127.0.0.1 only, and no analytics script is loaded.',
+          body: 'Nothing about you. The app talks only to its own server, and no analytics script is loaded.',
         },
         {
           heading: 'Audit log',
-          body: 'Every create, change, issue and delete is recorded with the acting username and timestamp so you can review the history. Passwords and tokens are redacted.',
+          body: 'Every create, change, issue and delete is recorded with the acting username and timestamp so the owners of your company can review the history. Passwords and tokens are redacted.',
         },
         {
           heading: 'Deleting your data',
-          body: 'Stop the server and delete the `data/` folder; everything the tool knows about you goes with it. There is no server-side copy.',
+          body: 'Settings → Security → Delete account removes your account at once. Backups made earlier still contain it until whoever runs the server deletes them.',
         },
       ],
     },
@@ -388,6 +407,7 @@ export const common = {
       references: 'Settings · References',
       account: 'Settings · Account',
       security: 'Settings · Security',
+      people: 'Settings · People',
       backup: 'Settings · Backup',
       audit: 'Settings · Audit log',
     },

@@ -16,7 +16,7 @@ const t = ui.settings.passkey;
 
 type RegisterStart = {
   challengeId: string;
-  options: Parameters<typeof startRegistration>[0];
+  options: Parameters<typeof startRegistration>[0]['optionsJSON'];
   passkeyName: string;
 };
 
@@ -39,7 +39,7 @@ export function AddPasskeyDialog({ open, onClose }: { open: boolean; onClose: ()
       // WebAuthn options. The challengeId rides back with the finish call
       // so the server can find the pending challenge.
       const envelope = await api.post<RegisterStart>('/auth/startPasskeyRegistration', { name: passkeyName });
-      const credential = await startRegistration(envelope.options);
+      const credential = await startRegistration({ optionsJSON: envelope.options });
       return api.post('/auth/finishPasskeyRegistration', {
         challengeId: envelope.challengeId,
         name: passkeyName,

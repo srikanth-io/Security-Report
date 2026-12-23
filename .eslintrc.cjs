@@ -11,7 +11,7 @@ module.exports = {
     ecmaFeatures: { jsx: true },
   },
   settings: { react: { version: '18.3' } },
-  plugins: ['@typescript-eslint', 'react'],
+  plugins: ['@typescript-eslint', 'react', 'react-hooks'],
   env: { node: true, browser: true, es2022: true },
   rules: {},
   overrides: [

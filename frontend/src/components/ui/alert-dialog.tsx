@@ -17,6 +17,8 @@ export function ConfirmDialog({
   destructive = true,
   loading = false,
   icon,
+  children,
+  confirmDisabled = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -28,6 +30,9 @@ export function ConfirmDialog({
   destructive?: boolean;
   loading?: boolean;
   icon?: React.ReactNode;
+  /** Extra input the action needs, such as the current password. */
+  children?: React.ReactNode;
+  confirmDisabled?: boolean;
 }) {
   return (
     <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -55,6 +60,7 @@ export function ConfirmDialog({
               size="icon"
               aria-label={typeof confirmLabel === 'string' ? confirmLabel : undefined}
               loading={loading}
+              disabled={confirmDisabled}
               onClick={onConfirm}
             >
               {icon ?? (destructive ? <Trash2 aria-hidden="true" /> : <Check aria-hidden="true" />)}
@@ -65,6 +71,7 @@ export function ConfirmDialog({
             </AlertDialogPrimitive.Cancel>
           </div>
           </div>
+          {children}
         </AlertDialogPrimitive.Content>
       </AlertDialogPrimitive.Portal>
     </AlertDialogPrimitive.Root>

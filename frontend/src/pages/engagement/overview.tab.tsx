@@ -49,14 +49,14 @@ export function OverviewTab({
     <Stack>
       {activeRound && <Stats engagement={engagement} round={activeRound} matrix={matrixQ.data} />}
       {activeRound?.kind === 'correction' && <CorrectionChangesCard engagementId={engagement.id} round={activeRound} />}
-      <div className="flex flex-wrap items-start gap-5">
+      <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
         <div className="min-w-0 flex-[2_1_480px]">
           <DocumentControl
             engagement={engagement}
             hasIssuedRound={rounds.some((r) => r.status === 'issued')}
           />
         </div>
-        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-[var(--section-gap)]">
           <RoundsCard
             engagementId={engagement.id}
             rounds={rounds}
@@ -77,7 +77,7 @@ export function OverviewTab({
 function Stats({ engagement, round, matrix }: { engagement: Engagement; round: Round; matrix?: MatrixVM }) {
   const t = ui.engagement.overview.stats;
   const snapshotsQ = useQuery({
-    queryKey: ['round-snapshots', round.id],
+    queryKey: ['snapshots', round.id],
     queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${round.id}/listSnapshots`),
   });
   const findingsQ = useQuery({
@@ -93,7 +93,7 @@ function Stats({ engagement, round, matrix }: { engagement: Engagement; round: R
 
   if (snapshotsQ.isLoading) {
     return (
-      <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
+      <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-[var(--section-gap)]">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-[106px] rounded-2xl" />
         ))}
@@ -141,7 +141,7 @@ function Stats({ engagement, round, matrix }: { engagement: Engagement; round: R
 
   if (cards.length === 0) return null;
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-[var(--section-gap)]">
       {cards.map((c) => (
         <StatCard key={c.label} label={c.label} value={c.value} note={c.note} />
       ))}

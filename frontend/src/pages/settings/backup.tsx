@@ -90,7 +90,7 @@ export function BackupSection() {
   const info = infoQ.data;
 
   return (
-    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-5">
+    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-[var(--section-gap)]">
       <SectionCard
         title={t.title}
         description={t.description}

@@ -2,10 +2,9 @@
 // slice or trend area to list its findings) beside Needs attention, then
 // Overdue fixes, Testing windows, Coverage progress and the OWASP heatmap
 // (components/home/dashboard-insights.tsx), Round status, the engagements table. Everything is derived from
-// existing endpoints; blocking checks come from /rounds/:id/validate for
-// each draft round.
+// GET dashboard/getPortfolio; blocking checks come from getDraftAlerts.
 import { lazy, Suspense, useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, TriangleAlert, Users } from '../components/icons';
 import { ui } from '@vapt/content';
@@ -19,28 +18,29 @@ import { EmptyState, ErrorState, Mono, Muted, Page, PageHeader, Stack, StatCard 
 import { engagementTabHref } from '../components/engagement-header';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
 import { COUNTED_SEVERITIES, useEngagementRows, type EngagementRow } from '../components/home/use-engagement-rows';
-import { SeverityDonut } from '../components/home/severity-donut';
 import { CoverageProgressCard, OverdueFixesCard, OwaspHeatmapCard, TestingWindowsCard } from '../components/home/dashboard-insights';
 import type { ChartSeverity } from '../components/home/chart-colors';
 import { Sheet, SheetContent } from '../components/ui/sheet';
 import { SeverityBadge } from '../components/severity-badge';
 import { StatusBadge } from '../components/status-badge';
 import { isLive } from '../lib/status';
-// recharts is only needed for the trend view, so it loads on demand.
+// The charts bring a large library with them, so they load after the page.
+const SeverityDonut = lazy(() => import('../components/home/severity-donut').then((m) => ({ default: m.SeverityDonut })));
 const SeverityTrendChart = lazy(() => import('../components/home/severity-trend-chart').then((m) => ({ default: m.SeverityTrendChart })));
 import { ToggleGroup, ToggleGroupItem } from '../components/ui/toggle-group';
 import { Tooltip } from '../components/ui/tooltip';
-import { CappedList } from '../components/home/capped-list';
+import { CappedList, SteppedList } from '../components/home/capped-list';
 import { Masonry } from '../components/ui/masonry';
 
 const t = ui.home.dashboard;
 
 
 type ValidationItem = { code: string; entity?: string; label?: string };
-type ValidationReport = { blocking: ValidationItem[]; warnings: ValidationItem[] };
+/** A draft that cannot be issued yet: how many checks fail, and the first few. */
+type DraftAlert = { roundId: string; blocking: number; warnings: number; checks: ValidationItem[] };
 
 export function DashboardPage() {
-  const { rows, isLoading, detailsLoading, isError, refetch } = useEngagementRows();
+  const { rows, isLoading, isError, refetch } = useEngagementRows();
 
   const empty = !isLoading && !isError && rows.length === 0;
   const newEngagement = (
@@ -60,20 +60,19 @@ export function DashboardPage() {
           <ErrorState onRetry={() => refetch()} />
         ) : (
           <>
-            <Stats rows={rows} loading={isLoading || detailsLoading} />
+            <Stats rows={rows} loading={isLoading} />
             {/* Masonry (user decision 2026-12-21): every card is as tall as its
-                content; each goes into the column that is shortest so far, so
-                the columns end close together and cards switch columns to even
-                them out. A card with nothing to show renders null and takes no
+                content; they are shared out so the columns end close together,
+                and cards switch columns to even them out. A card with nothing to show renders null and takes no
                 slot. Round status is a small card in the masonry (2 rows of 3). */}
             <Masonry minColumnWidth={460}>
-              <SeverityChart key="SeverityChart" rows={rows} loading={isLoading || detailsLoading} />
-              <OwaspHeatmapCard key="OwaspHeatmapCard" rows={rows} loading={isLoading || detailsLoading} />
-              <NeedsAttention key="NeedsAttention" rows={rows} loading={isLoading || detailsLoading} />
-              <OverdueFixesCard key="OverdueFixesCard" rows={rows} loading={isLoading || detailsLoading} />
-              <TestingWindowsCard key="TestingWindowsCard" rows={rows} loading={isLoading || detailsLoading} />
-              <CoverageProgressCard key="CoverageProgressCard" rows={rows} loading={isLoading || detailsLoading} />
-              <RoundStatusCard key="RoundStatusCard" rows={rows} loading={isLoading || detailsLoading} />
+              <SeverityChart key="SeverityChart" rows={rows} loading={isLoading} />
+              <OwaspHeatmapCard key="OwaspHeatmapCard" rows={rows} loading={isLoading} />
+              <NeedsAttention key="NeedsAttention" rows={rows} loading={isLoading} />
+              <OverdueFixesCard key="OverdueFixesCard" rows={rows} loading={isLoading} />
+              <TestingWindowsCard key="TestingWindowsCard" rows={rows} loading={isLoading} />
+              <CoverageProgressCard key="CoverageProgressCard" rows={rows} loading={isLoading} />
+              <RoundStatusCard key="RoundStatusCard" rows={rows} loading={isLoading} />
             </Masonry>
             <SectionCard
               title={t.engagements.title}
@@ -101,7 +100,6 @@ export function DashboardPage() {
                 <EngagementsTable
                   rows={sortByStamp(rows)}
                   columns={['client', 'liveFindings']}
-                  detailsLoading={detailsLoading}
                 />
               )}
             </SectionCard>
@@ -166,6 +164,7 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
     n: scoped.reduce((acc, r) => acc + r.counts[severity], 0),
   }));
   const total = totals.reduce((acc, x) => acc + x.n, 0);
+  const informational = scoped.reduce((acc, r) => acc + r.live, 0) - total; // live but in no severity slice
   if (!loading && rows.length === 0) return null;
 
   return (
@@ -221,9 +220,10 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
         ) : loading ? (
           <Skeleton className="h-[180px] rounded-xl" />
         ) : (
-          <>
+          <Suspense fallback={<Skeleton className="h-[180px] rounded-xl" />}>
             <SeverityDonut slices={totals} total={total} unit={b.unit} onSelect={setSelected} />
-          </>
+            {informational > 0 && <Muted className="mt-3 text-[13px]">{b.informational(informational)}</Muted>}
+          </Suspense>
         )}
       </div>
       {/* The trend covers every engagement, so its sheet does too. */}
@@ -262,8 +262,8 @@ function SeverityFindingsSheet({
           {items.length === 0 ? (
             <Muted>{f.empty}</Muted>
           ) : (
-            <ul className="m-stagger m-0 flex list-none flex-col gap-2.5 p-0">
-              {items.map(({ row, roundId, snap }) => (
+            <SteppedList items={items} className="gap-2.5">
+              {({ row, roundId, snap }) => (
                 <li key={`${row.engagement.id}-${snap.findingId}`}>
                   <Link
                     to={`/engagements/${row.engagement.id}/rounds/${roundId}/findings/${snap.findingId}`}
@@ -287,8 +287,8 @@ function SeverityFindingsSheet({
                     </div>
                   </Link>
                 </li>
-              ))}
-            </ul>
+              )}
+            </SteppedList>
           )}
         </SheetContent>
       )}
@@ -300,7 +300,7 @@ function Stats({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const s = t.stats;
   if (loading) {
     return (
-      <div role="status" aria-label={s.loading} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
+      <div role="status" aria-label={s.loading} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-[var(--section-gap)]">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-[102px] rounded-2xl" />
         ))}
@@ -309,7 +309,7 @@ function Stats({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   }
   const drafts = rows.reduce((n, r) => n + r.rounds.filter((x) => x.status === 'draft').length, 0);
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-[var(--section-gap)]">
       <StatCard label={s.active} value={rows.filter((r) => r.rounds.length > 0).length} note={s.activeNote(drafts)} />
       <StatCard label={s.live} value={rows.reduce((n, r) => n + r.live, 0)} note={s.liveNote} />
       <StatCard label={s.awaiting} value={rows.reduce((n, r) => n + r.awaitingRetest, 0)} note={s.awaitingNote} />
@@ -319,32 +319,29 @@ function Stats({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
 }
 
 
-const ATTENTION_CHECKS = 3;
-
 function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const a = t.attention;
-  const drafts = rows.filter((r) => r.round?.status === 'draft');
-  const validations = useQueries({
-    queries: drafts.map((r) => ({
-      queryKey: ['validate', r.round!.id],
-      queryFn: () => api.post<ValidationReport>(`/rounds/${r.round!.id}/validateRound`, {}),
-    })),
+  // Changes to a round do not name this list, so every visit checks again.
+  const check = useQuery({
+    queryKey: ['validate', 'drafts'],
+    queryFn: () => api.get<DraftAlert[]>('/dashboard/getDraftAlerts'),
+    staleTime: 0,
   });
 
-  const alerts = drafts.flatMap((row, i) => {
-    const blocking = validations[i]?.data?.blocking ?? [];
-    const warnings = validations[i]?.data?.warnings ?? [];
-    if (blocking.length === 0) return [];
+  const byRound = new Map(rows.map((r) => [r.round?.id, r]));
+  const alerts = (check.data ?? []).flatMap((alert) => {
+    const row = byRound.get(alert.roundId);
+    if (!row) return [];
     return [
       {
-        key: row.round!.id,
-        to: engagementTabHref(row.engagement.id, 'preview', row.round!.id),
+        key: alert.roundId,
+        to: engagementTabHref(row.engagement.id, 'preview', alert.roundId),
         engagement: row.engagement.title,
         client: row.engagement.client?.name,
         round: row.round!.label,
-        blocking,
-        warnings: warnings.length,
-        checks: blocking.slice(0, ATTENTION_CHECKS).map((c) => {
+        blocking: alert.blocking,
+        warnings: alert.warnings,
+        checks: alert.checks.map((c) => {
           const named = c.entity === 'finding' || c.entity === 'snapshot' ? c.label ?? null : null;
           return a.detail(named, codeToText(c.code, a.unknownCheck));
         }),
@@ -352,8 +349,15 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
     ];
   });
   // Most blocking checks first.
-  alerts.sort((x, y) => y.blocking.length - x.blocking.length);
-  const checking = loading || validations.some((q) => q.isLoading);
+  alerts.sort((x, y) => y.blocking - x.blocking);
+  const checking = loading || check.isLoading;
+  if (check.isError) {
+    return (
+      <SectionCard title={a.title}>
+        <ErrorState onRetry={() => void check.refetch()} />
+      </SectionCard>
+    );
+  }
   if (!checking && alerts.length === 0) return null;
 
   return (
@@ -363,8 +367,8 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
           <Skeleton className="h-[68px] rounded-xl" />
         </div>
       ) : (
-        <CappedList title={a.title} description={a.summary(alerts.length)} className="gap-2.5">
-            {alerts.map((x) => (
+        <CappedList title={a.title} description={a.summary(alerts.length)} className="gap-2.5" items={alerts}>
+            {(x) => (
               <li key={x.key}>
                 <Link
                   to={x.to}
@@ -384,7 +388,7 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
                       {x.client && <span className="text-muted-foreground" aria-hidden>·</span>}
                       <Mono className="text-muted-foreground">{x.round}</Mono>
                       <span className="text-muted-foreground" aria-hidden>·</span>
-                      <span className="font-semibold text-sev-high">{a.blockingCount(x.blocking.length)}</span>
+                      <span className="font-semibold text-sev-high">{a.blockingCount(x.blocking)}</span>
                       {x.warnings > 0 && (
                         <>
                           <span className="text-muted-foreground" aria-hidden>·</span>
@@ -400,13 +404,13 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
                         </li>
                       ))}
                     </ul>
-                    {x.blocking.length > ATTENTION_CHECKS && (
-                      <div className="mt-1.5 text-xs font-medium text-muted-foreground">{a.moreChecks(x.blocking.length - ATTENTION_CHECKS)}</div>
+                    {x.blocking > x.checks.length && (
+                      <div className="mt-1.5 text-xs font-medium text-muted-foreground">{a.moreChecks(x.blocking - x.checks.length)}</div>
                     )}
                   </div>
                 </Link>
               </li>
-            ))}
+            )}
         </CappedList>
       )}
     </SectionCard>

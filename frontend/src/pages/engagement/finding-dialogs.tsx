@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
+import type { FindingListItem } from '../../lib/types';
 import { OWASP_TOP_10_2025 } from '../../lib/types';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';
@@ -33,11 +34,14 @@ export function AddFindingDialog({
   open,
   engagementId,
   roundId,
+  parent,
   onClose,
 }: {
   open: boolean;
   engagementId: string;
   roundId: string;
+  /** Set when adding a sub-finding from its parent; otherwise the parent can be chosen. */
+  parent?: { id: string; code: string };
   onClose: () => void;
 }) {
   const t = ui.engagement.addFinding;
@@ -47,6 +51,7 @@ export function AddFindingDialog({
   const [shortTitle, setShortTitle] = useState('');
   const [owaspTop10, setOwaspTop10] = useState<string>(OWASP_TOP_10_2025[0]);
   const [affectedAsset, setAffectedAsset] = useState('');
+  const [parentId, setParentId] = useState('');
   const [titleError, setTitleError] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -56,10 +61,18 @@ export function AddFindingDialog({
       setShortTitle('');
       setAffectedAsset('');
       setOwaspTop10(OWASP_TOP_10_2025[0]);
+      setParentId(parent?.id ?? '');
       setTitleError(false);
       setErr(null);
     }
-  }, [open]);
+  }, [open, parent?.id]);
+
+  const findings = useQuery({
+    queryKey: ['findings', engagementId],
+    queryFn: () => api.get<FindingListItem[]>(`/engagements/${engagementId}/listFindings`),
+    enabled: open && !parent,
+  });
+  const parents = (findings.data ?? []).filter((f) => !f.parentId);
 
   const create = useMutation({
     mutationFn: () =>
@@ -68,12 +81,14 @@ export function AddFindingDialog({
         shortTitle: shortTitle || undefined,
         owaspTop10,
         affectedAsset: affectedAsset || undefined,
+        parentId: parentId || undefined,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['findings', engagementId] });
-      qc.invalidateQueries({ queryKey: ['round-snapshots', roundId] });
+      qc.invalidateQueries({ queryKey: ['snapshots', roundId] });
       qc.invalidateQueries({ queryKey: ['engagement', engagementId] });
       qc.invalidateQueries({ queryKey: ['matrix', engagementId] });
+      if (parentId) qc.invalidateQueries({ queryKey: ['finding', parentId] });
       toast.success(t.created);
       onClose();
     },
@@ -92,7 +107,7 @@ export function AddFindingDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t.title}</DialogTitle>
+          <DialogTitle>{parent ? t.subTitle(parent.code) : t.title}</DialogTitle>
           <DialogDescription>{t.body}</DialogDescription>
         </DialogHeader>
         <form
@@ -141,8 +156,20 @@ export function AddFindingDialog({
               placeholder={t.assetPlaceholder}
             />
           </Field>
+          {!parent && parents.length > 0 && (
+            <Field label={t.parent} htmlFor="nf-parent" hint={t.parentHint}>
+              <Select id="nf-parent" value={parentId} onChange={(e) => setParentId(e.target.value)}>
+                <option value="">{t.parentNone}</option>
+                {parents.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {`${f.code} · ${f.shortTitle || f.title}`}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
           {err && <Alert variant="error" title={err} />}
-          <DialogFooter>
+          <DialogFooter>
             <Button size="icon" aria-label={t.submit} type="submit" loading={create.isPending}>
               <Check aria-hidden="true" />
             </Button>
@@ -199,7 +226,7 @@ export function FromLibraryDialog({
       api.post<{ id: string; code: string }>(`/engagements/${engagementId}/createFindingFromLibrary/${libraryId}`),
     onSuccess: (finding) => {
       qc.invalidateQueries({ queryKey: ['findings', engagementId] });
-      qc.invalidateQueries({ queryKey: ['round-snapshots', roundId] });
+      qc.invalidateQueries({ queryKey: ['snapshots', roundId] });
       qc.invalidateQueries({ queryKey: ['engagement', engagementId] });
       qc.invalidateQueries({ queryKey: ['matrix', engagementId] });
       toast.success(t.added(finding.code ?? nextCode));
@@ -263,7 +290,7 @@ export function FromLibraryDialog({
           )}
           {err && <Alert variant="error" title={err} />}
         </div>
-        <DialogFooter>
+        <DialogFooter>
           <Button size="icon" aria-label={t.submit(nextCode)} disabled={!selected} loading={add.isPending} onClick={() => selected && add.mutate(selected)}>
             <Check aria-hidden="true" />
           </Button>

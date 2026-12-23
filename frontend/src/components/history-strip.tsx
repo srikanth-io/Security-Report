@@ -37,7 +37,7 @@ export function HistoryStrip({ entries, className }: { entries: HistoryEntry[]; 
               <TableRow key={e.roundId} aria-current={e.current ? 'true' : undefined}>
                 <TableCell className="font-mono text-[13px]">
                   {e.to ? (
-                    <Link to={e.to} className="text-foreground underline underline-offset-4">
+                    <Link to={e.to} className="inline-block py-0.5 text-foreground underline underline-offset-4">
                       {e.label}
                     </Link>
                   ) : (

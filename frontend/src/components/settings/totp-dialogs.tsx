@@ -113,12 +113,12 @@ export function TotpSetupDialog({
           <div className="flex min-w-[180px] flex-1 flex-col gap-1.5">
             <div className="text-sm font-medium">{t.cantScan}</div>
             <span className="text-[13px] text-muted-foreground">{t.enterByHand}</span>
-            {data ? (
-              <div className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-[13px]">{data.secret}</div>
-            ) : (
-              <Skeleton className="h-9 rounded-lg" />
-            )}
-            <div>
+            <div className="flex items-center gap-2">
+              {data ? (
+                <div className="min-w-0 flex-1 break-all rounded-lg bg-muted px-3 py-2 font-mono text-[13px]">{data.secret}</div>
+              ) : (
+                <Skeleton className="h-9 flex-1 rounded-lg" />
+              )}
               <Button aria-label={t.copyKey} variant="outline" size="icon-sm" disabled={!data} onClick={() => void copyKey()}>
                 <Copy aria-hidden="true" />
               </Button>

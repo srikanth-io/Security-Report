@@ -184,7 +184,7 @@ export function StartRetestDialog({
   const nextLabel = nextRetestLabel(rounds);
 
   const snapshotsQ = useQuery({
-    queryKey: ['round-snapshots', latest?.id],
+    queryKey: ['snapshots', latest?.id],
     queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${latest?.id}/listSnapshots`),
     enabled: open && !!latest,
   });

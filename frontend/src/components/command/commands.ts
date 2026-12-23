@@ -64,6 +64,7 @@ export const COMMANDS: Command[] = [
   { id: 'go-references', group: 'navigate', label: c.pages.references, icon: Link2, keywords: 'links', run: go('/settings/references') },
   { id: 'go-account', group: 'navigate', label: c.pages.account, icon: UserRound, keywords: 'profile photo name signature', run: go('/settings/account') },
   { id: 'go-security', group: 'navigate', label: c.pages.security, icon: ShieldCheck, keywords: 'password 2fa two-factor passkey totp recovery sessions sign-in', run: go('/settings/security') },
+  { id: 'go-people', group: 'navigate', label: c.pages.people, icon: UserRound, keywords: 'invite members team company roles', run: go('/settings/people') },
   { id: 'go-backup', group: 'navigate', label: c.pages.backup, icon: DatabaseBackup, keywords: 'backup restore schedule export encrypt', run: go('/settings/backup') },
   { id: 'go-audit', group: 'navigate', label: c.pages.audit, icon: History, keys: ['G', 'A'], keywords: 'log history activity', run: go('/settings/audit') },
 ];

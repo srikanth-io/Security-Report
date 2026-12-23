@@ -1,0 +1,183 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ui } from '@vapt/content';
+import { api } from '../../lib/api';
+import { RowMenu } from '../../components/engagement/row-menu';
+import { ShieldCheck, Trash2, UserRound } from '../../components/icons';
+import { ErrorState, Muted } from '../../components/page';
+import { InviteLinkDialog, type NewInvite } from '../../components/settings/invite-link-dialog';
+import { ConfirmDialog } from '../../components/ui/alert-dialog';
+import { Badge } from '../../components/ui/badge';
+import { Button } from '../../components/ui/button';
+import { SectionCard } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
+import { TableSkeleton } from '../../components/ui/misc';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
+import { useSession } from '../../providers/session.provider';
+import { useToast } from '../../providers/toast.provider';
+import { errorText, formatDate } from './util';
+
+// People: who can open this company's data. Owners only.
+const t = ui.settings.people;
+const KEY = ['people'];
+
+type Role = 'owner' | 'member';
+type Member = {
+  id: string;
+  username: string;
+  fullName: string | null;
+  email: string | null;
+  role: Role;
+  lastLoginAt: string | null;
+  totpEnabled: boolean;
+};
+type PendingInvite = { id: string; role: Role; expiresAt: string };
+type People = { members: Member[]; invites: PendingInvite[] };
+
+export function PeopleSection() {
+  const { state } = useSession();
+  const me = state.status === 'authed' ? state.me : null;
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [link, setLink] = useState<NewInvite | null>(null);
+  const [removing, setRemoving] = useState<Member | null>(null);
+
+  const people = useQuery({ queryKey: KEY, queryFn: () => api.get<People>('/organization/listMembers') });
+  const after = {
+    onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
+    onError: (e: unknown) => void toast.error(t.failed, errorText(e)),
+  };
+  const invite = useMutation({
+    mutationFn: (role: Role) => api.post<NewInvite>('/organization/inviteMember', { role }),
+    onSuccess: (made) => {
+      setLink(made);
+      after.onSuccess();
+    },
+    onError: after.onError,
+  });
+  const cancel = useMutation({ mutationFn: (id: string) => api.del(`/organization/cancelInvite/${id}`), ...after });
+  const setRole = useMutation({
+    mutationFn: ({ id, role }: { id: string; role: Role }) => api.patch(`/organization/updateMember/${id}`, { role }),
+    ...after,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => api.del(`/organization/removeMember/${id}`),
+    onSuccess: after.onSuccess,
+    onError: after.onError,
+    onSettled: () => setRemoving(null),
+  });
+
+  return (
+    <>
+      <CompanyNameCard />
+      <SectionCard
+        title={t.title}
+        description={t.description}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" loading={invite.isPending} disabled={!people.data /* a list still loading would miss it */} onClick={() => invite.mutate('member')}>{t.inviteMember}</Button>
+            <Button size="sm" variant="outline" disabled={invite.isPending || !people.data} onClick={() => invite.mutate('owner')}>{t.inviteOwner}</Button>
+          </div>
+        }
+      >
+        {people.isError ? (
+          <ErrorState onRetry={() => void people.refetch()} />
+        ) : !people.data ? (
+          <TableSkeleton label={t.loading} />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{t.columns.person}</TableHead>
+                <TableHead scope="col">{t.columns.role}</TableHead>
+                <TableHead scope="col">{t.columns.twoFactor}</TableHead>
+                <TableHead scope="col">{t.columns.lastSignIn}</TableHead>
+                <TableHead scope="col"><span className="sr-only">{t.columns.actions}</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {people.data.members.map((m) => (
+                <TableRow key={m.id}>
+                  <TableHead scope="row" className="font-medium">
+                    {m.fullName || m.username}
+                    <div className="break-all text-xs font-normal text-muted-foreground">{m.email ?? m.username}</div>
+                  </TableHead>
+                  <TableCell><Badge>{t.roles[m.role]}</Badge></TableCell>
+                  <TableCell><Muted>{m.totpEnabled ? t.on : t.off}</Muted></TableCell>
+                  <TableCell className="whitespace-nowrap"><Muted>{m.lastLoginAt ? formatDate(m.lastLoginAt) : t.never}</Muted></TableCell>
+                  <TableCell className="text-right">
+                    {m.id !== me?.id && (
+                      <RowMenu
+                        label={t.actionsFor(m.username)}
+                        items={[
+                          m.role === 'owner'
+                            ? { label: t.makeMember, icon: <UserRound aria-hidden="true" />, onSelect: () => setRole.mutate({ id: m.id, role: 'member' }) }
+                            : { label: t.makeOwner, icon: <ShieldCheck aria-hidden="true" />, onSelect: () => setRole.mutate({ id: m.id, role: 'owner' }) },
+                          { label: t.remove, icon: <Trash2 aria-hidden="true" />, destructive: true, onSelect: () => setRemoving(m) },
+                        ]}
+                      />
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+              {people.data.invites.map((i) => (
+                <TableRow key={i.id}>
+                  <TableHead scope="row" className="font-medium"><Muted>{t.pending}</Muted></TableHead>
+                  <TableCell><Badge>{t.roles[i.role]}</Badge></TableCell>
+                  <TableCell />
+                  <TableCell className="whitespace-nowrap"><Muted>{t.expires(formatDate(i.expiresAt))}</Muted></TableCell>
+                  <TableCell className="text-right">
+                    <Button size="icon-sm" variant="ghost" aria-label={t.cancelInvite} onClick={() => cancel.mutate(i.id)}>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </SectionCard>
+      <InviteLinkDialog invite={link} onClose={() => setLink(null)} />
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={(open) => !open && !remove.isPending && setRemoving(null)}
+        title={t.removeTitle(removing?.username ?? '')}
+        description={t.removeBody}
+        confirmLabel={t.remove}
+        cancelLabel={ui.common.actions.cancel}
+        loading={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing.id)}
+      />
+    </>
+  );
+}
+
+function CompanyNameCard() {
+  const { state, refresh } = useSession();
+  const toast = useToast();
+  const current = state.status === 'authed' ? state.me.organization.name : '';
+  const [name, setName] = useState(current);
+  const save = useMutation({
+    mutationFn: () => api.patch('/organization/updateOrganization', { name: name.trim() }),
+    onSuccess: async () => {
+      await refresh();
+      toast.success(t.company.saved);
+    },
+    onError: (e) => toast.error(t.failed, errorText(e)),
+  });
+  const clean = name.trim();
+  return (
+    <SectionCard title={t.company.title} description={t.company.description}>
+      <form
+        className="flex max-w-[460px] items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <Input aria-label={t.company.label} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+        <Button type="submit" loading={save.isPending} disabled={!clean || clean === current}>{t.company.save}</Button>
+      </form>
+    </SectionCard>
+  );
+}

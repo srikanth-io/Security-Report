@@ -2,10 +2,14 @@
 // Nest controllers return via the Prisma selects, named so the components
 // don't need to know the underlying DB fields.
 
+export type ClientContact = { name: string; role: string; email: string; phone: string };
+
 export type Client = {
   id: string;
   name: string;
   shortCode: string;
+  contacts: ClientContact[];
+  notes: string | null;
   _count?: { engagements: number };
 };
 
@@ -73,6 +77,8 @@ export type FindingListItem = {
   shortTitle: string | null;
   owaspTop10: string | null;
   affectedAsset?: string | null;
+  /** Set on a sub-finding (F-031-A). */
+  parentId?: string | null;
   snapshot?: {
     status: string;
     severity: string;
@@ -139,18 +145,7 @@ export const FINDING_STATUSES = [
 
 export const REMEDIATION_PRIORITIES = ['immediate', 'short-term', 'long-term'] as const;
 
-export const OWASP_TOP_10_2025 = [
-  'A01:2025 Broken Access Control',
-  'A02:2025 Cryptographic Failures',
-  'A03:2025 Injection',
-  'A04:2025 Insecure Design',
-  'A05:2025 Security Misconfiguration',
-  'A06:2025 Vulnerable and Outdated Components',
-  'A07:2025 Identification and Authentication Failures',
-  'A08:2025 Software and Data Integrity Failures',
-  'A09:2025 Security Logging and Monitoring Failures',
-  'A10:2025 Server-Side Request Forgery',
-];
+export { OWASP_TOP_10_2025, owaspTop10Label } from '@vapt/shared';
 
 export const FRAMEWORK_OPTIONS = [
   'OWASP Top 10:2025',

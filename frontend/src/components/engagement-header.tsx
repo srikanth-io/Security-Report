@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { reconApi } from '../lib/recon';
 import { ui } from '@vapt/content';
@@ -56,6 +56,7 @@ export function EngagementHeader({
   activeTab: EngagementTab;
 }) {
   const t = ui.common;
+  const navigate = useNavigate();
   const active = rounds.find((r) => r.id === roundId);
   const metaText = meta.filter(Boolean).join(' · ');
   // Enumerated item count beside the Enumeration tab (shares the tab's cache).
@@ -65,7 +66,7 @@ export function EngagementHeader({
     <div className="surface rounded-3xl p-card">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="m-0 font-display text-[28px] font-bold tracking-[-0.03em]">{title}</h1>
+          <h1 className="m-0 font-display text-[22px] font-bold leading-tight tracking-[-0.03em] sm:text-[28px] sm:leading-normal">{title}</h1>
           {(metaText || active) && (
             // Meta line, then the round status badge right after it.
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
@@ -75,10 +76,10 @@ export function EngagementHeader({
           )}
         </div>
         {(active || actions) && (
-          <div className="flex items-center gap-2.5">
+          <div className="flex w-full items-center gap-2.5 sm:w-auto">
             {actions}
             {active && (
-            <div className="w-40">
+            <div className="min-w-0 flex-1 sm:w-40 sm:flex-none">
               <Select
                 aria-label={t.round.selector}
                 value={roundId}
@@ -96,7 +97,21 @@ export function EngagementHeader({
           </div>
         )}
       </div>
-      <Tabs value={activeTab}>
+      {/* Ten tabs do not fit a phone: there they are one list. */}
+      <div className="sm:hidden">
+        <Select
+          aria-label={t.engagementTabs.nav}
+          value={activeTab}
+          onChange={(e) => navigate(engagementTabHref(engagementId, e.target.value as EngagementTab, roundId || undefined))}
+        >
+          {ENGAGEMENT_TABS.map((key) => (
+            <option key={key} value={key}>
+              {t.engagementTabs[key]}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <Tabs value={activeTab} className="max-sm:hidden">
         <TabsList variant="plain" aria-label={t.engagementTabs.nav} className="flex w-full flex-wrap gap-1 rounded-xl bg-muted p-1">
           {ENGAGEMENT_TABS.map((key) => (
             <TabsTrigger

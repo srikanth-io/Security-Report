@@ -30,7 +30,7 @@ export function OtpInput({
   }
 
   return (
-    <div role="group" aria-label={t.group} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={t.group} className="flex gap-2 max-sm:gap-1.5">
       {digits.map((d, i) => (
         <input
           key={i}
@@ -64,7 +64,7 @@ export function OtpInput({
             commit(text, text.replace(/\D/g, '').length);
           }}
           className={cn(
-            'h-14 w-12 rounded-xl border-2 border-input bg-card text-center font-mono text-[22px] font-semibold text-foreground outline-none focus:border-primary',
+            'h-14 w-12 min-w-0 rounded-xl max-sm:w-full max-sm:flex-1 border-2 border-input bg-card text-center font-mono text-[22px] font-semibold text-foreground outline-none focus:border-primary',
             invalid && 'border-destructive',
           )}
         />

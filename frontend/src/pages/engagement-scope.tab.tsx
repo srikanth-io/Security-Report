@@ -233,7 +233,7 @@ export function ScopeTab({ engagementId, section }: { engagementId: string; sect
   ];
 
   return (
-    <Tabs value={section} className="flex min-w-0 flex-col gap-4">
+    <Tabs value={section} className="flex min-w-0 flex-col gap-[var(--section-gap)]">
 
       <TabsContent value="assets" className="mt-0">
         <InlineList<Asset>
@@ -248,7 +248,7 @@ export function ScopeTab({ engagementId, section }: { engagementId: string; sect
       </TabsContent>
 
       <TabsContent value="exclusions" className="mt-0">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-[var(--section-gap)]">
           <InlineList<ScopeNote>
             title={t.exclusions.title}
             description={t.exclusions.description}

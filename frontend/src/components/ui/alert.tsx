@@ -36,12 +36,15 @@ export function Alert({
   title,
   children,
   icon,
+  action,
   className,
 }: {
   variant?: Variant;
   title: React.ReactNode;
   children?: React.ReactNode;
   icon?: React.ReactNode;
+  /** Button at the right end. */
+  action?: React.ReactNode;
   className?: string;
 }) {
   const Icon = icons[variant];
@@ -52,6 +55,7 @@ export function Alert({
         <div className="text-sm font-semibold">{title}</div>
         {children && <div className="text-[13px] text-muted-foreground">{children}</div>}
       </div>
+      {action}
     </div>
   );
 }

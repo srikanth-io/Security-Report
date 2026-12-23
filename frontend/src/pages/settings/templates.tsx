@@ -34,7 +34,7 @@ export function TemplatesSection() {
   // Whether a round exists to draw on (the first thumbnail tells us).
   const roundQ = useQuery({
     queryKey: ['report-template-has-round', stamp],
-    queryFn: async () => (await fetch(previewUrl('classic', stamp), { method: 'GET', credentials: 'same-origin' })).ok,
+    queryFn: async () => (await fetch(previewUrl('swiftant', stamp), { method: 'GET', credentials: 'same-origin' })).ok,
   });
 
   const choose = useMutation({
@@ -74,14 +74,14 @@ export function TemplatesSection() {
                       <span className="text-sm font-semibold">{nameOf(id)}</span>
                     </div>
                     {inUse && (
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] flex justify-end bg-card/70 px-3 pb-2 pt-7 backdrop-blur-[6px] [mask-image:linear-gradient(to_top,#000_45%,transparent)]">
-                        <Badge tone="ok">{t.selected}</Badge>
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] flex justify-end [@media(hover:none)]:z-[3] [@media(hover:none)]:bg-transparent [@media(hover:none)]:pb-5 [@media(hover:none)]:[mask-image:none] [@media(hover:none)]:backdrop-blur-0 bg-card/70 px-3 pb-2 pt-7 backdrop-blur-[6px] [mask-image:linear-gradient(to_top,#000_45%,transparent)]">
+                        <Badge tone="ok" icon={<Check aria-hidden="true" className="size-3" />}>{t.selected}</Badge>
                       </div>
                     )}
                     {/* Options and the description appear over the page on hover or
-                        keyboard focus (always on touch screens); the pale veil and its
+                        keyboard focus (on touch screens: a bar along the bottom, so the page stays visible); the pale veil and its
                         light blur fade in together. */}
-                    <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-black/0 p-4 opacity-0 backdrop-blur-0 transition-[opacity,backdrop-filter,background-color] duration-300 ease-out group-focus-within/tpl:bg-black/55 group-focus-within/tpl:opacity-100 group-focus-within/tpl:backdrop-blur-[1px] group-hover/tpl:bg-black/55 group-hover/tpl:opacity-100 group-hover/tpl:backdrop-blur-[1px] [@media(hover:none)]:bg-black/55 [@media(hover:none)]:opacity-100">
+                    <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-black/0 p-4 opacity-0 backdrop-blur-0 transition-[opacity,backdrop-filter,background-color] duration-300 ease-out group-focus-within/tpl:bg-black/55 group-focus-within/tpl:opacity-100 group-focus-within/tpl:backdrop-blur-[1px] group-hover/tpl:bg-black/55 group-hover/tpl:opacity-100 group-hover/tpl:backdrop-blur-[1px] [@media(hover:none)]:top-auto [@media(hover:none)]:items-start [@media(hover:none)]:!bg-card/90 [@media(hover:none)]:p-3 [@media(hover:none)]:opacity-100">
                       <div className="flex items-center gap-2">
                       <Button aria-label={t.view(nameOf(id))} variant="outline" size="icon" onClick={() => setViewing(id)}>
                         <Eye aria-hidden="true" />
@@ -98,7 +98,7 @@ export function TemplatesSection() {
                         </Button>
                       )}
                       </div>
-                      <p className="m-0 max-w-[30ch] text-center text-[13px] font-medium leading-snug text-white">{t.descriptions[id]}</p>
+                      <p className="m-0 max-w-[30ch] text-center text-[13px] font-medium leading-snug text-white [@media(hover:none)]:hidden">{t.descriptions[id]}</p>
                     </div>
                   </div>
                 </li>
@@ -165,14 +165,11 @@ function Thumbnail({ src, title }: { src: string; title: string }) {
 
 /** Colour sample when there is no round to draw on yet. */
 const SWATCH: Record<string, { accent: string; panel: string; radius: number; serif?: boolean }> = {
-  classic: { accent: '#2F5BFF', panel: '#EEF1FA', radius: 14 },
-  executive: { accent: '#C9A227', panel: '#111418', radius: 0 },
-  sidebar: { accent: '#5B3FD6', panel: '#F3F1FA', radius: 12 },
-  swiss: { accent: '#E4002B', panel: '#FFFFFF', radius: 0 },
+  swiftant: { accent: '#8EB8E1', panel: '#F3F7FC', radius: 9 },
 };
 
 function Swatch({ id }: { id: string }) {
-  const s = SWATCH[id] ?? SWATCH.classic;
+  const s = SWATCH[id] ?? SWATCH.swiftant!;
   return (
     <div className="flex aspect-[842/1170] w-full items-center justify-center p-4">
       <div

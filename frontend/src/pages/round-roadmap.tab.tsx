@@ -134,7 +134,7 @@ export function RoadmapTab({
   // Severity and status of each finding in this round: badges on the cards,
   // the suggested buckets and the "not in a bucket" notice.
   const snaps = useQuery({
-    queryKey: ['round-snapshots', roundId],
+    queryKey: ['snapshots', roundId],
     queryFn: () => api.get<SnapshotRow[]>(`/rounds/${roundId}/listSnapshots`),
   });
 
@@ -370,7 +370,7 @@ export function RoadmapTab({
     : undefined;
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-[var(--section-gap)]">
       {locked && <LockedBanner>{t.lockedBanner}</LockedBanner>}
 
       <SectionCard
@@ -378,7 +378,7 @@ export function RoadmapTab({
         description={locked ? undefined : t.subtitle}
         action={
           !locked && (
-            <>
+            <div className="flex items-center gap-3">
               <Button aria-label={t.addColumn} variant="outline" size="icon-sm" disabled={buckets.length >= MAX_COLUMNS} onClick={addColumn}>
                 <Grid3x3 aria-hidden="true" />
               </Button>
@@ -390,7 +390,7 @@ export function RoadmapTab({
               <Button size="icon-sm" aria-label={t.save} loading={save.isPending} onClick={onSave}>
                 <Check aria-hidden="true" />
               </Button>
-            </>
+            </div>
           )
         }
       >
@@ -578,7 +578,7 @@ export function RoadmapTab({
                           tabIndex={-1}
                           title={t.dragAction}
                           onPointerDown={() => setArmed(cardKey)}
-                          className="-ml-1 flex h-7 w-5 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
+                          className="-ml-1 flex h-7 w-5 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing [@media(hover:none)]:hidden"
                         >
                           <GripDots />
                         </button>

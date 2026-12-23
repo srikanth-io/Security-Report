@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ChevronRight, Check, Eye } from '../components/icons';
+import { Check, Eye } from '../components/icons';
 import { isValidVector } from '@vapt/shared';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
@@ -20,6 +20,7 @@ import { ErrorState, Field, FieldGrid, LockedBanner, Mono, Page } from '../compo
 import { PageLoader } from '../components/math-loader';
 import { EngagementHeader, engagementTabHref } from '../components/engagement-header';
 import { CvssCalculator } from '../components/cvss-calculator';
+import { LinkedFindingsCard } from '../components/finding/linked-findings-card';
 import { HistoryStrip, type HistoryEntry } from '../components/history-strip';
 import { formatDayMonth, formatTime } from '../components/finding/format';
 import { useToast } from '../providers/toast.provider';
@@ -263,17 +264,13 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
     <Page back={back} crumbs={crumbs} header={header}>
       {locked && <LockedBanner>{t.editor.lockedBanner(round.label)}</LockedBanner>}
 
-      <div className="flex flex-wrap items-start gap-5">
+      <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
         {/* Left: title, tabs, tab body */}
-        <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-4">
+        <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-[var(--section-gap)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <Link to={findingsHref} className="text-[13px] text-muted-foreground">
-                {ui.common.crumbs.findings}
-              </Link>
-              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+            <h2 className="m-0 text-base font-semibold">
               <Mono>{code}</Mono>
-            </div>
+            </h2>
             <div className="flex flex-wrap items-center gap-3">
               {!locked && dirty && <span className="text-xs text-muted-foreground">{t.editor.unsaved}</span>}
               {!locked && !dirty && savedAt && (
@@ -349,10 +346,10 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
                 <TabsTrigger value="remediation">{t.editor.tabs.remediation(draft.remediation.length)}</TabsTrigger>
               </TabsList>
             </div>
-            <TabsContent value="details" className="flex flex-col gap-4">
+            <TabsContent value="details" className="flex flex-col gap-[var(--section-gap)]">
               <DetailsTab {...tabProps} />
             </TabsContent>
-            <TabsContent value="steps" className="flex flex-col gap-4">
+            <TabsContent value="steps" className="flex flex-col gap-[var(--section-gap)]">
               <StepsTab
                 {...tabProps}
                 roundLabel={round.label}
@@ -362,7 +359,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
                 onOpenEvidence={() => setTab('evidence')}
               />
             </TabsContent>
-            <TabsContent value="evidence" className="flex flex-col gap-4">
+            <TabsContent value="evidence" className="flex flex-col gap-[var(--section-gap)]">
               <EvidenceTab
                 findingId={findingId}
                 findingCode={code}
@@ -373,14 +370,14 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
                 ev={ev}
               />
             </TabsContent>
-            <TabsContent value="remediation" className="flex flex-col gap-4">
+            <TabsContent value="remediation" className="flex flex-col gap-[var(--section-gap)]">
               <RemediationTab {...tabProps} />
             </TabsContent>
           </Tabs>
         </div>
 
-        {/* Right: status, scoring, mapping, history */}
-        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+        {/* Right: status, scoring, mapping, linked findings, history */}
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-[var(--section-gap)]">
           <Card className="flex flex-col gap-3 p-card">
             <Field
               label={t.status.label(round.label)}
@@ -468,6 +465,8 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
               </div>
             </SectionCard>
           )}
+
+          <LinkedFindingsCard engagementId={engagementId} roundId={roundId} finding={findingQ.data} locked={!!locked} />
 
           {history.length > 0 && (
             <SectionCard title={t.history.title} description={t.history.description}>

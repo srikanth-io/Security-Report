@@ -1,30 +1,59 @@
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useSession } from './providers/session.provider';
 import { LoginPage } from './pages/login.page';
-import { FirstRunPage } from './pages/first-run.page';
-import { ForgotPasswordPage } from './pages/forgot-password.page';
-import { TermsPage, PrivacyPage } from './pages/legal.page';
 import { PageLoader } from './components/math-loader';
 import { AppShell } from './components/app-shell';
-import { DashboardPage } from './pages/dashboard.page';
-import { LibraryPage } from './pages/library.page';
-import { ChecklistsPage } from './pages/checklists.page';
-import { SettingsPage } from './pages/settings.page';
-import { ClientsPage } from './pages/clients.page';
-import { ClientDetailPage } from './pages/client-detail.page';
-import { EngagementsPage } from './pages/engagements.page';
-import { NewEngagementPage } from './pages/new-engagement.page';
-import { EngagementDetailPage } from './pages/engagement-detail.page';
-import { SearchPage } from './pages/search.page';
-import { FindingEditorPage } from './pages/finding-editor.page';
+import { NotFoundPage } from './pages/not-found.page';
+import { ErrorState } from './components/page';
+import { ui } from '@vapt/content';
+
+/** A screen that is downloaded the first time it is opened. */
+const screen = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })));
+
+const DashboardPage = screen(() => import('./pages/dashboard.page'), 'DashboardPage');
+const FirstRunPage = screen(() => import('./pages/first-run.page'), 'FirstRunPage');
+const ForgotPasswordPage = screen(() => import('./pages/forgot-password.page'), 'ForgotPasswordPage');
+const LibraryPage = screen(() => import('./pages/library.page'), 'LibraryPage');
+const ChecklistsPage = screen(() => import('./pages/checklists.page'), 'ChecklistsPage');
+const SettingsPage = screen(() => import('./pages/settings.page'), 'SettingsPage');
+const ClientsPage = screen(() => import('./pages/clients.page'), 'ClientsPage');
+const ClientDetailPage = screen(() => import('./pages/client-detail.page'), 'ClientDetailPage');
+const EngagementsPage = screen(() => import('./pages/engagements.page'), 'EngagementsPage');
+const NewEngagementPage = screen(() => import('./pages/new-engagement.page'), 'NewEngagementPage');
+const EngagementDetailPage = screen(() => import('./pages/engagement-detail.page'), 'EngagementDetailPage');
+const SearchPage = screen(() => import('./pages/search.page'), 'SearchPage');
+const FindingEditorPage = screen(() => import('./pages/finding-editor.page'), 'FindingEditorPage');
+const TermsPage = screen(() => import('./pages/legal.page'), 'TermsPage');
+const PrivacyPage = screen(() => import('./pages/legal.page'), 'PrivacyPage');
+const JoinPage = screen(() => import('./pages/join.page'), 'JoinPage');
+
+const fullPage = (
+  <div className="flex min-h-screen items-center justify-center">
+    <PageLoader />
+  </div>
+);
 
 export function App() {
-  const { state } = useSession();
+  return (
+    <Suspense fallback={fullPage}>
+      <Screens />
+    </Suspense>
+  );
+}
+
+function Screens() {
+  const { state, refresh } = useSession();
 
   if (state.status === 'loading') {
+    return fullPage;
+  }
+
+  if (state.status === 'unreachable') {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <PageLoader />
+      <div className="mx-auto flex min-h-screen max-w-[480px] items-center px-4">
+        <ErrorState message={ui.common.state.apiDown} onRetry={() => void refresh()} />
       </div>
     );
   }
@@ -43,12 +72,10 @@ export function App() {
     return (
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<FirstRunPage />} />
+        <Route path="/join" element={<JoinPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
-        {/* Keep the historical URL working for anyone with a bookmark. */}
-        <Route path="/first-run" element={<Navigate to="/signup" replace />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );
@@ -57,6 +84,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Navigate to="/" replace />} />
+      <Route path="/join" element={<JoinPage />} />
       <Route element={<AppShell />}>
         <Route index element={<DashboardPage />} />
         <Route path="clients" element={<ClientsPage />} />
@@ -71,6 +99,7 @@ export function App() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="settings/:section" element={<SettingsPage />} />
         <Route path="search" element={<SearchPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );

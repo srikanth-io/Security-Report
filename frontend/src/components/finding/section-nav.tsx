@@ -1,4 +1,5 @@
 import { Circle, CircleCheck } from '../icons';
+import { Select } from '../ui/select';
 import { Tabs, TabsList, TabsTrigger, tabsVerticalTriggerClass } from '../ui/tabs';
 
 // Section nav (LC38): the narrative's sections down the left, each with a
@@ -22,7 +23,18 @@ export function SectionNav<K extends string>({
   missingLabel: string;
 }) {
   return (
-    <Tabs value={active} onValueChange={(v) => onSelect(v as K)} orientation="vertical" aria-label={label} className="min-w-0">
+    <>
+      {/* Phones: one list instead of a stack of rows above the text. */}
+      <div className="sm:hidden">
+        <Select aria-label={label} value={active} onChange={(e) => onSelect(e.target.value as K)}>
+          {items.map((it) => (
+            <option key={it.key} value={it.key}>
+              {`${it.label} · ${it.done ? doneLabel : missingLabel}`}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <Tabs value={active} onValueChange={(v) => onSelect(v as K)} orientation="vertical" aria-label={label} className="min-w-0 max-sm:hidden">
         <TabsList variant="vertical">
           {items.map((it) => (
             <TabsTrigger
@@ -39,5 +51,6 @@ export function SectionNav<K extends string>({
           ))}
         </TabsList>
       </Tabs>
+    </>
   );
 }

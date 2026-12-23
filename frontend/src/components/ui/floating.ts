@@ -25,6 +25,8 @@ export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: b
         left: r.left,
         width: r.width,
         zIndex: 80,
+        // An open modal dialog turns the pointer off for the rest of the page, this list included.
+        pointerEvents: 'auto',
         ...(up
           ? { bottom: viewH - r.top + 6, maxHeight: Math.max(120, r.top - 12) }
           : { top: r.bottom + 6, maxHeight: Math.max(120, spaceBelow - 12) }),

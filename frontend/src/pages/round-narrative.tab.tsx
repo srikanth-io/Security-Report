@@ -14,6 +14,7 @@ import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
 import { ErrorState, Field, LockedBanner } from '../components/page';
 import { PageLoader } from '../components/math-loader';
+import { CountTokenMenu, CountTokenPreview } from '../components/finding/count-tokens';
 import { SectionNav } from '../components/finding/section-nav';
 import { formatTime } from '../components/finding/format';
 import { useToast } from '../providers/toast.provider';
@@ -59,6 +60,7 @@ const SECTIONS = [
   'strategicRecommendations',
   'conclusion',
 ] as const;
+const MAX_TEXT = 4000;
 type SectionKey = (typeof SECTIONS)[number];
 
 function fill(n: Partial<Narrative> | null | undefined): Narrative {
@@ -92,7 +94,7 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
 
   // Live severities of this round, for the suggested rating.
   const snaps = useQuery({
-    queryKey: ['round-snapshots', roundId],
+    queryKey: ['snapshots', roundId],
     queryFn: () => api.get<Array<{ findingId: string; status: string; severity: string }>>(`/rounds/${roundId}/listSnapshots`),
   });
 
@@ -120,6 +122,9 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
   const [active, setActive] = useState<SectionKey>('executiveSummary');
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [confirmCopy, setConfirmCopy] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  /** Where the caret goes once the count menu has closed. */
+  const caret = useRef<number | null>(null);
 
   // Fill the draft once per round. A background refetch must not replace
   // text that is being typed.
@@ -163,17 +168,35 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
     ? [...RISK_RATINGS]
     : [draft.riskRating, ...RISK_RATINGS];
 
+  function insertToken(token: string) {
+    const el = textRef.current;
+    const text = draft[active];
+    const from = el?.selectionStart ?? text.length;
+    const to = el?.selectionEnd ?? from;
+    const next = text.slice(0, from) + token + text.slice(to);
+    if (next.length > MAX_TEXT) return;
+    field(active, next);
+    caret.current = from + token.length;
+  }
+
+  function backToText() {
+    if (caret.current === null) return;
+    textRef.current?.focus();
+    textRef.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }
+
   function copyFromPrevious() {
     field(active, previousText);
     setConfirmCopy(false);
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[var(--section-gap)]">
       {locked && <LockedBanner>{t.lockedBanner}</LockedBanner>}
 
-      <div className="flex flex-wrap items-start gap-5">
-        <div className="min-w-[200px] flex-[0_1_240px]">
+      <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
+        <div className="w-full min-w-[200px] sm:w-auto sm:flex-[0_1_240px]">
           <SectionNav
             label={t.nav}
             doneLabel={t.filled}
@@ -196,6 +219,7 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
               !locked && (
                 <div className="flex flex-wrap items-center gap-3">
                   {savedAt && <span className="text-xs text-muted-foreground">{t.saved(formatTime(savedAt))}</span>}
+                  <CountTokenMenu roundId={roundId} onInsert={insertToken} onClosed={backToText} />
                   {canCopy && previous && (
                     <Button aria-label={t.copyFrom(previous.label)}
                       variant="outline"
@@ -214,15 +238,17 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
           >
             <Textarea
               key={active}
+              ref={textRef}
               aria-label={section.label}
               rows={14}
-              maxLength={4000}
+              maxLength={MAX_TEXT}
               className="min-h-[300px] leading-[1.7]"
               disabled={locked}
               placeholder={locked ? undefined : section.placeholder}
               value={draft[active]}
               onChange={(e) => field(active, e.target.value)}
             />
+            <CountTokenPreview roundId={roundId} text={draft[active]} />
           </SectionCard>
         </div>
 

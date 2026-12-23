@@ -212,7 +212,7 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
               <DeleteEngagementButton engagement={eng} hasIssuedRound={rounds.some((r) => r.status === 'issued')} />
             ) : tab === 'scope' ? (
               // Scope sections: a dropdown before the round selector (Scope tab only).
-              <div className="w-44">
+              <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
                 <Select
                   aria-label={ui.engagement.scope.sections}
                   value={scopeSection}

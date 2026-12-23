@@ -1,3 +1,4 @@
+import { owaspTop10Label } from '../../lib/types';
 import type { EvidenceRow, RemediationItem, Snapshot, Step } from '../../lib/types';
 
 /** Snapshot payload as the API returns it (no nested finding / round). */
@@ -14,7 +15,12 @@ export type FindingDetail = {
   cweIds: string[];
   affectedAsset: string | null;
   closureCriterion: string | null;
+  parent: { id: string; code: string; title: string } | null;
+  children: LinkedFinding[];
+  related: LinkedFinding[];
 };
+
+export type LinkedFinding = { id: string; code: string; title: string };
 
 /** GET /findings/getFindingHistory/:id — one row per round the finding has a snapshot in. */
 export type HistoryRow = {
@@ -72,7 +78,7 @@ export function toDraft(snap: RawSnapshot, finding: FindingDetail): Draft {
     title: finding.title,
     shortTitle: finding.shortTitle ?? '',
     affectedAsset: finding.affectedAsset ?? '',
-    owaspTop10: finding.owaspTop10 ?? '',
+    owaspTop10: owaspTop10Label(finding.owaspTop10 ?? ''),
     owaspApi: finding.owaspApi ?? '',
     cwe: (finding.cweIds ?? []).join(', '),
     closureCriterion: finding.closureCriterion ?? '',

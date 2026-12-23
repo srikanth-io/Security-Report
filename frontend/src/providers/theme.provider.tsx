@@ -1,7 +1,7 @@
 // Theme provider — toggles the .dark class on <html>. Default follows the
-// OS; an explicit choice is remembered on this device (localStorage).
-// TODO(backend): the design asks for the choice to live in user settings on
-// the API. /profile has no theme field yet, so it stays local for now.
+// OS; an explicit choice is remembered on this device (localStorage), so the
+// sign-in page has it too, and on the account (`ThemeSync`), so it follows the
+// person to another browser.
 import { createContext, useContext, useEffect, useState } from 'react';
 
 type Theme = 'light' | 'dark';
@@ -44,8 +44,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const el = document.documentElement;
     el.classList.toggle('dark', theme === 'dark');
     el.style.colorScheme = theme;
-    if (choice === 'system') window.localStorage.removeItem(KEY);
-    else window.localStorage.setItem(KEY, choice);
+    window.localStorage.setItem(KEY, choice);
   }, [theme, choice]);
 
   return (

@@ -263,9 +263,6 @@ export function LoginPage() {
       {!locked && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <span>{t.signIn.noAccount}</span>
-          <Button variant="link" className="h-auto p-0 text-xs" onClick={() => navigate('/signup')}>
-            {t.signIn.createAccount}
-          </Button>
         </div>
       )}
     </AuthLayout>

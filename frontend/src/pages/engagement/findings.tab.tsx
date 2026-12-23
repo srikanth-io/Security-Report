@@ -4,10 +4,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, Download, Plus, ScanSearch, Upload, X } from '../../components/icons';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../../lib/api';
-import { codeToText } from '../../lib/utils';
+import { cn, codeToText } from '../../lib/utils';
 import { SEVERITY_ORDER, statusLabel } from '../../lib/status';
 import type { FindingListItem, Round } from '../../lib/types';
-import { FINDING_STATUSES } from '../../lib/types';
+import { FINDING_STATUSES, owaspTop10Label } from '../../lib/types';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
 import { SearchInput } from '../../components/ui/search-input';
@@ -35,9 +35,16 @@ const severityRank = (s: string | undefined) => {
   return i === -1 ? SEVERITY_ORDER.length : i;
 };
 
+/** Same order as the report: a sub-finding sits right after its parent, whatever its severity. */
+function subFindingsAfterParent(rows: Row[]): Row[] {
+  const ids = new Set(rows.map((r) => r.id));
+  const isChild = (r: Row) => !!r.parentId && ids.has(r.parentId);
+  return rows.filter((r) => !isChild(r)).flatMap((r) => [r, ...rows.filter((c) => c.parentId === r.id)]);
+}
+
 /**
  * Findings list for one round (L12; L12b when the round is issued). Order is
- * severity, then score descending; findings with no snapshot in this round
+ * severity, then score descending, sub-findings under their parent; findings with no snapshot in this round
  * come last.
  */
 export function FindingsTab({
@@ -91,7 +98,7 @@ export function FindingsTab({
         api.get<SnapshotLite[]>(`/rounds/${roundId}/listSnapshots`),
       ]);
       const byFinding = new Map(snapshots.map((s) => [s.findingId, s]));
-      return findings
+      const sorted = findings
         .map((f) => ({ ...f, snapshot: byFinding.get(f.id) ?? null }))
         .sort(
           (a, b) =>
@@ -100,6 +107,7 @@ export function FindingsTab({
             (b.snapshot?.cvssScore ?? 0) - (a.snapshot?.cvssScore ?? 0) ||
             a.code.localeCompare(b.code),
         );
+      return subFindingsAfterParent(sorted);
     },
   });
 
@@ -283,14 +291,14 @@ export function FindingsTab({
                         }}
                       >
                         <TableHead scope="row" className="whitespace-nowrap">
-                          <Link to={href} aria-label={t.open(f.code)} className="font-mono text-[13px] font-medium">
+                          <Link to={href} aria-label={t.open(f.code)} className={cn('inline-block py-0.5 font-mono text-[13px] font-medium', f.parentId && 'sm:pl-3')}>
                             {f.code}
                           </Link>
                         </TableHead>
                         <TableCell>{f.snapshot && <SeverityBadge severity={f.snapshot.severity} />}</TableCell>
                         <TableCell>{f.snapshot && <Mono>{f.snapshot.cvssScore.toFixed(1)}</Mono>}</TableCell>
                         <TableCell>{f.shortTitle ?? f.title}</TableCell>
-                        <TableCell>{f.owaspTop10 && <Tooltip label={f.owaspTop10}><Mono>{owaspShort(f.owaspTop10)}</Mono></Tooltip>}</TableCell>
+                        <TableCell>{f.owaspTop10 && <Tooltip label={owaspTop10Label(f.owaspTop10)}><Mono>{owaspShort(f.owaspTop10)}</Mono></Tooltip>}</TableCell>
                         <TableCell>
                           {f.snapshot ? <StatusBadge status={f.snapshot.status} /> : <Muted>{t.notInRound}</Muted>}
                         </TableCell>

@@ -37,6 +37,14 @@ export class ApiError extends Error {
 
 import { trackRequest } from './api-activity';
 
+// Called when a read is refused because the session has ended, so the app can
+// go to sign-in. Writes are left out: the screen may hold unsaved text, so it
+// stays open and shows the error instead.
+let sessionEnded: (() => void) | null = null;
+export function onSessionEnded(handler: (() => void) | null) {
+  sessionEnded = handler;
+}
+
 type Envelope = { rCode: number; rObj: unknown; rMsg: unknown[]; req_id?: string };
 
 type FetchOpts = {
@@ -55,6 +63,15 @@ function isEnvelope(v: unknown): v is Envelope {
 }
 
 async function doRequest<T>(path: string, opts: FetchOpts = {}): Promise<T> {
+  try {
+    return await send<T>(path, opts);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'AUTH_SESSION_EXPIRED' && (opts.method ?? 'GET') === 'GET') sessionEnded?.();
+    throw err;
+  }
+}
+
+async function send<T>(path: string, opts: FetchOpts): Promise<T> {
   const headers: Record<string, string> = {};
   let body: BodyInit | undefined;
   if (opts.form) {

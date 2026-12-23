@@ -1,5 +1,5 @@
-// Client detail (screen 03a): three derived stat cards and the client's
-// engagements. Edit opens the same dialog as the clients list.
+// Client detail (screen 03a): three derived stat cards, contacts and notes,
+// and the client's engagements. Edit opens the same dialog as the clients list.
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
@@ -10,13 +10,48 @@ import type { Client } from '../lib/types';
 import { Button } from '../components/ui/button';
 import { SectionCard } from '../components/ui/card';
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
-import { EmptyState, ErrorState, Page, PageHeader, Stack, StatCard } from '../components/page';
+import { EmptyState, ErrorState, Muted, Page, PageHeader, Stack, StatCard } from '../components/page';
 import { PageLoader } from '../components/math-loader';
 import { ClientFormDialog } from '../components/home/client-form-dialog';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
 import { useEngagementRows } from '../components/home/use-engagement-rows';
 
 const t = ui.home.clientDetail;
+
+/** Contacts and private notes; notes are left out when there are none. */
+function ClientDetails({ client }: { client: Client }) {
+  // An API from before contacts were added sends none.
+  const contacts = client.contacts ?? [];
+  return (
+    <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
+      <div className="min-w-0 flex-[3_1_420px]">
+        <SectionCard title={t.contacts.title} description={t.contacts.description}>
+          {contacts.length === 0 ? (
+            <Muted>{t.contacts.empty}</Muted>
+          ) : (
+            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3 p-0">
+              {contacts.map((c, i) => (
+                <li key={i} className="flex min-w-0 flex-col gap-0.5 text-[13px]">
+                  <span className="text-sm font-medium">{c.name}</span>
+                  {c.role && <Muted>{c.role}</Muted>}
+                  {c.email && <a href={`mailto:${c.email}`} className="w-fit max-w-full break-words py-0.5">{c.email}</a>}
+                  {c.phone && <a href={`tel:${c.phone.replace(/[^+\d]/g, '')}`} className="w-fit py-0.5">{c.phone}</a>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      </div>
+      {client.notes && (
+        <div className="min-w-0 flex-[2_1_300px]">
+          <SectionCard title={t.notes.title} description={t.notes.description}>
+            <p className="m-0 whitespace-pre-wrap text-sm">{client.notes}</p>
+          </SectionCard>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function ClientDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -27,7 +62,7 @@ export function ClientDetailPage() {
     queryFn: () => api.get<Client[]>('/clients/listClients'),
     enabled: !!id,
   });
-  const { rows, isLoading, detailsLoading, isError, refetch } = useEngagementRows(id);
+  const { rows, isLoading, isError, refetch } = useEngagementRows(id);
 
   if (!id) return <Navigate to="/clients" replace />;
 
@@ -64,7 +99,7 @@ export function ClientDetailPage() {
       </Link>
     </Button>
   );
-  const statsLoading = isLoading || detailsLoading;
+  const statsLoading = isLoading;
 
   return (
     <Page back={back} crumbs={crumbs}>
@@ -87,13 +122,13 @@ export function ClientDetailPage() {
         ) : (
           <>
             {statsLoading ? (
-              <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
+              <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-[var(--section-gap)]">
                 {Array.from({ length: 3 }, (_, i) => (
                   <Skeleton key={i} className="h-[84px] rounded-2xl" />
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,190px),1fr))] gap-4">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-[var(--section-gap)]">
                 <StatCard label={t.stats.engagements} value={rows.length} />
                 <StatCard label={t.stats.live} value={rows.reduce((n, r) => n + r.live, 0)} />
                 <StatCard
@@ -102,6 +137,8 @@ export function ClientDetailPage() {
                 />
               </div>
             )}
+
+            <ClientDetails client={client} />
 
             {isLoading ? (
               <SectionCard title={t.engagements.title} description={t.engagements.description}>
@@ -116,7 +153,7 @@ export function ClientDetailPage() {
               />
             ) : (
               <SectionCard title={t.engagements.title} description={t.engagements.description}>
-                <EngagementsTable rows={sortByStamp(rows)} columns={['environment']} detailsLoading={detailsLoading} />
+                <EngagementsTable rows={sortByStamp(rows)} columns={['environment']} />
               </SectionCard>
             )}
           </>

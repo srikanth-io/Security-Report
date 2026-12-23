@@ -1,25 +1,72 @@
 import * as React from 'react';
 
+/** The gap between cards in px: the same value as --section-gap in globals.css. */
+const CARD_GAP = 12;
+
+/** Above this many arrangements only the shortest-column rule is used. */
+const MAX_ARRANGEMENTS = 10_000;
+/** An arrangement must save this much height to replace the simple one, so cards do not swap for a few pixels. */
+const WORTH_MOVING = 12;
+
+/**
+ * The column of each card. Starts from "next card into the shortest column",
+ * then tries every other arrangement and takes the one with the least height.
+ */
+function assignColumns(heights: number[], columns: number): number[] {
+  const cards = heights.flatMap((h, i) => (h > 0 ? [i] : []));
+  const result = heights.map(() => 0);
+  const tops = Array.from({ length: columns }, () => 0);
+  for (const i of cards) {
+    const c = tops.indexOf(Math.min(...tops));
+    result[i] = c;
+    tops[c]! += heights[i]! + CARD_GAP;
+  }
+  // The first card stays top left.
+  const arrangements = columns ** Math.max(0, cards.length - 1);
+  if (columns < 2 || arrangements > MAX_ARRANGEMENTS) return result;
+
+  let best = Math.max(...tops) - WORTH_MOVING;
+  let bestCode = -1;
+  for (let code = 0; code < arrangements; code++) {
+    tops.fill(0);
+    let rest = code;
+    cards.forEach((i, n) => {
+      const c = n === 0 ? 0 : rest % columns;
+      if (n > 0) rest = Math.floor(rest / columns);
+      tops[c]! += heights[i]! + CARD_GAP;
+    });
+    const tallest = Math.max(...tops);
+    if (tallest < best) {
+      best = tallest;
+      bestCode = code;
+    }
+  }
+  if (bestCode < 0) return result;
+  cards.forEach((i, n) => {
+    result[i] = n === 0 ? 0 : bestCode % columns;
+    if (n > 0) bestCode = Math.floor(bestCode / columns);
+  });
+  return result;
+}
+
 /**
  * Masonry for cards that are as tall as their content (user decision
- * 2026-12-21). Each card is measured and placed in the column that is
- * currently shortest, in the given order, so the columns end as close
- * together as the card sizes allow and a card moves to the other column when
- * that evens them out. Cards are absolutely positioned inside one container,
+ * 2026-12-21). Each card is measured, then the cards are shared out so the
+ * columns end as close together as the card sizes allow (`assignColumns`); a
+ * card moves to the other column when that evens them out. Cards are absolutely positioned inside one container,
  * so moving one never remounts it (its state, open lists and queries stay).
  * A card that renders nothing has zero height and takes no slot or gap.
  */
 export function Masonry({
   children,
   minColumnWidth = 460,
-  gap = 16,
   className,
 }: {
   children: React.ReactNode;
   minColumnWidth?: number;
-  gap?: number;
   className?: string;
 }) {
+  const gap = CARD_GAP;
   const items = React.Children.toArray(children);
   const box = React.useRef<HTMLDivElement>(null);
   const refs = React.useRef<(HTMLDivElement | null)[]>([]);
@@ -31,9 +78,10 @@ export function Masonry({
 
   const place = React.useCallback(() => {
     const tops = Array.from({ length: columns }, () => 0);
-    const pos = refs.current.slice(0, items.length).map((el) => {
-      const h = el?.offsetHeight ?? 0;
-      const c = tops.indexOf(Math.min(...tops));
+    const heights = refs.current.slice(0, items.length).map((el) => el?.offsetHeight ?? 0);
+    const column = assignColumns(heights, columns);
+    const pos = heights.map((h, i) => {
+      const c = column[i]!;
       const p = { x: c * (colWidth + gap), y: tops[c]! };
       if (h > 0) tops[c] = tops[c]! + h + gap;
       return p;

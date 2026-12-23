@@ -1,6 +1,18 @@
 import path from 'node:path';
 import fs from 'node:fs';
+import type { Page } from '@playwright/test';
 import { test, expect, settle, uid } from './fixtures';
+
+/** With a photo set, the picker is behind the photo viewer. */
+async function openPhotoPicker(page: Page) {
+  const view = page.getByRole('button', { name: 'View photo' });
+  if (await view.count()) {
+    await view.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Upload photo' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Upload photo' }).click();
+  }
+}
 
 test.describe('Settings', () => {
   test('settings sections are reachable from the vertical nav', async ({ page }) => {
@@ -30,12 +42,12 @@ test.describe('Settings', () => {
     await page.goto('/settings/account');
     await settle(page);
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Upload photo' }).click();
+    await openPhotoPicker(page);
     await (await chooser).setFiles(png);
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: /save photo/i }).click();
-    await expect(dialog).toHaveCount(0);
+    const crop = page.getByRole('dialog', { name: 'Crop your photo' });
+    await expect(crop).toBeVisible();
+    await crop.getByRole('button', { name: /save photo/i }).click();
+    await expect(crop).toHaveCount(0);
     await expect(page.getByText('Photo uploaded').first()).toBeVisible();
     await expect(page.getByRole('img', { name: 'Profile photo' }).first()).toBeVisible();
   });
@@ -47,10 +59,10 @@ test.describe('Settings', () => {
     await page.goto('/settings/account');
     await settle(page);
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: /upload photo|change photo/i }).first().click();
+    await openPhotoPicker(page);
     await (await chooser).setFiles(txt);
     await expect(page.getByText(/PNG, JPEG or GIF/).first()).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Crop your photo' })).toHaveCount(0);
   });
 
   test('glossary: add a term', async ({ page }) => {

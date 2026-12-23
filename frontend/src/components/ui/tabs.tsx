@@ -40,7 +40,7 @@ export const TabsContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.Content
     ref={ref}
-    className={cn('mt-4 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring', className)}
+    className={cn('mt-[var(--section-gap)] data-[state=inactive]:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring', className)}
     {...props}
   />
 ));

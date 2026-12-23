@@ -1,6 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ui } from '@vapt/content';
-import { Skeleton } from '../ui/misc';
 import { Mono, Muted } from '../page';
 import { SeverityBadge } from '../severity-badge';
 import { RoundBadge } from '../status-badge';
@@ -26,15 +25,14 @@ export function sortByStamp(rows: EngagementRow[]): EngagementRow[] {
 export function EngagementsTable({
   rows,
   columns,
-  detailsLoading,
+
 }: {
   rows: EngagementRow[];
   columns: OptionalColumn[];
-  detailsLoading?: boolean;
+
 }) {
   const show = (c: OptionalColumn) => columns.includes(c);
   const showUpdated = rows.some((r) => r.stamp);
-  const pending = <Skeleton className="h-4 w-16" />;
   const navigate = useNavigate();
 
   return (
@@ -54,7 +52,6 @@ export function EngagementsTable({
           </TableHeader>
           <TableBody>
             {pageRows.map(({ engagement, round, counts, stamp }) => {
-              const waiting = detailsLoading && !round;
               return (
                 <TableRow
                   key={engagement.id}
@@ -70,19 +67,17 @@ export function EngagementsTable({
                   </TableHead>
                   {show('client') && <TableCell>{engagement.client.name}</TableCell>}
                   {show('environment') && <TableCell>{optionLabel('environment', engagement.environment)}</TableCell>}
-                  <TableCell>{waiting ? pending : round && <Mono>{round.label}</Mono>}</TableCell>
-                  <TableCell>{waiting ? pending : round && <RoundBadge status={round.status} />}</TableCell>
+                  <TableCell>{round && <Mono>{round.label}</Mono>}</TableCell>
+                  <TableCell>{round && <RoundBadge status={round.status} />}</TableCell>
                   {show('liveFindings') && (
                     <TableCell>
-                      {waiting
-                        ? pending
-                        : round && (
-                            <div className="flex items-center gap-1">
-                              {COUNTED_SEVERITIES.map((s) => (
-                                <SeverityBadge key={s} severity={s} count={counts[s]} />
-                              ))}
-                            </div>
-                          )}
+                      {round && (
+                        <div className="flex items-center gap-1">
+                          {COUNTED_SEVERITIES.map((s) => (
+                            <SeverityBadge key={s} severity={s} count={counts[s]} />
+                          ))}
+                        </div>
+                      )}
                     </TableCell>
                   )}
                   {showUpdated && (

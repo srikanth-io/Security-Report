@@ -27,6 +27,10 @@ export interface ReportViewModel {
   glossary: GlossaryEntryVM[];
   references: ReferenceVM[];
   owaspCoverage: OwaspCoverageRow[];
+  /** OWASP API category codes (API1…) the coverage checklist lists but nobody ran. */
+  owaspApiNotTested?: string[];
+  /** The company's own wording from Settings; a missing key prints the built-in text. */
+  reportText?: { distribution?: string; retention?: string; disclaimer?: string; closure?: string };
   evidenceRegister: EvidenceRegisterRow[];
   appendixD: AppendixDVM;
 }
@@ -85,6 +89,8 @@ export interface FindingVM {
   owaspApi?: string;
   cweIds?: string[];
   affectedAsset?: string;
+  /** Codes of related findings that are in this round. */
+  relatedCodes?: string[];
   firstSeenRoundLabel: string;
   lastTestedRoundLabel: string;
   description: string[]; // paragraphs

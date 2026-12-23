@@ -20,7 +20,7 @@ const buttonVariants = cva(
         ghost: 'border-transparent bg-transparent text-foreground hover:bg-muted',
         // Delete: red icon/text, no background; a pale red tint on hover.
         destructive: 'border-transparent bg-transparent text-destructive hover:bg-destructive/10',
-        link: 'h-auto border-transparent p-0 text-[13px] font-medium text-foreground underline underline-offset-4',
+        link: 'h-auto min-h-6 border-transparent p-0 text-[13px] font-medium text-foreground underline underline-offset-4',
       },
       size: {
         default: 'h-10 px-[18px] text-sm',

@@ -4,7 +4,8 @@
 // Settings and Sign out live only in the profile menu. Each page renders its
 // own back button and breadcrumb through <Page>.
 import * as React from 'react';
-import { type MouseEvent } from 'react';
+import { Suspense, type MouseEvent } from 'react';
+import { PageLoader } from './math-loader';
 import { flushSync } from 'react-dom';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, ListChecks, Home, LogOut, Moon, Search, Settings, Sun, Users } from './icons';
@@ -15,6 +16,7 @@ import { cn } from '../lib/utils';
 import { Button } from './ui/button';
 import { Tooltip } from './ui/tooltip';
 import { Wordmark } from './page';
+import { ErrorBoundary } from './error-boundary';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { useQuery } from '@tanstack/react-query';
@@ -64,7 +66,11 @@ export function AppShell() {
         <main className="mx-auto w-full max-w-page flex-1 px-[var(--page-gutter)] pb-[clamp(24px,4vw,48px)]">
           {/* Keyed by path so every route change plays the entry animation. */}
           <div key={location.pathname} className="page-enter">
-            <Outlet />
+            <ErrorBoundary>
+              <Suspense fallback={<PageLoader />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>
@@ -76,7 +82,7 @@ export function AppShell() {
 function TopNav() {
   const { pathname } = useLocation();
   return (
-    <header className="surface flex w-full items-center gap-2 rounded-none border-x-0 border-t-0 px-[var(--page-gutter)] py-2.5 shadow-sm sm:gap-4">
+    <header className="surface flex w-full flex-wrap items-center gap-2 rounded-none border-x-0 border-t-0 px-[var(--page-gutter)] py-2.5 shadow-sm max-sm:justify-between max-sm:pb-0 sm:flex-nowrap sm:gap-4">
       <div className="flex min-w-max flex-none items-center">
         <Link to="/" aria-label={t.brand.home} className="no-underline">
           <Wordmark />
@@ -85,7 +91,7 @@ function TopNav() {
 
       <nav
         aria-label={t.nav.main}
-        className="scrollbar-hide ml-1 flex min-w-0 flex-1 items-stretch gap-0.5 self-stretch overflow-x-auto sm:ml-6 sm:flex-none sm:gap-1"
+        className="scrollbar-hide order-last flex w-full min-w-0 items-stretch self-stretch overflow-x-auto sm:order-none sm:ml-6 sm:w-auto sm:flex-none sm:gap-1"
       >
         {nav.map(({ to, label, icon: Icon, match }) => (
           <Link
@@ -94,7 +100,7 @@ function TopNav() {
             aria-current={match.test(pathname) ? 'page' : undefined}
             data-motion="navlink"
             className={cn(
-                'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-2.5 text-sm no-underline transition-colors sm:px-3.5',
+                'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-1 text-sm no-underline transition-colors max-sm:h-11 max-sm:flex-1 max-sm:justify-center max-sm:text-[13px] sm:px-3.5',
                 // The underline exists on every link; motion.css scales it in for the active one.
                 'after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-foreground',
                 match.test(pathname)
@@ -102,9 +108,9 @@ function TopNav() {
                   : 'font-medium text-muted-foreground hover:text-foreground',
               )}
           >
-            <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {/* Icon-only on small screens; the label stays for screen readers. */}
-            <span className="max-md:sr-only">{label}</span>
+            {/* Phones: a row of labels under the logo. Tablets: icons only, the label stays for screen readers. */}
+            <Icon aria-hidden="true" className="h-4 w-4 shrink-0 max-sm:hidden" />
+            <span className="sm:max-md:sr-only">{label}</span>
           </Link>
         ))}
       </nav>

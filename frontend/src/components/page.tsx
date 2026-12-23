@@ -1,9 +1,11 @@
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, FileText, Lock, RefreshCw, ArrowLeft, ArrowRight } from './icons';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
 import { Card } from './ui/card';
+import { CardSlotCtx } from './ui/action-slot';
 import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { Label } from './ui/label';
@@ -58,8 +60,8 @@ export function PageTrail({
   return (
     <div className="flex flex-wrap items-center gap-3 pt-[18px]">
       {back && <BackButton to={back.to}>{back.label}</BackButton>}
-      {/* The breadcrumb sits on a small light chip, only as wide as its text. */}
-      <Breadcrumb className="surface flex min-h-[34px] w-fit max-w-full items-center rounded-md px-3 py-1">
+      {/* The breadcrumb sits on a small light chip, only as wide as its text. On a phone the back button is enough. */}
+      <Breadcrumb className={cn("surface flex min-h-[34px] w-fit max-w-full items-center rounded-md px-3 py-1", back && "max-sm:hidden")}>
         <BreadcrumbList>
           {items.map((c, i) => {
             const current = i === items.length - 1;
@@ -124,7 +126,7 @@ export function PageHeader({
 
 /** Vertical stack of page blocks with the standard 16px gap. */
 export function Stack({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex min-w-0 flex-col gap-4', className)} {...props} />;
+  return <div className={cn('flex min-w-0 flex-col gap-[var(--section-gap)]', className)} {...props} />;
 }
 
 /** Stat card (LC28): label, big Space Grotesk number, small note. */
@@ -173,19 +175,24 @@ export function EmptyState({
   );
 }
 
-/** Error state for a list or form that failed to load. */
+/**
+ * Error state for a list or form that failed to load. Retry sits at the top
+ * right of the card it is in, or of the message when there is no card title.
+ */
 export function ErrorState({ message, onRetry }: { message?: string; onRetry?: () => void }) {
+  const slot = React.useContext(CardSlotCtx);
+  const retry = onRetry && (
+    <Button aria-label={ui.common.actions.retry} variant="outline" size="icon-sm" onClick={onRetry}>
+      <RefreshCw aria-hidden="true" />
+    </Button>
+  );
   return (
-    <div className="flex flex-col items-start gap-3">
-      <Alert variant="error" title={ui.common.state.loadFailedTitle} className="w-full">
+    <>
+      <Alert variant="error" title={ui.common.state.loadFailedTitle} className="w-full" action={slot === undefined && retry}>
         {message ?? ui.common.state.loadFailedBody}
       </Alert>
-      {onRetry && (
-        <Button aria-label={ui.common.actions.retry} variant="outline" size="icon-sm" onClick={onRetry}>
-          <RefreshCw aria-hidden="true" />
-        </Button>
-      )}
-    </div>
+      {slot && retry && createPortal(retry, slot)}
+    </>
   );
 }
 
@@ -268,9 +275,9 @@ export function Field({
   );
 }
 
-/** Two-column field grid used inside form cards. */
+/** Two-column field grid used inside form cards; one column on phones. */
 export function FieldGrid({ cols = 2, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { cols?: 2 | 3 | 4 }) {
-  const c = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }[cols];
+  const c = { 2: 'grid-cols-1 sm:grid-cols-2', 3: 'grid-cols-2 sm:grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4' }[cols];
   return <div className={cn('grid gap-4', c, className)} {...props} />;
 }
 
@@ -349,9 +356,9 @@ export function Page({
   return (
     <>
       <PageTrail back={back} crumbs={crumbs} />
-      {header && <div className="pt-3.5">{header}</div>}
+      {header && <div className="pt-[var(--section-gap)]">{header}</div>}
       {/* Each top-level block rises in after the one above it. */}
-      <div className="m-stagger flex flex-col gap-5 pb-9 pt-5">{children}</div>
+      <div className={cn('m-stagger flex flex-col gap-[var(--section-gap)] pb-9', header ? 'pt-[var(--section-gap)]' : 'pt-5')}>{children}</div>
     </>
   );
 }

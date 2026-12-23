@@ -232,7 +232,8 @@ export function InlineList<T extends Row>({
       action={
         (toolbar || (!disabled && !adding)) && (
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {toolbar}
+            {/* `contents`: the toolbar's controls and Add wrap as one row, so Add never sits alone. */}
+            {toolbar && <div className="contents [&>div]:contents">{toolbar}</div>}
             {!disabled && !adding && (
               <Button aria-label={t.add} variant="outline" size="icon-sm" onClick={startAdd}>
                 <Plus aria-hidden="true" />

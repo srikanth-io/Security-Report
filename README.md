@@ -1,6 +1,6 @@
 # VAPT Report Manager
 
-Local, single-user tool that turns a pentest engagement into structured data and generates the initial report and every retest report from it.
+Self-hosted tool that turns a pentest engagement into structured data and generates the initial report and every retest report from it.
 
 See [CLAUDE.md](./CLAUDE.md) for the full product knowledge.
 

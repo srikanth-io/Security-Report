@@ -1,14 +1,12 @@
 // Dashboard insight cards: Overdue fixes, Testing windows, Coverage progress
 // and the OWASP Top 10 heatmap. Everything is derived on the client from
-// existing endpoints and never stored. A card with nothing to show renders
+// the portfolio response and never stored. A card with nothing to show renders
 // nothing, so the dashboard's wrapping row closes the gap.
 import { useState } from 'react';
-import { useQueries } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ui } from '@vapt/content';
-import { api } from '../../lib/api';
 import { isLive } from '../../lib/status';
-import { OWASP_TOP_10_2025 } from '../../lib/types';
+import { OWASP_TOP_10_2025, owaspTop10Label } from '../../lib/types';
 import { SectionCard } from '../ui/card';
 import { Skeleton } from '../ui/misc';
 import { Mono } from '../page';
@@ -17,7 +15,7 @@ import { ChevronRight } from '../icons';
 import { engagementTabHref } from '../engagement-header';
 import { formatDate } from './format';
 import { CappedList } from './capped-list';
-import type { EngagementRow, RoundSnapshot } from './use-engagement-rows';
+import type { EngagementRow } from './use-engagement-rows';
 
 const t = ui.home.dashboard;
 const DAY = 86_400_000;
@@ -45,24 +43,12 @@ export function OverdueFixesCard({ rows, loading }: { rows: EngagementRow[]; loa
   const o = t.overdue;
   // The deadline runs from the latest issued report: that is when the client
   // was told about the finding.
-  const issued = rows.map((r) => {
-    const sorted = [...r.rounds].sort((a, b) => b.seq - a.seq);
-    return sorted.find((x) => x.status === 'issued' && x.reportDate) ?? null;
-  });
-  const extra = useQueries({
-    queries: rows.map((r, i) => ({
-      queryKey: ['snapshots', issued[i]?.id ?? 'none'],
-      queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${issued[i]!.id}/listSnapshots`),
-      enabled: !!issued[i] && issued[i]!.id !== r.round?.id,
-    })),
-  });
-
   const today = new Date();
   const items = rows
-    .flatMap((r, i) => {
-      const round = issued[i];
-      if (!round?.reportDate) return [];
-      const snaps = round.id === r.round?.id ? r.snapshots : extra[i]?.data ?? [];
+    .flatMap((r) => {
+      const round = r.issuedOpen ? r.rounds.find((x) => x.id === r.issuedOpen!.roundId) : r.round;
+      if (round?.status !== 'issued' || !round.reportDate) return [];
+      const snaps = r.issuedOpen?.snapshots ?? r.snapshots;
       return snaps
         .filter((s) => isLive(s.status))
         .map((s) => {
@@ -74,18 +60,17 @@ export function OverdueFixesCard({ rows, loading }: { rows: EngagementRow[]; loa
     })
     .sort((a, b) => b.late - a.late);
 
-  const checking = loading || extra.some((q) => q.isLoading);
-  if (!checking && items.length === 0) return null;
+  if (!loading && items.length === 0) return null;
 
   return (
     <SectionCard title={o.title} description={o.description}>
-      {checking && items.length === 0 ? (
+      {loading && items.length === 0 ? (
         <div role="status" aria-label={o.loading}>
           <Skeleton className="h-[120px] rounded-xl" />
         </div>
       ) : (
-        <CappedList title={o.title} description={o.description}>
-          {items.map(({ row, roundId, snap, bucket, due, late }) => (
+        <CappedList title={o.title} description={o.description} items={items}>
+          {({ row, roundId, snap, bucket, due, late }) => (
             <li key={`${row.engagement.id}-${snap.findingId}`}>
               <Link to={`/engagements/${row.engagement.id}/rounds/${roundId}/findings/${snap.findingId}`} className={rowLink}>
                 <div className="min-w-0 flex-1">
@@ -103,7 +88,7 @@ export function OverdueFixesCard({ rows, loading }: { rows: EngagementRow[]; loa
                 </div>
               </Link>
             </li>
-          ))}
+          )}
         </CappedList>
       )}
     </SectionCard>
@@ -138,8 +123,8 @@ export function TestingWindowsCard({ rows, loading }: { rows: EngagementRow[]; l
   const tone = { running: 'bg-state-ok', upcoming: 'bg-sev-low', ended: 'bg-sev-high' };
   return (
     <SectionCard title={w.title} description={w.description}>
-      <CappedList title={w.title} description={w.description}>
-        {items.map(({ r, kind, n }) => (
+      <CappedList title={w.title} description={w.description} items={items}>
+        {({ r, kind, n }) => (
           <li key={r.engagement.id}>
             <Link to={engagementTabHref(r.engagement.id, 'overview')} className={rowLink}>
               <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${tone[kind]}`} />
@@ -153,7 +138,7 @@ export function TestingWindowsCard({ rows, loading }: { rows: EngagementRow[]; l
               <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             </Link>
           </li>
-        ))}
+        )}
       </CappedList>
     </SectionCard>
   );
@@ -161,39 +146,24 @@ export function TestingWindowsCard({ rows, loading }: { rows: EngagementRow[]; l
 
 /* --------------------------------------------------------------- Coverage */
 
-type TestCase = { id: string; result: 'pass' | 'fail' | 'not-tested' | 'n/a' };
-
 export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const c = t.coverage;
   const drafts = rows.filter((r) => r.round?.status === 'draft');
-  const cases = useQueries({
-    queries: drafts.map((r) => ({
-      queryKey: ['test-cases', r.engagement.id],
-      queryFn: () => api.get<TestCase[]>(`/engagements/${r.engagement.id}/listTestCases`),
-    })),
-  });
-  const checking = loading || cases.some((q) => q.isLoading);
-  if (!checking && drafts.length === 0) return null;
+  if (!loading && drafts.length === 0) return null;
 
   return (
     <SectionCard title={c.title} description={c.description}>
-      {checking && drafts.length === 0 ? (
+      {loading && drafts.length === 0 ? (
         <div role="status" aria-label={c.loading}>
           <Skeleton className="h-[120px] rounded-xl" />
         </div>
       ) : (
         <>
-          <CappedList title={c.title} description={c.description} max={5}>
-            {drafts.map((r, i) => {
-              const list = cases[i]?.data ?? [];
-              const n = { pass: 0, fail: 0, na: 0, notTested: 0 };
-              for (const tc of list) {
-                if (tc.result === 'pass') n.pass += 1;
-                else if (tc.result === 'fail') n.fail += 1;
-                else if (tc.result === 'n/a') n.na += 1;
-                else n.notTested += 1;
-              }
-              const total = list.length;
+          <CappedList title={c.title} description={c.description} max={5} items={drafts}>
+            {(r) => {
+              const tc = r.testCases;
+              const n = { pass: tc.pass ?? 0, fail: tc.fail ?? 0, na: tc['n/a'] ?? 0, notTested: tc['not-tested'] ?? 0 };
+              const total = n.pass + n.fail + n.na + n.notTested;
               const pct = (v: number) => `${total ? (v / total) * 100 : 0}%`;
               return (
                 <li key={r.engagement.id}>
@@ -203,7 +173,7 @@ export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[];
                         {r.engagement.title} <Mono className="text-muted-foreground">{r.round!.label}</Mono>
                       </span>
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {cases[i]?.isLoading ? '…' : total ? c.run(total - n.notTested, total) : c.none}
+                        {total ? c.run(total - n.notTested, total) : c.none}
                       </span>
                     </div>
                     <div
@@ -218,7 +188,7 @@ export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[];
                   </Link>
                 </li>
               );
-            })}
+            }}
           </CappedList>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
             <Legend className="bg-state-ok" label={c.legend.pass} />
@@ -243,7 +213,7 @@ function Legend({ className, label }: { className: string; label: string }) {
 
 /* ------------------------------------------------------------------ OWASP */
 
-type HeatHit = { row: EngagementRow; roundId: string; snap: RoundSnapshot };
+type HeatHit = { row: EngagementRow; roundId: string; snap: EngagementRow['snapshots'][number] };
 
 export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loading: boolean }) {
   const h = t.owasp;
@@ -252,7 +222,7 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
   for (const r of rows) {
     if (!r.round) continue;
     for (const snap of r.snapshots) {
-      const cat = snap.finding?.owaspTop10?.slice(0, 3);
+      const cat = owaspTop10Label(snap.finding?.owaspTop10 ?? '').slice(0, 3);
       if (!cat || !isLive(snap.status)) continue;
       const list = hits.get(cat) ?? [];
       list.push({ row: r, roundId: r.round.id, snap });
@@ -316,8 +286,8 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
               {pickedName} · {h.matches(picked.length)}
             </div>
           </div>
-          <CappedList title={`${current} ${pickedName}`} description={h.matches(picked.length)} max={3}>
-            {picked.map(({ row, roundId, snap }) => (
+          <CappedList title={`${current} ${pickedName}`} description={h.matches(picked.length)} max={3} items={picked}>
+            {({ row, roundId, snap }) => (
               <li key={`${row.engagement.id}-${snap.findingId}`}>
                 <Link to={`/engagements/${row.engagement.id}/rounds/${roundId}/findings/${snap.findingId}`} className={rowLink}>
                   <div className="min-w-0 flex-1">
@@ -333,7 +303,7 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 </Link>
               </li>
-            ))}
+            )}
           </CappedList>
         </div>
       ) : null}

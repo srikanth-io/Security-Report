@@ -16,7 +16,7 @@ const t = ui.home.engagements;
 
 export function EngagementsPage() {
   const [search, setSearch] = useState('');
-  const { rows, isLoading, detailsLoading, isError, refetch } = useEngagementRows();
+  const { rows, isLoading, isError, refetch } = useEngagementRows();
 
   const term = search.trim().toLowerCase();
   const filtered = rows.filter(
@@ -75,7 +75,6 @@ export function EngagementsPage() {
               <EngagementsTable
                 rows={sortByStamp(filtered)}
                 columns={['client', 'environment', 'liveFindings']}
-                detailsLoading={detailsLoading}
               />
             )}
           </SectionCard>

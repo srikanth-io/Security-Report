@@ -21,6 +21,7 @@ import {
   type ImportFormat,
 } from '../lib/recon';
 import { useToast } from '../providers/toast.provider';
+import { Table } from '../components/ui/table';
 import { Button } from '../components/ui/button';
 import { TablePager, usePaged } from '../components/ui/table-pager';
 import { SectionCard } from '../components/ui/card';
@@ -102,12 +103,12 @@ export function EnumerationTab({ engagementId }: { engagementId: string }) {
           hole: left Run a tool + Import, right Runs + Add manually. Runs grows
           to fill the right column (its list scrolls when long) and Import's
           drop zone grows to fill the left one. */}
-      <div className="flex flex-wrap items-stretch gap-4">
-        <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-4">
+      <div className="flex flex-wrap items-stretch gap-[var(--section-gap)]">
+        <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-[var(--section-gap)]">
           <RunPanel engagementId={engagementId} onStarted={() => qc.invalidateQueries({ queryKey: ['enum-runs', engagementId] })} />
           <ImportPanel engagementId={engagementId} onDone={refresh} className="flex flex-1 flex-col" />
         </div>
-        <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-4">
+        <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-[var(--section-gap)]">
           <RunsPanel
             engagementId={engagementId}
             runs={runsQ.data}
@@ -592,8 +593,7 @@ function ResultsPanel({
           {shown.length === 0 ? (
             <Muted>{t.results.noMatch}</Muted>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-input">
-              <table className="w-full text-sm">
+            <Table>
                 <thead>
                   <tr className="border-b border-input bg-muted text-left text-[13px] text-muted-foreground">
                     {kind === 'all' && <th className="px-3 py-2 font-medium">{t.add.kind}</th>}
@@ -648,8 +648,7 @@ function ResultsPanel({
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+              </Table>
           )}
           {shown.length > 0 && <TablePager {...pager} />}
         </div>

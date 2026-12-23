@@ -1,7 +1,8 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /**
  * The throwaway e2e account. Its password is never in the repo: it comes from
@@ -10,7 +11,7 @@ import * as path from 'node:path';
  */
 function e2ePassword(): string {
   if (process.env.E2E_PASSWORD) return process.env.E2E_PASSWORD;
-  const file = path.join(__dirname, '.auth', 'password.txt');
+  const file = fileURLToPath(new URL('.auth/password.txt', import.meta.url));
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8').trim();
   const fresh = `E2e-${randomBytes(12).toString('base64url')}#9a`;
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -57,4 +58,32 @@ export { expect };
 export async function settle(page: Page) {
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0, { timeout: 15_000 });
+}
+
+/** An engagement with a draft initial round and findings with the given titles, made through the API. */
+export async function seedEngagement(request: APIRequestContext, name: string, titles: string[]) {
+  const data = async (r: APIResponse) => {
+    expect(r.ok(), `${r.url()} ${r.status()}`).toBe(true);
+    return (await r.json()).rObj;
+  };
+  const client = await data(await request.post('/api/clients/createClient', { data: { name, shortCode: `S${uid().slice(0, 6).toUpperCase()}` } }));
+  const engagement = await data(
+    await request.post('/api/engagements/createEngagement', {
+      data: {
+        clientId: client.id,
+        title: name,
+        targetName: 'Portal',
+        platformOperator: 'Ops',
+        windowStart: '2026-01-05',
+        windowEnd: '2026-01-09',
+        preparedBy: 'E2E',
+        environment: 'UAT',
+        approach: 'Grey box',
+      },
+    }),
+  );
+  const round = await data(await request.post(`/api/engagements/${engagement.id}/createRound`, { data: { kind: 'initial' } }));
+  const findings: { id: string; code: string }[] = [];
+  for (const title of titles) findings.push(await data(await request.post(`/api/engagements/${engagement.id}/createFinding`, { data: { title } })));
+  return { clientId: client.id as string, engagementId: engagement.id as string, roundId: round.id as string, findings };
 }

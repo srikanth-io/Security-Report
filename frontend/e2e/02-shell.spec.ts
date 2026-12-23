@@ -38,12 +38,14 @@ test.describe('App shell and navigation', () => {
   test('theme toggle switches and persists across reloads', async ({ page }) => {
     await page.goto('/');
     const html = page.locator('html');
-    const before = (await html.getAttribute('class')) ?? '';
+    // The class list also carries a marker while the switch animates.
+    const theme = async () => ((await html.getAttribute('class')) ?? '').split(/\s+/).filter((c) => c === 'dark').join('');
+    const before = await theme();
     await page.getByRole('button', { name: 'Switch theme' }).click();
-    await expect.poll(async () => (await html.getAttribute('class')) ?? '').not.toBe(before);
-    const after = (await html.getAttribute('class')) ?? '';
+    await expect.poll(theme).not.toBe(before);
+    const after = await theme();
     await page.reload();
-    await expect.poll(async () => (await html.getAttribute('class')) ?? '').toBe(after);
+    await expect.poll(theme).toBe(after);
     await page.getByRole('button', { name: 'Switch theme' }).click();
   });
 

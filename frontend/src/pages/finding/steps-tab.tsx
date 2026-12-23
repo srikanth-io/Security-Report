@@ -73,7 +73,7 @@ export function StepsTab({
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <Textarea
                     rows={1}
-                    className="min-h-10 py-2.5"
+                    className="min-h-10 py-2.5 [field-sizing:content]"
                     aria-label={t.text(i + 1)}
                     placeholder={t.textPlaceholder}
                     disabled={locked}

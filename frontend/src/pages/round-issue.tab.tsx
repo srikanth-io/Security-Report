@@ -254,7 +254,7 @@ export function IssueTab({
   const engagementId = round.data?.engagement?.id;
 
   const snaps = useQuery({
-    queryKey: ['round-snapshots', roundId],
+    queryKey: ['snapshots', roundId],
     queryFn: () => api.get<Array<{ findingId: string; status: string }>>(`/rounds/${roundId}/listSnapshots`),
     enabled: locked,
   });
@@ -368,7 +368,7 @@ export function IssueTab({
     const failed = rows.filter((s) => s.status === 'Retest Failed').length;
     const live = rows.filter((s) => isLive(s.status)).length;
     return (
-      <div className="flex min-w-0 flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-[var(--section-gap)]">
         <div className="flex justify-center">
           <Card className="flex w-full max-w-[620px] flex-col gap-[18px] p-card">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-state-ok/15 text-state-ok">
@@ -411,8 +411,8 @@ export function IssueTab({
   const warnings = result?.warnings ?? [];
 
   return (
-    <div className="flex flex-wrap items-start gap-5">
-      <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4">
+    <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
+      <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-[var(--section-gap)]">
         <SectionCard
           title={t.checksTitle}
           description={result ? t.checksSummary(blocking.length, warnings.length) : validate.isPending ? undefined : t.checksNotRun}

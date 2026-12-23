@@ -1,13 +1,19 @@
 import * as React from 'react';
+import { useStackLabels } from './use-stack-labels';
 import { cn } from '../../lib/utils';
 
 // Table (shadcn layout): a styled <table> with header, body, row and cell parts.
+// On phones each row becomes a block of "label  value" lines (`.stack-table`
+// in globals.css), so nothing is cut off or needs sideways scrolling.
 export const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-x-auto rounded-lg border border-input">
-      <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
-    </div>
-  ),
+  ({ className, ...props }, ref) => {
+    const wrap = useStackLabels();
+    return (
+      <div ref={wrap} className="stack-table relative w-full overflow-x-auto rounded-lg border border-input">
+        <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
+      </div>
+    );
+  },
 );
 Table.displayName = 'Table';
 

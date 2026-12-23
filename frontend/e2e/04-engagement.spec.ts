@@ -86,7 +86,8 @@ test.describe.serial('Engagement lifecycle', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('rowheader', { name: 'Admin API' })).toBeVisible();
     for (const sub of ['Exclusions', 'Tools', 'Phases', 'Test accounts', 'Incidents', 'Assets']) {
-      await page.getByRole('combobox', { name: 'Scope sections' }).selectOption({ label: sub });
+      await page.getByLabel('Scope sections').first().click();
+      await page.getByRole('option', { name: sub, exact: true }).click();
       await expect(page.getByRole('tabpanel')).toBeVisible();
     }
   });

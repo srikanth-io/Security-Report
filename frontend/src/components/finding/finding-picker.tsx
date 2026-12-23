@@ -7,15 +7,18 @@ import { Button } from '../ui/button';
 import { SearchInput } from '../ui/search-input';
 import { Checkbox } from '../ui/checkbox';
 
-/** Dialog that links findings to a roadmap action: search, then tick. */
+/** Dialog that links findings (to a roadmap action or another finding): search, then tick. */
 export function FindingPicker({
   open,
+  title,
   findings,
   selected,
   onToggle,
   onClose,
 }: {
   open: boolean;
+  /** Defaults to the roadmap wording. */
+  title?: string;
   findings: FindingListItem[];
   selected: string[];
   onToggle: (id: string) => void;
@@ -40,7 +43,7 @@ export function FindingPicker({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t.title}</DialogTitle>
+          <DialogTitle>{title ?? t.title}</DialogTitle>
           <DialogDescription>{t.selected(selected.length)}</DialogDescription>
         </DialogHeader>
         <SearchInput

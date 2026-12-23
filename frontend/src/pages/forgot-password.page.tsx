@@ -1,8 +1,9 @@
 // Forgot password, in two steps:
-//   1. The user enters the username or email. The API checks whether an
-//      account exists and whether it has two-factor on.
-//   2. If the account exists, the user sets a new password (and enters a
-//      code when two-factor is on). Validation runs on every keystroke.
+//   1. The user enters the username or email.
+//   2. The user sets a new password and proves who they are with an
+//      authenticator or recovery code. Validation runs on every keystroke.
+// The API gives one answer for an unknown account, an account without
+// two-factor and a wrong code, so this page cannot be used to find accounts.
 // Passwords are stored as an argon2id hash. All copy comes from @vapt/content.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -23,15 +24,12 @@ const t = ui.common.auth.forgot;
 const v = ui.common.auth.validation;
 
 type Step = 'identify' | 'reset' | 'done';
-type LookupResult = { found: boolean; requiresSecondFactor: boolean };
 
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>('identify');
   const [identifier, setIdentifier] = useState('');
   const [identifierTouched, setIdentifierTouched] = useState(false);
-  const [requiresSecondFactor, setRequiresSecondFactor] = useState(false);
-  const [notFound, setNotFound] = useState(false);
   const [password, setPassword] = useState('');
   const [passwordTouched, setPasswordTouched] = useState(false);
   const [useRecovery, setUseRecovery] = useState(false);
@@ -45,34 +43,18 @@ export function ForgotPasswordPage() {
     (identifierTouched || identifier.length > 0) ? requiredError(identifier, v.identifierRequired) : undefined;
   const identifyReady = !requiredError(identifier, v.identifierRequired);
 
-  async function lookup(e: React.FormEvent) {
+  function next(e: React.FormEvent) {
     e.preventDefault();
     const value = trim(identifier);
     setIdentifier(value);
     setIdentifierTouched(true);
-    if (!value) return;
-    setErr(null);
-    setNotFound(false);
-    setBusy(true);
-    try {
-      const res = await api.post<LookupResult>('/auth/forgotPassword', { identifier: value });
-      if (!res.found) {
-        setNotFound(true);
-        return;
-      }
-      setRequiresSecondFactor(res.requiresSecondFactor);
-      setStep('reset');
-    } catch (e) {
-      setErr(codeToText(e instanceof ApiError ? e.code : 'HTTP_0', t.failed));
-    } finally {
-      setBusy(false);
-    }
+    if (value) setStep('reset');
   }
 
   // ---- step 2 ----------------------------------------------------------
   const passwordMsg = passwordTouched && !password ? ui.common.auth.validation.passwordRequired : undefined;
   const codeOk = useRecovery ? !requiredError(recovery, v.recoveryRequired) : !codeError(code);
-  const resetReady = newPasswordValid(password) && (!requiresSecondFactor || codeOk);
+  const resetReady = newPasswordValid(password) && codeOk;
 
   async function reset(e: React.FormEvent) {
     e.preventDefault();
@@ -80,21 +62,12 @@ export function ForgotPasswordPage() {
     if (!resetReady) return;
     setErr(null);
     setBusy(true);
-    const factor = !requiresSecondFactor
-      ? {}
-      : useRecovery
-        ? { recoveryCode: trim(recovery) }
-        : { totp: code };
     try {
-      const res = await api.post<{ requiresSecondFactor?: boolean }>('/auth/resetPassword', {
+      await api.post('/auth/resetPassword', {
         identifier,
         password,
-        ...factor,
+        ...(useRecovery ? { recoveryCode: trim(recovery) } : { totp: code }),
       });
-      if (res?.requiresSecondFactor) {
-        setRequiresSecondFactor(true);
-        return;
-      }
       setPassword('');
       setStep('done');
     } catch (e) {
@@ -127,20 +100,20 @@ export function ForgotPasswordPage() {
   if (step === 'identify') {
     return (
       <AuthLayout variant="mail" title={t.title} subtitle={t.subtitle} top={back}>
-        <form onSubmit={lookup} className="flex flex-col gap-4" noValidate>
-          <Field label={t.identifier} htmlFor="fp-identifier" error={notFound ? t.notFound : identifierMsg ?? err ?? undefined}>
+        <form onSubmit={next} className="flex flex-col gap-4" noValidate>
+          <Field label={t.identifier} htmlFor="fp-identifier" error={identifierMsg}>
             <Input
               id="fp-identifier"
               autoComplete="username"
               autoFocus
               placeholder={t.identifierPlaceholder}
-              aria-invalid={!!identifierMsg || notFound || undefined}
+              aria-invalid={!!identifierMsg || undefined}
               value={identifier}
-              onChange={(e) => { setIdentifier(e.target.value); setNotFound(false); setErr(null); }}
+              onChange={(e) => setIdentifier(e.target.value)}
               onBlur={() => { setIdentifierTouched(true); setIdentifier((x) => trim(x)); }}
             />
           </Field>
-          <Button type="submit" loading={busy} disabled={!identifyReady}>{t.lookup}</Button>
+          <Button type="submit" disabled={!identifyReady}>{t.lookup}</Button>
         </form>
       </AuthLayout>
     );
@@ -171,7 +144,7 @@ export function ForgotPasswordPage() {
         </Field>
         <PasswordRules id="fp-password-rules" password={password} />
 
-        {requiresSecondFactor && !useRecovery && (
+        {!useRecovery && (
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium">{t.code}</span>
             <OtpInput value={code} onChange={setCode} invalid={!!err} />
@@ -182,7 +155,7 @@ export function ForgotPasswordPage() {
           </div>
         )}
 
-        {requiresSecondFactor && useRecovery && (
+        {useRecovery && (
           <Field label={t.recovery} htmlFor="fp-recovery">
             <Input
               id="fp-recovery"
@@ -199,6 +172,7 @@ export function ForgotPasswordPage() {
           </Field>
         )}
 
+        <p className="m-0 text-xs text-muted-foreground">{t.noFactor}</p>
         {err && <div role="alert" className="text-xs text-sev-critical">{err}</div>}
         <Button type="submit" loading={busy} disabled={!resetReady}>{t.submit}</Button>
       </form>
