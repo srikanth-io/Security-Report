@@ -1,24 +1,26 @@
-# Server deployment (Docker + Cloudflare Tunnel)
+# Server deployment (Docker + Tailscale Funnel, web app on Vercel)
 
-One Docker stack on the server PC builds and hosts everything: Postgres (`db`), the API (`api`), the web app behind Caddy (`web`) and a Cloudflare Tunnel (`tunnel`). The tunnel makes an outbound connection to Cloudflare, so the site is reachable online on your domain over HTTPS without opening any router port; nothing in the stack is published on the PC's network. The web app and the API share the one host name: `https://<domain>/` serves the app and `https://<domain>/api/` the API.
+The web app runs on Vercel at https://securityreports.vercel.app. Its `/api/*` requests are forwarded by `middleware.ts` (frontend branch) to this server's public address, set as the Vercel environment variable `API_ORIGIN`.
+
+One Docker stack on the server PC builds and hosts the rest: Postgres (`db`), the API (`api`) and Caddy (`web`, which also serves the app). `web` is published only on `127.0.0.1:8080`. Tailscale Funnel gives it a fixed public HTTPS address without a domain or an open router port: `https://srikanth-lap-1.tail3bb3e1.ts.net` (the PC's Tailscale name). With a domain on Cloudflare, the `cloudflare` profile adds a Cloudflare Tunnel (`tunnel`) instead.
 
 ## One-time setup
-1. On the server PC install Docker Desktop and Git, and keep the PC awake (Power settings: never sleep when plugged in).
-2. Domain: add it to a Cloudflare account (free plan is enough) and point its name servers at Cloudflare.
-3. Tunnel: Cloudflare dashboard > Zero Trust > Networks > Tunnels > Create a tunnel (type Cloudflared). Copy the token from its install command. Under Public Hostnames add your host name (for example `report.example.com`) with service `HTTP` and URL `web:80`.
+1. On the server PC install Docker Desktop, Git and Tailscale, sign in to Tailscale, and keep the PC awake (Power settings: never sleep when plugged in).
+2. Funnel: run `tailscale funnel --bg 8080` once and approve the link it prints (turns on HTTPS and Funnel for the tailnet). It stays on across restarts. `tailscale funnel status` shows the address; `tailscale funnel --https=443 off` stops it.
+3. Vercel project `securityreports` > Settings > Environment Variables (Production): `API_ORIGIN` = the Funnel address, `VAPT_PROXY_KEY` = the same key as below. Redeploy after a change.
 4. GitHub runner: Settings > Actions > Runners > New self-hosted runner (Windows) on the server PC. Follow its steps, then run it as a service with the label `vapt-deploy`.
 5. Repository secrets (Settings > Secrets and variables > Actions > Secrets):
    - `POSTGRES_PASSWORD`: a long random password for the database
-   - `DATA_DIR`: folder for backups on the PC, for example `D:/Security Report Manager/Database`
-   - `SITE_HOST`: the public host name from step 3 (passkeys are tied to it)
-   - `CF_TUNNEL_TOKEN`: the tunnel token from step 3
-   - `VAPT_PROXY_KEY`: a random hex key of 32+ characters (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`). Put the same value in the Vercel project's environment variable `VAPT_PROXY_KEY`: the web app on Vercel sends each visitor's address with it, so sign-in lockout, rate limits, sessions and the audit log record the visitor, not Vercel. Without it every Vercel request counts as one address.
+   - `DATA_DIR`: folder for backups on the PC, for example `D:/Security Report Manager/Server/data`
+   - `SITE_HOST`: `securityreports.vercel.app` (the address in the browser; passkeys are tied to it)
+   - `VAPT_PROXY_KEY`: a random hex key of 32+ characters (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), the same value as in Vercel. The web app on Vercel sends each visitor's address with it, so sign-in lockout, rate limits, sessions and the audit log record the visitor, not Vercel.
+   - `CF_TUNNEL_TOKEN`: only with a Cloudflare domain; when set, the deploy also starts the tunnel.
 6. Repository variable (same page > Variables): `DEPLOY_ENABLED` = `true`. Until it is set, pushes only run the checks.
-7. Recommended, because the site is now public: in Cloudflare Zero Trust > Access, add an application for the host name so only your people can reach the sign-in page (email one-time code or your identity provider). The app's own sign-in, two-factor and lockout stay on behind it.
+7. The API is public: anyone who finds the Funnel address reaches the sign-in page directly. The app's own sign-in, two-factor and lockout protect it; create the owner account straight away (first-run setup is open until then).
 
 ## Checks and deploy
 - **Checks** (`.github/workflows/ci.yml` on each branch) run on every push and pull request on GitHub's machines: lint, type-check and build every package, unit tests, database migrations and the company isolation test (backend), and a dependency audit. A red check shows the failing step and its error on the commit.
-- **Deploy** (`.github/workflows/deploy.yml`) runs after a push to `backend`, or after the frontend checks pass on a push to `frontend`, or by hand (Actions > Deploy > Run workflow). It runs the backend checks first and stops if they fail, then on the server PC checks out both branches, runs `docker compose --profile prod up -d --build` and waits for `https://<SITE_HOST>/api/auth/getSignupStatus` to answer through the tunnel.
+- **Deploy** (`.github/workflows/deploy.yml`) runs after a push to `backend`, or after the frontend checks pass on a push to `frontend`, or by hand (Actions > Deploy > Run workflow). It runs the backend checks first and stops if they fail, then on the server PC checks out both branches, runs `docker compose --profile prod up -d --build` and waits for `https://<SITE_HOST>/api/auth/getSignupStatus` to answer.
 - The first visit to the site opens first-run setup: create the owner account there straight after the first deploy.
 
 ## Local
