@@ -10,12 +10,15 @@ export const PopoverAnchor = PopoverPrimitive.Anchor;
 export const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
->(({ className, align = 'start', sideOffset = 6, ...props }, ref) => (
+>(({ className, align = 'start', sideOffset = 6, side = 'bottom', avoidCollisions = false, ...props }, ref) => (
   <PopoverPrimitive.Portal>
     <PopoverPrimitive.Content
       ref={ref}
       align={align}
       sideOffset={sideOffset}
+      side={side}
+      // Always below the trigger, never flipped above (user decision 2026-12-23).
+      avoidCollisions={avoidCollisions}
       data-motion="pop"
       className={cn('surface z-50 w-72 rounded-xl p-4 text-foreground shadow-lg outline-none', className)}
       {...props}

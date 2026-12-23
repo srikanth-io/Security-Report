@@ -54,7 +54,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     const wrapRef = React.useRef<HTMLDivElement>(null);
     const btnRef = React.useRef<HTMLButtonElement | null>(null);
     const listRef = React.useRef<HTMLUListElement>(null);
-    const listStyle = useFloating(btnRef, open, 256);
+    // The room the list needs: its rows (about 36px each), at most 256px.
+    const listStyle = useFloating(btnRef, open, Math.min(256, options.length * 36 + 8));
     const { visibility, maxHeight } = listStyle;
 
     const setRefs = React.useCallback(

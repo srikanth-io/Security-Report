@@ -12,11 +12,14 @@ export const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 6, align = 'end', ...props }, ref) => (
+>(({ className, sideOffset = 6, align = 'end', side = 'bottom', avoidCollisions = false, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      side={side}
+      // Always below the trigger, never flipped above (user decision 2026-12-23).
+      avoidCollisions={avoidCollisions}
       align={align}
       collisionPadding={12}
       data-motion="pop"

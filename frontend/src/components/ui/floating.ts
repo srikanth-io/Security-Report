@@ -1,8 +1,10 @@
 import * as React from 'react';
 
-// Positions a floating list (dropdown, calendar) under or above its anchor with
+// Positions a floating list (dropdown, calendar) under its anchor with
 // position: fixed, so it is never clipped by a scrolling dialog or card. It
-// opens upward when there is not enough room below. Used with a portal.
+// always opens below the field, never above (user decision 2026-12-23): when
+// there is too little room below, the field is first scrolled up into view.
+// Used with a portal.
 
 export const FLOATING_ATTR = 'data-floating-list';
 
@@ -15,15 +17,19 @@ export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: b
 
   React.useLayoutEffect(() => {
     if (!open) return;
+    // Room the list needs below the field before the field is scrolled up.
+    const want = height + 12;
+    const el0 = anchor.current;
+    if (el0 && window.innerHeight - el0.getBoundingClientRect().bottom < want) {
+      el0.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    }
     const place = () => {
       const el = anchor.current;
       if (!el) return;
       const r = el.getBoundingClientRect();
       const viewH = window.innerHeight;
       const spaceBelow = viewH - r.bottom;
-      // Above only when the screen cannot fit the list below, even after scrolling.
-      const up = spaceBelow < height + 12 && r.top > spaceBelow;
-      // Never scroll the page on open: shorten the list to the space that is available.
+      // Always below; the list shortens to the room left and scrolls inside.
       setStyle({
         position: 'fixed',
         left: r.left,
@@ -31,9 +37,8 @@ export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: b
         zIndex: 80,
         // An open modal dialog turns the pointer off for the rest of the page, this list included.
         pointerEvents: 'auto',
-        ...(up
-          ? { bottom: viewH - r.top + 6, maxHeight: Math.max(120, r.top - 12) }
-          : { top: r.bottom + 6, maxHeight: Math.max(120, spaceBelow - 12) }),
+        top: r.bottom + 6,
+        maxHeight: Math.max(120, spaceBelow - 12),
       });
     };
     place();
