@@ -156,7 +156,8 @@ export const recon = {
     removeTitle: 'Delete this checklist?',
     removeBody: 'Test cases already applied to engagements stay.',
     removed: 'Checklist deleted',
-    empty: 'No checklists yet.',
+    empty: 'No checklists yet',
+    emptyBody: 'Build a checklist of test cases once, then apply it to the Coverage tab of any engagement.',
     editor: {
       newTitle: 'New checklist',
       editTitle: 'Edit checklist',

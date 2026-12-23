@@ -81,7 +81,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
         ) : listQ.isError ? (
           <ErrorState onRetry={() => listQ.refetch()} />
         ) : !listQ.data?.length ? (
-          <EmptyState icon={<ListChecks aria-hidden="true" />} title={t.empty} />
+          <EmptyState size="lg" icon={<ListChecks aria-hidden="true" />} title={t.empty} body={t.emptyBody} />
         ) : (
           <div className="m-stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-[var(--section-gap)]">
             {listQ.data.map((c) => (
