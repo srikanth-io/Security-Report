@@ -6,7 +6,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, TriangleAlert, Users } from '../components/icons';
+import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, TriangleAlert } from '../components/icons';
 import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -54,7 +54,7 @@ export function DashboardPage() {
   return (
     <Page crumbs={[ui.common.crumbs.home, ui.common.crumbs.dashboard]}>
       <Stack>
-        <PageHeader title={t.title} subtitle={t.subtitle} actions={empty ? undefined : newEngagement} />
+        <PageHeader title={t.title} subtitle={t.subtitle} actions={newEngagement} />
 
         {isError ? (
           <ErrorState onRetry={() => refetch()} />
@@ -85,16 +85,6 @@ export function DashboardPage() {
                   icon={<FolderOpen aria-hidden="true" />}
                   title={t.empty.title}
                   body={t.empty.body}
-                  actions={
-                    <>
-                      <Button size="icon" aria-label={t.empty.addClient} asChild variant="outline">
-                        <Link to="/clients" className="no-underline">
-                          <Users aria-hidden="true" />
-                        </Link>
-                      </Button>
-                      {newEngagement}
-                    </>
-                  }
                 />
               ) : (
                 <EngagementsTable

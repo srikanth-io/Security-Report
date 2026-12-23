@@ -166,7 +166,6 @@ function LibraryGrid({
             icon={<BookOpen aria-hidden="true" />}
             title={t.empty.title}
             body={t.empty.body}
-            actions={newTemplate}
           />
         ) : (
           // One card: title, count, filters at the header's right end, then the paged table.

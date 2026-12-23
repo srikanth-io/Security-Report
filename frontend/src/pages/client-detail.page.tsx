@@ -149,7 +149,6 @@ export function ClientDetailPage() {
                 icon={<FolderOpen aria-hidden="true" />}
                 title={t.engagements.emptyTitle}
                 body={t.engagements.emptyBody}
-                actions={newEngagement}
               />
             ) : (
               <SectionCard title={t.engagements.title} description={t.engagements.description}>

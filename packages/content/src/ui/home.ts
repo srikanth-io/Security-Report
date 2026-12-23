@@ -155,7 +155,6 @@ export const home = {
     empty: {
       title: 'No engagements yet',
       body: 'Create your first engagement to record scope, findings and evidence, then generate the report.',
-      addClient: 'Add a client first',
     },
   },
   search: {

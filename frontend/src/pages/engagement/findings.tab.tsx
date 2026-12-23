@@ -232,21 +232,6 @@ export function FindingsTab({
         <EmptyState
           title={t.emptyTitle}
           body={locked ? t.emptyLockedBody : t.emptyBody}
-          actions={
-            !locked && (
-              <>
-                <Button size="icon" aria-label={t.addFinding} onClick={() => setAddOpen(true)}>
-                  <Plus aria-hidden="true" />
-                </Button>
-                <Button size="icon" aria-label={t.fromLibrary} variant="outline" onClick={() => setLibraryOpen(true)}>
-                  <BookOpen aria-hidden="true" />
-                </Button>
-                <Button size="icon" aria-label={ui.engagement.scanImport.action} variant="outline" onClick={() => setScanOpen(true)}>
-                  <Upload aria-hidden="true" />
-                </Button>
-              </>
-            )
-          }
         />
         ) : (
           <div className="flex flex-col gap-3">

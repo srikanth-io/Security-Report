@@ -51,7 +51,6 @@ export function EngagementsPage() {
             icon={<FolderOpen aria-hidden="true" />}
             title={t.emptyTitle}
             body={t.emptyBody}
-            actions={newEngagement}
           />
         ) : (
           // Search sits at the right end of the card header; the count is the description.

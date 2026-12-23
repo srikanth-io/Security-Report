@@ -103,7 +103,6 @@ export function ClientsPage() {
             icon={<Users aria-hidden="true" />}
             title={t.empty.title}
             body={t.empty.body}
-            actions={addButton}
           />
         ) : (
           <SectionCard
