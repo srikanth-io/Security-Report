@@ -29,3 +29,6 @@ npm-debug.log*
 pnpm-debug.log*
 # TypeScript build cache
 *.tsbuildinfo
+
+.vercel
+.env*

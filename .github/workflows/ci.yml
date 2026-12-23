@@ -66,3 +66,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref backend -R "${{ github.repository }}"
+
+  # Publishes the web app to https://securityreports.vercel.app after a green
+  # push to `frontend` (Vercel's own Git import cannot read this repository's
+  # SHA-256 commits, so the CLI uploads it). Needs the secret VERCEL_TOKEN and
+  # the variables VERCEL_ORG_ID and VERCEL_PROJECT_ID.
+  vercel:
+    needs: checks
+    if: github.event_name == 'push' && vars.VERCEL_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Check out the pushed commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" fetch -q --depth 1 "https://github.com/${{ github.repository }}.git" "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy to Vercel (production)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@69.8.0 deploy --prod --yes --token "$VERCEL_TOKEN"

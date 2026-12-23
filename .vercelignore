@@ -1,0 +1,14 @@
+# Never upload secrets, sessions or test output to Vercel.
+.env
+.env.*
+**/.env
+**/node_modules
+.git
+.claude
+frontend/e2e/.auth
+frontend/e2e/.results
+frontend/e2e/.report
+frontend/e2e/*.log
+frontend/playwright-report
+**/dist
+**/*.tsbuildinfo

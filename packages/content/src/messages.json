@@ -1,5 +1,6 @@
 {
   "errorCodes": {
+    "API_NOT_CONFIGURED": "The server is not connected yet. Try again later.",
     "VALIDATION_FAILED": "That input is not valid.",
     "NOT_FOUND": "That record could not be found.",
     "ROUND_NOT_FOUND": "The round could not be found.",
