@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import * as XLSX from 'xlsx';
-import { PrismaService } from '../../prisma/prisma.service';
+import { currentCompany } from '../../prisma/company-context';
+import { SystemPrisma } from '../../prisma/prisma.service';
 
 const REDACTED = '[REDACTED]';
 
@@ -48,7 +49,7 @@ const PERIOD_MONTHS: Record<string, number> = { '1m': 1, '3m': 3, '1y': 12 };
 
 @Injectable()
 export class AuditService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(SystemPrisma) private readonly prisma: SystemPrisma) {}
 
   /**
    * Deep-copy a value, replacing every secret-keyed string / object with
@@ -74,6 +75,7 @@ export class AuditService {
   async record(entry: {
     actorUserId: string | null;
     actorUsername: string | null;
+    organizationId: string | null;
     action: string;
     entity: string;
     entityId: string;
@@ -88,6 +90,7 @@ export class AuditService {
       data: {
         actorUserId: entry.actorUserId,
         actorUsername: entry.actorUsername,
+        organizationId: entry.organizationId,
         action: entry.action,
         entity: entry.entity,
         entityId: entry.entityId,
@@ -102,8 +105,12 @@ export class AuditService {
   }
 
   /** Builds the Prisma filter used by both the list and the export. */
-  static where(f: AuditFilters): Prisma.AuditLogWhereInput {
-    const and: Prisma.AuditLogWhereInput[] = [];
+  private static where(f: AuditFilters): Prisma.AuditLogWhereInput {
+    const { organizationId, isHost } = currentCompany();
+    // The host company also sees requests nobody was signed in for.
+    const and: Prisma.AuditLogWhereInput[] = [
+      { OR: [{ organizationId }, ...(isHost ? [{ organizationId: null }] : [])] },
+    ];
     if (f.q) {
       and.push({
         OR: [
@@ -119,7 +126,7 @@ export class AuditService {
       since.setMonth(since.getMonth() - months);
       and.push({ at: { gte: since } });
     }
-    return and.length ? { AND: and } : {};
+    return { AND: and };
   }
 
   /** One page of rows, newest first, with the total for page controls. */

@@ -3,9 +3,10 @@ import { renderReportHtml } from '@vapt/report';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportRenderer } from './report.renderer';
 import { ViewModelLoader } from './view-model.loader';
-import { ReportTemplateService } from './report-template.service';
+import { reportFontCss } from './report-fonts';
 import { FileBlobService, sha256Of } from '../files/file-blob.service';
-import type { ReportTemplateId } from '@vapt/report';
+import type { NarrativeCounts } from '@vapt/shared';
+import { narrativeCounts } from './narrative-counts';
 
 export interface RenderedPdf {
   buffer: Buffer;
@@ -22,27 +23,39 @@ export class ReportService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(ViewModelLoader) private readonly loader: ViewModelLoader,
     @Inject(ReportRenderer) private readonly renderer: ReportRenderer,
-    @Inject(ReportTemplateService) private readonly templates: ReportTemplateService,
     @Inject(FileBlobService) private readonly blobs: FileBlobService,
   ) {}
 
   async renderHtml(roundId: string): Promise<string | null> {
     const vm = await this.loader.load(roundId);
     if (!vm) return null;
-    return renderReportHtml(vm, { template: await this.templates.current() });
+    return renderReportHtml(vm, { fontCss: reportFontCss() });
   }
 
   /**
    * A template shown on real data for Settings → Report templates: the latest
    * draft round (else the latest round). Null when there is no round yet.
    */
-  async renderTemplatePreview(template: ReportTemplateId): Promise<string | null> {
+  async renderTemplatePreview(): Promise<string | null> {
     const round =
       (await this.prisma.round.findFirst({ where: { status: 'draft' }, orderBy: { reportDate: 'desc' }, select: { id: true } })) ??
       (await this.prisma.round.findFirst({ orderBy: { reportDate: 'desc' }, select: { id: true } }));
     if (!round) return null;
     const vm = await this.loader.load(round.id);
-    return vm ? renderReportHtml(vm, { template }) : null;
+    return vm ? renderReportHtml(vm, { fontCss: reportFontCss() }) : null;
+  }
+
+  /** Current value of every narrative count token, for the narrative editor. */
+  async narrativeCounts(roundId: string): Promise<NarrativeCounts | null> {
+    const round = await this.prisma.round.findUnique({
+      where: { id: roundId },
+      select: {
+        engagement: { select: { testCasesExecuted: true, _count: { select: { testCases: { where: { result: { not: 'not-tested' } } } } } } },
+        snapshots: { select: { status: true, severity: true, finding: { select: { firstSeenRoundId: true } } } },
+      },
+    });
+    if (!round) return null;
+    return narrativeCounts(roundId, round.snapshots, round.engagement._count.testCases || round.engagement.testCasesExecuted);
   }
 
   async renderPdf(roundId: string): Promise<Buffer | null> {
@@ -77,7 +90,7 @@ export class ReportService {
         const vm = await this.loader.load(roundId);
         if (!vm) throw new NotFoundException('ROUND_NOT_FOUND');
         return {
-          buffer: await this.renderer.renderTwoPass(vm, await this.templates.current()),
+          buffer: await this.renderer.renderTwoPass(vm),
           fromDisk: false,
           issuedButMissing: true,
         } as RenderedPdf;
@@ -86,6 +99,6 @@ export class ReportService {
 
     const vm = await this.loader.load(roundId);
     if (!vm) throw new NotFoundException('ROUND_NOT_FOUND');
-    return { buffer: await this.renderer.renderTwoPass(vm, await this.templates.current()), fromDisk: false };
+    return { buffer: await this.renderer.renderTwoPass(vm), fromDisk: false };
   }
 }

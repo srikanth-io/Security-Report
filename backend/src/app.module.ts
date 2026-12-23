@@ -3,6 +3,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { FileBlobModule } from './modules/files/file-blob.module';
 import { ReportModule } from './modules/report/report.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { ClientsModule } from './modules/clients/clients.module';
 import { EngagementsModule } from './modules/engagements/engagements.module';
@@ -29,6 +30,7 @@ import { TransferModule } from './modules/transfer/transfer.module';
     PrismaModule,
     FileBlobModule,
     AuthModule,
+    OrganizationsModule,
     AuditModule,
     ClientsModule,
     EngagementsModule,

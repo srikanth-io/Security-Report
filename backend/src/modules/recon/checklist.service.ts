@@ -13,14 +13,13 @@ const CODE_MAX = 40;
  */
 @Injectable()
 export class ChecklistService {
-  private seeded = false;
-
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   private async seed() {
-    if (this.seeded) return;
+    // Every company gets its own copy of the built-in checklists.
+    if ((await this.prisma.checklistTemplate.count({ where: { builtIn: true } })) >= BUILTIN_TEMPLATES.length) return;
     for (const t of BUILTIN_TEMPLATES) {
-      const exists = await this.prisma.checklistTemplate.findUnique({ where: { name: t.name }, select: { id: true } });
+      const exists = await this.prisma.checklistTemplate.findFirst({ where: { name: t.name }, select: { id: true } });
       if (exists) continue;
       await this.prisma.checklistTemplate.create({
         data: {
@@ -32,7 +31,6 @@ export class ChecklistService {
         },
       });
     }
-    this.seeded = true;
   }
 
   async list() {

@@ -2,7 +2,9 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { DATA_DIR } from '../../common/paths';
+import { runAsCompany } from '../../prisma/company-context';
+import { PrismaService, SystemPrisma } from '../../prisma/prisma.service';
 
 /**
  * Blob storage for every file the app keeps: evidence images, profile photos
@@ -23,8 +25,6 @@ export interface StoredBlob {
   buffer: Buffer;
 }
 
-const DATA_DIR = path.resolve(__dirname, '..', '..', '..', '..', '..', 'data');
-
 const MIME_BY_EXT: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -41,7 +41,10 @@ export const sha256Of = (buf: Buffer) => createHash('sha256').update(buf).digest
 export class FileBlobService implements OnApplicationBootstrap {
   private readonly log = new Logger('FileBlob');
 
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(SystemPrisma) private readonly system: SystemPrisma,
+  ) {}
 
   /** Store bytes; returns the new blob's id and the hash of the bytes. */
   async put(kind: BlobKind, mime: string, buffer: Buffer) {
@@ -79,6 +82,13 @@ export class FileBlobService implements OnApplicationBootstrap {
     return out;
   }
 
+  /** Ids among `ids` that are not stored. Cheaper than `broken`: the bytes are not read. */
+  async missing(ids: string[]): Promise<Set<string>> {
+    const found = await this.prisma.fileBlob.findMany({ where: { id: { in: ids } }, select: { id: true } });
+    const stored = new Set(found.map((b) => b.id));
+    return new Set(ids.filter((id) => !stored.has(id)));
+  }
+
   async remove(ids: (string | null | undefined)[]) {
     const list = ids.filter((x): x is string => !!x);
     if (list.length) await this.prisma.fileBlob.deleteMany({ where: { id: { in: list } } });
@@ -86,7 +96,10 @@ export class FileBlobService implements OnApplicationBootstrap {
 
   async onApplicationBootstrap() {
     try {
-      const moved = await this.migrateLegacyFiles();
+      // Files on disk are older than companies, so they are the host company's.
+      const host = await this.system.organization.findFirst({ where: { isHost: true }, select: { id: true } });
+      if (!host) return;
+      const moved = await runAsCompany({ organizationId: host.id, isHost: true }, () => this.migrateLegacyFiles());
       if (moved) this.log.log(`Moved ${moved} file(s) from data/ into blob storage`);
     } catch (err) {
       this.log.warn(`Moving legacy files failed: ${(err as Error).message}`);
@@ -114,7 +127,7 @@ export class FileBlobService implements OnApplicationBootstrap {
       moved++;
     }
 
-    const users = await this.prisma.user.findMany({
+    const users = await this.system.user.findMany({
       where: { avatarBlobId: null, avatarPath: { not: null } },
       select: { id: true, avatarPath: true },
     });
@@ -123,11 +136,11 @@ export class FileBlobService implements OnApplicationBootstrap {
       const buf = abs ? await readOrNull(abs) : null;
       if (buf) {
         const blob = await this.put('avatar', mimeOf(u.avatarPath!), buf);
-        await this.prisma.user.update({ where: { id: u.id }, data: { avatarBlobId: blob.id, avatarPath: null } });
+        await this.system.user.update({ where: { id: u.id }, data: { avatarBlobId: blob.id, avatarPath: null } });
         await wipeFile(abs!);
         moved++;
       } else {
-        await this.prisma.user.update({ where: { id: u.id }, data: { avatarPath: null } });
+        await this.system.user.update({ where: { id: u.id }, data: { avatarPath: null } });
       }
     }
 

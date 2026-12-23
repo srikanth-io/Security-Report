@@ -4,6 +4,10 @@ export interface AuthenticatedRequest extends Request {
   session?: {
     sessionId: string;
     userId: string;
+    username: string;
+    role: string;
+    organizationId: string;
+    isHost: boolean;
   };
 }
 
@@ -21,4 +25,6 @@ export type ErrCode =
   | 'AUTH_PASSKEY_NAME_TAKEN'
   | 'AUTH_CHALLENGE_EXPIRED'
   | 'AUTH_RECOVERY_INVALID'
-  | 'AUTH_ACCOUNT_NOT_FOUND';
+  | 'AUTH_RESET_REFUSED'
+  | 'AUTH_ACCOUNT_TAKEN'
+  | 'AUTH_FORBIDDEN';

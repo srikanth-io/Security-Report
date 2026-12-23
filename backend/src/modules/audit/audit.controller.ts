@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, Query, Res, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
+import { Access } from '../auth/access';
 import { AuditService, type AuditFilters } from './audit.service';
 
 /**
@@ -10,6 +11,7 @@ import { AuditService, type AuditFilters } from './audit.service';
  * passed through. No filters = all rows.
  */
 @Controller('audit')
+@Access('owner')
 export class AuditController {
   constructor(@Inject(AuditService) private readonly svc: AuditService) {}
 

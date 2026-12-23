@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Get, Inject, Post, Put } from '@nestjs/common';
 import { z } from 'zod';
 import { zBody } from '../../common/zod-validation.pipe';
+import { Access } from '../auth/access';
 import { BackupScheduleService } from './backup-schedule.service';
 import { folderPickerSupported, pickFolder } from './folder-picker';
 
@@ -18,7 +19,9 @@ const Schedule = z.object({
   retain: z.number().int().min(0).max(365),
 });
 
+// An archive holds every company's data.
 @Controller()
+@Access('hostOwner')
 export class BackupController {
   constructor(@Inject(BackupScheduleService) private readonly schedule: BackupScheduleService) {}
 

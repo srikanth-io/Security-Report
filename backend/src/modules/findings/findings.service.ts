@@ -8,10 +8,16 @@ import { severityFromScore, type CreateFinding, type UpdateFinding } from '@vapt
 
 const UNSCORED_VECTOR = 'CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:N';
 import { PrismaService } from '../../prisma/prisma.service';
+import { FileBlobService } from '../files/file-blob.service';
+
+const RELATED = { id: true, code: true, title: true } as const;
 
 @Injectable()
 export class FindingsService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
+  ) {}
 
   async list(engagementId: string) {
     const eng = await this.prisma.engagement.findUnique({
@@ -45,11 +51,17 @@ export class FindingsService {
           orderBy: { round: { seq: 'asc' } },
           include: { round: { select: { id: true, label: true, seq: true } } },
         },
-        children: { select: { id: true, code: true, title: true } },
+        parent: { select: { id: true, code: true, title: true } },
+        children: { select: RELATED, orderBy: { code: 'asc' } },
+        linksFrom: { select: { toFinding: { select: RELATED } } },
+        linksTo: { select: { fromFinding: { select: RELATED } } },
       },
     });
     if (!f) throw new NotFoundException('FINDING_NOT_FOUND');
-    return rehydrate(f);
+    const { linksFrom, linksTo, ...rest } = f;
+    // A link reads the same from both sides.
+    const related = [...linksFrom.map((l) => l.toFinding), ...linksTo.map((l) => l.fromFinding)].sort((a, b) => a.code.localeCompare(b.code));
+    return { ...rehydrate(rest), related };
   }
 
   async history(id: string) {
@@ -85,9 +97,12 @@ export class FindingsService {
     return this.prisma.$transaction(async (tx) => {
       const eng = await tx.engagement.findUnique({
         where: { id: engagementId },
-        select: { id: true, nextFindingSeq: true },
+        select: { id: true },
       });
       if (!eng) throw new NotFoundException('ENGAGEMENT_NOT_FOUND');
+      // Codes are handed out one request at a time: this row lock makes a
+      // second create for the same engagement wait until this one is saved.
+      await tx.$queryRaw`SELECT id FROM "Engagement" WHERE id = ${engagementId} FOR UPDATE`;
 
       // A finding's identity includes the round in which it was first
       // discovered. Only a draft round can receive a new finding; without
@@ -102,21 +117,28 @@ export class FindingsService {
       if (input.parentId) {
         const parent = await tx.finding.findUnique({
           where: { id: input.parentId },
-          select: { code: true, engagementId: true },
+          select: { code: true, engagementId: true, parentId: true },
         });
-        if (!parent || parent.engagementId !== engagementId) {
+        // Codes have one letter (F-031-A), so a sub-finding cannot have its own.
+        if (!parent || parent.engagementId !== engagementId || parent.parentId) {
           throw new ConflictException('FINDING_PARENT_INVALID');
         }
-        const siblings = await tx.finding.count({
+        // After the highest letter in use, so deleting -A does not make the
+        // next sub-finding collide with -B.
+        const siblings = await tx.finding.findMany({
           where: { parentId: input.parentId },
+          select: { code: true },
         });
-        code = `${parent.code}-${String.fromCharCode(65 + siblings)}`;
+        const last = Math.max(64, ...siblings.map((s) => s.code.charCodeAt(s.code.length - 1)));
+        if (last >= 90) throw new ConflictException('FINDING_CODE_TAKEN');
+        code = `${parent.code}-${String.fromCharCode(last + 1)}`;
       } else {
-        code = `F-${String(eng.nextFindingSeq).padStart(3, '0')}`;
-        await tx.engagement.update({
+        const { nextFindingSeq } = await tx.engagement.update({
           where: { id: engagementId },
-          data: { nextFindingSeq: eng.nextFindingSeq + 1 },
+          data: { nextFindingSeq: { increment: 1 } },
+          select: { nextFindingSeq: true },
         });
+        code = `F-${String(nextFindingSeq - 1).padStart(3, '0')}`;
       }
 
       try {
@@ -155,7 +177,13 @@ export class FindingsService {
     });
   }
 
+  /**
+   * Edits the finding's own fields. They print in the report, so once the
+   * finding is in an issued round they can change only while it is also in a
+   * draft round (a retest or correction being written).
+   */
   async update(id: string, input: UpdateFinding) {
+    await this.assertEditable(id);
     try {
       const data: Record<string, unknown> = {
         title: input.title,
@@ -170,6 +198,31 @@ export class FindingsService {
     } catch (err: any) {
       if (err.code === 'P2025') throw new NotFoundException('FINDING_NOT_FOUND');
       throw err;
+    }
+  }
+
+  /** Replaces the findings related to this one. They print in the report, so the same lock applies. */
+  async setRelated(id: string, findingIds: string[]) {
+    const finding = await this.prisma.finding.findUnique({ where: { id }, select: { engagementId: true } });
+    if (!finding) throw new NotFoundException('FINDING_NOT_FOUND');
+    await this.assertEditable(id);
+    const ids = [...new Set(findingIds)];
+    const known = await this.prisma.finding.count({ where: { id: { in: ids }, engagementId: finding.engagementId } });
+    if (ids.includes(id) || known !== ids.length) throw new ConflictException('FINDING_RELATED_INVALID');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.findingLink.deleteMany({ where: { OR: [{ fromFindingId: id }, { toFindingId: id }] } });
+      await tx.findingLink.createMany({ data: ids.map((toFindingId) => ({ fromFindingId: id, toFindingId })) });
+    });
+    return { ok: true };
+  }
+
+  private async assertEditable(id: string) {
+    const rounds = await this.prisma.round.findMany({
+      where: { snapshots: { some: { findingId: id } } },
+      select: { status: true },
+    });
+    if (rounds.length > 0 && rounds.every((r) => r.status === 'issued')) {
+      throw new ConflictException('ROUND_LOCKED');
     }
   }
 
@@ -189,7 +242,13 @@ export class FindingsService {
     if (f.snapshots.some((s) => s.round.status === 'issued')) {
       throw new ConflictException('FINDING_IN_ISSUED_ROUND');
     }
+    // The rows cascade; the stored evidence bytes do not, so remove them too.
+    const evidence = await this.prisma.evidence.findMany({
+      where: { snapshot: { findingId: id } },
+      select: { blobId: true },
+    });
     await this.prisma.finding.delete({ where: { id } });
+    await this.blobs.remove(evidence.map((e) => e.blobId));
     return { ok: true };
   }
 }

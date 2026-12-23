@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchOf } from './common.schema';
 
 // Enumeration (recon) and checklist builder. Kinds and tools are codes; the
 // frontend maps them to labels from packages/content.
@@ -29,7 +30,7 @@ export const CreateEnumItem = z.object({
   detail: z.string().max(4000).optional(),
 });
 export type CreateEnumItem = z.infer<typeof CreateEnumItem>;
-export const UpdateEnumItem = CreateEnumItem.partial();
+export const UpdateEnumItem = patchOf(CreateEnumItem);
 export type UpdateEnumItem = z.infer<typeof UpdateEnumItem>;
 
 export const StartEnumRun = z.object({
@@ -49,7 +50,7 @@ export const ChecklistItemInput = z.object({
   code: z.string().trim().min(1).max(32),
   title: z.string().trim().min(1).max(200),
   category: z.string().max(120).optional(),
-  owaspRef: z.string().max(40).optional(),
+  owaspRef: z.string().max(64).optional(),
   phase: z.string().max(80).optional(),
   howTo: z.string().max(4000).optional(),
   /** When set, applying the template makes one test case per enumerated item of this kind. */

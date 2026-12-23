@@ -93,7 +93,13 @@ export class EngagementsService {
       where: { snapshot: { finding: { engagementId: id } } },
       select: { blobId: true },
     });
-    await this.prisma.engagement.delete({ where: { id } });
+    // Findings, then rounds, then the engagement: the database refuses to
+    // delete a row that one of these still points at. The rest cascades.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.finding.deleteMany({ where: { engagementId: id } });
+      await tx.round.deleteMany({ where: { engagementId: id } });
+      await tx.engagement.delete({ where: { id } });
+    });
 
     await this.blobs.remove([...evidence.map((e) => e.blobId), ...eng.rounds.map((r) => r.pdfBlobId)]);
     return { ok: true };

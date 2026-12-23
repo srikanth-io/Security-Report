@@ -8,7 +8,6 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Observable, tap } from 'rxjs';
-import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from './audit.service';
 import type { AuthenticatedRequest } from '../auth/auth.types';
 
@@ -30,10 +29,7 @@ import type { AuthenticatedRequest } from '../auth/auth.types';
  */
 @Injectable()
 export class AuditInterceptor implements NestInterceptor {
-  constructor(
-    @Inject(AuditService) private readonly audit: AuditService,
-    @Inject(PrismaService) private readonly prisma: PrismaService,
-  ) {}
+  constructor(@Inject(AuditService) private readonly audit: AuditService) {}
 
   intercept(ctx: ExecutionContext, next: CallHandler): Observable<unknown> {
     const req = ctx.switchToHttp().getRequest<Request & AuthenticatedRequest>();
@@ -78,18 +74,10 @@ export class AuditInterceptor implements NestInterceptor {
     const { entity, entityId } = classify(req.path);
     const action = deriveAction(req.method, req.path);
 
-    let actorUsername: string | null = null;
-    if (req.session?.userId) {
-      const user = await this.prisma.user.findUnique({
-        where: { id: req.session.userId },
-        select: { username: true },
-      });
-      actorUsername = user?.username ?? null;
-    }
-
-    await this.audit.record({
+    const entry = {
       actorUserId: req.session?.userId ?? null,
-      actorUsername,
+      actorUsername: req.session?.username ?? null,
+      organizationId: req.session?.organizationId ?? null,
       action,
       entity,
       entityId,
@@ -100,6 +88,11 @@ export class AuditInterceptor implements NestInterceptor {
       userAgent: (req.headers['user-agent'] as string) ?? null,
       // Writes keep the body; reads keep their query string so filters are visible.
       diff: req.method === 'GET' ? { query: req.query ?? {} } : (req.body ?? {}),
+    };
+    await this.audit.record(entry).catch((err) => {
+      // The company was deleted by this very request: keep the record for the host.
+      if (err?.code !== 'P2003') throw err;
+      return this.audit.record({ ...entry, organizationId: null });
     });
   }
 }

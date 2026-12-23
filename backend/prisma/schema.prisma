@@ -11,34 +11,104 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ---------------------------------------------------------------- companies
+// Every table below that holds a company's data carries organizationId. The
+// database fills it in and enforces it: row-level security (see the
+// companies migration) shows and accepts only rows of the company named in the
+// app.org setting, which PrismaService sets for every query. A new table with
+// company data needs the column, a policy and an entry in src/prisma/company-tables.ts.
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  // The company that runs this instance. It alone sees backups, requests made
+  // before sign-in, and can invite other companies.
+  isHost    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  users                 User[]
+  invites               Invite[]
+  auditRows             AuditLog[]
+  clientRows            Client[]
+  engagementRows        Engagement[]
+  scopeAssetRows        ScopeAsset[]
+  scopeNoteRows         ScopeNote[]
+  toolUsedRows          ToolUsed[]
+  methodPhaseRows       MethodPhase[]
+  testCaseRows          TestCase[]
+  testAccountRows       TestAccount[]
+  incidentLogRows       IncidentLog[]
+  roundRows             Round[]
+  roundNarrativeRows    RoundNarrative[]
+  roadmapBucketRows     RoadmapBucket[]
+  roadmapItemRows       RoadmapItem[]
+  findingRows           Finding[]
+  findingSnapshotRows   FindingSnapshot[]
+  stepRows              Step[]
+  remediationItemRows   RemediationItem[]
+  evidenceRows          Evidence[]
+  findingLinkRows       FindingLink[]
+  libraryFindingRows    LibraryFinding[]
+  glossaryTermRows      GlossaryTerm[]
+  referenceRows         Reference[]
+  enumItemRows          EnumItem[]
+  enumRunRows           EnumRun[]
+  checklistTemplateRows ChecklistTemplate[]
+  checklistItemRows     ChecklistItem[]
+  appSettingRows        AppSetting[]
+  fileBlobRows          FileBlob[]
+}
+
+// One-time sign-up link. Only the hash of its token is stored.
+model Invite {
+  id             String        @id @default(cuid())
+  tokenHash      String        @unique
+  // Set: join this company. Null: start a new company called companyName.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  companyName    String?
+  role           String // owner | member
+  createdAt      DateTime      @default(now())
+  expiresAt      DateTime
+
+  @@index([organizationId])
+}
+
 // ------------------------------------------------------------- engagement level
 
 model Client {
   id          String       @id @default(cuid())
   name        String
-  shortCode   String       @unique
+  shortCode   String
+  contacts    String? // JSON array: name, role, email, phone
+  notes       String?
   engagements Engagement[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, shortCode])
 }
 
 model Engagement {
-  id               String   @id @default(cuid())
-  clientId         String
-  client           Client   @relation(fields: [clientId], references: [id])
-  title            String
-  clientReference  String
-  platformOperator String?
-  preparedBy       String
-  targetName       String
-  environment      String
-  approach         String
-  frameworks       String // JSON string array
-  classification   String
-  windowStart      DateTime
-  windowEnd        DateTime
-  testCasesExecuted Int    @default(0)
-  nextFindingSeq   Int     @default(1)
+  id                String   @id @default(cuid())
+  clientId          String
+  client            Client   @relation(fields: [clientId], references: [id])
+  title             String
+  clientReference   String
+  platformOperator  String?
+  preparedBy        String
+  targetName        String
+  environment       String
+  approach          String
+  frameworks        String // JSON string array
+  classification    String
+  windowStart       DateTime
+  windowEnd         DateTime
+  testCasesExecuted Int      @default(0)
+  nextFindingSeq    Int      @default(1)
 
   scopeAssets  ScopeAsset[]
   scopeNotes   ScopeNote[]
@@ -54,6 +124,12 @@ model Engagement {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([organizationId])
 }
 
 model ScopeAsset {
@@ -64,6 +140,12 @@ model ScopeAsset {
   url          String?
   stackNotes   String?
   order        Int
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
 }
 
 model ScopeNote {
@@ -72,6 +154,12 @@ model ScopeNote {
   engagement   Engagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
   kind         String // "exclusion" | "constraint"
   text         String
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
 }
 
 model ToolUsed {
@@ -81,6 +169,12 @@ model ToolUsed {
   name         String
   use          String
   order        Int        @default(0)
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
 }
 
 model MethodPhase {
@@ -92,6 +186,12 @@ model MethodPhase {
   description  String?
   status       String
   testCases    TestCase[]
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
 }
 
 model TestCase {
@@ -107,7 +207,13 @@ model TestCase {
   findingId    String?
   finding      Finding?     @relation(fields: [findingId], references: [id])
 
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([engagementId, code])
+  @@index([phaseId])
+  @@index([findingId])
+  @@index([organizationId])
 }
 
 model TestAccount {
@@ -118,6 +224,12 @@ model TestAccount {
   tenant           String?
   maskedIdentifier String
   notes            String?
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
 }
 
 model IncidentLog {
@@ -127,12 +239,18 @@ model IncidentLog {
   date          DateTime
   description   String
   cleanupStatus String
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
 }
 
 // -------------------------------------------------------------------- round level
 
 model Round {
-  id               String   @id @default(cuid())
+  id               String     @id @default(cuid())
   engagementId     String
   engagement       Engagement @relation(fields: [engagementId], references: [id])
   seq              Int
@@ -140,7 +258,7 @@ model Round {
   kind             String // initial | retest | correction
   testedAppVersion String
   reportDate       DateTime
-  status           String   @default("draft") // draft | issued
+  status           String     @default("draft") // draft | issued
   issuedAt         DateTime?
   notes            String?
   pdfPath          String? // legacy on-disk PDF; moved into FileBlob at startup
@@ -152,13 +270,17 @@ model Round {
   narrative         RoundNarrative?
   roadmapBuckets    RoadmapBucket[]
   snapshots         FindingSnapshot[]
-  firstSeenFindings Finding[] @relation("FirstSeenRound")
+  firstSeenFindings Finding[]         @relation("FirstSeenRound")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([engagementId, seq])
   @@unique([engagementId, label])
+  @@index([organizationId])
 }
 
 model RoundNarrative {
@@ -172,6 +294,11 @@ model RoundNarrative {
   businessConsequences     String
   strategicRecommendations String
   conclusion               String
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model RoadmapBucket {
@@ -184,7 +311,11 @@ model RoadmapBucket {
   timeline String
   items    RoadmapItem[]
 
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([roundId, priority])
+  @@index([organizationId])
 }
 
 model RoadmapItem {
@@ -196,18 +327,24 @@ model RoadmapItem {
   title      String?
   actionText String
   order      Int
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([bucketId])
+  @@index([organizationId])
 }
 
 // ------------------------------------------------------------------ finding level
 
 model Finding {
-  id               String  @id @default(cuid())
+  id               String     @id @default(cuid())
   engagementId     String
   engagement       Engagement @relation(fields: [engagementId], references: [id])
   code             String
   parentId         String?
-  parent           Finding? @relation("ParentChild", fields: [parentId], references: [id])
-  children         Finding[] @relation("ParentChild")
+  parent           Finding?   @relation("ParentChild", fields: [parentId], references: [id])
+  children         Finding[]  @relation("ParentChild")
   title            String
   shortTitle       String?
   owaspTop10       String?
@@ -218,30 +355,36 @@ model Finding {
   // Scanner provenance (JSON: source, scannerSeverity, confidence, cvssSet). Never printed in the report.
   importSource     String?
   firstSeenRoundId String
-  firstSeenRound   Round    @relation("FirstSeenRound", fields: [firstSeenRoundId], references: [id])
+  firstSeenRound   Round      @relation("FirstSeenRound", fields: [firstSeenRoundId], references: [id])
 
   snapshots FindingSnapshot[]
   testCases TestCase[]
   linksFrom FindingLink[]     @relation("LinksFrom")
   linksTo   FindingLink[]     @relation("LinksTo")
 
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([engagementId, code])
+  @@index([parentId])
+  @@index([firstSeenRoundId])
+  @@index([organizationId])
 }
 
 model FindingSnapshot {
-  id            String  @id @default(cuid())
-  findingId     String
-  finding       Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
-  roundId       String
-  round         Round   @relation(fields: [roundId], references: [id], onDelete: Cascade)
-  status        String
-  severity      String
-  cvssVector    String
-  cvssScore     Float
-  description   String // JSON array of paragraphs
-  impact        String? // JSON array of bullet points
-  evidenceIntro String?
-  roundNote     String?
+  id             String  @id @default(cuid())
+  findingId      String
+  finding        Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  roundId        String
+  round          Round   @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  status         String
+  severity       String
+  cvssVector     String
+  cvssScore      Float
+  description    String // JSON array of paragraphs
+  impact         String? // JSON array of bullet points
+  evidenceIntro  String?
+  roundNote      String?
   expectedResult String?
   actualResult   String?
   // Correction rounds: what was corrected in this finding, printed in the change list.
@@ -251,7 +394,12 @@ model FindingSnapshot {
   remediation RemediationItem[]
   evidence    Evidence[]
 
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([findingId, roundId])
+  @@index([roundId])
+  @@index([organizationId])
 }
 
 model Step {
@@ -261,6 +409,12 @@ model Step {
   order      Int
   text       String
   command    String?
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([snapshotId])
+  @@index([organizationId])
 }
 
 model RemediationItem {
@@ -270,6 +424,12 @@ model RemediationItem {
   order      Int
   priority   String // immediate | short-term | long-term | closure
   text       String
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([snapshotId])
+  @@index([organizationId])
 }
 
 model Evidence {
@@ -288,6 +448,12 @@ model Evidence {
   capturedAt DateTime
   // Set when the image was redacted in the app; the unredacted file is wiped.
   redactedAt DateTime?
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([snapshotId])
+  @@index([organizationId])
 }
 
 model FindingLink {
@@ -297,7 +463,12 @@ model FindingLink {
   toFindingId   String
   toFinding     Finding @relation("LinksTo", fields: [toFindingId], references: [id], onDelete: Cascade)
 
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([fromFindingId, toFindingId])
+  @@index([toFindingId])
+  @@index([organizationId])
 }
 
 // ----------------------------------------------------------------------- global
@@ -312,28 +483,43 @@ model LibraryFinding {
   owaspApi      String?
   cweIds        String? // JSON
   defaultVector String?
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model GlossaryTerm {
   id         String @id @default(cuid())
-  term       String @unique
+  term       String
   definition String
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, term])
 }
 
 model Reference {
   id    String @id @default(cuid())
   label String
   url   String
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }
 
 model AuditLog {
   id            String   @id @default(cuid())
   at            DateTime @default(now())
-  actorUserId   String?  // null for pre-auth events (first-run, login attempts)
-  actorUsername String?  // snapshotted so deleting a user does not blank history
-  action        String   // POST_login, PATCH_round, DELETE_evidence, …
-  entity        String   // engagement | round | finding | snapshot | evidence | auth | …
-  entityId      String   // "" when the route has no :id
+  actorUserId   String? // null for pre-auth events (first-run, login attempts)
+  actorUsername String? // snapshotted so deleting a user does not blank history
+  action        String // POST_login, PATCH_round, DELETE_evidence, …
+  entity        String // engagement | round | finding | snapshot | evidence | auth | …
+  entityId      String // "" when the route has no :id
   method        String
   path          String
   statusCode    Int
@@ -341,27 +527,33 @@ model AuditLog {
   userAgent     String?
   diff          String // JSON — request body with secrets redacted
 
+  // Null for requests made before sign-in; only the host company sees those.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([at])
   @@index([entity, entityId])
   @@index([actorUserId])
+  @@index([organizationId, at])
 }
 
 model User {
-  id              String    @id @default(cuid())
-  username        String    @unique
-  passwordHash    String
-  fullName        String?
-  displayName     String?
-  email           String?
-  jobTitle        String?
-  organisation    String?
-  phone           String?
-  timeZone        String?
-  reportSignature String?
-  avatarPath      String? // legacy on-disk photo; moved into FileBlob at startup
-  avatarBlobId    String?
-  totpSecret      String?
-  totpEnabledAt   DateTime?
+  id                 String    @id @default(cuid())
+  username           String    @unique
+  passwordHash       String
+  fullName           String?
+  displayName        String?
+  email              String?   @unique
+  jobTitle           String?
+  organisation       String?
+  phone              String?
+  timeZone           String?
+  reportSignature    String?
+  theme              String? // light | dark | system
+  avatarPath         String? // legacy on-disk photo; moved into FileBlob at startup
+  avatarBlobId       String?
+  totpSecret         String?
+  totpEnabledAt      DateTime?
   // Sign-in history for the profile menu: the latest sign-in, and the one
   // before it (time, address, browser) so the user can spot one they did not make.
   lastLoginAt        DateTime?
@@ -375,6 +567,12 @@ model User {
   passkeys      Passkey[]
   recoveryCodes RecoveryCode[]
   sessions      Session[]
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           String       @default("owner") // owner | member
+
+  @@index([organizationId])
 }
 
 model Session {
@@ -402,6 +600,8 @@ model Passkey {
   transports   String? // JSON array: ["usb","nfc","ble","internal","hybrid"]
   createdAt    DateTime  @default(now())
   lastUsedAt   DateTime?
+
+  @@index([userId])
 }
 
 model RecoveryCode {
@@ -410,6 +610,8 @@ model RecoveryCode {
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   codeHash String
   usedAt   DateTime?
+
+  @@index([userId])
 }
 
 // ------------------------------------------------------------ enumeration
@@ -427,8 +629,12 @@ model EnumItem {
   runId        String?
   createdAt    DateTime   @default(now())
 
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([engagementId, kind, value])
   @@index([engagementId])
+  @@index([organizationId])
 }
 
 model EnumRun {
@@ -445,7 +651,11 @@ model EnumRun {
   error        String?
   itemCount    Int        @default(0)
 
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@index([engagementId])
+  @@index([organizationId])
 }
 
 // ------------------------------------------------------- checklist builder
@@ -453,13 +663,18 @@ model EnumRun {
 // TestCase rows (the coverage checklist).
 model ChecklistTemplate {
   id          String          @id @default(cuid())
-  name        String          @unique
+  name        String
   framework   String
   description String?
   builtIn     Boolean         @default(false)
   items       ChecklistItem[]
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
 }
 
 model ChecklistItem {
@@ -475,7 +690,11 @@ model ChecklistItem {
   howTo      String?
   appliesTo  String?
 
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
   @@unique([templateId, code])
+  @@index([organizationId])
 }
 
 // Backup schedule (single row, id "default"). Reminder mode by default; auto
@@ -483,24 +702,29 @@ model ChecklistItem {
 // user only) so the API can back up unattended.
 /// App-wide settings as key/value rows (e.g. report.template = the PDF template id).
 model AppSetting {
-  key       String   @id
+  key       String
   value     String
   updatedAt DateTime @updatedAt
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, key])
 }
 
 model BackupSchedule {
-  id            String    @id @default("default")
-  frequency     String    @default("weekly") // off | daily | weekly
-  hour          Int       @default(18)       // local hour the backup is due
-  retain        Int       @default(10)       // keep newest N archives; 0 = keep all
-  autoEnabled   Boolean   @default(false)
-  secret        String?   // DPAPI-protected passphrase, base64
-  lastRunAt     DateTime?
-  lastStatus    String?   // ok | failed
-  lastError     String?
-  lastFile      String?
-  lastAuto      Boolean   @default(false)
-  updatedAt     DateTime  @updatedAt
+  id          String    @id @default("default")
+  frequency   String    @default("weekly") // off | daily | weekly
+  hour        Int       @default(18) // local hour the backup is due
+  retain      Int       @default(10) // keep newest N archives; 0 = keep all
+  autoEnabled Boolean   @default(false)
+  secret      String? // DPAPI-protected passphrase, base64
+  lastRunAt   DateTime?
+  lastStatus  String? // ok | failed
+  lastError   String?
+  lastFile    String?
+  lastAuto    Boolean   @default(false)
+  updatedAt   DateTime  @updatedAt
   // Folder the manual backup writes to; null = data/backups.
   directory   String?
 }
@@ -516,4 +740,9 @@ model FileBlob {
   sha256    String
   data      String // base64
   createdAt DateTime @default(now())
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
 }

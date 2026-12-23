@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { patchOf } from './common.schema';
 
 /**
  * Library finding: a reusable template for a vulnerability pattern the tester
@@ -29,7 +30,7 @@ export const CreateLibraryFinding = z.object({
 });
 export type CreateLibraryFinding = z.infer<typeof CreateLibraryFinding>;
 
-export const UpdateLibraryFinding = CreateLibraryFinding.partial();
+export const UpdateLibraryFinding = patchOf(CreateLibraryFinding);
 export type UpdateLibraryFinding = z.infer<typeof UpdateLibraryFinding>;
 
 export const CreateGlossaryTerm = z.object({
@@ -37,7 +38,7 @@ export const CreateGlossaryTerm = z.object({
   definition: z.string().min(1).max(2000),
 });
 export type CreateGlossaryTerm = z.infer<typeof CreateGlossaryTerm>;
-export const UpdateGlossaryTerm = CreateGlossaryTerm.partial();
+export const UpdateGlossaryTerm = patchOf(CreateGlossaryTerm);
 export type UpdateGlossaryTerm = z.infer<typeof UpdateGlossaryTerm>;
 
 export const CreateReference = z.object({
@@ -45,5 +46,5 @@ export const CreateReference = z.object({
   url: z.string().url().max(2000),
 });
 export type CreateReference = z.infer<typeof CreateReference>;
-export const UpdateReference = CreateReference.partial();
+export const UpdateReference = patchOf(CreateReference);
 export type UpdateReference = z.infer<typeof UpdateReference>;

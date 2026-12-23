@@ -5,8 +5,9 @@
 import reportText from './report-text.json';
 import messages from './messages.json';
 import labels from './labels.json';
+import swiftantReport from './swiftant-report.json';
 
-export { reportText, messages, labels };
+export { reportText, messages, labels, swiftantReport };
 
 export const content = {
   reportText,

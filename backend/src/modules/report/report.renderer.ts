@@ -1,7 +1,9 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { chromium, type Browser } from 'playwright';
 import type { ReportViewModel } from '@vapt/shared';
-import { renderReportHtml, type ReportTemplateId } from '@vapt/report';
+import { flowPrint, renderReportHtml } from '@vapt/report';
+import { reportFontCss } from './report-fonts';
+import { pdfAnchorPages } from './pdf-anchors';
 
 /**
  * Two-pass Chromium renderer, per CLAUDE.md §11:
@@ -22,20 +24,26 @@ export class ReportRenderer implements OnModuleDestroy {
       // Use the user's installed Chrome via Playwright's "chrome" channel so the
       // spike runs without downloading Playwright's bundled Chromium.
       // The pipeline switches to `chromium` once the bundled browser is in place.
-      this.browserP = chromium.launch({ headless: true, channel: 'chrome' });
+      const launch = chromium.launch({ headless: true, channel: 'chrome' });
+      this.browserP = launch;
+      // A failed launch or a browser that has died must not be handed out
+      // again: forget it, so the next report starts a new one.
+      const forget = () => {
+        if (this.browserP === launch) this.browserP = null;
+      };
+      launch.then((b) => b.on('disconnected', forget), forget);
     }
     return this.browserP;
   }
 
   async onModuleDestroy() {
     if (this.browserP) {
-      const b = await this.browserP;
-      await b.close().catch(() => undefined);
+      await this.browserP.then((b) => b.close()).catch(() => undefined);
       this.browserP = null;
     }
   }
 
-  async renderTwoPass(vm: ReportViewModel, template?: ReportTemplateId): Promise<Buffer> {
+  async renderTwoPass(vm: ReportViewModel): Promise<Buffer> {
     const browser = await this.browser();
     const context = await browser.newContext({
       javaScriptEnabled: false,
@@ -50,42 +58,15 @@ export class ReportRenderer implements OnModuleDestroy {
     });
     const page = await context.newPage();
     try {
-      // ---- Pass 1
-      const html1 = renderReportHtml(vm, { template });
-      await page.setContent(html1, { waitUntil: 'load' });
-
-      // Measure PDF page height from the first .page element's bounding box.
-      const pageHeightPx = await page.evaluate(() => {
-        const el = document.querySelector<HTMLElement>('section.page');
-        return el?.getBoundingClientRect().height ?? 1123;
-      });
-
-      // Walk every [data-heading-id] and figure out which printed page it lands on.
-      const headings = await page.$$eval('[data-heading-id]', (nodes) =>
-        nodes.map((n) => ({
-          id: (n as HTMLElement).getAttribute('data-heading-id')!,
-          top: (n as HTMLElement).getBoundingClientRect().top + window.scrollY,
-        })),
-      );
-      const tocPages: Record<string, number> = {};
-      for (const h of headings) {
-        tocPages[h.id] = Math.floor(h.top / pageHeightPx) + 1;
-      }
-
-      // Total pages = number of .page sections (each is break-after:page).
-      const pageCount = await page.$$eval('section.page', (ns) => ns.length);
-
-      // ---- Pass 2
-      const html2 = renderReportHtml(vm, { tocPages, pageCount, template });
-      await page.setContent(html2, { waitUntil: 'load' });
-
-      const pdf = await page.pdf({
-        format: 'A4',
-        printBackground: true,
-        preferCSSPageSize: true,
-        margin: { top: 0, bottom: 0, left: 0, right: 0 },
-      });
-      return pdf;
+      const fontCss = reportFontCss();
+      const flow = flowPrint(vm, { fontCss });
+      // Pages flow, so page numbers only exist in the printed PDF: print,
+      // read where each heading landed, fill the contents page, print again.
+      const print = async (tocPages?: Record<string, number>) => {
+        await page.setContent(renderReportHtml(vm, { tocPages, fontCss }), { waitUntil: 'load' });
+        return page.pdf({ ...flow, printBackground: true, displayHeaderFooter: true });
+      };
+      return await print(pdfAnchorPages(await print()));
     } finally {
       await page.close();
       await context.close();

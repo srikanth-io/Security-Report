@@ -15,7 +15,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AVATAR_MAX_BYTES, UpdateProfile } from '@vapt/shared';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
+import type { AuthenticatedRequest } from '../auth/auth.types';
 import { zBody } from '../../common/zod-validation.pipe';
 import { ProfileService } from './profile.service';
 
@@ -24,13 +25,13 @@ export class ProfileController {
   constructor(@Inject(ProfileService) private readonly svc: ProfileService) {}
 
   @Get('getProfile')
-  get(@Req() req: Request) {
+  get(@Req() req: AuthenticatedRequest) {
     return this.svc.get(req.session!.userId);
   }
 
   @Patch('updateProfile')
   update(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Body(zBody(UpdateProfile)) input: UpdateProfile,
   ) {
     return this.svc.update(req.session!.userId, input);
@@ -39,7 +40,7 @@ export class ProfileController {
   @Post('uploadAvatar')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: AVATAR_MAX_BYTES } }))
   uploadAvatar(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @UploadedFile() file: Express.Multer.File | undefined,
   ) {
     return this.svc.uploadAvatar(req.session!.userId, file!);
@@ -49,7 +50,7 @@ export class ProfileController {
   @Header('Content-Security-Policy', "default-src 'none'; img-src 'self' data:;")
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cache-Control', 'private, max-age=0, must-revalidate')
-  async getAvatar(@Req() req: Request, @Res() res: Response) {
+  async getAvatar(@Req() req: AuthenticatedRequest, @Res() res: Response) {
     const av = await this.svc.readAvatar(req.session!.userId);
     if (!av) throw new NotFoundException('AVATAR_NOT_FOUND');
     res.setHeader('Content-Type', av.mime);
@@ -58,7 +59,7 @@ export class ProfileController {
   }
 
   @Delete('deleteAvatar')
-  deleteAvatar(@Req() req: Request) {
+  deleteAvatar(@Req() req: AuthenticatedRequest) {
     return this.svc.deleteAvatar(req.session!.userId);
   }
 }

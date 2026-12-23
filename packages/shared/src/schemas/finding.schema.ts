@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isValidVector } from '../cvss';
-import { Cuid } from './common.schema';
+import { Cuid, patchOf } from './common.schema';
 
 /**
  * A finding exists per engagement. Its identity (code, title) never changes
@@ -10,16 +10,20 @@ export const CreateFinding = z.object({
   title: z.string().min(1).max(200),
   shortTitle: z.string().max(80).optional(),
   parentId: Cuid.optional(),
-  owaspTop10: z.string().max(32).optional(),
-  owaspApi: z.string().max(32).optional(),
+  owaspTop10: z.string().max(64).optional(),
+  owaspApi: z.string().max(64).optional(),
   cweIds: z.array(z.string().max(16)).max(10).default([]),
   affectedAsset: z.string().max(400).optional(),
   closureCriterion: z.string().max(400).optional(),
 });
 export type CreateFinding = z.infer<typeof CreateFinding>;
 
-export const UpdateFinding = CreateFinding.partial();
+export const UpdateFinding = patchOf(CreateFinding);
 export type UpdateFinding = z.infer<typeof UpdateFinding>;
+
+/** The whole set of findings related to this one; the link reads the same from both sides. */
+export const SetRelatedFindings = z.object({ findingIds: z.array(Cuid).max(20) });
+export type SetRelatedFindings = z.infer<typeof SetRelatedFindings>;
 
 const StatusEnum = z.enum([
   'Potential',

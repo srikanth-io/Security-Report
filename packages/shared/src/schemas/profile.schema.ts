@@ -14,6 +14,7 @@ export const UpdateProfile = z.object({
   phone: z.string().min(1).max(40).nullable().optional(),
   timeZone: z.string().min(1).max(60).nullable().optional(),
   reportSignature: z.string().max(400).nullable().optional(),
+  theme: z.enum(['light', 'dark', 'system']).nullable().optional(),
 });
 export type UpdateProfile = z.infer<typeof UpdateProfile>;
 

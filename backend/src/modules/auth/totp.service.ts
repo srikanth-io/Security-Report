@@ -1,6 +1,6 @@
 import { Inject, Injectable, UnauthorizedException, BadRequestException, ConflictException } from '@nestjs/common';
 import { authenticator } from 'otplib';
-import { PrismaService } from '../../prisma/prisma.service';
+import { SystemPrisma } from '../../prisma/prisma.service';
 import type { ErrCode } from './auth.types';
 
 function err(code: ErrCode, HttpCtor: typeof UnauthorizedException | typeof ConflictException | typeof BadRequestException = BadRequestException): never {
@@ -9,7 +9,7 @@ function err(code: ErrCode, HttpCtor: typeof UnauthorizedException | typeof Conf
 
 @Injectable()
 export class TotpService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(SystemPrisma) private readonly prisma: SystemPrisma) {}
 
   /**
    * Generates a TOTP secret and the otpauth:// URI the frontend renders as a QR

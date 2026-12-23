@@ -15,8 +15,8 @@ export const BundleFinding = z.object({
   code: z.string().max(20).optional(),
   title: z.string().trim().min(1).max(200),
   shortTitle: z.string().max(80).optional(),
-  owaspTop10: z.string().max(32).optional(),
-  owaspApi: z.string().max(32).optional(),
+  owaspTop10: z.string().max(64).optional(),
+  owaspApi: z.string().max(64).optional(),
   cweIds: z.array(z.string().max(16)).max(10).default([]),
   affectedAsset: z.string().max(400).optional(),
   closureCriterion: z.string().max(400).optional(),
@@ -41,7 +41,7 @@ export const ImportTestCaseRow = z.object({
   code: z.string().trim().min(1).max(40),
   title: z.string().trim().min(1).max(200),
   phase: z.string().trim().max(120).optional(),
-  owaspRef: z.string().trim().max(40).optional(),
+  owaspRef: z.string().trim().max(64).optional(),
   result: z.enum(['pass', 'fail', 'not-tested', 'n/a']).optional(),
 });
 export const ImportTestCases = z.object({

@@ -12,10 +12,14 @@ import type {
   UpdateRound,
 } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { FileBlobService } from '../files/file-blob.service';
 
 @Injectable()
 export class RoundsService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
+  ) {}
 
   async list(engagementId: string) {
     const exists = await this.prisma.engagement.findUnique({
@@ -41,18 +45,27 @@ export class RoundsService {
 
   async remove(roundId: string) {
     // §13: an issued round is immutable. A draft round can be deleted; its
-    // snapshots, evidence rows, roadmap buckets and narrative are all owned
-    // by the round via Prisma onDelete: Cascade. Evidence FILES on disk are
-    // tied to the round's own snapshots and become orphans; the backup
-    // tool skips missing files, and a GC pass would clean them, so we do
-    // not attempt disk cleanup here to keep the delete atomic.
-    const r = await this.prisma.round.findUnique({
-      where: { id: roundId },
-      select: { id: true, status: true },
+    // snapshots, evidence rows, roadmap buckets and narrative go with it by
+    // cascade. A finding first logged in this draft exists nowhere else, so it
+    // is deleted too. The stored evidence bytes are removed after the rows.
+    const blobIds = await this.prisma.$transaction(async (tx) => {
+      const r = await tx.round.findUnique({
+        where: { id: roundId },
+        select: { status: true },
+      });
+      if (!r) throw new NotFoundException('ROUND_NOT_FOUND');
+      if (r.status === 'issued') throw new ConflictException('ROUND_LOCKED');
+      const evidence = await tx.evidence.findMany({
+        where: { snapshot: { roundId } },
+        select: { blobId: true },
+      });
+      await tx.finding.deleteMany({
+        where: { firstSeenRoundId: roundId, snapshots: { none: { roundId: { not: roundId } } } },
+      });
+      await tx.round.delete({ where: { id: roundId } });
+      return evidence.map((e) => e.blobId);
     });
-    if (!r) throw new NotFoundException('ROUND_NOT_FOUND');
-    if (r.status === 'issued') throw new ConflictException('ROUND_LOCKED');
-    await this.prisma.round.delete({ where: { id: roundId } });
+    await this.blobs.remove(blobIds);
     return { ok: true };
   }
 
@@ -326,10 +339,10 @@ export class RoundsService {
    */
   async putRoadmap(roundId: string, input: PutRoadmap) {
     await this.assertDraft(roundId);
-    await this.prisma.$transaction([
-      this.prisma.roadmapBucket.deleteMany({ where: { roundId } }),
-      ...input.buckets.map((b) =>
-        this.prisma.roadmapBucket.create({
+    await this.prisma.$transaction(async (tx) => {
+      await tx.roadmapBucket.deleteMany({ where: { roundId } });
+      for (const b of input.buckets) {
+        await tx.roadmapBucket.create({
           data: {
             roundId,
             priority: b.priority,
@@ -344,9 +357,9 @@ export class RoundsService {
               })),
             },
           },
-        }),
-      ),
-    ]);
+        });
+      }
+    });
     return this.prisma.roadmapBucket.findMany({
       where: { roundId },
       orderBy: { priority: 'asc' },

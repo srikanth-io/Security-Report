@@ -10,3 +10,4 @@ export * from './profile.schema';
 export * from './recon.schema';
 export * from './scan-import.schema';
 export * from './transfer.schema';
+export * from './report-text.schema';

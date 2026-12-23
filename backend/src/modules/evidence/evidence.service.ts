@@ -15,6 +15,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RoundsService } from '../rounds/rounds.service';
 import { randomBytes } from 'node:crypto';
 import { FileBlobService } from '../files/file-blob.service';
+import { imageKind, matchesDeclaredType } from '../../common/file-type';
 
 /**
  * Evidence bytes live in blob storage (FileBlob, base64), never as a plain
@@ -50,6 +51,9 @@ export class EvidenceService {
     }
     if (file.size > EVIDENCE_MAX_BYTES) {
       throw new BadRequestException('EVIDENCE_TOO_LARGE');
+    }
+    if (!matchesDeclaredType(file.mimetype, file.buffer)) {
+      throw new BadRequestException('EVIDENCE_TYPE_NOT_ALLOWED');
     }
 
     const snap = await this.prisma.findingSnapshot.findUnique({
@@ -168,12 +172,3 @@ function fileName(mime: string) {
 }
 
 const REDACTABLE = new Set(['image/png', 'image/jpeg', 'image/webp']);
-
-/** Image type from the magic bytes, never from the client's claim. */
-function imageKind(buf: Buffer): string | null {
-  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
-  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
-  return null;
-}
-

@@ -65,6 +65,46 @@
       "key": "referenceId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "key",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inviteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "memberId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "enumItemId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "enumRunId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "checklistId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "template",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inviteToken",
+      "value": "",
+      "type": "string"
     }
   ],
   "auth": {
@@ -208,7 +248,17 @@
           "name": "Recovery codes (regenerate)",
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/api/auth/regenerateRecoveryCodes"
+            "url": "{{baseUrl}}/api/auth/regenerateRecoveryCodes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\"\n}"
+            }
           }
         },
         {
@@ -281,6 +331,115 @@
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/auth/deletePasskey/:id"
+          }
+        },
+        {
+          "name": "Read invite",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/readInvite",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{inviteToken}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Accept invite",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/acceptInvite",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{inviteToken}}\",\n  \"username\": \"colleague\",\n  \"password\": \"{{password}}\",\n  \"fullName\": \"Colleague\",\n  \"email\": \"person@example.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/resetPassword",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"totp\": \"000000\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/changePassword",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete account",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/deleteAccount",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\",\n  \"totp\": \"000000\",\n  \"confirm\": \"DELETE\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List sessions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/listSessions",
+            "header": []
+          }
+        },
+        {
+          "name": "Revoke session",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/revokeSession/{{key}}",
+            "header": []
+          }
+        },
+        {
+          "name": "Revoke other sessions",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/revokeOtherSessions",
+            "header": []
           }
         }
       ]
@@ -394,6 +553,14 @@
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/clients/deleteClient/{{clientId}}"
+          }
+        },
+        {
+          "name": "Get client",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clients/getClient/{{clientId}}",
+            "header": []
           }
         }
       ]
@@ -904,6 +1071,31 @@
             "method": "POST",
             "url": "{{baseUrl}}/api/rounds/{{roundId}}/issueRound"
           }
+        },
+        {
+          "name": "Get correction changes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/rounds/{{roundId}}/getCorrectionChanges",
+            "header": []
+          }
+        },
+        {
+          "name": "Set change note",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/rounds/{{roundId}}/setChangeNote/{{findingId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Corrected the affected host.\"\n}"
+            }
+          }
         }
       ]
     },
@@ -922,6 +1114,72 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/rounds/{{roundId}}/getReportPdf"
+          }
+        },
+        {
+          "name": "Get report template",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reportTemplates/getReportTemplate",
+            "header": []
+          }
+        },
+        {
+          "name": "Set report template",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/reportTemplates/setReportTemplate",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"template\": \"swiftant\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get template preview",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reportTemplates/getTemplatePreview/{{template}}",
+            "header": []
+          }
+        },
+        {
+          "name": "Get report text",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reportText/getReportText",
+            "header": []
+          }
+        },
+        {
+          "name": "Update report text",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/reportText/updateReportText",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"distribution\": \"\",\n  \"retention\": \"\",\n  \"disclaimer\": \"\",\n  \"closure\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get narrative counts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/rounds/{{roundId}}/getNarrativeCounts",
+            "header": []
           }
         }
       ]
@@ -1021,6 +1279,23 @@
               "raw": "{\n  \"status\": \"Confirmed\",\n  \"cvssVector\": \"CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N\",\n  \"description\": [\"The directory endpoint...\"],\n  \"impact\": [\"Credential enumeration + spearphishing at scale.\"],\n  \"expectedResult\": \"Other-tenant read denied.\",\n  \"actualResult\": \"Rows returned for arbitrary insurerId.\",\n  \"steps\": [{\"order\":1,\"text\":\"Login as broker01\",\"command\":null}],\n  \"remediation\": [{\"order\":1,\"priority\":\"immediate\",\"text\":\"Scope by caller tenant\"}],\n  \"roundNote\": null\n}"
             }
           }
+        },
+        {
+          "name": "Set related findings",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/findings/setRelatedFindings/{{findingId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"findingIds\": [\n    \"{{findingId}}\"\n  ]\n}"
+            }
+          }
         }
       ]
     },
@@ -1081,6 +1356,24 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/evidence/getEvidenceFile/{{evidenceId}}"
+          }
+        },
+        {
+          "name": "Redact evidence",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/evidence/redactEvidence/{{evidenceId}}",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
           }
         }
       ]
@@ -1313,6 +1606,576 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"passphrase\": \"strong-passphrase-here\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Export audit log",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/audit/exportAuditLog",
+            "header": []
+          }
+        },
+        {
+          "name": "Pick backup folder",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/backup/pickBackupFolder",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"start\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get backup schedule",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/backup/getBackupSchedule",
+            "header": []
+          }
+        },
+        {
+          "name": "Update backup schedule",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/backup/updateBackupSchedule",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frequency\": \"off\",\n  \"hour\": 2,\n  \"retain\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Enable auto backup",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/backup/enableAutoBackup",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"passphrase\": \"at least twelve characters\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Disable auto backup",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/backup/disableAutoBackup",
+            "header": []
+          }
+        },
+        {
+          "name": "List backups",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/backup/listBackups",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Get portfolio",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/getPortfolio",
+            "header": []
+          }
+        },
+        {
+          "name": "Get draft alerts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/getDraftAlerts",
+            "header": []
+          }
+        },
+        {
+          "name": "Search findings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/searchFindings?q=&words=",
+            "header": []
+          }
+        },
+        {
+          "name": "Get severity trend",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/getSeverityTrend?months=",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Companies & people",
+      "item": [
+        {
+          "name": "List members",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/organization/listMembers",
+            "header": []
+          }
+        },
+        {
+          "name": "Update organization",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/organization/updateOrganization",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My company\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Invite member",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/organization/inviteMember",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"member\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancel invite",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/organization/cancelInvite/{{inviteId}}",
+            "header": []
+          }
+        },
+        {
+          "name": "Update member",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/organization/updateMember/{{memberId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"owner\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Remove member",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/organization/removeMember/{{memberId}}",
+            "header": []
+          }
+        },
+        {
+          "name": "List companies",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/organization/listCompanies",
+            "header": []
+          }
+        },
+        {
+          "name": "Invite company",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/organization/inviteCompany",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"New company\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancel company invite",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/organization/cancelCompanyInvite/{{inviteId}}",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enumeration & checklists",
+      "item": [
+        {
+          "name": "List enum items",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/listEnumItems",
+            "header": []
+          }
+        },
+        {
+          "name": "Create enum item",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/createEnumItem",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"subdomain\",\n  \"value\": \"value\",\n  \"detail\": \"detail\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update enum item",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/updateEnumItem/{{enumItemId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"subdomain\",\n  \"value\": \"value\",\n  \"detail\": \"detail\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete enum item",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/deleteEnumItem/{{enumItemId}}",
+            "header": []
+          }
+        },
+        {
+          "name": "Clear enum items",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/clearEnumItems?kind=",
+            "header": []
+          }
+        },
+        {
+          "name": "Import enum",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/importEnum",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List enum targets",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/listEnumTargets",
+            "header": []
+          }
+        },
+        {
+          "name": "List enum runs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/listEnumRuns",
+            "header": []
+          }
+        },
+        {
+          "name": "Get enum run",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/getEnumRun/{{enumRunId}}",
+            "header": []
+          }
+        },
+        {
+          "name": "Start enum run",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/startEnumRun",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tool\": \"builtin-dns\",\n  \"target\": \"target\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cancel enum run",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/cancelEnumRun/{{enumRunId}}",
+            "header": []
+          }
+        },
+        {
+          "name": "Delete enum run",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/deleteEnumRun/{{enumRunId}}",
+            "header": []
+          }
+        },
+        {
+          "name": "Preview checklist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/previewChecklist",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"{{templateId}}\",\n  \"perItem\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Apply checklist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/applyChecklist",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateId\": \"{{templateId}}\",\n  \"perItem\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "List tools",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/recon/listTools",
+            "header": []
+          }
+        },
+        {
+          "name": "List checklists",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/checklists/listChecklists",
+            "header": []
+          }
+        },
+        {
+          "name": "Get checklist",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/checklists/getChecklist/{{checklistId}}",
+            "header": []
+          }
+        },
+        {
+          "name": "Create checklist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/checklists/createChecklist",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"name\",\n  \"framework\": \"framework\",\n  \"description\": \"description\",\n  \"items\": [\n    {\n      \"code\": \"code\",\n      \"title\": \"title\",\n      \"category\": \"category\",\n      \"owaspRef\": \"owaspRef\",\n      \"phase\": \"phase\",\n      \"howTo\": \"howTo\",\n      \"appliesTo\": \"subdomain\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Update checklist",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/checklists/updateChecklist/{{checklistId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"name\",\n  \"framework\": \"framework\",\n  \"description\": \"description\",\n  \"items\": [\n    {\n      \"code\": \"code\",\n      \"title\": \"title\",\n      \"category\": \"category\",\n      \"owaspRef\": \"owaspRef\",\n      \"phase\": \"phase\",\n      \"howTo\": \"howTo\",\n      \"appliesTo\": \"subdomain\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Duplicate checklist",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/checklists/duplicateChecklist/{{checklistId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Copy of checklist\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete checklist",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/checklists/deleteChecklist/{{checklistId}}",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Import & export",
+      "item": [
+        {
+          "name": "Preview scan import",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/rounds/{{roundId}}/previewScanImport",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Import scan findings",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/rounds/{{roundId}}/importScanFindings",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidates\": [\n    {\n      \"key\": \"key\",\n      \"source\": \"burp\",\n      \"title\": \"title\",\n      \"scannerSeverity\": \"critical\",\n      \"confidence\": \"confidence\",\n      \"affectedAsset\": \"affectedAsset\",\n      \"instances\": [],\n      \"description\": [],\n      \"impact\": [],\n      \"remediation\": [],\n      \"references\": [],\n      \"cweIds\": [],\n      \"cvssVector\": \"cvssVector\",\n      \"stepCommand\": \"stepCommand\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Export findings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/exportFindings",
+            "header": []
+          }
+        },
+        {
+          "name": "Import findings",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/rounds/{{roundId}}/importFindings",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"findings\": [\n    {\n      \"code\": \"code\",\n      \"title\": \"title\",\n      \"shortTitle\": \"shortTitle\",\n      \"owaspTop10\": \"owaspTop10\",\n      \"owaspApi\": \"owaspApi\",\n      \"cweIds\": [],\n      \"affectedAsset\": \"affectedAsset\",\n      \"closureCriterion\": \"closureCriterion\",\n      \"cvssVector\": \"cvssVector\",\n      \"description\": [],\n      \"impact\": [],\n      \"expectedResult\": \"expectedResult\",\n      \"actualResult\": \"actualResult\",\n      \"steps\": [],\n      \"remediation\": []\n    }\n  ],\n  \"skipExisting\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Import test cases",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/engagements/{{engagementId}}/importTestCases",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rows\": [\n    {\n      \"code\": \"code\",\n      \"title\": \"title\",\n      \"phase\": \"phase\",\n      \"owaspRef\": \"owaspRef\",\n      \"result\": \"pass\"\n    }\n  ],\n  \"mode\": \"skip\"\n}"
             }
           }
         }

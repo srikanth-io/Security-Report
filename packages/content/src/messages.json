@@ -9,7 +9,7 @@
     "CLIENT_SHORTCODE_TAKEN": "That client short code is already in use.",
     "FINDING_NOT_FOUND": "The finding could not be found.",
     "FINDING_CODE_TAKEN": "That finding code is already in use.",
-    "FINDING_PARENT_INVALID": "The parent finding must belong to the same engagement.",
+    "FINDING_PARENT_INVALID": "The parent must be a main finding of the same engagement.",
     "FINDING_STATUS_TRANSITION_NOT_ALLOWED": "That status change is not allowed from the current state.",
     "ROUND_ACTIVE_DRAFT_EXISTS": "An active draft round already exists for this engagement.",
     "ROUND_KIND_NOT_ALLOWED": "That round kind is not allowed right now.",
@@ -40,6 +40,8 @@
     "SECRET_LIKE_IN_FINDING": "A finding contains text that looks like a password, token or key.",
     "UNKNOWN_FINDING_REFERENCE": "A finding references another finding code that does not exist.",
     "FAILED_TEST_CASE_NO_FINDING": "A test case is marked failed but has no linked finding.",
+    "UNKNOWN_COUNT_TOKEN": "The narrative contains a count token that does not exist.",
+    "FINDING_RELATED_INVALID": "A related finding must be another finding of the same engagement.",
     "CLOSED_FINDING_NO_AFTER_EVIDENCE": "A closed finding has no after-fix evidence in this round.",
     "ROUND_HAS_BLOCKING_ISSUES": "The round cannot be issued while blocking checks are failing."
   }

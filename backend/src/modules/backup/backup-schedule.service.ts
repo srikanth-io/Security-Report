@@ -1,7 +1,8 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import { BadRequestException, Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { SystemPrisma } from '../../prisma/prisma.service';
+import { DATA_DIR, isInside } from '../../common/paths';
 import { BackupService } from './backup.service';
 import { dpapiSupported, protect, unprotect } from './dpapi';
 import { folderPickerSupported } from './folder-picker';
@@ -37,7 +38,7 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
   private running = false;
 
   constructor(
-    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(SystemPrisma) private readonly prisma: SystemPrisma,
     @Inject(BackupService) private readonly backup: BackupService,
   ) {}
 
@@ -52,7 +53,10 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async row() {
-    return this.prisma.backupSchedule.upsert({ where: { id: ID }, create: { id: ID }, update: {} });
+    // The page asks for this twice at once, and on a new database two upserts
+    // can both try to insert. This insert ignores a row that is already there.
+    await this.prisma.backupSchedule.createMany({ data: [{ id: ID }], skipDuplicates: true });
+    return this.prisma.backupSchedule.findUniqueOrThrow({ where: { id: ID } });
   }
 
   /** The most recent scheduled slot at or before `now`. */
@@ -151,6 +155,8 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException('BACKUP_DIR_INVALID');
     }
     const dir = path.resolve(raw);
+    // In the container only the mounted volume outlives an update.
+    if (process.env.VAPT_DATA_DIR && !isInside(DATA_DIR, dir)) throw new BadRequestException('BACKUP_DIR_INVALID');
     try {
       await fs.mkdir(dir, { recursive: true });
       const st = await fs.stat(dir);

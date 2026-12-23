@@ -13,6 +13,7 @@ import {
 import {
   CreateFinding,
   PutFindingSnapshot,
+  SetRelatedFindings,
   UpdateFinding,
 } from '@vapt/shared';
 import { zBody } from '../../common/zod-validation.pipe';
@@ -53,6 +54,14 @@ export class FindingsController {
     @Body(zBody(UpdateFinding)) input: UpdateFinding,
   ) {
     return this.findings.update(id, input);
+  }
+
+  @Put('findings/setRelatedFindings/:id')
+  setRelated(
+    @Param('id') id: string,
+    @Body(zBody(SetRelatedFindings)) input: SetRelatedFindings,
+  ) {
+    return this.findings.setRelated(id, input.findingIds);
   }
 
   @Get('findings/getFindingHistory/:id')

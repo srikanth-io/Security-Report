@@ -1,8 +1,11 @@
 import { Body, Controller, Get, Inject, Param, Put, Res, NotFoundException, BadRequestException } from '@nestjs/common';
 import { isReportTemplate } from '@vapt/report';
+import { SetReportText } from '@vapt/shared';
 import type { Response } from 'express';
+import { zBody } from '../../common/zod-validation.pipe';
 import { ReportService } from './report.service';
 import { ReportTemplateService } from './report-template.service';
+import { ReportTextService } from './report-text.service';
 
 /** Headers for report HTML framed by the SPA: same-origin framing only, no script, no network. */
 function setPreviewHeaders(res: Response) {
@@ -33,6 +36,7 @@ export class ReportController {
   constructor(
     @Inject(ReportService) private readonly svc: ReportService,
     @Inject(ReportTemplateService) private readonly templates: ReportTemplateService,
+    @Inject(ReportTextService) private readonly texts: ReportTextService,
   ) {}
 
   // ------------------------------------------------ report templates
@@ -51,11 +55,31 @@ export class ReportController {
   @Get('reportTemplates/getTemplatePreview/:template')
   async templatePreview(@Param('template') template: string, @Res() res: Response) {
     if (!isReportTemplate(template)) throw new BadRequestException('REPORT_TEMPLATE_UNKNOWN');
-    const html = await this.svc.renderTemplatePreview(template);
+    const html = await this.svc.renderTemplatePreview();
     if (!html) throw new NotFoundException('ROUND_NOT_FOUND');
     setPreviewHeaders(res);
     // The gallery shows pages on a pale backdrop instead of the print preview grey.
     res.send(html.replace('</head>', '<style>body{background:#F6F6F4}</style></head>'));
+  }
+
+  // ------------------------------------------------ report text
+
+  @Get('reportText/getReportText')
+  getText() {
+    return this.texts.describe();
+  }
+
+  @Put('reportText/updateReportText')
+  updateText(@Body(zBody(SetReportText)) input: SetReportText) {
+    return this.texts.update(input);
+  }
+
+  // The current value of every narrative count token.
+  @Get('rounds/:id/getNarrativeCounts')
+  async counts(@Param('id') id: string) {
+    const counts = await this.svc.narrativeCounts(id);
+    if (!counts) throw new NotFoundException('ROUND_NOT_FOUND');
+    return counts;
   }
 
   // GET /api/rounds/:id/report.html — live preview

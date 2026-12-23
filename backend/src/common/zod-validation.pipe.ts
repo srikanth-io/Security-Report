@@ -1,5 +1,5 @@
 import { BadRequestException, PipeTransform } from '@nestjs/common';
-import type { ZodTypeAny, ZodError } from 'zod';
+import type { ZodType, ZodError } from 'zod';
 
 /**
  * Pipe adapter that validates a request body / query / param with a Zod
@@ -11,18 +11,18 @@ import type { ZodTypeAny, ZodError } from 'zod';
  * Usage:
  *   @Post() create(@Body(zBody(CreateClient)) input: CreateClient) {...}
  */
-export function zBody<T extends ZodTypeAny>(schema: T) {
+export function zBody<T extends ZodType>(schema: T) {
   return new ZodValidationPipe(schema);
 }
-export function zQuery<T extends ZodTypeAny>(schema: T) {
+export function zQuery<T extends ZodType>(schema: T) {
   return new ZodValidationPipe(schema);
 }
-export function zParam<T extends ZodTypeAny>(schema: T) {
+export function zParam<T extends ZodType>(schema: T) {
   return new ZodValidationPipe(schema);
 }
 
 class ZodValidationPipe implements PipeTransform {
-  constructor(private readonly schema: ZodTypeAny) {}
+  constructor(private readonly schema: ZodType) {}
   transform(value: unknown) {
     const parsed = this.schema.safeParse(value);
     if (!parsed.success) {

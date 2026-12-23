@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Inject,
   Injectable,
   SetMetadata,
@@ -8,6 +9,8 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import { enterCompany } from '../../prisma/company-context';
+import { ACCESS_RULE, isAllowed, type AccessRule } from './access';
 import { AuthService } from './auth.service';
 import { AUTH_COOKIE_NAME } from './auth.config';
 import type { AuthenticatedRequest, ErrCode } from './auth.types';
@@ -44,11 +47,11 @@ export class SessionGuard implements CanActivate {
     const session = await this.auth.readSession(sid);
     if (!session) err('AUTH_SESSION_EXPIRED');
 
-    // If no account exists yet, every call must reach the first-run endpoint
-    // instead of pretending to be authenticated.
-    if (await this.auth.isFirstRun()) err('AUTH_SETUP_REQUIRED');
-
-    req.session = { sessionId: sid, userId: session.userId };
+    req.session = { sessionId: sid, ...session };
+    const rule = this.reflector.getAllAndOverride<AccessRule | undefined>(ACCESS_RULE, [ctx.getHandler(), ctx.getClass()]);
+    if (!isAllowed(rule, session)) throw new ForbiddenException('AUTH_FORBIDDEN' satisfies ErrCode);
+    // From here on every PrismaService query sees this company only.
+    enterCompany({ organizationId: session.organizationId, isHost: session.isHost });
     return true;
   }
 }

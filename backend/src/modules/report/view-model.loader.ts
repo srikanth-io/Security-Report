@@ -12,10 +12,13 @@ import type {
   Status,
   StatusHistoryNode,
 } from '@vapt/shared';
-import { severityFromScore } from '@vapt/shared';
+import { OWASP_TOP_10_2025, owaspTop10Label, severityFromScore } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CorrectionService } from '../correction/correction.service';
 import { FileBlobService } from '../files/file-blob.service';
+import { fillNarrative, narrativeCounts } from './narrative-counts';
+import { inReportOrder } from './report-order';
+import { ReportTextService } from './report-text.service';
 
 /**
  * Builds a ReportViewModel for one round from the database.
@@ -30,6 +33,7 @@ export class ViewModelLoader {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(CorrectionService) private readonly corrections: CorrectionService,
     @Inject(FileBlobService) private readonly blobs: FileBlobService,
+    @Inject(ReportTextService) private readonly texts: ReportTextService,
   ) {}
 
   /** Correction change list for the report; left out when there is nothing to list. */
@@ -58,6 +62,7 @@ export class ViewModelLoader {
             scopeNotes: true,
             testAccounts: true,
             incidents: { orderBy: { date: 'asc' } },
+            testCases: { select: { owaspRef: true, result: true } },
           },
         },
         narrative: true,
@@ -82,7 +87,7 @@ export class ViewModelLoader {
     const currentSnapshots = await this.prisma.findingSnapshot.findMany({
       where: { roundId: round.id },
       include: {
-        finding: true,
+        finding: { include: { linksFrom: true, linksTo: true } },
         steps: { orderBy: { order: 'asc' } },
         remediation: { orderBy: { order: 'asc' } },
         evidence: { orderBy: { order: 'asc' } },
@@ -131,15 +136,20 @@ export class ViewModelLoader {
     }
 
     // ------------------------------------------------------ roadmap buckets vm
+    // Roadmap items store finding ids; the report prints their codes.
+    const codeById = new Map(
+      (await this.prisma.finding.findMany({ where: { engagementId: eng.id }, select: { id: true, code: true } })).map((f) => [f.id, f.code]),
+    );
     const emptyBucket: RoadmapBucketVM = { timeline: '', items: [] };
     const roadmap: RoadmapVM = { P0: emptyBucket, P1: emptyBucket, P2: emptyBucket, extra: [] };
     const sortedBuckets = [...round.roadmapBuckets].sort((a, b) => a.priority.localeCompare(b.priority, undefined, { numeric: true }));
     for (const b of sortedBuckets) {
       const bvm: RoadmapBucketVM = {
         timeline: b.timeline,
+        label: b.label?.trim() || undefined,
         items: b.items.map((it) => {
-          const ids: string[] = JSON.parse(it.findingIds || '[]');
-          return { findingCode: ids[0] ?? '', actionText: it.actionText };
+          const codes = (JSON.parse(it.findingIds || '[]') as string[]).map((id) => codeById.get(id) ?? id);
+          return { findingCode: codes[0] ?? '', findingCodes: codes, actionText: it.actionText };
         }),
       };
       if (b.priority === 'P0' || b.priority === 'P1' || b.priority === 'P2') roadmap[b.priority] = bvm;
@@ -147,19 +157,7 @@ export class ViewModelLoader {
     }
 
     // ---------------------------------------------- findings vm (ordered)
-    const severityOrder: Record<Severity, number> = {
-      Critical: 0,
-      High: 1,
-      Medium: 2,
-      Low: 3,
-      Informational: 4,
-    };
-    const orderedSnapshots = [...currentSnapshots].sort((a, b) => {
-      const sa = severityOrder[a.severity as Severity] ?? 99;
-      const sb = severityOrder[b.severity as Severity] ?? 99;
-      if (sa !== sb) return sa - sb;
-      return b.cvssScore - a.cvssScore;
-    });
+    const orderedSnapshots = inReportOrder(currentSnapshots);
 
     // Pre-fetch each finding's full history so we can build firstSeen /
     // lastTested labels, the status-history strip, and - for retest rounds -
@@ -185,6 +183,7 @@ export class ViewModelLoader {
       historyByFinding.get(s.findingId)!.push(s);
     }
 
+    const roundCodes = new Map(orderedSnapshots.map((s) => [s.findingId, s.finding.code]));
     const findings: FindingVM[] = orderedSnapshots.map((snap) => {
       const f = snap.finding;
       const history = historyByFinding.get(f.id) ?? [];
@@ -205,13 +204,16 @@ export class ViewModelLoader {
         cvssScore: snap.cvssScore,
         cvssVector: snap.cvssVector,
         status: snap.status as Status,
-        owaspTop10: f.owaspTop10 ?? undefined,
+        owaspTop10: f.owaspTop10 ? owaspTop10Label(f.owaspTop10) : undefined,
         owaspApi: f.owaspApi ?? undefined,
         cweIds: f.cweIds ? JSON.parse(f.cweIds) : undefined,
         affectedAsset: f.affectedAsset ?? undefined,
+        relatedCodes: relatedCodes(f, roundCodes),
         firstSeenRoundLabel: firstSeen?.label ?? '',
         lastTestedRoundLabel: `${round.label} · build ${round.testedAppVersion}`,
         description: safeJsonArray(snap.description),
+        evidenceIntro: snap.evidenceIntro ?? undefined,
+        closureCriterion: f.closureCriterion ?? undefined,
         businessImpact: snap.impact ? safeJsonArray(snap.impact) : undefined,
         statusHistory: statusHistory.length > 1 ? statusHistory : undefined,
         steps: snap.steps.map((s) => ({
@@ -306,15 +308,16 @@ export class ViewModelLoader {
     };
 
     // ----------------------------------------- OWASP Top 10 coverage (A.3)
-    const owaspCoverage: OwaspCoverageRow[] = owaspCategories.map((cat) => {
+    const cases = eng.testCases;
+    const casesRun = cases.filter((c) => c.result !== 'not-tested').length;
+    const untested = untestedCategories(cases);
+    const owaspCoverage: OwaspCoverageRow[] = OWASP_TOP_10_2025.map((code) => {
       const matching = currentSnapshots.filter((s) =>
-        (s.finding.owaspTop10 ?? '').startsWith(cat.prefix),
+        owaspTop10Label(s.finding.owaspTop10 ?? '').startsWith(code.slice(0, 3)),
       );
       return {
-        code: cat.code,
-        state: matching.length
-          ? 'tested-with-findings'
-          : 'tested-no-findings',
+        code,
+        state: matching.length ? 'tested-with-findings' : untested(code) ? 'not-tested' : 'tested-no-findings',
         findingCount: matching.length,
       };
     });
@@ -357,9 +360,10 @@ export class ViewModelLoader {
         approach: eng.approach,
         frameworks: safeJsonArray(eng.frameworks) as string[],
         preparedBy: eng.preparedBy,
+        platformOperator: eng.platformOperator ?? undefined,
         windowStart: eng.windowStart.toISOString(),
         windowEnd: eng.windowEnd.toISOString(),
-        testCasesExecuted: eng.testCasesExecuted,
+        testCasesExecuted: casesRun || eng.testCasesExecuted,
         phaseCount: eng.phases.length,
       },
       round: {
@@ -377,11 +381,15 @@ export class ViewModelLoader {
         closedSinceInitial: closedCount,
       },
       findings,
-      narrative: {
+      narrative: fillNarrative({
         executiveSummary: round.narrative?.executiveSummary ?? '',
         riskPostureText: round.narrative?.riskPostureText ?? '',
+        riskRating: round.narrative?.riskRating || undefined,
+        rootCauses: round.narrative?.rootCauses || undefined,
+        businessConsequences: round.narrative?.businessConsequences || undefined,
+        strategicRecommendations: round.narrative?.strategicRecommendations || undefined,
         conclusion: round.narrative?.conclusion ?? '',
-      },
+      }, narrativeCounts(round.id, currentSnapshots, casesRun || eng.testCasesExecuted)),
       scope: {
         assets: eng.scopeAssets.map((a) => ({
           name: a.name,
@@ -396,7 +404,7 @@ export class ViewModelLoader {
           .map((n) => n.text),
       },
       methodology: {
-        phases: eng.phases.map((p) => ({ name: p.name, status: p.status })),
+        phases: eng.phases.map((p) => ({ name: p.name, status: p.status, description: p.description ?? undefined })),
         tools: eng.tools.map((t) => ({ name: t.name, use: t.use })),
       },
       roadmap,
@@ -414,24 +422,39 @@ export class ViewModelLoader {
       glossary: glossary.map((g) => ({ term: g.term, definition: g.definition })),
       references: references.map((r) => ({ label: r.label, url: r.url })),
       owaspCoverage,
+      owaspApiNotTested: Array.from({ length: 10 }, (_, i) => `API${i + 1}`).filter(untested),
+      reportText: await this.texts.custom(),
       evidenceRegister,
       appendixD,
     };
   }
 }
 
-const owaspCategories: { code: string; prefix: string }[] = [
-  { code: 'A01:2025 Broken Access Control', prefix: 'A01' },
-  { code: 'A02:2025 Cryptographic Failures', prefix: 'A02' },
-  { code: 'A03:2025 Injection', prefix: 'A03' },
-  { code: 'A04:2025 Insecure Design', prefix: 'A04' },
-  { code: 'A05:2025 Security Misconfiguration', prefix: 'A05' },
-  { code: 'A06:2025 Vulnerable and Outdated Components', prefix: 'A06' },
-  { code: 'A07:2025 Identification and Authentication Failures', prefix: 'A07' },
-  { code: 'A08:2025 Software and Data Integrity Failures', prefix: 'A08' },
-  { code: 'A09:2025 Security Logging and Monitoring Failures', prefix: 'A09' },
-  { code: 'A10:2025 Server-Side Request Forgery (SSRF)', prefix: 'A10' },
-];
+/** Codes of the findings related to this one that are in the same round. */
+function relatedCodes(
+  f: { linksFrom: { toFindingId: string }[]; linksTo: { fromFindingId: string }[] },
+  roundCodes: Map<string, string>,
+): string[] | undefined {
+  const ids = [...f.linksFrom.map((l) => l.toFindingId), ...f.linksTo.map((l) => l.fromFindingId)];
+  const codes = ids.flatMap((id) => roundCodes.get(id) ?? []).sort();
+  return codes.length ? codes : undefined;
+}
+
+/**
+ * Tells whether a category (A01…, API1…) was left untested. The checklist
+ * decides: without any case run for that list there is nothing to judge by, so
+ * the category is not called untested.
+ */
+function untestedCategories(cases: { owaspRef: string | null; result: string }[]) {
+  const codeOf = (ref: string) => owaspTop10Label(ref).split(/[:\s]/)[0]!.toUpperCase();
+  const run = new Set(cases.filter((c) => c.owaspRef && (c.result === 'pass' || c.result === 'fail')).map((c) => codeOf(c.owaspRef!)));
+  const listOf = (code: string) => (code.startsWith('API') ? 'API' : 'A');
+  const listsRun = new Set([...run].map(listOf));
+  return (category: string) => {
+    const code = codeOf(category);
+    return listsRun.has(listOf(code)) && !run.has(code);
+  };
+}
 
 function safeJsonArray(s: string): any[] {
   try {

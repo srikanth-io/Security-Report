@@ -6,6 +6,8 @@ import * as zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import { spawn } from 'node:child_process';
 import { Injectable } from '@nestjs/common';
+import { DATA_DIR } from '../../common/paths';
+import { deriveKey, MAGIC, VERSION } from './backup-archive';
 
 // Name of the Postgres container started by Backend/docker-compose.yml.
 const DB_CONTAINER = process.env.VAPT_DB_CONTAINER ?? 'supabase-db';
@@ -23,10 +25,10 @@ const DB_CONTAINER = process.env.VAPT_DB_CONTAINER ?? 'supabase-db';
  */
 @Injectable()
 export class BackupService {
-  /** Default folder for archives: the user's Downloads folder, else <root>/data/backups. */
+  /** Default folder for archives: the user's Downloads folder on a PC, the data volume in the container. */
   defaultDir(): string {
     const downloads = path.join(os.homedir(), 'Downloads');
-    return existsSync(downloads) ? downloads : path.join(this.repoRoot(), 'data', 'backups');
+    return !process.env.VAPT_DATA_DIR && existsSync(downloads) ? downloads : path.join(DATA_DIR, 'backups');
   }
 
   async create(passphrase: string, outDir?: string) {
@@ -34,8 +36,7 @@ export class BackupService {
       throw new Error('BACKUP_WEAK_PASSPHRASE');
     }
 
-    const repoRoot = this.repoRoot();
-    const dataDir = path.join(repoRoot, 'data');
+    const dataDir = DATA_DIR;
     const backupsDir = outDir ?? path.join(dataDir, 'backups');
     await fs.mkdir(backupsDir, { recursive: true, mode: 0o700 });
 
@@ -78,20 +79,15 @@ export class BackupService {
   ) {
     const salt = crypto.randomBytes(16);
     const iv = crypto.randomBytes(12);
-    const key = crypto.scryptSync(passphrase, salt, 32, {
-      N: 1 << 15,
-      r: 8,
-      p: 1,
-      maxmem: 128 * 1024 * 1024,
-    });
+    const key = deriveKey(passphrase, salt);
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     const out = createWriteStream(outPath, { mode: 0o600 });
     // Header: magic(4) | version(1) | salt(16) | iv(12) = 33 bytes, then
     // ciphertext stream, then 16-byte GCM tag. The tag goes at the END so
     // decryption can stream too.
     out.write(Buffer.concat([
-      Buffer.from('VPTB', 'ascii'),
-      Buffer.from([1]),
+      MAGIC,
+      Buffer.from([VERSION]),
       salt,
       iv,
     ]));
@@ -116,28 +112,24 @@ export class BackupService {
     };
   }
 
-  private repoRoot(): string {
-    // backend/dist/... when compiled, backend/src/... when running under tsx.
-    // __dirname is <root>/Backend/backend/{dist|src}/modules/backup. Five levels
-    // up is the project root, whose data/ folder holds evidence, PDFs and
-    // avatars (the same path the evidence, report and profile services use).
-    return path.resolve(__dirname, '..', '..', '..', '..', '..');
-  }
 }
 
 /**
- * Runs pg_dump inside the database container and writes the SQL to outPath.
- * Credentials come from the container's own environment, so nothing secret
- * is passed on the command line or written to logs.
+ * Runs pg_dump and writes the SQL to outPath. In the container the client is
+ * installed next to the API (PG_DUMP names it) and connects over the network;
+ * on a developer's PC it runs inside the database container. Either way the
+ * password never appears on a command line or in a log.
  */
 function dumpDatabase(outPath: string): Promise<void> {
+  const options = '--no-owner --no-privileges --clean --if-exists';
   return new Promise<void>((resolve, reject) => {
     const out = createWriteStream(outPath, { mode: 0o600 });
-    const child = spawn(
-      'docker',
-      ['exec', DB_CONTAINER, 'pg_dump', '-U', 'vapt', '-d', 'vapt', '--no-owner', '--no-privileges', '--clean', '--if-exists'],
-      { windowsHide: true },
-    );
+    const direct = process.env.PG_DUMP;
+    const child = direct
+      ? spawn(direct, options.split(' '), { env: { ...process.env, ...connectionEnv() } })
+      : spawn('docker', ['exec', DB_CONTAINER, 'sh', '-c', `pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" ${options}`], {
+          windowsHide: true,
+        });
     let stderr = '';
     child.stdout.pipe(out);
     child.stderr.on('data', (d) => (stderr += d.toString()));
@@ -152,6 +144,18 @@ function dumpDatabase(outPath: string): Promise<void> {
       });
     });
   });
+}
+
+/** DATABASE_URL as the environment variables the Postgres tools read. */
+function connectionEnv() {
+  const url = new URL(process.env.DATABASE_URL!);
+  return {
+    PGHOST: url.hostname,
+    PGPORT: url.port || '5432',
+    PGUSER: decodeURIComponent(url.username),
+    PGPASSWORD: decodeURIComponent(url.password),
+    PGDATABASE: url.pathname.slice(1),
+  };
 }
 
 async function collectDir(absDir: string, relPrefix: string, out: { abs: string; rel: string }[]) {

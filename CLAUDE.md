@@ -15,11 +15,11 @@ Treat the two `.docx` specs as the source of truth for behaviour, the report `.h
 
 ## 1. What the product is
 
-A **private, single-user, locally hosted** tool for one penetration tester. It turns a VAPT engagement into structured data and generates the initial report and every retest report from that data.
+A **private, self-hosted** tool for penetration testers, on one PC or on a private server for several companies. It turns a VAPT engagement into structured data and generates the initial report and every retest report from that data.
 
 - Not a scanner, not an exploit tool — it records and reports what the tester found.
-- Bound to `127.0.0.1`. Nothing leaves the machine.
-- One account only. No roles, no review workflow, no multi-user, no SaaS.
+- Local use binds to `127.0.0.1`; a private server is reached through Caddy only (`deploy/`).
+- Several companies can share one instance, each with its own people and data (user decision 2026-12-22). Two roles, owner and member. No review workflow, no billing, no open sign-up.
 
 ### Why it exists
 Hand-written VAPT reports duplicate the same facts across TOC, counts, tables and appendices. Every retest re-edits all of them. After several retests nobody can say when a finding was fixed, when it came back, or which screenshot belongs to which round. The tool fixes this by generating everything derivable (counts, tables, TOC, severity tiles, OWASP coverage, evidence register, retest matrix) from the finding data.
@@ -79,7 +79,11 @@ vapt-suite/
 `packages/report` renders to a typed view model → static HTML, which the API feeds to Chromium for the PDF and the web app shows as live preview.
 `data/` never enters Git.
 
-**Not in v1:** multiple users, scanner imports (Burp/Nuclei/Nmap), ticketing integration, Word output, cloud sync.
+**Not in v1:** scanner imports (Burp/Nuclei/Nmap), ticketing integration, Word output, cloud sync.
+
+**Companies** (user decision 2026-12-22): every company-owned table has `organizationId`, filled in and enforced by Postgres row-level security (migration `companies`). `PrismaService` runs each query as the role `vapt_app` for the signed-in company and throws without one; `SystemPrisma` sees everything and is only for accounts, startup jobs, backups and the audit log. A new company-owned table needs the column, a policy and an entry in `src/prisma/company-tables.ts`; `pnpm --filter @vapt/api test:isolation` (empty throwaway database) fails if one is missing. Routes are limited with `@Access('owner' | 'host' | 'hostOwner')`. The host company runs the instance: it alone has backups, running enumeration tools on the server, and inviting companies. People join by one-time links (`/join#token`, 7 days, only a hash stored): Settings → People (owners) and Settings → Companies (host owners). API: backend `modules/organizations/`. **Overview data**: the dashboard, clients, engagements and search screens load `GET dashboard/getPortfolio`, `getDraftAlerts` and `searchFindings`; never add a request per engagement.
+
+**Report details** (completed 2026-12-22 from the product guide): Settings → Report text (`reportText/getReportText`, `PUT reportText/updateReportText`; one `AppSetting` row `report.text`; empty = built-in wording; length limits in `packages/shared` `REPORT_TEXT_LIMITS`), client contacts and private notes (`Client.contacts`, `Client.notes`, never printed), sub-findings (`parentId`, one level, F-031-A to -Z, always listed and printed right after the parent) and related findings (`PUT findings/setRelatedFindings/:id`, shown from both sides), narrative count tokens (`{{live}}`, `{{critical}}`… list in `packages/shared/src/narrative-tokens.ts`; filled at render, `GET rounds/:id/getNarrativeCounts` gives the values now, an unknown name is a warning before issue), search by evidence caption, and the theme saved on the account (`User.theme`). **Page numbers of the fixed-sheet templates**: a section longer than one A4 sheet runs on to the next; the renderer prints once, reads where each section starts and writes the real numbers into the contents page and footers (`packages/report/src/sheets.ts`). Never type a page number in a component.
 
 ---
 
@@ -161,7 +165,7 @@ Status history strip on each finding **plus** an auto-filled retest results tabl
 ## 8. Data model (Prisma tables)
 
 ### Engagement level
-`Client(name, shortCode)` · `Engagement(clientId, title, clientReference, platformOperator, preparedBy, targetName, environment, approach, frameworks, classification, windowStart, windowEnd, nextFindingSeq)` · `ScopeAsset` · `ScopeNote(kind: exclusion|constraint)` · `ToolUsed` · `MethodPhase(order, name, status)` · `TestCase(code, phaseId, owaspRef, result: pass|fail|not tested|n/a, findingId)` · `TestAccount(role, tenant, maskedIdentifier)` · `IncidentLog(date, description, cleanupStatus)`
+`Client(name, shortCode, contacts, notes)` · `Engagement(clientId, title, clientReference, platformOperator, preparedBy, targetName, environment, approach, frameworks, classification, windowStart, windowEnd, nextFindingSeq)` · `ScopeAsset` · `ScopeNote(kind: exclusion|constraint)` · `ToolUsed` · `MethodPhase(order, name, status)` · `TestCase(code, phaseId, owaspRef, result: pass|fail|not tested|n/a, findingId)` · `TestAccount(role, tenant, maskedIdentifier)` · `IncidentLog(date, description, cleanupStatus)`
 
 ### Round level
 `Round(engagementId, seq, label, kind: initial|retest|correction, testedAppVersion, reportDate, status: draft|issued, issuedAt, notes, pdfPath, pdfSha256)` · `RoundNarrative(executiveSummary, riskRating, riskPostureText, rootCauses, businessConsequences, strategicRecommendations, conclusion)` · `RoadmapBucket(priority: P0|P1|P2, timeline)` · `RoadmapItem(findingIds, actionText, order)`
@@ -170,7 +174,7 @@ Status history strip on each finding **plus** an auto-filled retest results tabl
 `Finding(engagementId, code, parentId, title, shortTitle, owaspTop10, owaspApi, cweIds, closureCriterion, firstSeenRoundId)` · `FindingSnapshot(findingId, roundId, status, severity, cvssVector, cvssScore, description, impact, evidenceIntro, roundNote)` **unique on `(findingId, roundId)`** · `Step(order, text, command)` · `RemediationItem(order, priority: immediate|short-term|long-term, text)` · `Evidence(order, filePath, caption, phase: before|after, sha256, capturedAt)` · `FindingLink(fromFindingId, toFindingId)`
 
 ### Global
-`LibraryFinding` · `GlossaryTerm` · `Reference(label, url)` · `AuditLog(at, action, entity, entityId, diff)` · `User(username, passwordHash, fullName, displayName, email, jobTitle, organisation, phone, timeZone, reportSignature, avatarPath, totpSecret, totpEnabledAt)` · `Passkey(name, credentialId, publicKey, createdAt, lastUsedAt)` · `RecoveryCode(codeHash, usedAt)`
+`LibraryFinding` · `GlossaryTerm` · `Reference(label, url)` · `AuditLog(at, action, entity, entityId, diff)` · `User(username, passwordHash, fullName, displayName, email, jobTitle, organisation, phone, timeZone, reportSignature, avatarPath, theme, totpSecret, totpEnabledAt)` · `Passkey(name, credentialId, publicKey, createdAt, lastUsedAt)` · `RecoveryCode(codeHash, usedAt)`
 
 **Never stored, always derived at render time:** finding counts, severity tiles, findings summary table, OWASP coverage tables, evidence register, figure numbers, table of contents, retest results table.
 
@@ -330,7 +334,7 @@ The OWASP API Top 10 mapping moves onto each finding so the coverage table canno
 The database holds unpatched client vulnerabilities, so the tool is treated as a **high-value target** even on one laptop.
 
 - API and web app listen on `127.0.0.1` only.
-- One account, **argon2id** password hash, **HttpOnly SameSite=Strict** session cookie. Login stays on even for local use. Lockout for 15 minutes after 5 failures.
+- **argon2id** password hash, **HttpOnly SameSite=Strict** session cookie. Login stays on even for local use. Lockout for 15 minutes after 5 failures.
 - Evidence stored **outside any static folder** under random file names, checked for type and size, served only through the authenticated endpoint.
 - Finding text escaped on output. Renderer runs with JS off and no network.
 - Full-disk encryption on the machine. Backups are an **encrypted archive** of SQLite + evidence + issued PDFs.

@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { reqIdOf } from './api-envelope';
 
 /**
- * In-process sliding-window rate limit, keyed by IP + path bucket. Only the
+ * In-process sliding-window rate limit, keyed by IP. Only the
  * sensitive auth routes use it; the rest of the API is behind a session
  * cookie so a brute-force attack would first have to beat login, which is
  * exactly what this limiter guards.
@@ -35,7 +35,10 @@ export function createRateLimiter(max: number, windowMs = WINDOW_MS) {
   timer.unref?.();
 
   return function rateLimit(req: Request, res: Response, next: NextFunction) {
-    const key = `${req.ip ?? '0.0.0.0'}:${req.baseUrl}${req.path}`;
+    // Keyed by address only: each limiter already belongs to one set of routes.
+    // The path must not be in the key, because routes match in any letter case
+    // and every spelling would get its own allowance.
+    const key = req.ip ?? '0.0.0.0';
     const now = Date.now();
     const cutoff = now - windowMs;
     let b = buckets.get(key);

@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { isValidVector } from '@vapt/shared';
+import { isValidVector, unknownCountTokens } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';
 
@@ -34,6 +34,7 @@ export type ValidationCode =
   | 'SECRET_LIKE_IN_FINDING'
   | 'UNKNOWN_FINDING_REFERENCE'
   | 'FAILED_TEST_CASE_NO_FINDING'
+  | 'UNKNOWN_COUNT_TOKEN'
   | 'CLOSED_FINDING_NO_AFTER_EVIDENCE';
 
 export interface ValidationItem {
@@ -84,49 +85,60 @@ export class ValidationService {
   ) {}
 
   async validate(roundId: string): Promise<ValidationResult> {
-    const round = await this.prisma.round.findUnique({
-      where: { id: roundId },
+    const result = (await this.validateMany([roundId], { verifyFiles: true })).get(roundId);
+    if (!result) throw new NotFoundException('ROUND_NOT_FOUND');
+    return result;
+  }
+
+  /**
+   * Validates several rounds with one set of queries. `verifyFiles` also reads
+   * every evidence file and compares its hash; without it a file only has to
+   * exist, which is enough for an overview and does not load the images.
+   */
+  async validateMany(roundIds: string[], options: { verifyFiles: boolean }): Promise<Map<string, ValidationResult>> {
+    const rounds = await this.prisma.round.findMany({
+      where: { id: { in: roundIds } },
       include: {
-        engagement: true,
+        engagement: {
+          include: {
+            findings: { select: { id: true, code: true } },
+            testCases: { where: { result: 'fail', findingId: null }, select: { id: true, code: true } },
+          },
+        },
         narrative: true,
         roadmapBuckets: { include: { items: true } },
-      },
-    });
-    if (!round) throw new NotFoundException('ROUND_NOT_FOUND');
-
-    const blocking: ValidationItem[] = [];
-    const warnings: ValidationItem[] = [];
-
-    this.checkEngagementCover(round.engagement, blocking);
-    this.checkNarrative(round, blocking);
-
-    const snapshots = await this.prisma.findingSnapshot.findMany({
-      where: { roundId },
-      include: {
-        finding: true,
-        steps: true,
-        remediation: true,
-        evidence: true,
+        snapshots: { include: { finding: true, steps: true, remediation: true, evidence: true } },
       },
     });
 
-    const findingCodeIndex = await this.loadFindingCodeIndex(round.engagementId);
-    const findingIdsInRoadmap = this.collectRoadmapFindingIds(round.roadmapBuckets);
+    const blobIds = rounds.flatMap((r) => r.snapshots.flatMap((s) => s.evidence.flatMap((e) => (e.blobId ? [e.blobId] : []))));
+    const badBlobs = await (options.verifyFiles ? this.blobs.broken(blobIds) : this.blobs.missing(blobIds));
 
-    for (const snap of snapshots) {
-      this.checkSnapshotCompleteness(snap, blocking);
-      this.checkEvidenceGates(snap, blocking, warnings);
-      this.checkRoadmapCoverage(snap, findingIdsInRoadmap, blocking);
-      this.checkPendingRetest(snap, blocking);
-      this.scanSecrets(snap, warnings);
-      this.scanUnknownReferences(snap, findingCodeIndex, warnings);
+    const results = new Map<string, ValidationResult>();
+    for (const round of rounds) {
+      const blocking: ValidationItem[] = [];
+      const warnings: ValidationItem[] = [];
+      this.checkEngagementCover(round.engagement, blocking);
+      this.checkNarrative(round, blocking);
+      this.checkCountTokens(round, warnings);
+
+      const findingCodeIndex = new Map(round.engagement.findings.map((f) => [f.code, f.id]));
+      const findingIdsInRoadmap = this.collectRoadmapFindingIds(round.roadmapBuckets);
+      for (const snap of round.snapshots) {
+        this.checkSnapshotCompleteness(snap, blocking);
+        this.checkEvidenceGates(snap, blocking, warnings);
+        this.checkRoadmapCoverage(snap, findingIdsInRoadmap, blocking);
+        this.checkPendingRetest(snap, blocking);
+        this.scanSecrets(snap, warnings);
+        this.scanUnknownReferences(snap, findingCodeIndex, warnings);
+      }
+      this.checkEvidenceFiles(round.snapshots, badBlobs, blocking);
+      for (const t of round.engagement.testCases) {
+        warnings.push({ code: 'FAILED_TEST_CASE_NO_FINDING', entity: 'testCase', entityId: t.id, label: t.code });
+      }
+      results.set(round.id, { blocking, warnings });
     }
-
-    await this.checkEvidenceOnDisk(snapshots, blocking);
-
-    await this.checkTestCases(round.engagementId, warnings);
-
-    return { blocking, warnings };
+    return results;
   }
 
   // ----------------------------------------------------------- blocking
@@ -163,6 +175,15 @@ export class ValidationService {
         entityId: round.id,
         label: missing.join(','),
       });
+    }
+  }
+
+  /** `{{name}}` in the narrative that is not a count: it would print as typed. */
+  private checkCountTokens(round: any, out: ValidationItem[]) {
+    const texts = Object.values(round.narrative ?? {}).filter((v): v is string => typeof v === 'string');
+    const unknown = unknownCountTokens(texts.join('\n'));
+    if (unknown.length) {
+      out.push({ code: 'UNKNOWN_COUNT_TOKEN', entity: 'round', entityId: round.id, label: unknown.join(', ') });
     }
   }
 
@@ -207,9 +228,7 @@ export class ValidationService {
   }
 
   /** Every evidence row must have its stored blob, with bytes matching the hash. */
-  private async checkEvidenceOnDisk(snapshots: any[], out: ValidationItem[]) {
-    const ids = snapshots.flatMap((s) => (s.evidence ?? []).map((e: any) => e.blobId).filter(Boolean));
-    const broken = await this.blobs.broken(ids);
+  private checkEvidenceFiles(snapshots: any[], broken: Set<string>, out: ValidationItem[]) {
     for (const snap of snapshots) {
       for (const e of snap.evidence ?? []) {
         if (!e.blobId || broken.has(e.blobId)) {
@@ -291,30 +310,7 @@ export class ValidationService {
     }
   }
 
-  private async checkTestCases(engagementId: string, out: ValidationItem[]) {
-    const failed = await this.prisma.testCase.findMany({
-      where: { engagementId, result: 'fail', findingId: null },
-      select: { id: true, code: true, title: true },
-    });
-    for (const t of failed) {
-      out.push({
-        code: 'FAILED_TEST_CASE_NO_FINDING',
-        entity: 'testCase',
-        entityId: t.id,
-        label: t.code,
-      });
-    }
-  }
-
   // ----------------------------------------------------------- helpers
-
-  private async loadFindingCodeIndex(engagementId: string) {
-    const rows = await this.prisma.finding.findMany({
-      where: { engagementId },
-      select: { id: true, code: true },
-    });
-    return new Map(rows.map((r) => [r.code, r.id]));
-  }
 
   private collectRoadmapFindingIds(buckets: any[]): Set<string> {
     const out = new Set<string>();

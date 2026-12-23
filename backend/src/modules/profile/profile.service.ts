@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -9,7 +10,7 @@ import {
   AVATAR_MAX_BYTES,
   type UpdateProfile,
 } from '@vapt/shared';
-import { PrismaService } from '../../prisma/prisma.service';
+import { SystemPrisma } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';
 
 /** Real type from the file's first bytes; the client's mimetype is not trusted. */
@@ -32,6 +33,7 @@ const PROFILE_FIELDS = {
   phone: true,
   timeZone: true,
   reportSignature: true,
+  theme: true,
   avatarBlobId: true,
   totpEnabledAt: true,
 } as const;
@@ -46,7 +48,7 @@ const PROFILE_FIELDS = {
 @Injectable()
 export class ProfileService {
   constructor(
-    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(SystemPrisma) private readonly prisma: SystemPrisma,
     @Inject(FileBlobService) private readonly blobs: FileBlobService,
   ) {}
 
@@ -67,6 +69,16 @@ export class ProfileService {
   }
 
   async update(userId: string, input: UpdateProfile) {
+    const email = input.email?.trim().toLowerCase();
+    if (email) {
+      // Sign-in accepts an email or a username, so neither may be someone else's.
+      const taken = await this.prisma.user.findFirst({
+        where: { id: { not: userId }, OR: [{ email }, { username: { equals: email, mode: 'insensitive' } }] },
+        select: { id: true },
+      });
+      if (taken) throw new ConflictException('PROFILE_EMAIL_TAKEN');
+      input = { ...input, email };
+    }
     try {
       const u = await this.prisma.user.update({
         where: { id: userId },
@@ -81,6 +93,7 @@ export class ProfileService {
       };
     } catch (err: any) {
       if (err?.code === 'P2025') throw new NotFoundException('PROFILE_NOT_FOUND');
+      if (err?.code === 'P2002') throw new ConflictException('PROFILE_EMAIL_TAKEN');
       throw err;
     }
   }

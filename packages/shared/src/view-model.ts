@@ -29,6 +29,10 @@ export interface ReportViewModel {
   glossary: GlossaryEntryVM[];
   references: ReferenceVM[];
   owaspCoverage: OwaspCoverageRow[];
+  /** OWASP API category codes (API1…) the coverage checklist lists but nobody ran. */
+  owaspApiNotTested?: string[];
+  /** The company's own wording from Settings; a missing key prints the built-in text. */
+  reportText?: { distribution?: string; retention?: string; disclaimer?: string; closure?: string };
   evidenceRegister: EvidenceRegisterRow[];
   appendixD: AppendixDVM;
 }
@@ -42,6 +46,7 @@ export interface EngagementVM {
   approach: string;
   frameworks: string[];
   preparedBy: string;
+  platformOperator?: string;
   windowStart: string; // ISO date
   windowEnd: string;
   testCasesExecuted: number;
@@ -95,9 +100,13 @@ export interface FindingVM {
   owaspApi?: string;
   cweIds?: string[];
   affectedAsset?: string;
+  /** Codes of related findings that are in this round. */
+  relatedCodes?: string[];
   firstSeenRoundLabel: string;
   lastTestedRoundLabel: string;
   description: string[]; // paragraphs
+  evidenceIntro?: string;
+  closureCriterion?: string;
   businessImpact?: string[]; // bullet points; omit entire block when empty
   statusHistory?: StatusHistoryNode[]; // omit when only one round
   steps: StepVM[];
@@ -152,7 +161,7 @@ export interface ScopeVM {
 }
 
 export interface MethodologyVM {
-  phases: { name: string; status: string }[];
+  phases: { name: string; status: string; description?: string }[];
   tools: { name: string; use: string }[];
 }
 
@@ -202,7 +211,8 @@ export interface RoadmapVM {
 }
 export interface RoadmapBucketVM {
   timeline: string;
-  items: { findingCode: string; actionText: string }[];
+  label?: string; // the tester's own column name, when set
+  items: { findingCode: string; findingCodes?: string[]; actionText: string }[];
 }
 
 export interface AppendixDVM {

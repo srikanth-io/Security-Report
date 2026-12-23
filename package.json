@@ -25,5 +25,14 @@
   "dependencies": {
     "express-rate-limit": "^7",
     "helmet": "^7"
+  },
+  "pnpm": {
+    "overrides": {
+      "multer": "^2.5.0",
+      "body-parser@1": "^1.20.9",
+      "qs": "^6.16.1",
+      "path-to-regexp@0.1": "^0.1.13",
+      "cookie@0": "^0.7.2"
+    }
   }
 }

@@ -19,3 +19,37 @@ Push to the `backend` branch, or run the "Deploy to private host" workflow manua
 ## Local
 - `docker compose up -d` starts only Postgres for development.
 - `docker compose --profile prod up -d --build` runs the whole stack by hand, using a `.env` file (see `env.example`).
+
+## Backups
+Settings > Backup writes an encrypted archive of the whole database, every company included, to `DATA_DIR/backups` on the deploy PC. Copy archives to another machine: a backup on the same disk does not survive the disk. Automatic backups need Windows and do not run in the container, so take them by hand.
+
+Take one before every deploy that contains a new folder in `backend/prisma/migrations`. A deploy applies migrations by itself.
+
+### Restore
+This replaces everything in the database.
+
+1. Decrypt the archive (it asks for the passphrase) from the backend checkout:
+   ```bash
+   pnpm --filter @vapt/api backup:extract "D:/path/vapt-backup-....tar.gz.enc" "D:/restore"
+   ```
+2. Stop the API and load the dump into an empty schema:
+   ```bash
+   docker stop vapt-api
+   docker exec supabase-db psql -U vapt -d vapt -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+   docker exec -i supabase-db psql -U vapt -d vapt -v ON_ERROR_STOP=1 -1 -q < "D:/restore/db/vapt.sql"
+   docker start vapt-api
+   ```
+   The start applies newer migrations and sets up the database role.
+3. Delete the decrypted folder.
+
+## Companies
+The first account owns the host company. Its owners invite other companies in Settings > Companies; every owner invites colleagues in Settings > People. Invitation links are shown once and are sent by you: the app sends no email.
+
+## Forgot the password
+The web reset needs an authenticator or recovery code. For an account without two-factor, set a new password on the deploy PC:
+
+```bash
+docker exec -it vapt-api sh /app/backend/deploy/api-start.sh reset-password
+```
+
+In local development, run `pnpm --filter @vapt/api account:reset-password` from the backend checkout.

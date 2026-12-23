@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Cuid, IsoDate } from './common.schema';
+import { Cuid, IsoDate, patchOf } from './common.schema';
 
 /** The set of frameworks we track on an engagement. Free-form string list. */
 const FrameworkList = z.array(z.string().min(1).max(64)).max(16);
@@ -20,7 +20,7 @@ export const CreateEngagement = z.object({
 });
 export type CreateEngagement = z.infer<typeof CreateEngagement>;
 
-export const UpdateEngagement = CreateEngagement.partial().omit({ clientId: true });
+export const UpdateEngagement = patchOf(CreateEngagement).omit({ clientId: true });
 export type UpdateEngagement = z.infer<typeof UpdateEngagement>;
 
 // ---- Scope + methodology detail schemas
@@ -31,7 +31,7 @@ export const CreateScopeAsset = z.object({
   stackNotes: z.string().max(400).optional(),
 });
 export type CreateScopeAsset = z.infer<typeof CreateScopeAsset>;
-export const UpdateScopeAsset = CreateScopeAsset.partial();
+export const UpdateScopeAsset = patchOf(CreateScopeAsset);
 export type UpdateScopeAsset = z.infer<typeof UpdateScopeAsset>;
 
 export const CreateScopeNote = z.object({
@@ -39,7 +39,7 @@ export const CreateScopeNote = z.object({
   text: z.string().min(1).max(400),
 });
 export type CreateScopeNote = z.infer<typeof CreateScopeNote>;
-export const UpdateScopeNote = CreateScopeNote.partial();
+export const UpdateScopeNote = patchOf(CreateScopeNote);
 export type UpdateScopeNote = z.infer<typeof UpdateScopeNote>;
 
 export const CreateTool = z.object({
@@ -47,7 +47,7 @@ export const CreateTool = z.object({
   use: z.string().min(1).max(400),
 });
 export type CreateTool = z.infer<typeof CreateTool>;
-export const UpdateTool = CreateTool.partial();
+export const UpdateTool = patchOf(CreateTool);
 export type UpdateTool = z.infer<typeof UpdateTool>;
 
 export const CreatePhase = z.object({
@@ -56,19 +56,19 @@ export const CreatePhase = z.object({
   status: z.enum(['pending', 'in-progress', 'done', 'skipped']).default('pending'),
 });
 export type CreatePhase = z.infer<typeof CreatePhase>;
-export const UpdatePhase = CreatePhase.partial();
+export const UpdatePhase = patchOf(CreatePhase);
 export type UpdatePhase = z.infer<typeof UpdatePhase>;
 
 export const CreateTestCase = z.object({
   code: z.string().min(1).max(40),
   title: z.string().min(1).max(200),
   phaseId: Cuid.optional(),
-  owaspRef: z.string().max(40).optional(),
+  owaspRef: z.string().max(64).optional(),
   result: z.enum(['pass', 'fail', 'not-tested', 'n/a']).default('not-tested'),
   findingId: Cuid.optional(),
 });
 export type CreateTestCase = z.infer<typeof CreateTestCase>;
-export const UpdateTestCase = CreateTestCase.partial();
+export const UpdateTestCase = patchOf(CreateTestCase);
 export type UpdateTestCase = z.infer<typeof UpdateTestCase>;
 
 export const CreateTestAccount = z.object({
@@ -78,7 +78,7 @@ export const CreateTestAccount = z.object({
   notes: z.string().max(400).optional(),
 });
 export type CreateTestAccount = z.infer<typeof CreateTestAccount>;
-export const UpdateTestAccount = CreateTestAccount.partial();
+export const UpdateTestAccount = patchOf(CreateTestAccount);
 export type UpdateTestAccount = z.infer<typeof UpdateTestAccount>;
 
 export const CreateIncident = z.object({
@@ -87,5 +87,5 @@ export const CreateIncident = z.object({
   cleanupStatus: z.string().min(1).max(200),
 });
 export type CreateIncident = z.infer<typeof CreateIncident>;
-export const UpdateIncident = CreateIncident.partial();
+export const UpdateIncident = patchOf(CreateIncident);
 export type UpdateIncident = z.infer<typeof UpdateIncident>;

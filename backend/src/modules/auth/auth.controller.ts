@@ -9,7 +9,6 @@ import {
   Post,
   Req,
   Res,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -17,6 +16,7 @@ import { z } from 'zod';
 import { AuthService } from './auth.service';
 import { TotpService } from './totp.service';
 import { PasskeyService } from './passkey.service';
+import { OrganizationsService } from '../organizations/organizations.service';
 import { Public } from './session.guard';
 import { sendEnvelope } from '../../common/api-envelope';
 import { AUTH_COOKIE_NAME, SESSION_TTL_MS } from './auth.config';
@@ -36,10 +36,12 @@ const PasswordLoginSchema = z.object({
 const FirstRunSchema = z.object({
   username: z.string().min(3).max(64),
   password: PasswordSchema,
-  fullName: z.string().optional(),
-  email: z.string().email().optional(),
+  fullName: z.string().max(200).optional(),
+  email: z.string().email().max(254).optional(),
+  companyName: z.string().trim().min(1).max(120).optional(),
 });
-const ForgotLookupSchema = z.object({ identifier: z.string().trim().min(1).max(254) });
+const InviteTokenSchema = z.object({ token: z.string().min(1).max(100) });
+const AcceptInviteSchema = FirstRunSchema.omit({ companyName: true }).extend(InviteTokenSchema.shape);
 const ChangePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(256),
   password: PasswordSchema,
@@ -51,6 +53,14 @@ const ForgotResetSchema = z.object({
   totp: z.string().optional(),
   recoveryCode: z.string().optional(),
 });
+const DeleteAccountSchema = z.object({
+  password: z.string().min(1).max(256),
+  totp: z.string().optional(),
+  recoveryCode: z.string().optional(),
+  confirm: z.literal('DELETE'),
+});
+
+const ConfirmPasswordSchema = z.object({ password: z.string().min(1).max(256) });
 const TotpVerifySchema = z.object({ secret: z.string(), code: z.string().length(6) });
 const TotpCodeSchema = z.object({ code: z.string().length(6) });
 const PasskeyNameSchema = z.object({ name: z.string().min(1).max(64) });
@@ -61,6 +71,7 @@ export class AuthController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(TotpService) private readonly totp: TotpService,
     @Inject(PasskeyService) private readonly passkeys: PasskeyService,
+    @Inject(OrganizationsService) private readonly organizations: OrganizationsService,
   ) {}
 
   // ------------------------------------------------------------- first run
@@ -80,6 +91,22 @@ export class AuthController {
     sendEnvelope(res, 201, { userId });
   }
 
+  /** What an invitation link is for. The token travels in the body, so it stays out of logs. */
+  @Public()
+  @Post('readInvite')
+  @HttpCode(200)
+  readInvite(@Body() body: unknown) {
+    return this.organizations.readInvite(InviteTokenSchema.parse(body).token);
+  }
+
+  @Public()
+  @Post('acceptInvite')
+  async acceptInvite(@Body() body: unknown, @Req() req: Request, @Res() res: Response) {
+    const { userId } = await this.auth.acceptInvite(AcceptInviteSchema.parse(body));
+    await this.openSession(userId, req, res);
+    sendEnvelope(res, 201, { userId });
+  }
+
   // ------------------------------------------------------------- password
 
   @Public()
@@ -95,10 +122,16 @@ export class AuthController {
     if (me.totpEnabled) {
       if (input.totp) {
         const ok = await this.totp.verifyCode(userId, input.totp);
-        if (!ok) err('AUTH_TOTP_INVALID');
+        if (!ok) {
+          await this.auth.recordFailure(userId);
+          err('AUTH_TOTP_INVALID');
+        }
       } else if (input.recoveryCode) {
         const ok = await this.auth.consumeRecoveryCode(userId, input.recoveryCode);
-        if (!ok) err('AUTH_RECOVERY_INVALID');
+        if (!ok) {
+          await this.auth.recordFailure(userId);
+          err('AUTH_RECOVERY_INVALID');
+        }
       } else {
         // signal to the frontend that a second factor is needed
         sendEnvelope(res, 200, { requiresSecondFactor: true });
@@ -113,47 +146,30 @@ export class AuthController {
   // ------------------------------------------------------- forgot password
 
   /**
-   * Step 1: is there an account for this username or email? Also reports
-   * whether the account has two-factor on, so the form can ask for a code.
-   */
-  @Public()
-  @Post('forgotPassword')
-  @HttpCode(200)
-  async forgotLookup(@Body() body: unknown) {
-    const input = ForgotLookupSchema.parse(body);
-    const user = await this.auth.findAccount(input.identifier);
-    return { found: !!user, requiresSecondFactor: !!user?.totpEnabledAt };
-  }
-
-  /**
-   * Step 2: set a new password. When two-factor is on, a valid code or
-   * recovery code is required first. Lockout applies, and every session
-   * for the account ends.
+   * Sets a new password without being signed in. An authenticator or recovery
+   * code is always required: without one there is no proof of who is asking.
+   * An unknown account, an account without two-factor and a wrong code all get
+   * the same answer, so this cannot be used to find accounts. An account
+   * without two-factor is reset on the host with `account:reset-password`.
    */
   @Public()
   @Post('resetPassword')
   @HttpCode(200)
-  async forgotReset(@Body() body: unknown, @Res() res: Response) {
+  async forgotReset(@Body() body: unknown) {
     const input = ForgotResetSchema.parse(body);
     const user = await this.auth.findAccount(input.identifier);
-    if (!user) throw new NotFoundException('AUTH_ACCOUNT_NOT_FOUND');
-    if (user.lockedUntil && user.lockedUntil > new Date()) err('AUTH_LOCKED_OUT');
+    if (!user?.totpEnabledAt || (user.lockedUntil && user.lockedUntil > new Date())) err('AUTH_RESET_REFUSED');
 
-    if (user.totpEnabledAt) {
-      if (input.totp) {
-        const ok = await this.totp.verifyCode(user.id, input.totp);
-        if (!ok) { await this.auth.recordFailure(user.id); err('AUTH_TOTP_INVALID'); }
-      } else if (input.recoveryCode) {
-        const ok = await this.auth.consumeRecoveryCode(user.id, input.recoveryCode);
-        if (!ok) { await this.auth.recordFailure(user.id); err('AUTH_RECOVERY_INVALID'); }
-      } else {
-        sendEnvelope(res, 200, { requiresSecondFactor: true });
-        return;
-      }
+    const ok = input.totp
+      ? await this.totp.verifyCode(user.id, input.totp)
+      : await this.auth.consumeRecoveryCode(user.id, input.recoveryCode ?? '');
+    if (!ok) {
+      await this.auth.recordFailure(user.id);
+      err('AUTH_RESET_REFUSED');
     }
 
     await this.auth.setPassword(user.id, input.password);
-    sendEnvelope(res, 200, { ok: true });
+    return { ok: true };
   }
 
   @Post('logout')
@@ -170,6 +186,34 @@ export class AuthController {
   async changePassword(@Body() body: unknown, @Req() req: AuthenticatedRequest, @Res() res: Response) {
     const input = ChangePasswordSchema.parse(body);
     await this.auth.changePassword(req.session!.userId, req.session!.sessionId, input.currentPassword, input.password);
+    sendEnvelope(res, 200, { ok: true });
+  }
+
+  /**
+   * Deletes the account, permanently; the only owner of a company takes the
+   * company's data with them (see OrganizationsService.deleteAccount). Needs the
+   * password, the second factor when two-factor is on (authenticator code or a
+   * recovery code) and the word DELETE. Ends with the sign-in cookie cleared.
+   */
+  @Post('deleteAccount')
+  @HttpCode(200)
+  async deleteAccount(@Body() body: unknown, @Req() req: AuthenticatedRequest, @Res() res: Response) {
+    const input = DeleteAccountSchema.parse(body);
+    const userId = req.session!.userId;
+    const { totpEnabled } = await this.auth.confirmPassword(userId, input.password);
+    if (totpEnabled) {
+      const ok = input.totp
+        ? await this.totp.verifyCode(userId, input.totp)
+        : input.recoveryCode
+          ? await this.auth.consumeRecoveryCode(userId, input.recoveryCode)
+          : false;
+      if (!ok) {
+        await this.auth.recordFailure(userId);
+        err(input.totp || !input.recoveryCode ? 'AUTH_TOTP_INVALID' : 'AUTH_RECOVERY_INVALID');
+      }
+    }
+    await this.organizations.deleteAccount(userId);
+    res.clearCookie(AUTH_COOKIE_NAME, { httpOnly: true, sameSite: 'strict' });
     sendEnvelope(res, 200, { ok: true });
   }
 
@@ -226,7 +270,9 @@ export class AuthController {
   // -------------------------------------------------------- recovery codes
 
   @Post('regenerateRecoveryCodes')
-  async regenerateRecoveryCodes(@Req() req: AuthenticatedRequest) {
+  async regenerateRecoveryCodes(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
+    const { password } = ConfirmPasswordSchema.parse(body);
+    await this.auth.confirmPassword(req.session!.userId, password);
     const codes = await this.auth.regenerateRecoveryCodes(req.session!.userId);
     return { codes };
   }
@@ -294,7 +340,8 @@ export class AuthController {
     res.cookie(AUTH_COOKIE_NAME, sid, {
       httpOnly: true,
       sameSite: 'strict',
-      secure: false, // localhost
+      // HTTPS only behind the production proxy; local development is plain http.
+      secure: process.env.TRUST_PROXY === '1',
       maxAge: SESSION_TTL_MS,
       path: '/',
     });

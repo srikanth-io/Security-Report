@@ -8,7 +8,8 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import type { CreateEnumItem, EnumTool, ImportEnum, StartEnumRun, UpdateEnumItem } from '@vapt/shared';
-import { PrismaService } from '../../prisma/prisma.service';
+import { currentCompany } from '../../prisma/company-context';
+import { PrismaService, SystemPrisma } from '../../prisma/prisma.service';
 import { parseImport, type ParsedItem } from './recon.parsers';
 import { splitTarget, startRun, toolAvailability, type RunHandle } from './recon.runner';
 
@@ -25,14 +26,28 @@ const IMPORT_MAX_BYTES = 20 * 1024 * 1024;
 export class ReconService implements OnModuleInit {
   private readonly active = new Map<string, RunHandle>();
 
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(SystemPrisma) private readonly system: SystemPrisma,
+  ) {}
 
   /** Runs cannot survive a restart: close any left in "running". */
   async onModuleInit() {
-    await this.prisma.enumRun.updateMany({
+    await this.system.enumRun.updateMany({
       where: { status: 'running' },
       data: { status: 'failed', error: 'RECON_RUN_INTERRUPTED', finishedAt: new Date() },
     });
+  }
+
+  /**
+   * Tools run on this server, from its network. Only the company that runs the
+   * server may use them; for the others every tool is unavailable and they
+   * import tool output instead.
+   */
+  private async availability(refresh = false) {
+    const found = await toolAvailability(refresh);
+    if (currentCompany().isHost) return found;
+    return Object.fromEntries(Object.keys(found).map((tool) => [tool, false])) as typeof found;
   }
 
   private async ensureEngagement(engagementId: string) {
@@ -110,7 +125,7 @@ export class ReconService implements OnModuleInit {
   // --------------------------------------------------------------- runs
 
   tools() {
-    return toolAvailability(true);
+    return this.availability(true);
   }
 
   async listRuns(engagementId: string) {
@@ -198,7 +213,7 @@ export class ReconService implements OnModuleInit {
       throw new ForbiddenException('RECON_TARGET_EXCLUDED');
     }
 
-    const avail = await toolAvailability();
+    const avail = await this.availability();
     if (!avail[input.tool]) throw new BadRequestException('RECON_TOOL_UNAVAILABLE');
     if (this.active.size >= MAX_PARALLEL_RUNS) throw new ConflictException('RECON_TOO_MANY_RUNS');
 

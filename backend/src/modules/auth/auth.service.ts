@@ -23,7 +23,8 @@ function lanAddresses(): string[] {
   }
   return out;
 }
-import { PrismaService } from '../../prisma/prisma.service';
+import { SystemPrisma } from '../../prisma/prisma.service';
+import { OrganizationsService } from '../organizations/organizations.service';
 import {
   LOCKOUT_MS,
   LOCKOUT_THRESHOLD,
@@ -56,7 +57,10 @@ async function getDecoyHash(): Promise<string> {
 
 @Injectable()
 export class AuthService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(SystemPrisma) private readonly prisma: SystemPrisma,
+    @Inject(OrganizationsService) private readonly organizations: OrganizationsService,
+  ) {}
 
   // ------------------------------------------------------------- first run
 
@@ -64,26 +68,62 @@ export class AuthService {
     return (await this.prisma.user.count()) === 0;
   }
 
-  /** Creates the single account. Idempotent only if no user exists yet. */
+  /** Creates the host company and its owner. Works only while no account exists. */
   async firstRunSetup(input: {
     username: string;
     password: string;
     fullName?: string;
     email?: string;
+    companyName?: string;
   }) {
     if (!(await this.isFirstRun())) {
       err('AUTH_SETUP_ALREADY_DONE', ConflictException);
     }
     const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
-    const user = await this.prisma.user.create({
-      data: {
-        username: input.username,
-        passwordHash,
-        fullName: input.fullName,
-        email: input.email?.trim().toLowerCase(),
-      },
+    try {
+      const user = await this.prisma.user.create({
+        data: {
+          username: input.username,
+          passwordHash,
+          fullName: input.fullName,
+          email: input.email?.trim().toLowerCase(),
+          role: 'owner',
+          organization: { create: { name: input.companyName ?? 'My company', isHost: true } },
+        },
+      });
+      return { userId: user.id };
+    } catch (e: any) {
+      // Only one host company can exist, so the second of two sign-ups fails here.
+      if (e?.code === 'P2002') err('AUTH_SETUP_ALREADY_DONE', ConflictException);
+      throw e;
+    }
+  }
+
+  /** Creates an account from an invitation link, and its company when the link is for a new one. */
+  async acceptInvite(input: { token: string; username: string; password: string; fullName?: string; email?: string }) {
+    // Refuse a bad link before spending time on the password hash.
+    await this.organizations.readInvite(input.token);
+    const email = input.email?.trim().toLowerCase();
+    const taken = await this.prisma.user.findFirst({
+      // Sign-in takes either, so a username may not equal someone's email.
+      where: { OR: [{ username: { equals: input.username, mode: 'insensitive' } }, { email: input.username.toLowerCase() }, ...(email ? [{ email }, { username: { equals: email, mode: 'insensitive' as const } }] : [])] },
+      select: { id: true },
     });
-    return { userId: user.id, username: user.username };
+    if (taken) err('AUTH_ACCOUNT_TAKEN', ConflictException);
+    const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const place = await this.organizations.consumeInvite(tx, input.token);
+        const user = await tx.user.create({
+          data: { ...place, username: input.username, passwordHash, fullName: input.fullName, email },
+          select: { id: true },
+        });
+        return { userId: user.id };
+      });
+    } catch (e: any) {
+      if (e?.code === 'P2002') err('AUTH_ACCOUNT_TAKEN', ConflictException);
+      throw e;
+    }
   }
 
   // -------------------------------------------------------------- password
@@ -106,13 +146,9 @@ export class AuthService {
       await this.onFailedLogin(user.id);
       err('AUTH_INVALID_CREDENTIALS');
     }
-    // success: clear the counter
-    if (user.failedLoginAttempts > 0 || user.lockedUntil) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { failedLoginAttempts: 0, lockedUntil: null },
-      });
-    }
+    // The failure counter is cleared in createSession, once the second factor
+    // has passed too. Clearing it here would let someone who knows the
+    // password keep guessing codes without ever being locked out.
     return user.id;
   }
 
@@ -150,6 +186,19 @@ export class AuthService {
       }),
       this.prisma.session.deleteMany({ where: { userId, NOT: { id: keepSessionId } } }),
     ]);
+  }
+
+  /** Re-checks the password before a destructive action; a wrong one counts toward lockout. */
+  async confirmPassword(userId: string, password: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('AUTH_SESSION_EXPIRED');
+    if (user.lockedUntil && user.lockedUntil > new Date()) throw new UnauthorizedException('AUTH_LOCKED_OUT');
+    const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
+    if (!ok) {
+      await this.onFailedLogin(user.id);
+      throw new UnauthorizedException('AUTH_INVALID_CREDENTIALS');
+    }
+    return { totpEnabled: !!user.totpEnabledAt };
   }
 
   async setPassword(userId: string, password: string) {
@@ -193,6 +242,8 @@ export class AuthService {
       where: { id: userId },
       data: {
         lastLoginAt: new Date(),
+        failedLoginAttempts: 0,
+        lockedUntil: null,
         ...(prev?.lastLoginAt
           ? {
               previousLoginAt: prev.lastLoginAt,
@@ -204,6 +255,8 @@ export class AuthService {
     });
     const session = await this.prisma.session.create({
       data: {
+        // The id is the cookie value, so it must be unguessable (a cuid is not).
+        id: randomBytes(32).toString('base64url'),
         userId,
         expiresAt: new Date(Date.now() + SESSION_TTL_MS),
         userAgent: meta.userAgent,
@@ -213,8 +266,13 @@ export class AuthService {
     return session.id;
   }
 
-  async readSession(sessionId: string): Promise<{ userId: string } | null> {
-    const s = await this.prisma.session.findUnique({ where: { id: sessionId } });
+  async readSession(sessionId: string) {
+    const s = await this.prisma.session.findUnique({
+      where: { id: sessionId },
+      include: {
+        user: { select: { username: true, role: true, organizationId: true, organization: { select: { isHost: true } } } },
+      },
+    });
     if (!s) return null;
     if (s.expiresAt <= new Date()) {
       await this.prisma.session.delete({ where: { id: sessionId } }).catch(() => undefined);
@@ -228,7 +286,8 @@ export class AuthService {
         data: { lastSeenAt: new Date() },
       });
     }
-    return { userId: s.userId };
+    const { username, role, organizationId, organization } = s.user;
+    return { userId: s.userId, username, role, organizationId, isHost: organization.isHost };
   }
 
   /**
@@ -276,10 +335,13 @@ export class AuthService {
         jobTitle: true,
         organisation: true,
         timeZone: true,
+        theme: true,
         totpEnabledAt: true,
         previousLoginAt: true,
         previousLoginIp: true,
         previousLoginAgent: true,
+        role: true,
+        organization: { select: { id: true, name: true, isHost: true } },
       },
     });
     const now = new Date();
@@ -329,15 +391,12 @@ export class AuthService {
   /** Burns a code on success. */
   async consumeRecoveryCode(userId: string, code: string): Promise<boolean> {
     const hash = sha256(code.trim().toUpperCase());
-    const row = await this.prisma.recoveryCode.findFirst({
+    // One conditional write, so two requests cannot both use the same code.
+    const { count } = await this.prisma.recoveryCode.updateMany({
       where: { userId, codeHash: hash, usedAt: null },
-    });
-    if (!row) return false;
-    await this.prisma.recoveryCode.update({
-      where: { id: row.id },
       data: { usedAt: new Date() },
     });
-    return true;
+    return count > 0;
   }
 }
 

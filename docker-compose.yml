@@ -39,6 +39,8 @@ services:
     environment:
       # deploy/api-start.sh builds DATABASE_URL from this.
       DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Passkeys are tied to this host name.
+      SITE_HOST: ${SITE_HOST:-}
     volumes:
       # Encrypted backups live here (outside the image); stored files are in Postgres.
       - ${DATA_DIR:-./data}:/app/backend/data
