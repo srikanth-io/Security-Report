@@ -4,7 +4,7 @@ import { X } from '../icons';
 import { cn } from '../../lib/utils';
 import { ui } from '@vapt/content';
 import { DialogOverlay, DialogPortal } from './dialog';
-import { Tooltip } from './tooltip';
+import { Button } from './button';
 import { ActionSlotPortal, ActionSlotProvider, ActionSlotTarget } from './action-slot';
 
 /** A sheet's action buttons; they render on the sheet's title row. */
@@ -47,11 +47,11 @@ export const SheetContent = React.forwardRef<
             Close/Cancel button of their own). */}
         <div className="flex flex-none items-center gap-2">
           <ActionSlotTarget />
-          <Tooltip label={ui.common.actions.close}>
-            <DialogPrimitive.Close className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label={ui.common.actions.close}>
-              <X className="size-4" aria-hidden="true" />
-            </DialogPrimitive.Close>
-          </Tooltip>
+          <DialogPrimitive.Close asChild>
+            <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" aria-label={ui.common.actions.close}>
+              <X aria-hidden="true" />
+            </Button>
+          </DialogPrimitive.Close>
         </div>
       </div>
       <div className="sheet-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6 sm:pb-6">{children}</div>

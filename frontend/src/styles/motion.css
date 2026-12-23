@@ -124,10 +124,9 @@ button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms v
 /* Tab panels fade up when switched. */
 [role='tabpanel'][data-state='active'] { animation: m-rise 320ms var(--ease-out) both; }
 
-/* ---------- Popups: dropdown, popover, tooltip, select list ---------- */
-[data-motion='pop'][data-state='open'],
-[data-motion='pop'][data-state='delayed-open'],
-[data-motion='pop'][data-state='instant-open'] {
+
+/* ---------- Popups: dropdown, popover, select list ---------- */
+[data-motion='pop'][data-state='open'] {
   animation: m-pop-in 200ms var(--ease-spring) both;
 }
 [data-motion='pop'][data-state='closed'] { animation: m-pop-out 130ms var(--ease-in) both; }
@@ -136,7 +135,7 @@ button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms v
 [data-motion='pop'][data-side='right'] { --m-pop-y: 0px; }
 [data-motion='pop'] {
   transform-origin: var(--radix-dropdown-menu-content-transform-origin,
-    var(--radix-popover-content-transform-origin, var(--radix-tooltip-content-transform-origin, top)));
+    var(--radix-popover-content-transform-origin, top));
 }
 [data-floating-list] { transform-origin: top; animation: m-pop-in 200ms var(--ease-spring) both; }
 [role='menuitem'],
@@ -219,4 +218,19 @@ html.m-theme-switching *,
 html.m-theme-switching *::before,
 html.m-theme-switching *::after {
   transition: none !important;
+}
+
+/* ---------- Hover text (components/ui/reveal-text.tsx): text longer than its
+   room shows an ellipsis at rest; while its control is hovered or focused it
+   scrolls to its end, pauses, and scrolls back. Reduced motion keeps the
+   ellipsis. ---------- */
+@keyframes rv-marquee {
+  0%, 18% { transform: translateX(0); }
+  82%, 100% { transform: translateX(var(--rv-shift, 0)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-rv-open] [data-rv-overflow] > [data-rv-run] {
+    display: inline-block;
+    animation: rv-marquee var(--rv-dur, 4s) ease-in-out 450ms infinite alternate;
+  }
 }

@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { REVEAL_EVENT } from './reveal-text';
 
 /** The gap between cards in px: the same value as --section-gap in globals.css. */
 const CARD_GAP = 12;
@@ -71,6 +72,7 @@ export function Masonry({
   const box = React.useRef<HTMLDivElement>(null);
   const refs = React.useRef<(HTMLDivElement | null)[]>([]);
   const [width, setWidth] = React.useState(0);
+  const lastColumns = React.useRef<number[] | null>(null);
   const [layout, setLayout] = React.useState<{ pos: { x: number; y: number }[]; height: number } | null>(null);
 
   const columns = width ? Math.max(1, Math.floor((width + gap) / (minColumnWidth + gap))) : 1;
@@ -79,7 +81,11 @@ export function Masonry({
   const place = React.useCallback(() => {
     const tops = Array.from({ length: columns }, () => 0);
     const heights = refs.current.slice(0, items.length).map((el) => el?.offsetHeight ?? 0);
-    const column = assignColumns(heights, columns);
+    // While a hover text is open inside (components/ui/reveal-text.tsx) a card
+    // may change height; cards keep their columns so none jumps under the pointer.
+    const held = !!box.current?.querySelector('[data-rv-open]') && lastColumns.current?.length === heights.length;
+    const column = held ? lastColumns.current! : assignColumns(heights, columns);
+    lastColumns.current = column;
     const pos = heights.map((h, i) => {
       const c = column[i]!;
       const p = { x: c * (colWidth + gap), y: tops[c]! };
@@ -109,7 +115,11 @@ export function Masonry({
     place();
     const ro = new ResizeObserver(() => place());
     refs.current.slice(0, items.length).forEach((el) => el && ro.observe(el));
-    return () => ro.disconnect();
+    document.addEventListener(REVEAL_EVENT, place);
+    return () => {
+      ro.disconnect();
+      document.removeEventListener(REVEAL_EVENT, place);
+    };
   }, [place, items.length]);
 
   return (

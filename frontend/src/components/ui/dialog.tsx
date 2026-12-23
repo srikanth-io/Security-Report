@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils';
 import { ui } from '@vapt/content';
 import { X } from '../icons';
 import { ActionSlotPortal, ActionSlotProvider, ActionSlotTarget } from './action-slot';
-import { Tooltip } from './tooltip';
+import { Button } from './button';
 
 // Dialog (LC18): card surface, 18px radius, 24px padding, dimmed backdrop.
 // One built-in close (X) at the right end of the title row, after the
@@ -71,14 +71,11 @@ export const DialogHeader = ({
     <div className="flex flex-none items-center gap-2">
       <ActionSlotTarget />
       {close && (
-        <Tooltip label={ui.common.actions.close}>
-          <DialogPrimitive.Close
-            className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            aria-label={ui.common.actions.close}
-          >
-            <X className="size-4" aria-hidden="true" />
-          </DialogPrimitive.Close>
-        </Tooltip>
+        <DialogPrimitive.Close asChild>
+          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" aria-label={ui.common.actions.close}>
+            <X aria-hidden="true" />
+          </Button>
+        </DialogPrimitive.Close>
       )}
     </div>
   </div>

@@ -1,6 +1,6 @@
-// Checklist builder. The list shows built-in and custom checklists;
-// `?checklist=<id>` (or `?checklist=new`) opens the editor as a sub-page.
-// Built-ins open read-only: duplicate one to change it.
+// Checklist builder: the company's own checklists. `?checklist=<id>` (or
+// `?checklist=new`) opens the editor as a sub-page. There are no built-in
+// checklists (removed 2026-12-23).
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -11,14 +11,12 @@ import { cn, codeToText } from '../lib/utils';
 import { ENUM_KINDS, cleanItem, reconApi, type Checklist, type ChecklistItem, type ChecklistSummary, type EnumKind } from '../lib/recon';
 import { useToast } from '../providers/toast.provider';
 import { Button } from '../components/ui/button';
+import { REVEAL_GROUP, RevealText } from '../components/ui/reveal-text';
 import { Card, SectionCard } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
 import { Select } from '../components/ui/select';
-import { Badge } from '../components/ui/badge';
-import { Alert } from '../components/ui/alert';
 import { Skeleton } from '../components/ui/misc';
-import { Tooltip } from '../components/ui/tooltip';
 import { GripDots } from '../components/ui/grip-dots';
 import { startDragPreview } from '../lib/drag-preview';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
@@ -96,26 +94,19 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
                   >
                     {c.name}
                   </button>
-                  {c.builtIn && <Badge tone="neutral">{t.builtIn}</Badge>}
                 </div>
                 <Muted className="text-[13px]">{c.framework}</Muted>
                 {c.description && <p className="m-0 line-clamp-2 text-[13px] text-muted-foreground">{c.description}</p>}
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <span className="text-[13px] font-medium">{t.items(c.itemCount)}</span>
                   <div className="flex gap-1">
-                    <Tooltip label={t.duplicate}>
-                      <Button variant="ghost" size="icon-sm" aria-label={t.duplicate} onClick={() => duplicate.mutate(c)} disabled={duplicate.isPending}>
-                        <Copy aria-hidden="true" />
-                      </Button>
-                    </Tooltip>
-                    {!c.builtIn && (
-                      <Tooltip label={t.remove}>
-                        <Button variant="ghost" size="icon-sm" aria-label={t.remove} onClick={() => setRemoving(c)}>
-                          <Trash2 aria-hidden="true" />
-                        </Button>
-                      </Tooltip>
-                    )}
-                    <Button aria-label={c.builtIn ? t.view : t.edit} variant="outline" size="icon-sm" onClick={() => onOpen(c.id)}>
+                    <Button variant="ghost" size="icon-sm" aria-label={t.duplicate} onClick={() => duplicate.mutate(c)} disabled={duplicate.isPending}>
+                      <Copy aria-hidden="true" />
+                    </Button>
+                    <Button variant="ghost" size="icon-sm" aria-label={t.remove} onClick={() => setRemoving(c)}>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                    <Button aria-label={t.edit} variant="outline" size="icon-sm" onClick={() => onOpen(c.id)}>
                       <Eye aria-hidden="true" />
                     </Button>
                   </div>
@@ -165,7 +156,6 @@ function ChecklistEditor({ id }: { id: string | null }) {
     setItems(q.data.items);
   }, [q.data]);
 
-  const readOnly = !!q.data?.builtIn;
   const valid = name.trim() && framework.trim() && items.length > 0 && items.every((it) => it.code.trim() && it.title.trim());
 
   const save = useMutation({
@@ -230,12 +220,13 @@ function ChecklistEditor({ id }: { id: string | null }) {
       return next;
     });
 
-  const actions = readOnly ? (
-    <Button size="icon" aria-label={t.duplicate} onClick={() => duplicate.mutate()} disabled={duplicate.isPending}>
-      <Copy aria-hidden="true" />
-    </Button>
-  ) : (
+  const actions = (
     <div className="flex items-center gap-2">
+      {id && (
+        <Button size="icon" variant="outline" aria-label={t.duplicate} onClick={() => duplicate.mutate()} disabled={duplicate.isPending}>
+          <Copy aria-hidden="true" />
+        </Button>
+      )}
       <Button size="icon" aria-label={e.save} onClick={() => save.mutate()} disabled={!valid || save.isPending}>
         <Check aria-hidden="true" />
       </Button>
@@ -245,10 +236,9 @@ function ChecklistEditor({ id }: { id: string | null }) {
   return (
     <Page back={back} crumbs={crumbs}>
       <Stack>
-        <PageHeader title={id ? (readOnly ? e.viewTitle : e.editTitle) : e.newTitle} subtitle={id ? name : undefined} actions={actions} />
-        {readOnly && <Alert title={e.readOnly} />}
+        <PageHeader title={id ? e.editTitle : e.newTitle} subtitle={id ? name : undefined} actions={actions} />
         <SectionCard>
-          <fieldset disabled={readOnly} className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
+          <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
             <Field label={e.name} htmlFor="cl-name">
               <Input id="cl-name" value={name} onChange={(ev) => setName(ev.target.value)} maxLength={120} />
             </Field>
@@ -265,11 +255,9 @@ function ChecklistEditor({ id }: { id: string | null }) {
           title={e.itemsTitle}
           description={e.itemsHint}
           action={
-            !readOnly && (
-              <Button aria-label={e.addItem} variant="outline" size="icon-sm" onClick={() => setItems((l) => [...l, blankItem(l.length + 1)])}>
-                <Plus aria-hidden="true" />
-              </Button>
-            )
+            <Button aria-label={e.addItem} variant="outline" size="icon-sm" onClick={() => setItems((l) => [...l, blankItem(l.length + 1)])}>
+              <Plus aria-hidden="true" />
+            </Button>
           }
         >
           {items.length === 0 ? (
@@ -279,7 +267,7 @@ function ChecklistEditor({ id }: { id: string | null }) {
               {items.map((it, i) => (
                 <li
                   key={it.id ?? i}
-                  draggable={!readOnly && armed === i}
+                  draggable={armed === i}
                   onDragStart={(ev) => {
                     ev.dataTransfer.effectAllowed = 'move';
                     ev.dataTransfer.setData('text/plain', String(i));
@@ -304,40 +292,32 @@ function ChecklistEditor({ id }: { id: string | null }) {
                     dragFrom !== null && dragOver === i && dragFrom !== i && 'ring-1 ring-ring',
                   )}
                 >
-                  {!readOnly && (
                     <div className="-mr-1 -mt-1 flex items-center justify-between gap-1">
-                      <Tooltip label={e.dragItem}>
                         <button
                           type="button"
                           aria-label={e.dragItem}
+                          data-reveal=""
                           tabIndex={-1}
                           onPointerDown={() => setArmed(i)}
                           onPointerUp={() => dragFrom === null && setArmed(null)}
-                          className="-ml-1 flex h-7 w-6 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing"
+                          className={`${REVEAL_GROUP} -ml-1 flex h-7 min-w-6 cursor-grab items-center justify-center rounded px-1 text-[13px] font-medium text-muted-foreground hover:bg-muted active:cursor-grabbing`}
                         >
                           <GripDots />
+                          <RevealText textClassName="pr-1">{e.dragItem}</RevealText>
                         </button>
-                      </Tooltip>
                       <div className="flex gap-1">
-                      <Tooltip label={e.moveUp}>
-                        <Button variant="ghost" size="icon-sm" aria-label={e.moveUp} disabled={i === 0} onClick={() => move(i, -1)}>
-                          <ArrowUp aria-hidden="true" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip label={e.moveDown}>
-                        <Button variant="ghost" size="icon-sm" aria-label={e.moveDown} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
-                          <ArrowDown aria-hidden="true" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip label={e.removeItem}>
-                        <Button variant="ghost" size="icon-sm" aria-label={e.removeItem} className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
-                          <Trash2 aria-hidden="true" />
-                        </Button>
-                      </Tooltip>
+                      <Button variant="ghost" size="icon-sm" aria-label={e.moveUp} disabled={i === 0} onClick={() => move(i, -1)}>
+                        <ArrowUp aria-hidden="true" />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={e.moveDown} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
+                        <ArrowDown aria-hidden="true" />
+                      </Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={e.removeItem} className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
+                        <Trash2 aria-hidden="true" />
+                      </Button>
                       </div>
                     </div>
-                  )}
-                  <fieldset disabled={readOnly} className="m-0 grid gap-3 border-0 p-0 md:grid-cols-[120px_1fr_200px]">
+                  <fieldset className="m-0 grid gap-3 border-0 p-0 md:grid-cols-[120px_1fr_200px]">
                     <Field label={e.code} htmlFor={`cl-code-${i}`}>
                       <Input id={`cl-code-${i}`} mono value={it.code} onChange={(ev) => patch(i, { code: ev.target.value })} maxLength={32} />
                     </Field>

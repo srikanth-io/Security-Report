@@ -14,7 +14,7 @@ import { useSession } from '../providers/session.provider';
 import { useTheme } from '../providers/theme.provider';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
-import { Tooltip } from './ui/tooltip';
+import { REVEAL_GROUP, RevealText } from './ui/reveal-text';
 import { Wordmark } from './page';
 import { ErrorBoundary } from './error-boundary';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
@@ -41,7 +41,7 @@ function InfoRow({ label, value, mono }: { label: string; value: string | number
   return (
     <div className="flex items-baseline justify-between gap-3 text-[13px]">
       <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className={cn('min-w-0 truncate text-right', mono && 'font-mono text-xs')} title={String(value)}>{value}</span>
+      <span className={cn('min-w-0 truncate text-right', mono && 'font-mono text-xs')}>{value}</span>
     </div>
   );
 }
@@ -99,8 +99,10 @@ function TopNav() {
             to={to}
             aria-current={match.test(pathname) ? 'page' : undefined}
             data-motion="navlink"
+            data-reveal=""
             className={cn(
-                'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-1 text-sm no-underline transition-colors max-sm:h-11 max-sm:flex-1 max-sm:justify-center max-sm:text-[13px] sm:px-3.5',
+                REVEAL_GROUP,
+                'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-1 sm:max-lg:gap-0 text-sm no-underline transition-colors max-sm:h-11 max-sm:flex-1 max-sm:justify-center max-sm:text-[13px] sm:px-3.5',
                 // The underline exists on every link; motion.css scales it in for the active one.
                 'after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-foreground',
                 match.test(pathname)
@@ -110,7 +112,8 @@ function TopNav() {
           >
             {/* Phones: a row of labels under the logo. Tablets: icons only, the label stays for screen readers. */}
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0 max-sm:hidden" />
-            <span className="sm:max-md:sr-only">{label}</span>
+            <span className="sm:max-lg:sr-only">{label}</span>
+            <RevealText className="hidden sm:max-lg:grid">{label}</RevealText>
           </Link>
         ))}
       </nav>
@@ -129,10 +132,8 @@ function TopNav() {
 // Search icon: opens the command center (also Ctrl K / ⌘K or /).
 function GlobalSearch() {
   const { setOpen } = useCommandCenter();
-  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   return (
-    <Tooltip label={`${t.command.open} · ${isMac ? '⌘' : 'Ctrl'} K`}>
-      <Button
+    <Button
         variant="ghost"
         size="icon"
         onClick={() => setOpen(true)}
@@ -141,7 +142,6 @@ function GlobalSearch() {
       >
         <Search aria-hidden="true" />
       </Button>
-    </Tooltip>
   );
 }
 
@@ -227,20 +227,20 @@ function ProfileMenu() {
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <Tooltip label={t.nav.openProfile}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
           aria-label={t.nav.openProfile}
-          className="flex-none rounded-full outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-card data-[state=open]:shadow-[0_0_0_3px_rgb(var(--acc))]"
+          data-reveal=""
+          className="group/rv flex flex-none items-center rounded-full text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-card data-[state=open]:shadow-[0_0_0_3px_rgb(var(--acc))]"
         >
           <Avatar className="size-[38px]">
             {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}
             <AvatarFallback className="bg-primary/[0.1] text-xs font-bold text-foreground">{initials}</AvatarFallback>
           </Avatar>
+          <RevealText><span className="pr-3">{t.nav.openProfile}</span></RevealText>
         </button>
       </DropdownMenuTrigger>
-      </Tooltip>
       <DropdownMenuContent align="end" sideOffset={12} aria-label={t.profile.menu} className="w-[min(320px,calc(100vw-24px))] rounded-3xl p-2.5 shadow-menu">
         <div className="flex items-center gap-3 p-2.5">
           <Avatar className="size-[42px]">

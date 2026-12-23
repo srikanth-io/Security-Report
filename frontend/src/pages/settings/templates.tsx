@@ -69,7 +69,6 @@ export function TemplatesSection() {
   const downloadButton = (id: string) => (
     <Button
       aria-label={t.download(nameOf(id))}
-      title={t.download(nameOf(id))}
       variant="outline"
       size="icon"
       disabled={roundQ.data === false}
@@ -132,7 +131,6 @@ export function TemplatesSection() {
                         </Button>
                       )}
                       </div>
-                      <p className="m-0 max-w-[30ch] text-center text-[13px] font-medium leading-snug text-white [@media(hover:none)]:hidden">{t.descriptions[id]}</p>
                     </div>
                   </div>
                 </li>

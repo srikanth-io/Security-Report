@@ -22,7 +22,7 @@ export function RoadmapCard({
         {severity && <SeverityBadge severity={severity} />}
         {controls && <div className="ml-auto flex shrink-0 items-center gap-1">{controls}</div>}
       </div>
-      {title && <div className="truncate text-[13px] text-muted-foreground" title={title}>{title}</div>}
+      {title && <div className="truncate text-[13px] text-muted-foreground">{title}</div>}
     </div>
   );
 }

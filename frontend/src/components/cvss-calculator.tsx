@@ -3,13 +3,13 @@ import { useEffect, useId, useState } from 'react';
 import { formatVector, parseVector, scoreVector, severityFromScore, type CvssMetrics } from '@vapt/shared';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
+import { RevealText } from './ui/reveal-text';
 import { SectionCard } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { SeverityBadge } from './severity-badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
-import { Tooltip } from './ui/tooltip';
 
 // CVSS calculator (LC34): one segmented row per CVSS 3.1 base metric. The
 // vector is the only input; score and severity are derived from it on every
@@ -114,16 +114,19 @@ export function CvssCalculator({
                 className="flex flex-1 gap-0.5 p-0.5"
               >
                 {values.map((v) => (
-                  <Tooltip key={v} label={names[v]} className="min-w-0 flex-1">
-                    <ToggleGroupItem
+                  <ToggleGroupItem
+                      key={v}
                       value={v}
                       aria-label={names[v]}
+                      data-reveal=""
                       disabled={disabled}
-                      className="h-7 w-full flex-1 rounded-sm px-0 text-xs font-medium text-foreground data-[state=on]:bg-primary/[0.12] data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-none"
+                      // Width = content + an equal share of the room, so the letter being
+                      // hovered widens smoothly with its full name and the others make room.
+                      className="group/rv h-7 min-w-7 flex-[1_1_auto] rounded-sm px-1.5 text-xs data-[rv-open]:shrink-0 font-medium text-foreground data-[state=on]:bg-primary/[0.12] data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-none"
                     >
                       {v}
+                      <RevealText textClassName="pl-1 font-normal">{names[v]}</RevealText>
                     </ToggleGroupItem>
-                  </Tooltip>
                 ))}
               </ToggleGroup>
             </div>

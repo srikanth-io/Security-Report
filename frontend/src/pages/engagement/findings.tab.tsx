@@ -7,13 +7,12 @@ import { api, ApiError } from '../../lib/api';
 import { cn, codeToText } from '../../lib/utils';
 import { SEVERITY_ORDER, statusLabel } from '../../lib/status';
 import type { FindingListItem, Round } from '../../lib/types';
-import { FINDING_STATUSES, owaspTop10Label } from '../../lib/types';
+import { FINDING_STATUSES } from '../../lib/types';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
 import { SearchInput } from '../../components/ui/search-input';
 import { Select } from '../../components/ui/select';
 import { TableSkeleton } from '../../components/ui/misc';
-import { Tooltip } from '../../components/ui/tooltip';
 import { SeverityBadge } from '../../components/severity-badge';
 import { StatusBadge } from '../../components/status-badge';
 import { TablePager, usePaged } from '../../components/ui/table-pager';
@@ -298,7 +297,7 @@ export function FindingsTab({
                         <TableCell>{f.snapshot && <SeverityBadge severity={f.snapshot.severity} />}</TableCell>
                         <TableCell>{f.snapshot && <Mono>{f.snapshot.cvssScore.toFixed(1)}</Mono>}</TableCell>
                         <TableCell>{f.shortTitle ?? f.title}</TableCell>
-                        <TableCell>{f.owaspTop10 && <Tooltip label={owaspTop10Label(f.owaspTop10)}><Mono>{owaspShort(f.owaspTop10)}</Mono></Tooltip>}</TableCell>
+                        <TableCell>{f.owaspTop10 && <Mono>{owaspShort(f.owaspTop10)}</Mono>}</TableCell>
                         <TableCell>
                           {f.snapshot ? <StatusBadge status={f.snapshot.status} /> : <Muted>{t.notInRound}</Muted>}
                         </TableCell>

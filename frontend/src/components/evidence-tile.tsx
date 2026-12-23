@@ -3,8 +3,8 @@ import { ui } from '@vapt/content';
 import type { EvidenceRow } from '../lib/types';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';
+import { REVEAL_GROUP, RevealText } from './ui/reveal-text';
 import { Badge } from './ui/badge';
-import { Tooltip } from './ui/tooltip';
 import { Input } from './ui/input';
 import { Select } from './ui/select';
 import { PhaseBadge } from './status-badge';
@@ -94,16 +94,16 @@ export function EvidenceTile({
   const p = ui.common.evidencePhase;
 
   const thumb = onView ? (
-    <Tooltip label={`${ui.common.actions.view}: ${evidence.caption}`}>
     <button
       type="button"
       onClick={onView}
       aria-label={`${ui.common.actions.view}: ${evidence.caption}`}
-      className="block w-full rounded-xl focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      data-reveal=""
+      className={`${REVEAL_GROUP} block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring`}
     >
       <EvidenceThumb evidence={evidence} className={compact ? 'h-24' : 'h-[130px]'} />
+      <RevealText direction="below">{`${ui.common.actions.view}: ${evidence.caption}`}</RevealText>
     </button>
-    </Tooltip>
   ) : (
     <EvidenceThumb evidence={evidence} className={compact ? 'h-24' : 'h-[130px]'} />
   );
@@ -147,9 +147,7 @@ export function EvidenceTile({
         }}
       />
       {evidence.sha256 && (
-        <Tooltip label={evidence.sha256}>
           <div className="font-mono text-xs text-muted-foreground">{t.sha(shortHash(evidence.sha256))}</div>
-        </Tooltip>
       )}
       <div className="flex flex-wrap items-center gap-3">
         {onView && (

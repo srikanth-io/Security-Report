@@ -130,26 +130,25 @@ function ReportPreview({
           {templateQ.data && (
             <Link
               to="/settings/templates"
-              title={ui.settings.templates.change}
               className="mr-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground"
             >
               {ui.settings.templates.chip(ui.settings.templates.names[templateQ.data.template] ?? templateQ.data.template)}
             </Link>
           )}
-          <Button variant="outline" size="icon-sm" aria-label={t.refresh} title={t.refresh} onClick={onRefresh}>
+          <Button variant="outline" size="icon-sm" aria-label={t.refresh} onClick={onRefresh}>
             <RefreshCcw aria-hidden="true" />
           </Button>
           <Button variant="outline" size="icon-sm" asChild>
-            <a href={previewUrl} target="_blank" rel="noreferrer" aria-label={t.openNewTab} title={t.openNewTab}>
+            <a href={previewUrl} target="_blank" rel="noreferrer" aria-label={t.openNewTab}>
               <ExternalLink aria-hidden="true" />
             </a>
           </Button>
           <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-          <Button variant="outline" size="icon-sm" aria-label={t.zoomOut} title={t.zoomOut} onClick={zoomOut}>
+          <Button variant="outline" size="icon-sm" aria-label={t.zoomOut} onClick={zoomOut}>
             <ZoomOut aria-hidden="true" />
           </Button>
           <span className="min-w-[3rem] text-center text-sm tabular-nums text-muted-foreground">{t.zoomLabel(pct)}</span>
-          <Button variant="outline" size="icon-sm" aria-label={t.zoomIn} title={t.zoomIn} onClick={zoomIn}>
+          <Button variant="outline" size="icon-sm" aria-label={t.zoomIn} onClick={zoomIn}>
             <ZoomIn aria-hidden="true" />
           </Button>
           <span className="min-w-[6.5rem] text-center text-sm tabular-nums text-muted-foreground">{t.pageOf(currentPage, pageCount)}</span>
@@ -158,7 +157,6 @@ function ReportPreview({
             variant={zoom === 'fitWidth' ? 'secondary' : 'outline'}
             size="icon-sm"
             aria-label={t.fitWidth}
-            title={t.fitWidth}
             onClick={() => setZoom('fitWidth')}
           >
             <MoveHorizontal aria-hidden="true" />
@@ -166,7 +164,7 @@ function ReportPreview({
           {onExpand && (
             <>
               <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-              <Button variant="outline" size="icon-sm" aria-label={t.expand} title={t.expand} onClick={onExpand}>
+              <Button variant="outline" size="icon-sm" aria-label={t.expand} onClick={onExpand}>
                 <Maximize2 aria-hidden="true" />
               </Button>
             </>
@@ -388,7 +386,7 @@ export function IssueTab({
             <KeyValueList
               rows={[
                 { label: t.file, value: baseName(round.data?.pdfPath), mono: true },
-                { label: t.hash, value: hash ? <Mono title={hash}>{shortHash(hash)}</Mono> : '' },
+                { label: t.hash, value: hash ? <Mono>{shortHash(hash)}</Mono> : '' },
                 { label: t.issuedAt, value: formatDateTime(round.data?.issuedAt) },
               ]}
             />

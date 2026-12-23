@@ -1,0 +1,58 @@
+name: Checks (frontend)
+
+# Runs on every push and pull request: a failing step marks the commit red in
+# GitHub with the error, so it can be fixed before it reaches the server.
+# After a green push to `frontend` it starts the Deploy workflow (it lives on
+# the backend branch and builds both), once DEPLOY_ENABLED is `true`.
+on:
+  push:
+    branches: [frontend]
+  pull_request:
+    branches: [frontend, main]
+  workflow_dispatch:
+
+concurrency:
+  group: checks-frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Type-check, lint, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Lint
+        run: pnpm exec eslint frontend/src packages --ext .ts,.tsx --max-warnings=0
+
+      - name: Type-check and build (content, shared, web app)
+        run: pnpm -r build
+
+      - name: Dependency audit (high and critical)
+        run: pnpm audit --prod --audit-level high
+
+  deploy:
+    needs: checks
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Deploy workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref backend -R "${{ github.repository }}"

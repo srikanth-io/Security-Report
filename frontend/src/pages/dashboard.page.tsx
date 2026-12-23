@@ -11,6 +11,7 @@ import { ui } from '@vapt/content';
 import { api } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import { Button } from '../components/ui/button';
+import { REVEAL_GROUP, RevealText } from '../components/ui/reveal-text';
 import { Select } from '../components/ui/select';
 import { Card, CardDescription, CardTitle, SectionCard } from '../components/ui/card';
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
@@ -28,7 +29,6 @@ import { isLive } from '../lib/status';
 const SeverityDonut = lazy(() => import('../components/home/severity-donut').then((m) => ({ default: m.SeverityDonut })));
 const SeverityTrendChart = lazy(() => import('../components/home/severity-trend-chart').then((m) => ({ default: m.SeverityTrendChart })));
 import { ToggleGroup, ToggleGroupItem } from '../components/ui/toggle-group';
-import { Tooltip } from '../components/ui/tooltip';
 import { CappedList, SteppedList } from '../components/home/capped-list';
 import { Masonry } from '../components/ui/masonry';
 
@@ -143,7 +143,7 @@ function RoundStatusCard({ rows, loading }: { rows: EngagementRow[]; loading: bo
         <dl className="grid grid-cols-3 gap-2 text-sm">
           {tiles.map(([label, n]) => (
             <div key={label} className="flex min-w-0 flex-col gap-1 rounded-lg border border-border px-3 py-2">
-              <dt className="truncate text-xs text-muted-foreground" title={label}>{label}</dt>
+              <dt className="truncate text-xs text-muted-foreground">{label}</dt>
               <dd className="text-xl font-semibold tabular-nums">{n}</dd>
             </div>
           ))}
@@ -199,16 +199,14 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
             className="shrink-0"
             onValueChange={(v) => { if (v) setView(v as 'severity' | 'trend'); }}
           >
-            <Tooltip label={t.graphToggle.severity}>
-              <ToggleGroupItem value="severity" aria-label={t.graphToggle.severity} className="w-8 px-0">
+              <ToggleGroupItem value="severity" aria-label={t.graphToggle.severity} data-reveal="" className={`${REVEAL_GROUP} min-w-8 px-2`}>
                 <ChartPie aria-hidden="true" className="size-4" />
+                <RevealText>{t.graphToggle.severity}</RevealText>
               </ToggleGroupItem>
-            </Tooltip>
-            <Tooltip label={t.graphToggle.trend}>
-              <ToggleGroupItem value="trend" aria-label={t.graphToggle.trend} className="w-8 px-0">
+              <ToggleGroupItem value="trend" aria-label={t.graphToggle.trend} data-reveal="" className={`${REVEAL_GROUP} min-w-8 px-2`}>
                 <TrendingUp aria-hidden="true" className="size-4" />
+                <RevealText>{t.graphToggle.trend}</RevealText>
               </ToggleGroupItem>
-            </Tooltip>
           </ToggleGroup>
         </div>
       </div>

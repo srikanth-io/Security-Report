@@ -5,6 +5,7 @@ import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
+import { RevealText } from '../../components/ui/reveal-text';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
@@ -212,8 +213,10 @@ function ProfileCard() {
             aria-label={profile.hasAvatar ? p.view : p.upload}
             disabled={uploadAvatar.isPending}
             onClick={() => (profile.hasAvatar ? setViewOpen(true) : fileRef.current?.click())}
-            className="group/photo relative size-[72px] shrink-0 cursor-pointer overflow-hidden rounded-2xl border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/40"
+            data-reveal=""
+            className="group/photo group/rv flex shrink-0 cursor-pointer items-center rounded-2xl border-0 bg-transparent p-0 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/40"
           >
+            <span className="relative size-[72px] shrink-0 overflow-hidden rounded-2xl">
             <Avatar className="size-full rounded-2xl bg-muted text-muted-foreground">
               {profile.hasAvatar && (
                 <AvatarImage src={`/api/profile/getAvatar?v=${avatarVersion}`} alt={p.photoAlt} />
@@ -231,6 +234,8 @@ function ProfileCard() {
             >
               {profile.hasAvatar ? <Eye className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
             </span>
+            </span>
+            <RevealText textClassName="pl-3">{profile.hasAvatar ? p.view : p.upload}</RevealText>
           </button>
           <div className="flex min-w-0 flex-col gap-1.5">
             <div className="text-sm font-medium">{p.photo}</div>

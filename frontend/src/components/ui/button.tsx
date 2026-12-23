@@ -3,7 +3,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 import { MathLoader } from '../math-loader';
-import { Tooltip } from './tooltip';
+import { REVEAL_GROUP, RevealText } from './reveal-text';
 
 // Button (LC01). 40px default, 34px small, 10px radius, 600 weight.
 // `loading` swaps the leading icon for the wave loader and disables the button.
@@ -38,12 +38,22 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
-  /** Styled tooltip text. Defaults to `title`, or `aria-label` on icon-only buttons. */
-  tooltip?: React.ReactNode;
+  /** Icon-only buttons: the text that opens beside the icon on hover or
+   * keyboard focus. Defaults to `aria-label`; `false` keeps the icon alone. */
+  label?: React.ReactNode;
 }
 
+// Icon-only buttons name themselves on hover (user decision 2026-12-23): the
+// icon alone at rest; on hover or keyboard focus the button itself widens and
+// its text opens beside the icon, so the buttons next to it move aside and
+// nothing is covered. No hover lift on these: the growth is the response.
+const REVEAL_SIZE: Record<string, string> = {
+  icon: 'w-max min-w-10 px-3',
+  'icon-sm': 'w-max min-w-[34px] px-[9px]',
+};
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading = false, disabled, children, type, tooltip, title, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, loading = false, disabled, children, type, label, ...props }, ref) => {
     if (asChild && import.meta.env.DEV && loading) {
       // asChild forwards styles to an arbitrary element (usually a Link or <a>),
       // which has no `disabled` or loader slot — so the busy UI can't render.
@@ -53,39 +63,42 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       );
     }
 
-    // Every icon-only button gets a styled tooltip, so its meaning is visible
-    // on hover. The native title is replaced by the styled one, not duplicated.
     const iconOnly = size === 'icon' || size === 'icon-sm';
-    const tip = tooltip ?? title ?? (iconOnly ? (props['aria-label'] as string | undefined) : undefined);
+    // With `asChild` the name may be on the link itself.
+    const child = asChild && React.isValidElement<{ 'aria-label'?: string; children?: React.ReactNode }>(children) ? children : undefined;
+    const name = props['aria-label'] ?? child?.props['aria-label'];
+    const text = iconOnly && label !== false ? (label ?? name) : undefined;
+    const reveal = text != null && text !== '';
 
-    const node = asChild ? (
+    const classes = reveal
+      ? cn(buttonVariants({ variant, size }), REVEAL_SIZE[size as string], REVEAL_GROUP, 'gap-0 hover:translate-y-0 disabled:pointer-events-auto disabled:cursor-not-allowed', className)
+      : cn(buttonVariants({ variant, size, className }));
+    const mark = reveal ? { 'data-reveal': '' } : {};
+
+    return asChild ? (
       // asChild forwards styles to an arbitrary element (usually a Link or <a>).
       // Forward aria-busy / aria-disabled so screen readers still get the state.
-      <Slot
-        className={cn(buttonVariants({ variant, size, className }))}
-        ref={ref}
-        aria-busy={loading || undefined}
-        aria-disabled={disabled || loading || undefined}
-        {...props}
-      >
-        {children}
+      <Slot className={classes} ref={ref} aria-busy={loading || undefined} aria-disabled={disabled || loading || undefined} {...mark} {...props}>
+        {reveal && child
+          ? React.cloneElement(child, undefined, <>{child.props.children}<RevealText>{text}</RevealText></>)
+          : children}
       </Slot>
     ) : (
       <button
         type={type ?? 'button'}
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={classes}
         ref={ref}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
+        {...mark}
         {...props}
       >
         {loading && <MathLoader size={16} />}
         {/* Icon-only: the loader takes the icon's place. */}
         {!(loading && iconOnly) && children}
+        {reveal && <RevealText>{text}</RevealText>}
       </button>
     );
-
-    return tip ? <Tooltip label={tip}>{node}</Tooltip> : node;
   },
 );
 Button.displayName = 'Button';

@@ -77,7 +77,6 @@
     "CHECKLIST_NOT_FOUND": "That checklist could not be found.",
     "CHECKLIST_NAME_TAKEN": "A checklist with that name already exists.",
     "CHECKLIST_DUPLICATE_CODE": "Two test cases in this checklist share a code.",
-    "CHECKLIST_BUILTIN_READONLY": "Built-in checklists cannot be changed. Duplicate it first.",
     "EVIDENCE_REDACT_NOT_IMAGE": "Only PNG, JPG and WebP evidence can be redacted.",
     "SCAN_IMPORT_NO_FILE": "Choose a scanner file to import.",
     "SCAN_IMPORT_TOO_LARGE": "That file is too large to import (50 MB limit).",

@@ -60,7 +60,6 @@ export type ChecklistSummary = {
   name: string;
   framework: string;
   description: string | null;
-  builtIn: boolean;
   itemCount: number;
   updatedAt: string;
 };

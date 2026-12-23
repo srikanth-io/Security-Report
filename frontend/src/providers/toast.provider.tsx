@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { Toaster, toast } from 'sonner';
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from '../components/icons';
-import { Tooltip } from '../components/ui/tooltip';
+import { Button } from '../components/ui/button';
 import { ui } from '@vapt/content';
 import { Spinner } from '../components/ui/spinner';
 
@@ -36,14 +36,9 @@ function card(kind: keyof typeof ICON, title: string, description: string | unde
         {description && <div className="text-[13px] text-muted-foreground">{description}</div>}
       </div>
       {sticky && (
-        <Tooltip label={ui.common.actions.dismiss}><button
-          type="button"
-          aria-label={ui.common.actions.dismiss}
-          onClick={() => toast.dismiss(id)}
-          className="rounded p-0.5 text-muted-foreground hover:text-foreground"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button></Tooltip>
+        <Button variant="ghost" size="icon-sm" aria-label={ui.common.actions.dismiss} onClick={() => toast.dismiss(id)} className="size-7 text-muted-foreground hover:text-foreground">
+          <X aria-hidden="true" />
+        </Button>
       )}
     </div>
   );
@@ -78,14 +73,9 @@ function snackbar(message: string, opts: SnackbarOptions = {}) {
             {opts.action.label}
           </button>
         )}
-        <Tooltip label={ui.common.actions.dismiss}><button
-          type="button"
-          aria-label={ui.common.actions.dismiss}
-          className="inline-flex rounded p-1 text-muted-foreground hover:text-foreground"
-          onClick={() => toast.dismiss(t)}
-        >
-          <X className="h-[15px] w-[15px]" aria-hidden="true" />
-        </button></Tooltip>
+        <Button variant="ghost" size="icon-sm" aria-label={ui.common.actions.dismiss} className="size-7 text-muted-foreground hover:text-foreground" onClick={() => toast.dismiss(t)}>
+          <X aria-hidden="true" />
+        </Button>
       </div>
     ),
     { id: 'snackbar', position: 'bottom-center', duration: 5000 },

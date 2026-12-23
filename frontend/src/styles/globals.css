@@ -234,6 +234,11 @@
   [aria-disabled='true'] {
     transform: none;
   }
+  /* Icon controls that open their name on hover grow instead of lifting:
+     a lift moved a control from under a pointer on its edge. */
+  [data-reveal]:not(:disabled):hover {
+    transform: none;
+  }
 }
 /* Modals: the card scales up and rises into place over a fading backdrop; it
    closes a little faster so it never feels stuck. */
@@ -349,7 +354,6 @@
   [role='checkbox'],
   [role='radio'],
   [role='slider'],
-  [role='tooltip'],
   [data-radix-select-trigger],
   nav a,
   nav[aria-label] a,
@@ -428,6 +432,9 @@
     bottom: 0;
     margin-block: auto;
     height: fit-content;
+    /* Its own width, not the 0-wide cell: an icon button naming itself on
+       hover (reveal-text.tsx) widens to the left. */
+    width: max-content;
     padding-left: 24px;
     background: linear-gradient(
       to right,

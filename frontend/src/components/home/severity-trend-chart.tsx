@@ -4,7 +4,7 @@ import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
 import { Skeleton } from '../ui/misc';
 import { Muted } from '../page';
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '../ui/chart';
+import { ChartContainer, ChartLegend, ChartLegendContent } from '../ui/chart';
 import { SEVERITY_CHART_CONFIG, severityColors, readToken, useChartTheme, type ChartSeverity } from './chart-colors';
 
 type TrendMonth = { month: string } & Record<ChartSeverity, number>;
@@ -48,10 +48,6 @@ export function SeverityTrendChart({ onSelect }: { onSelect?: (severity: ChartSe
           tick={{ fill: muted, fontSize: 12 }}
         />
         <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} tick={{ fill: muted, fontSize: 12 }} />
-        <ChartTooltip
-          cursor={{ stroke: grid }}
-          content={<ChartTooltipContent labelFormatter={(l) => monthLabel(String(l))} />}
-        />
         <ChartLegend content={<ChartLegendContent />} />
         {ORDER.map((s) => (
           <Area

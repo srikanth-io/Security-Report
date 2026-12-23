@@ -21,7 +21,7 @@ export function Pagination({
   const pages = pageWindow(page, pageCount);
   return (
     <nav aria-label="Pagination" className={cn('flex flex-wrap items-center gap-1.5', className)}>
-      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label={labels.previous}>
+      <Button variant="outline" size="icon-sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label={labels.previous}>
         <ChevronLeft aria-hidden="true" className="h-4 w-4" />
       </Button>
       {pages.map((p, i) =>
@@ -41,7 +41,7 @@ export function Pagination({
           </Button>
         ),
       )}
-      <Button variant="outline" size="sm" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)} aria-label={labels.next}>
+      <Button variant="outline" size="icon-sm" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)} aria-label={labels.next}>
         <ChevronRight aria-hidden="true" className="h-4 w-4" />
       </Button>
     </nav>

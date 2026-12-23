@@ -33,7 +33,6 @@ import { Badge, type Tone } from '../components/ui/badge';
 import { Skeleton } from '../components/ui/misc';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Sheet, SheetContent, SheetActions } from '../components/ui/sheet';
-import { Tooltip } from '../components/ui/tooltip';
 import { FileDrop } from '../components/file-drop';
 import { EmptyState, Field, Mono, Muted, Stack } from '../components/page';
 import { engagementTabHref } from '../components/engagement-header';
@@ -166,16 +165,14 @@ function RunPanel({ engagementId, onStarted }: { engagementId: string; onStarted
       description={t.run.description}
       action={
         <div className="flex shrink-0 items-center gap-2">
-          <Tooltip label={t.run.refreshTools}>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t.run.refreshTools}
-              onClick={() => qc.invalidateQueries({ queryKey: ['recon-tools'] })}
-            >
-              <RefreshCw aria-hidden="true" />
-            </Button>
-          </Tooltip>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.run.refreshTools}
+            onClick={() => qc.invalidateQueries({ queryKey: ['recon-tools'] })}
+          >
+            <RefreshCw aria-hidden="true" />
+          </Button>
           {/* Run lives in the card header, top right. */}
           {assets.length > 0 && (
             <Button size="icon" aria-label={t.run.start} onClick={() => setConfirm(true)} disabled={!chosen || start.isPending || (avail ? !avail[tool] : false)}>
@@ -306,7 +303,7 @@ function RunsPanel({
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                   <span className="break-all font-mono text-foreground">{run.target}</span>
                   <span aria-hidden="true">·</span>
-                  <span title={formatDateTime(run.startedAt)}>{relativeTime(run.startedAt)}</span>
+                  <span>{relativeTime(run.startedAt)}</span>
                   {secs !== null && (
                     <>
                       <span aria-hidden="true">·</span>
@@ -323,17 +320,13 @@ function RunsPanel({
                 {run.error && <span className="text-xs text-sev-critical">{codeToText(run.error)}</span>}
               </button>
               {run.status === 'running' ? (
-                <Tooltip label={t.runs.cancel}>
-                  <Button variant="ghost" size="icon" aria-label={t.runs.cancel} onClick={() => cancel.mutate(run.id)}>
-                    <Square aria-hidden="true" />
-                  </Button>
-                </Tooltip>
+                <Button variant="ghost" size="icon" aria-label={t.runs.cancel} onClick={() => cancel.mutate(run.id)}>
+                  <Square aria-hidden="true" />
+                </Button>
               ) : (
-                <Tooltip label={t.runs.remove}>
-                  <Button variant="ghost" size="icon" aria-label={t.runs.remove} onClick={() => remove.mutate(run.id)}>
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                </Tooltip>
+                <Button variant="ghost" size="icon" aria-label={t.runs.remove} onClick={() => remove.mutate(run.id)}>
+                  <Trash2 aria-hidden="true" />
+                </Button>
               )}
             </li>
             );
@@ -570,16 +563,12 @@ function ResultsPanel({
                   ))}
               </Select>
             </div>
-            <Tooltip label={t.results.copy}>
-              <Button variant="outline" size="icon" aria-label={t.results.copy} onClick={copy} disabled={shown.length === 0}>
-                <Copy aria-hidden="true" />
-              </Button>
-            </Tooltip>
-            <Tooltip label={kind === 'all' ? t.results.clearAll : t.results.clear(r.kinds[kind])}>
-              <Button variant="outline" size="icon" aria-label={kind === 'all' ? t.results.clearAll : t.results.clear(r.kinds[kind])} onClick={() => setClearOpen(true)}>
-                <Trash2 aria-hidden="true" />
-              </Button>
-            </Tooltip>
+            <Button variant="outline" size="icon" aria-label={t.results.copy} onClick={copy} disabled={shown.length === 0}>
+              <Copy aria-hidden="true" />
+            </Button>
+            <Button variant="outline" size="icon" aria-label={kind === 'all' ? t.results.clearAll : t.results.clear(r.kinds[kind])} onClick={() => setClearOpen(true)}>
+              <Trash2 aria-hidden="true" />
+            </Button>
           </div>
         )
       }
@@ -631,19 +620,17 @@ function ResultsPanel({
                         {it.tool && ` · ${r.tools[it.tool]?.label ?? r.formats[it.tool] ?? it.tool}`}
                       </td>
                       <td className="row-actions px-1 py-1">
-                        <Tooltip label={t.results.remove}>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={t.results.remove}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              remove.mutate(it.id);
-                            }}
-                          >
-                            <Trash2 aria-hidden="true" />
-                          </Button>
-                        </Tooltip>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t.results.remove}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            remove.mutate(it.id);
+                          }}
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </Button>
                       </td>
                     </tr>
                   ))}

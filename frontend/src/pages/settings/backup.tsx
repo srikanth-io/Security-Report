@@ -7,7 +7,6 @@ import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Skeleton } from '../../components/ui/misc';
-import { Tooltip } from '../../components/ui/tooltip';
 import { Field, Muted } from '../../components/page';
 import { relativeTime } from '../../components/home/format';
 import { useToast } from '../../providers/toast.provider';
@@ -145,7 +144,7 @@ export function BackupSection() {
                 />
               </div>
               {info?.pickerSupported !== false && (
-                <Button type="button" variant="outline" size="icon" aria-label={t.browse} tooltip={t.browseHint} loading={pick.isPending} onClick={() => pick.mutate()}>
+                <Button type="button" variant="outline" size="icon" aria-label={t.browse} loading={pick.isPending} onClick={() => pick.mutate()}>
                   <FolderSearch aria-hidden="true" />
                 </Button>
               )}
@@ -182,18 +181,16 @@ export function BackupSection() {
             {filesQ.data.map((f) => (
               <li key={f.path} className="flex items-center gap-3 border-b border-border py-2 last:border-0">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate font-mono" title={f.path}>
+                  <span className="truncate font-mono">
                     {f.filename}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {t.size(f.bytes)} · {relativeTime(f.createdAt)}
                   </span>
                 </div>
-                <Tooltip label={t.history.copyPath}>
                   <Button variant="ghost" size="icon" aria-label={t.history.copyPath} onClick={() => copyPath(f.path)}>
                     <Copy aria-hidden="true" />
                   </Button>
-                </Tooltip>
               </li>
             ))}
           </ul>

@@ -39,7 +39,7 @@ function auditColumns(t: typeof ui.settings.audit): ColumnDef<AuditEntry, unknow
       header: t.columns.request,
       meta: { className: 'max-w-[420px]' },
       cell: ({ row }) => (
-        <Mono className="block truncate" title={row.original.path}>
+        <Mono className="block truncate">
           {row.original.path}
         </Mono>
       ),

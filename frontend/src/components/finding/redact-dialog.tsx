@@ -11,7 +11,6 @@ import { cn, codeToText } from '../../lib/utils';
 import { useToast } from '../../providers/toast.provider';
 import type { EvidenceRow } from '../../lib/types';
 import { Button } from '../ui/button';
-import { Tooltip } from '../ui/tooltip';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 import { ConfirmDialog } from '../ui/alert-dialog';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
@@ -211,16 +210,12 @@ export function RedactDialog({
           <span className="text-[13px] text-muted-foreground" aria-live="polite">
             {t.count(regions.length)}
           </span>
-          <Tooltip label={t.undo}>
-            <Button variant="ghost" size="icon" aria-label={t.undo} disabled={!regions.length} onClick={() => setRegions((l) => l.slice(0, -1))}>
-              <Undo2 aria-hidden="true" />
-            </Button>
-          </Tooltip>
-          <Tooltip label={t.clear}>
-            <Button variant="ghost" size="icon" aria-label={t.clear} disabled={!regions.length} onClick={() => setRegions([])}>
-              <Eraser aria-hidden="true" />
-            </Button>
-          </Tooltip>
+          <Button variant="ghost" size="icon" aria-label={t.undo} disabled={!regions.length} onClick={() => setRegions((l) => l.slice(0, -1))}>
+            <Undo2 aria-hidden="true" />
+          </Button>
+          <Button variant="ghost" size="icon" aria-label={t.clear} disabled={!regions.length} onClick={() => setRegions([])}>
+            <Eraser aria-hidden="true" />
+          </Button>
         </div>
 
         <div className="flex max-h-[65vh] min-h-[240px] items-center justify-center overflow-auto rounded-xl bg-muted p-2">

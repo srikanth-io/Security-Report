@@ -10,9 +10,9 @@ import { Alert } from '../components/ui/alert';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { REVEAL_GROUP, RevealText } from '../components/ui/reveal-text';
 import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
-import { Tooltip } from '../components/ui/tooltip';
 import { ErrorState, LockedBanner } from '../components/page';
 import { SectionCard } from '../components/ui/card';
 import { PageLoader } from '../components/math-loader';
@@ -575,12 +575,13 @@ export function RoadmapTab({
                         <button
                           type="button"
                           aria-hidden="true"
+                          data-reveal=""
                           tabIndex={-1}
-                          title={t.dragAction}
                           onPointerDown={() => setArmed(cardKey)}
-                          className="-ml-1 flex h-7 w-5 cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted active:cursor-grabbing [@media(hover:none)]:hidden"
+                          className={`${REVEAL_GROUP} -ml-1 flex h-7 min-w-5 shrink-0 cursor-grab items-center justify-center rounded px-0.5 text-[13px] font-medium text-muted-foreground hover:bg-muted active:cursor-grabbing [@media(hover:none)]:hidden`}
                         >
                           <GripDots />
+                          <RevealText textClassName="pr-1">{t.dragAction}</RevealText>
                         </button>
                       )}
                       {locked ? (
@@ -609,21 +610,19 @@ export function RoadmapTab({
                               </option>
                             ))}
                           </Select>
-                          <Tooltip label={t.removeAction}>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={t.removeAction}
-                              className="text-muted-foreground hover:text-sev-critical"
-                              onClick={() =>
-                                it.actionText.trim() || it.findingIds.length > 0
-                                  ? setRemoving({ bucket: b.priority, item: i })
-                                  : removeItem(b.priority, i)
-                              }
-                            >
-                              <Trash2 aria-hidden="true" />
-                            </Button>
-                          </Tooltip>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t.removeAction}
+                            className="text-muted-foreground hover:text-sev-critical"
+                            onClick={() =>
+                              it.actionText.trim() || it.findingIds.length > 0
+                                ? setRemoving({ bucket: b.priority, item: i })
+                                : removeItem(b.priority, i)
+                            }
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -656,7 +655,6 @@ export function RoadmapTab({
                           <div
                             key={id}
                             draggable={!locked}
-                            title={locked ? undefined : t.dragFinding}
                             onDragStart={(e) => {
                               e.stopPropagation();
                               e.dataTransfer.effectAllowed = 'move';

@@ -5,7 +5,7 @@ import { ui } from '@vapt/content';
 import { cn } from '../../lib/utils';
 import { controlClass } from './input';
 import { FLOATING_ATTR, useFloating } from './floating';
-import { Tooltip } from './tooltip';
+import { Button } from './button';
 
 // App date picker. Same call shape as the old <Input type="date">: value is
 // 'YYYY-MM-DD' (or ''), onChange receives an event whose target.value is that
@@ -132,27 +132,9 @@ export function DateInput({ id, value = '', onChange, min, max, disabled, classN
             className="surface rounded-xl p-3 shadow-lg"
           >
             <div className="mb-2 flex items-center justify-between">
-              <Tooltip label={t.previousMonth}>
-                <button
-                  type="button"
-                  aria-label={t.previousMonth}
-                  onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted"
-                >
-                  <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-                </button>
-              </Tooltip>
+              <Button variant="ghost" size="icon-sm" aria-label={t.previousMonth} onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))} className="size-8"><ChevronLeft aria-hidden="true" className="h-4 w-4" /></Button>
               <div className="text-sm font-semibold">{monthLabel}</div>
-              <Tooltip label={t.nextMonth}>
-                <button
-                  type="button"
-                  aria-label={t.nextMonth}
-                  onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted"
-                >
-                  <ChevronRight aria-hidden="true" className="h-4 w-4" />
-                </button>
-              </Tooltip>
+              <Button variant="ghost" size="icon-sm" aria-label={t.nextMonth} onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))} className="size-8"><ChevronRight aria-hidden="true" className="h-4 w-4" /></Button>
             </div>
             <div className="grid grid-cols-7 gap-1 pb-1 text-center text-[11px] font-semibold uppercase text-muted-foreground">
               {weekdays.map((w) => (

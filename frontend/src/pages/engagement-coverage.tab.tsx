@@ -135,7 +135,7 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
       key: 'owaspRef',
       label: t.owasp,
       width: 'w-28',
-      renderCell: (r) => (r.owaspRef ? <Mono title={r.owaspRef}>{owaspShort(r.owaspRef)}</Mono> : null),
+      renderCell: (r) => (r.owaspRef ? <Mono>{owaspShort(r.owaspRef)}</Mono> : null),
       renderEditor: (v, onChange) => (
         <Input mono value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={t.owaspPlaceholder} />
       ),
@@ -166,13 +166,12 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
         return roundId ? (
           <Link
             to={`/engagements/${engagementId}/rounds/${roundId}/findings/${f.id}`}
-            title={f.shortTitle ?? f.title}
             className="font-mono text-[13px] font-medium"
           >
             {f.code}
           </Link>
         ) : (
-          <Mono title={f.shortTitle ?? f.title}>{f.code}</Mono>
+          <Mono>{f.code}</Mono>
         );
       },
       renderEditor: (v, onChange) => (

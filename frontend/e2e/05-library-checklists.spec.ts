@@ -27,16 +27,21 @@ test.describe.serial('Library templates', () => {
   });
 });
 
-test.describe('Checklists', () => {
-  test('built-in checklists are listed and can be viewed', async ({ page }) => {
+// There are no built-in checklists: every checklist is the company's own.
+test.describe.serial('Checklists', () => {
+  const name = `E2E checklist ${uid()}`;
+  test('a checklist made by the company is listed and opens for editing', async ({ page }) => {
+    const res = await page.request.post('/api/checklists/createChecklist', {
+      data: { name, framework: 'OWASP Top 10:2025', items: [{ code: 'C-01', title: 'Access control on object IDs' }] },
+    });
+    expect(res.ok()).toBeTruthy();
     await page.goto('/checklists');
-    for (const c of ['OWASP API Security Top 10:2023', 'OWASP Top 10:2025 — Web application', 'Reconnaissance & enumeration (PTES)']) {
-      await expect(page.getByRole('button', { name: c, exact: true })).toBeVisible();
-    }
-    await page.getByRole('button', { name: 'View' }).first().click();
-    await expect(page.getByRole('dialog').or(page.getByRole('heading', { level: 1 })).first()).toBeVisible();
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('#cl-name')).toHaveValue(name);
   });
-  test('duplicate a built-in checklist', async ({ page }) => {
+  test('duplicate a checklist', async ({ page }) => {
     await page.goto('/checklists');
     const before = await page.getByRole('button', { name: 'Duplicate' }).count();
     await page.getByRole('button', { name: 'Duplicate' }).first().click();

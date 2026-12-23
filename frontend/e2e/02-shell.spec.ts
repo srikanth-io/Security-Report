@@ -111,3 +111,13 @@ test.describe('Responsive layout', () => {
     }
   });
 });
+
+test('the header fits at every width', async ({ page }) => {
+  await page.goto('/clients');
+  await settle(page);
+  for (const width of [360, 640, 700, 768, 800, 900, 1023, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    const profile = page.getByRole('button', { name: 'Open profile menu' });
+    await expect.poll(async () => { const b = (await profile.boundingBox())!; return b.x + b.width; }, { message: `profile button at ${width}px` }).toBeLessThanOrEqual(width);
+  }
+});
