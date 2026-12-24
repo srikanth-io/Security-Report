@@ -34,7 +34,8 @@ const PasswordLoginSchema = z.object({
   recoveryCode: z.string().optional(),
 });
 const FirstRunSchema = z.object({
-  username: z.string().min(3).max(64),
+  // Lowercase letters, dots and hyphens only (user decision 2026-12-23).
+  username: z.string().min(3).max(64).regex(/^[a-z.-]+$/),
   password: PasswordSchema,
   fullName: z.string().max(200).optional(),
   email: z.string().email().max(254).optional(),
