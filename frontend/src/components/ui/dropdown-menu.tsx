@@ -2,6 +2,7 @@ import * as React from 'react';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { Check } from '../icons';
 import { cn } from '../../lib/utils';
+import { useOpenBelow } from './open-below';
 
 // Dropdown menu: a card-surface list opened from a trigger. Items are plain
 // rows; destructive actions use the `destructive` prop.
@@ -12,14 +13,15 @@ export const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 6, align = 'end', side = 'bottom', avoidCollisions = false, ...props }, ref) => (
+>(({ className, sideOffset = 6, align = 'end', side = 'bottom', ...props }, ref) => {
+  // Opens below the trigger: scrolls it up first when the layer would not fit under it.
+  const below = useOpenBelow(ref);
+  return (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
-      ref={ref}
+      ref={below}
       sideOffset={sideOffset}
       side={side}
-      // Always below the trigger, never flipped above (user decision 2026-12-23).
-      avoidCollisions={avoidCollisions}
       align={align}
       collisionPadding={12}
       data-motion="pop"
@@ -27,7 +29,8 @@ export const DropdownMenuContent = React.forwardRef<
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
-));
+  );
+});
 DropdownMenuContent.displayName = 'DropdownMenuContent';
 
 export const DropdownMenuItem = React.forwardRef<

@@ -128,7 +128,7 @@ export function DateInput({ id, value = '', onChange, min, max, disabled, classN
             {...{ [FLOATING_ATTR]: '' }}
             role="dialog"
             aria-label={aria['aria-label']}
-            style={style}
+            style={{ ...style, width: style.minWidth }}
             className="surface rounded-xl p-3 shadow-lg"
           >
             <div className="mb-2 flex items-center justify-between">

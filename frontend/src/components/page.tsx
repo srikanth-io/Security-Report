@@ -323,18 +323,33 @@ export function Pager({
   );
 }
 
-/** Wordmark: the Security.Report logo (public/security-report-logo.svg). */
-export function Wordmark({ size = 18 }: { size?: number }) {
-  return (
+/**
+ * Wordmark: the animated Security.Report logo. Its ink follows the app theme,
+ * not the system one (an <img> SVG only sees prefers-color-scheme, so the logo
+ * went dark on a dark page when Windows was light, and the reverse): there are
+ * two files, dark ink (public/security-report-logo.svg) and light ink
+ * (security-report-logo-light.svg). `tone="light"` is for the always-dark
+ * sign-in panels.
+ */
+export function Wordmark({ size = 18, tone = 'auto' }: { size?: number; tone?: 'auto' | 'light' }) {
+  const img = (src: string, className: string, hidden: boolean) => (
     <img
-      src="/security-report-logo.svg"
-      alt={ui.common.brand.first + ui.common.brand.second}
+      src={src}
+      alt={hidden ? '' : ui.common.brand.first + ui.common.brand.second}
+      aria-hidden={hidden || undefined}
       width={Math.round(size * 7.36 * 1.6)}
       height={Math.round(size * 1.6)}
-      className="block h-auto select-none"
+      className={cn('h-auto select-none', className)}
       style={{ height: size * 1.6, width: 'auto' }}
       draggable={false}
     />
+  );
+  if (tone === 'light') return img('/security-report-logo-light.svg', 'block', false);
+  return (
+    <>
+      {img('/security-report-logo.svg', 'block dark:hidden', false)}
+      {img('/security-report-logo-light.svg', 'hidden dark:block', true)}
+    </>
   );
 }
 

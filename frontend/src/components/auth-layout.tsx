@@ -105,13 +105,9 @@ function Chip() {
   );
 }
 
-/** Logo for dark panels: the mark is black in the file, so it is inverted. */
+/** Logo for the dark brand panels: always the light-ink file. */
 function DarkLogo({ size = 16 }: { size?: number }) {
-  return (
-    <div className="[&_img]:invert">
-      <Wordmark size={size} />
-    </div>
-  );
+  return <Wordmark size={size} tone="light" />;
 }
 
 function SplitShell({

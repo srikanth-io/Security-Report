@@ -11,7 +11,8 @@ type Place = { top: number; y: number; height: number };
 const stayed = (a: Place, b: Place, what: string) =>
   expect(Math.abs(a.top - b.top), `${what}: ${JSON.stringify(a)} to ${JSON.stringify(b)}`).toBeLessThanOrEqual(1); // sub-pixel rounding
 
-// Opening a dropdown, menu or calendar, and picking an option, never moves the page.
+// Opening a dropdown, menu or calendar opens it below its field; the page only
+// moves when it must, to make that room, and closing it never moves the page.
 for (const [device, viewport] of [['desktop', { width: 1440, height: 700 }], ['phone', { width: 390, height: 700 }]] as const) {
   test.describe(`Dropdowns on ${device}`, () => {
     test.use({ viewport });
@@ -37,17 +38,30 @@ for (const [device, viewport] of [['desktop', { width: 1440, height: 700 }], ['p
           const trigger = triggers.nth(i);
           await trigger.evaluate((el) => el.scrollIntoView({ block: 'center' }));
           await page.waitForTimeout(150);
+          // Hover first: an icon trigger opens its name inline and may move its
+          // neighbours (by design); what is measured is the opening of the layer.
+          const hb = (await trigger.boundingBox())!;
+          await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+          await page.waitForTimeout(450);
           // Where the button is on screen, and the scroll position for the message.
           const at = () => trigger.evaluate((el) => ({ top: el.getBoundingClientRect().top, y: window.scrollY, height: document.documentElement.scrollHeight }));
           const before = await at();
           await press(page, trigger);
           const layer = page.locator('[data-floating-list], [role="menu"]').first();
           await expect(layer).toBeVisible();
-          stayed(before, await at(), `${path} #${i} opened`);
+          await page.waitForTimeout(250); // the opening motion
+          const open = await at();
+          // Every layer opens below its trigger (user decision 2026-12-23). The page
+          // moves only to make room for that: never when the layer already fits.
+          const tb = (await trigger.boundingBox())!;
+          const lb = (await layer.boundingBox())!;
+          expect(lb.y, `${path} #${i} below`).toBeGreaterThanOrEqual(tb.y + tb.height - 1);
+          if (open.y !== before.y) expect(700 - (before.top + tb.height), `${path} #${i} scrolled without need`).toBeLessThan(lb.height + 18);
+          else stayed(before, open, `${path} #${i} opened`);
           opened += 1;
           await page.keyboard.press('Escape');
           await expect(layer).toBeHidden();
-          stayed(before, await at(), `${path} #${i} closed`);
+          stayed(open, await at(), `${path} #${i} closed`);
         }
       }
       expect(opened).toBeGreaterThan(10);

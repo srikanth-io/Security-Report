@@ -160,6 +160,7 @@ export const common = {
       usernameRequired: 'Enter a username.',
       identifierRequired: 'Enter your username or email.',
       usernameShort: 'Username must be at least 3 characters.',
+      usernameChars: 'Use lowercase letters, dots (.) and hyphens (-) only.',
       emailRequired: 'Enter your email address.',
       emailInvalid: 'Enter a valid email address, such as name@example.com.',
       passwordRequired: 'Enter your password.',
@@ -249,6 +250,7 @@ export const common = {
       companyPlaceholder: 'Your company name',
       username: 'Username',
       usernamePlaceholder: 'Choose a username',
+      usernameHint: 'Lowercase letters, dots (.) and hyphens (-) only.',
       password: 'Password',
       passwordPlaceholder: 'Create a password',
       rules: {

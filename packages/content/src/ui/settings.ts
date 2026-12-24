@@ -161,6 +161,8 @@ export const settings = {
       jobTitlePlaceholder: 'Security Analyst',
       organisation: 'Organisation',
       phone: 'Phone (optional)',
+      phoneCountry: 'Country code',
+      phonePlaceholder: (dial: string) => (dial === '91' ? '98765 43210' : 'Phone number'),
       timeZone: 'Time zone',
       timeZoneNone: 'Not set',
       timeZonePlaceholder: 'Africa/Nairobi',

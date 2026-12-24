@@ -7,6 +7,11 @@ import { ui } from '@vapt/content';
 const v = ui.common.auth.validation;
 
 export const USERNAME_MIN = 3;
+/** A username is lowercase letters, dots and hyphens only (user decision 2026-12-23). */
+export const USERNAME_RE = /^[a-z.-]+$/;
+
+/** What may be typed in a username field: capitals become lowercase, anything else is dropped. */
+export const cleanUsername = (raw: string): string => raw.toLowerCase().replace(/[^a-z.-]/g, '');
 export const PASSWORD_MIN = 12;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -22,6 +27,7 @@ export function usernameError(raw: string): string | undefined {
   const value = trim(raw);
   if (!value) return v.usernameRequired;
   if (value.length < USERNAME_MIN) return v.usernameShort;
+  if (!USERNAME_RE.test(value)) return v.usernameChars;
   return undefined;
 }
 

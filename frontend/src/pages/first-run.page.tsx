@@ -19,6 +19,7 @@ import {
   newPasswordValid,
   trim,
   usernameError,
+  cleanUsername,
 } from '../lib/auth-form';
 import { Checkbox } from '../components/ui/checkbox';
 
@@ -64,8 +65,11 @@ export function SignUpForm({ submit, children }: { submit: (input: SignUpInput) 
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const set = (key: FieldKey) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setValues((prev) => ({ ...prev, [key]: e.target.value }));
+  const set = (key: FieldKey) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    // The username field only takes lowercase letters, dots and hyphens.
+    const value = key === 'username' ? cleanUsername(e.target.value) : e.target.value;
+    setValues((prev) => ({ ...prev, [key]: value }));
+  };
 
   // Trim a text field when it loses focus; passwords are left alone.
   const blur = (key: FieldKey) => () => {
@@ -122,7 +126,7 @@ export function SignUpForm({ submit, children }: { submit: (input: SignUpInput) 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3.5" noValidate>
       {children}
-      <Field label={t.username} htmlFor="su-username" error={usernameMsg}>
+      <Field label={t.username} htmlFor="su-username" error={usernameMsg} hint={t.usernameHint}>
         <Input
           id="su-username"
           autoComplete="username"

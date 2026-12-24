@@ -10,15 +10,54 @@ import { FLOATING_ATTR, useFloating } from './floating';
 // chosen value. The list is drawn in the app's card style instead of the
 // platform listbox, so it matches light and dark themes.
 
-type Opt = { value: string; label: React.ReactNode; disabled?: boolean };
+type Opt = { value: string; label: React.ReactNode; text: string; disabled?: boolean };
 
 export type SelectProps = Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'onChange' | 'value' | 'defaultValue'> & {
   value?: string | number;
   defaultValue?: string | number;
   placeholder?: string;
+  /** What the closed field shows for the chosen value; the option's label when left out. */
+  display?: (value: string) => React.ReactNode;
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   onBlur?: (e: React.FocusEvent<HTMLButtonElement>) => void;
 };
+
+/** The plain text of an option label, for type-to-select. */
+function labelText(node: React.ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(labelText).join('');
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) return labelText(node.props.children);
+  return '';
+}
+
+/**
+ * Type-to-select: the option the typed text points at. Best is a label that
+ * starts with it, then a word in the label that does ("kol" → "Asia/Kolkata",
+ * "91" → "+91 India"), then a label that contains it anywhere.
+ */
+function findTyped(options: Opt[], typed: string, from: number): number {
+  const q = typed.toLowerCase();
+  if (!q) return -1;
+  const n = options.length;
+  // A repeated single letter steps through the options that start with it.
+  const repeat = q.length > 1 && [...q].every((c) => c === q[0]);
+  const needle = repeat ? q[0] : q;
+  const start = repeat ? from + 1 : from;
+  const tiers: Array<(t: string) => boolean> = [
+    (t) => t.startsWith(needle),
+    (t) => t.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(needle)),
+    (t) => t.includes(needle),
+  ];
+  for (const test of tiers) {
+    for (let k = 0; k < n; k++) {
+      const i = (Math.max(0, start) + k) % n;
+      const o = options[i];
+      if (!o.disabled && test(o.text)) return i;
+    }
+  }
+  return -1;
+}
 
 function readOptions(children: React.ReactNode, out: Opt[] = []): Opt[] {
   React.Children.forEach(children, (child) => {
@@ -30,7 +69,7 @@ function readOptions(children: React.ReactNode, out: Opt[] = []): Opt[] {
     if (child.type === 'option') {
       const p = child.props;
       const value = p.value ?? (typeof p.children === 'string' ? p.children : '');
-      out.push({ value: String(value), label: p.children, disabled: p.disabled });
+      out.push({ value: String(value), label: p.children, text: labelText(p.children).toLowerCase(), disabled: p.disabled });
     }
   });
   return out;
@@ -38,7 +77,7 @@ function readOptions(children: React.ReactNode, out: Opt[] = []): Opt[] {
 
 export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
   (
-    { className, children, value, defaultValue, onChange, name, disabled, id, placeholder, onBlur, ...props },
+    { className, children, value, defaultValue, onChange, name, disabled, id, placeholder, onBlur, display, ...props },
     ref,
   ) => {
     const options = React.useMemo(() => readOptions(children), [children]);
@@ -112,6 +151,22 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
         list.scrollTop = item.offsetTop + item.offsetHeight + pad - list.clientHeight;
     }, [open, active, visibility, maxHeight]);
 
+    // Letters typed in quick succession build one search; a pause starts a new one.
+    const typed = React.useRef({ text: '', at: 0 });
+    const typeAhead = (key: string) => {
+      const now = Date.now();
+      const t = typed.current;
+      t.text = now - t.at > 900 ? key : t.text + key;
+      t.at = now;
+      const from = open ? active : selectedIndex;
+      // A longer search starts at the current option, so it can stay on it.
+      const i = findTyped(options, t.text, t.text.length > 1 ? Math.max(0, from) : from + 1);
+      if (i < 0) return;
+      if (open) setActive(i);
+      else pick(i);
+    };
+    const isTyping = () => Date.now() - typed.current.at <= 900 && typed.current.text.length > 0;
+
     const step = (dir: 1 | -1) => {
       if (options.length === 0) return;
       let i = active;
@@ -123,6 +178,12 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     };
 
     const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+      // A printable key (a space too, while a search is going on) searches the options.
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key !== ' ' || isTyping())) {
+        e.preventDefault();
+        typeAhead(e.key);
+        return;
+      }
       if (!open) {
         if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
           e.preventDefault();
@@ -168,7 +229,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           className={cn(controlClass, 'flex h-10 items-center justify-between gap-2 text-left', 'cursor-pointer', className)}
         >
           <span className={cn('truncate', !selected && 'text-muted-foreground')}>
-            {selected ? selected.label : (placeholder ?? '')}
+            {selected ? (display ? display(selected.value) : selected.label) : (placeholder ?? '')}
           </span>
           <ChevronDown
             aria-hidden="true"

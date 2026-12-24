@@ -1,9 +1,10 @@
 import * as React from 'react';
+import { makeRoomBelow } from './open-below';
 
 // Positions a floating list (dropdown, calendar) under its anchor with
 // position: fixed, so it is never clipped by a scrolling dialog or card. It
 // always opens below the field, never above (user decision 2026-12-23): when
-// there is too little room below, the field is first scrolled up into view.
+// there is too little room below, the field is first scrolled up just enough.
 // Used with a portal.
 
 export const FLOATING_ATTR = 'data-floating-list';
@@ -19,10 +20,7 @@ export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: b
     if (!open) return;
     // Room the list needs below the field before the field is scrolled up.
     const want = height + 12;
-    const el0 = anchor.current;
-    if (el0 && window.innerHeight - el0.getBoundingClientRect().bottom < want) {
-      el0.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-    }
+    if (anchor.current) makeRoomBelow(anchor.current, want);
     const place = () => {
       const el = anchor.current;
       if (!el) return;
@@ -33,7 +31,10 @@ export function useFloating(anchor: React.RefObject<HTMLElement | null>, open: b
       setStyle({
         position: 'fixed',
         left: r.left,
-        width: r.width,
+        // At least as wide as the field; wider when an option needs it (a narrow
+        // country-code field), up to the screen edge.
+        minWidth: r.width,
+        maxWidth: Math.max(r.width, Math.min(420, window.innerWidth - r.left - 12)),
         zIndex: 80,
         // An open modal dialog turns the pointer off for the rest of the page, this list included.
         pointerEvents: 'auto',

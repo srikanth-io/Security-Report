@@ -19,6 +19,8 @@ import { AVATAR_ALLOWED_MIME, AVATAR_MAX_BYTES } from '@vapt/shared';
 import { useSession } from '../../providers/session.provider';
 import { useToast } from '../../providers/toast.provider';
 import { errorText } from './util';
+import { countries, dialCode, joinPhone, splitPhone, DEFAULT_COUNTRY } from '../../lib/phone';
+import { currentZoneName, timeZoneOptions } from '../../lib/time-zones';
 
 // Account (L06f): the profile. Sign-in methods and sessions live in Settings → Security.
 const t = ui.settings.account;
@@ -49,16 +51,6 @@ type Profile = {
 
 type Editable = Omit<Profile, 'id' | 'username' | 'hasAvatar'>;
 
-/** IANA zones the browser knows; empty on engines without the API. */
-function supportedTimeZones(): string[] {
-  const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
-  try {
-    return intl.supportedValuesOf?.('timeZone') ?? [];
-  } catch {
-    return [];
-  }
-}
-
 function ProfileCard() {
   const p = t.profile;
   const qc = useQueryClient();
@@ -69,6 +61,8 @@ function ProfileCard() {
   // prior session's cache; bumps on each avatar upload below.
   const [avatarVersion, setAvatarVersion] = useState(() => Date.now());
   const [removeOpen, setRemoveOpen] = useState(false);
+  // Phone is stored as one string ("+91 98765 43210"); edited as country + number.
+  const [phone, setPhone] = useState({ region: DEFAULT_COUNTRY, number: '' });
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const q = useQuery({
@@ -80,7 +74,8 @@ function ProfileCard() {
     if (!q.data) return;
     // Only hydrate editable fields; the server owns the rest.
     const { id: _id, username: _username, hasAvatar: _hasAvatar, ...editable } = q.data;
-    setDraft(editable);
+    setDraft({ ...editable, timeZone: editable.timeZone ? currentZoneName(editable.timeZone) : editable.timeZone });
+    setPhone(splitPhone(editable.phone));
   }, [q.data]);
 
   const save = useMutation({
@@ -91,7 +86,7 @@ function ProfileCard() {
         email: draft.email,
         jobTitle: draft.jobTitle,
         organisation: draft.organisation,
-        phone: draft.phone,
+        phone: joinPhone(phone.region, phone.number) || null,
         timeZone: draft.timeZone,
         reportSignature: draft.reportSignature,
       }),
@@ -156,11 +151,7 @@ function ProfileCard() {
     },
   });
 
-  const zones = useMemo(() => {
-    const list = supportedTimeZones();
-    const current = draft.timeZone;
-    return current && list.length > 0 && !list.includes(current) ? [current, ...list] : list;
-  }, [draft.timeZone]);
+  const zones = useMemo(() => timeZoneOptions(draft.timeZone), [draft.timeZone]);
 
   function set<K extends keyof Editable>(key: K, v: Editable[K]) {
     setDraft((prev) => ({ ...prev, [key]: v }));
@@ -194,208 +185,228 @@ function ProfileCard() {
 
   return (
     <>
-    <SectionCard
-      title={p.title}
-      description={p.description}
-      action={
-        <Button size="icon-sm" aria-label={p.save} loading={save.isPending} onClick={() => save.mutate()}>
-          <Check aria-hidden="true" />
-        </Button>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-4">
-          {/* The photo is the control: with no photo, hovering shows an upload
+      <SectionCard
+        title={p.title}
+        description={p.description}
+        action={
+          <Button size="icon-sm" aria-label={p.save} loading={save.isPending} onClick={() => save.mutate()}>
+            <Check aria-hidden="true" />
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            {/* The photo is the control: with no photo, hovering shows an upload
               icon and a click picks a file; with one, a click opens it large
               with upload and delete (user decision 2026-12-22). */}
-          <button
-            type="button"
-            aria-label={profile.hasAvatar ? p.view : p.upload}
-            disabled={uploadAvatar.isPending}
-            onClick={() => (profile.hasAvatar ? setViewOpen(true) : fileRef.current?.click())}
-            data-reveal=""
-            className="group/photo group/rv flex shrink-0 cursor-pointer items-center rounded-2xl border-0 bg-transparent p-0 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/40"
-          >
-            <span className="relative size-[72px] shrink-0 overflow-hidden rounded-2xl">
-            <Avatar className="size-full rounded-2xl bg-muted text-muted-foreground">
-              {profile.hasAvatar && (
-                <AvatarImage src={`/api/profile/getAvatar?v=${avatarVersion}`} alt={p.photoAlt} />
-              )}
-              <AvatarFallback className="bg-muted">
-                <UserRound aria-hidden="true" className="h-7 w-7" />
-              </AvatarFallback>
-            </Avatar>
-            <span
-              aria-hidden="true"
-              className={
-                "absolute inset-0 grid place-items-center rounded-2xl bg-foreground/45 text-background opacity-0 backdrop-blur-[1px] transition-opacity duration-200 group-hover/photo:opacity-100 group-focus-visible/photo:opacity-100" +
-                (uploadAvatar.isPending ? " opacity-100" : "")
-              }
+            <button
+              type="button"
+              aria-label={profile.hasAvatar ? p.view : p.upload}
+              disabled={uploadAvatar.isPending}
+              onClick={() => (profile.hasAvatar ? setViewOpen(true) : fileRef.current?.click())}
+              data-reveal=""
+              className="group/photo group/rv flex shrink-0 cursor-pointer items-center rounded-2xl border-0 bg-transparent p-0 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/40"
             >
-              {profile.hasAvatar ? <Eye className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
-            </span>
-            </span>
-            <RevealText textClassName="pl-3">{profile.hasAvatar ? p.view : p.upload}</RevealText>
-          </button>
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <div className="text-sm font-medium">{p.photo}</div>
-            <span className="text-xs text-muted-foreground">{p.photoHint}</span>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".png,.jpg,.jpeg,.gif,image/png,image/jpeg,image/gif"
-              className="hidden"
-              aria-label={p.upload}
-              tabIndex={-1}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) pickPhoto(f);
-                e.target.value = '';
-              }}
-            />
+              <span className="relative size-[72px] shrink-0 overflow-hidden rounded-2xl">
+                <Avatar className="size-full rounded-2xl bg-muted text-muted-foreground">
+                  {profile.hasAvatar && (
+                    <AvatarImage src={`/api/profile/getAvatar?v=${avatarVersion}`} alt={p.photoAlt} />
+                  )}
+                  <AvatarFallback className="bg-muted">
+                    <UserRound aria-hidden="true" className="h-7 w-7" />
+                  </AvatarFallback>
+                </Avatar>
+                <span
+                  aria-hidden="true"
+                  className={
+                    "absolute inset-0 grid place-items-center rounded-2xl bg-foreground/45 text-background opacity-0 backdrop-blur-[1px] transition-opacity duration-200 group-hover/photo:opacity-100 group-focus-visible/photo:opacity-100" +
+                    (uploadAvatar.isPending ? " opacity-100" : "")
+                  }
+                >
+                  {profile.hasAvatar ? <Eye className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
+                </span>
+              </span>
+              <RevealText textClassName="pl-3">{profile.hasAvatar ? p.view : p.upload}</RevealText>
+            </button>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <div className="text-sm font-medium">{p.photo}</div>
+              <span className="text-xs text-muted-foreground">{p.photoHint}</span>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".png,.jpg,.jpeg,.gif,image/png,image/jpeg,image/gif"
+                className="hidden"
+                aria-label={p.upload}
+                tabIndex={-1}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) pickPhoto(f);
+                  e.target.value = '';
+                }}
+              />
+            </div>
           </div>
+
+          <FieldGrid>
+            <Field label={p.fullName} htmlFor="profile-full-name">
+              <Input
+                id="profile-full-name"
+                value={draft.fullName ?? ''}
+                placeholder={p.fullNamePlaceholder}
+                onChange={(e) => set('fullName', e.target.value)}
+              />
+            </Field>
+            <Field label={p.displayName} htmlFor="profile-display-name">
+              <Input
+                id="profile-display-name"
+                value={draft.displayName ?? ''}
+                placeholder={p.displayNamePlaceholder}
+                onChange={(e) => set('displayName', e.target.value)}
+              />
+            </Field>
+          </FieldGrid>
+
+          <FieldGrid>
+            <Field label={p.username} htmlFor="profile-username">
+              <Input id="profile-username" value={profile.username} disabled readOnly />
+            </Field>
+            <Field label={p.email} htmlFor="profile-email" >
+              <Input
+                id="profile-email"
+                type="email"
+                value={draft.email ?? ''}
+                placeholder={p.emailPlaceholder}
+                onChange={(e) => set('email', e.target.value)}
+              />
+            </Field>
+          </FieldGrid>
+
+          <FieldGrid>
+            <Field label={p.jobTitle} htmlFor="profile-job-title">
+              <Input
+                id="profile-job-title"
+                value={draft.jobTitle ?? ''}
+                placeholder={p.jobTitlePlaceholder}
+                onChange={(e) => set('jobTitle', e.target.value)}
+              />
+            </Field>
+            <Field label={p.organisation} htmlFor="profile-organisation">
+              <Input
+                id="profile-organisation"
+                value={draft.organisation ?? ''}
+                onChange={(e) => set('organisation', e.target.value)}
+              />
+            </Field>
+          </FieldGrid>
+
+          <FieldGrid>
+            <Field label={p.phone} htmlFor="profile-phone">
+              <div className="flex gap-2">
+                <Select
+                  aria-label={p.phoneCountry}
+                  className="w-[112px] shrink-0"
+                  // The field shows the country code and dial code (IN +91); the list names each country.
+                  display={(region) => `${region} +${dialCode(region)}`}
+                  value={phone.region}
+                  onChange={(e) => setPhone((v) => ({ ...v, region: e.target.value }))}
+                >
+                  {countries().map((c) => (
+                    <option key={c.region} value={c.region}>
+                      {`+${c.dial} ${c.name} (${c.region})`}
+                    </option>
+                  ))}
+                </Select>
+                <Input
+                  id="profile-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  className="min-w-0 flex-1"
+                  placeholder={p.phonePlaceholder(dialCode(phone.region))}
+                  value={phone.number}
+                  onChange={(e) => setPhone((v) => ({ ...v, number: e.target.value.replace(/[^\d\s()-]/g, '') }))}
+                />
+              </div>
+            </Field>
+            <Field label={p.timeZone} htmlFor="profile-time-zone">
+              {zones.length > 0 ? (
+                <Select
+                  id="profile-time-zone"
+                  value={draft.timeZone ?? ''}
+                  onChange={(e) => set('timeZone', e.target.value)}
+                >
+                  <option value="">{p.timeZoneNone}</option>
+                  {zones.map((z) => (
+                    <option key={z.value} value={z.value}>
+                      {z.label}
+                    </option>
+                  ))}
+                </Select>
+              ) : (
+                <Input
+                  id="profile-time-zone"
+                  value={draft.timeZone ?? ''}
+                  placeholder={p.timeZonePlaceholder}
+                  onChange={(e) => set('timeZone', e.target.value)}
+                />
+              )}
+            </Field>
+          </FieldGrid>
+
+          <Field label={p.signature} htmlFor="profile-signature" hint={p.signatureHint}>
+            <Textarea
+              id="profile-signature"
+              rows={2}
+              value={draft.reportSignature ?? ''}
+              onChange={(e) => set('reportSignature', e.target.value)}
+            />
+          </Field>
         </div>
 
-        <FieldGrid>
-          <Field label={p.fullName} htmlFor="profile-full-name">
-            <Input
-              id="profile-full-name"
-              value={draft.fullName ?? ''}
-              placeholder={p.fullNamePlaceholder}
-              onChange={(e) => set('fullName', e.target.value)}
+        <Dialog open={viewOpen && profile.hasAvatar} onOpenChange={setViewOpen}>
+          <DialogContent className="max-w-[440px]">
+            <DialogHeader>
+              <DialogTitle>{p.photo}</DialogTitle>
+              <DialogDescription>{p.photoHint}</DialogDescription>
+            </DialogHeader>
+            <img
+              src={`/api/profile/getAvatar?v=${avatarVersion}`}
+              alt={p.photoAlt}
+              className="aspect-square w-full rounded-2xl bg-muted object-cover"
             />
-          </Field>
-          <Field label={p.displayName} htmlFor="profile-display-name">
-            <Input
-              id="profile-display-name"
-              value={draft.displayName ?? ''}
-              placeholder={p.displayNamePlaceholder}
-              onChange={(e) => set('displayName', e.target.value)}
-            />
-          </Field>
-        </FieldGrid>
-
-        <FieldGrid>
-          <Field label={p.username} htmlFor="profile-username" hint={p.usernameHint}>
-            <Input id="profile-username" value={profile.username} disabled readOnly />
-          </Field>
-          <Field label={p.email} htmlFor="profile-email" hint={p.emailHint}>
-            <Input
-              id="profile-email"
-              type="email"
-              value={draft.email ?? ''}
-              placeholder={p.emailPlaceholder}
-              onChange={(e) => set('email', e.target.value)}
-            />
-          </Field>
-        </FieldGrid>
-
-        <FieldGrid>
-          <Field label={p.jobTitle} htmlFor="profile-job-title">
-            <Input
-              id="profile-job-title"
-              value={draft.jobTitle ?? ''}
-              placeholder={p.jobTitlePlaceholder}
-              onChange={(e) => set('jobTitle', e.target.value)}
-            />
-          </Field>
-          <Field label={p.organisation} htmlFor="profile-organisation">
-            <Input
-              id="profile-organisation"
-              value={draft.organisation ?? ''}
-              onChange={(e) => set('organisation', e.target.value)}
-            />
-          </Field>
-        </FieldGrid>
-
-        <FieldGrid>
-          <Field label={p.phone} htmlFor="profile-phone">
-            <Input
-              id="profile-phone"
-              type="tel"
-              value={draft.phone ?? ''}
-              onChange={(e) => set('phone', e.target.value)}
-            />
-          </Field>
-          <Field label={p.timeZone} htmlFor="profile-time-zone">
-            {zones.length > 0 ? (
-              <Select
-                id="profile-time-zone"
-                value={draft.timeZone ?? ''}
-                onChange={(e) => set('timeZone', e.target.value)}
+            <DialogFooter>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={p.upload}
+                loading={uploadAvatar.isPending}
+                onClick={() => fileRef.current?.click()}
               >
-                <option value="">{p.timeZoneNone}</option>
-                {zones.map((z) => (
-                  <option key={z} value={z}>
-                    {z}
-                  </option>
-                ))}
-              </Select>
-            ) : (
-              <Input
-                id="profile-time-zone"
-                value={draft.timeZone ?? ''}
-                placeholder={p.timeZonePlaceholder}
-                onChange={(e) => set('timeZone', e.target.value)}
-              />
-            )}
-          </Field>
-        </FieldGrid>
-
-        <Field label={p.signature} htmlFor="profile-signature" hint={p.signatureHint}>
-          <Textarea
-            id="profile-signature"
-            rows={2}
-            value={draft.reportSignature ?? ''}
-            onChange={(e) => set('reportSignature', e.target.value)}
-          />
-        </Field>
-      </div>
-
-      <Dialog open={viewOpen && profile.hasAvatar} onOpenChange={setViewOpen}>
-        <DialogContent className="max-w-[440px]">
-          <DialogHeader>
-            <DialogTitle>{p.photo}</DialogTitle>
-            <DialogDescription>{p.photoHint}</DialogDescription>
-          </DialogHeader>
-          <img
-            src={`/api/profile/getAvatar?v=${avatarVersion}`}
-            alt={p.photoAlt}
-            className="aspect-square w-full rounded-2xl bg-muted object-cover"
-          />
-          <DialogFooter>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={p.upload}
-              loading={uploadAvatar.isPending}
-              onClick={() => fileRef.current?.click()}
-            >
-              <Upload aria-hidden="true" />
-            </Button>
-            <Button variant="destructive" size="icon" aria-label={p.remove} onClick={() => setRemoveOpen(true)}>
-              <Trash2 aria-hidden="true" />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <AvatarCropDialog
-        file={cropFile}
-        saving={uploadAvatar.isPending}
-        onCancel={() => setCropFile(null)}
-        onCropped={(blob, name) => uploadAvatar.mutate({ blob, name })}
-      />
-      <ConfirmDialog
-        open={removeOpen}
-        onOpenChange={setRemoveOpen}
-        title={p.removeConfirmTitle}
-        description={p.removeConfirmBody}
-        confirmLabel={p.removeConfirm}
-        cancelLabel={ui.common.actions.cancel}
-        loading={removeAvatar.isPending}
-        onConfirm={() => removeAvatar.mutate()}
-      />
-    </SectionCard>
+                <Upload aria-hidden="true" />
+              </Button>
+              <Button variant="destructive" size="icon" aria-label={p.remove} onClick={() => setRemoveOpen(true)}>
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <AvatarCropDialog
+          file={cropFile}
+          saving={uploadAvatar.isPending}
+          onCancel={() => setCropFile(null)}
+          onCropped={(blob, name) => uploadAvatar.mutate({ blob, name })}
+        />
+        <ConfirmDialog
+          open={removeOpen}
+          onOpenChange={setRemoveOpen}
+          title={p.removeConfirmTitle}
+          description={p.removeConfirmBody}
+          confirmLabel={p.removeConfirm}
+          cancelLabel={ui.common.actions.cancel}
+          loading={removeAvatar.isPending}
+          onConfirm={() => removeAvatar.mutate()}
+        />
+      </SectionCard >
     </>
   );
 }
