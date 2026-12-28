@@ -20,10 +20,10 @@ export function severityLabel(severity: string): string {
 
 export const statusTone: Record<string, Tone> = {
   Potential: 'med',
-  Confirmed: 'crit',
+  Confirmed: 'high',
   'Not Confirmed': 'neutral',
   'Retest Required': 'low',
-  'Retest Failed': 'high',
+  'Retest Failed': 'crit',
   Closed: 'ok',
   'False Positive': 'neutral',
   Informational: 'neutral',

@@ -39,7 +39,7 @@ export function RoundBadge({ status, locked }: { status: 'draft' | 'issued'; loc
 export function PhaseBadge({ phase, round }: { phase: 'before' | 'after'; round?: string }) {
   const p = ui.common.evidencePhase;
   const text = round ? p[phase](round) : phase === 'before' ? p.beforePlain : p.afterPlain;
-  return <Badge tone={phase === 'before' ? 'crit' : 'ok'}>{text}</Badge>;
+  return <Badge tone={phase === 'before' ? 'med' : 'ok'}>{text}</Badge>;
 }
 
 /** Coverage test-case result. */

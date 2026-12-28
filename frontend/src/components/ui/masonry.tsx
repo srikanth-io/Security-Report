@@ -123,7 +123,7 @@ export function Masonry({
   }, [place, items.length]);
 
   return (
-    <div ref={box} className={className} style={{ position: 'relative', height: layout?.height ?? 0 }}>
+    <div ref={box} className={className} style={{ position: 'relative', height: layout?.height ?? 0, marginTop: layout && layout.height === 0 ? -gap : undefined /* nothing to show: no second gap */ }}>
       {items.map((child, i) => {
         const p = layout?.pos[i];
         return (

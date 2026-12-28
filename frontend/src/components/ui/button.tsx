@@ -8,24 +8,26 @@ import { REVEAL_GROUP, RevealText } from './reveal-text';
 // Button (LC01). 40px default, 34px small, 10px radius, 600 weight.
 // `loading` swaps the leading icon for the wave loader and disables the button.
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border font-semibold transition-[color,background-color,border-color,box-shadow,transform] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        // Pale fills, never solid dark (user decision 2026-12-22): a tint of the
-        // colour with text in the full colour.
-        default: 'border-transparent bg-primary/[0.09] text-foreground hover:bg-primary/[0.15]',
-        secondary: 'border-muted bg-muted text-foreground hover:bg-accent',
-        outline: 'border-input bg-card text-foreground hover:bg-muted',
-        ghost: 'border-transparent bg-transparent text-foreground hover:bg-muted',
-        // Delete: red icon/text, no background; a pale red tint on hover.
-        destructive: 'border-transparent bg-transparent text-destructive hover:bg-destructive/10',
+        // White in light mode, set off by a thin border and a soft shadow, never a
+        // grey fill (user decision 2026-12-28). Dark mode keeps a pale tint.
+        default:
+          'border-foreground/25 bg-card text-foreground shadow-btn hover:border-foreground/45 dark:border-transparent dark:bg-primary/[0.09] dark:shadow-none dark:hover:bg-primary/[0.15]',
+        secondary:
+          'border-input bg-card text-foreground shadow-btn hover:border-foreground/40 dark:border-transparent dark:bg-foreground/[0.06] dark:shadow-none dark:hover:bg-foreground/[0.12]',
+        outline: 'border-input bg-card text-foreground hover:border-foreground/40 dark:hover:bg-muted',
+        ghost: 'border-transparent bg-transparent text-foreground hover:bg-foreground/[0.04] dark:hover:bg-foreground/[0.08]',
+        // Delete: quiet at rest; turns to solid ink on hover, unlike any other button.
+        destructive: 'border-transparent bg-transparent text-foreground hover:bg-foreground hover:text-card',
         link: 'h-auto min-h-6 border-transparent p-0 text-[13px] font-medium text-foreground underline underline-offset-4',
       },
       size: {
         default: 'h-10 px-[18px] text-sm',
         sm: 'h-[34px] px-3.5 text-[13px]',
-        lg: 'h-10 px-[18px] text-sm',
+        lg: 'h-11 px-6 text-[15px]',
         icon: 'h-10 w-10 px-0',
         'icon-sm': 'h-[34px] w-[34px] px-0',
       },
@@ -72,7 +74,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const reveal = text != null && text !== '';
 
     const classes = reveal
-      ? cn(buttonVariants({ variant, size }), REVEAL_SIZE[size as string], REVEAL_GROUP, 'gap-0 hover:translate-y-0 disabled:pointer-events-auto disabled:cursor-not-allowed', className)
+      ? cn(buttonVariants({ variant, size }), REVEAL_SIZE[size as string], REVEAL_GROUP, 'gap-0 disabled:pointer-events-auto disabled:cursor-not-allowed', className)
       : cn(buttonVariants({ variant, size, className }));
     const mark = reveal ? { 'data-reveal': '' } : {};
 

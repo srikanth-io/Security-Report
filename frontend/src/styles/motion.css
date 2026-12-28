@@ -10,7 +10,13 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* A real spring (damping .82), sampled: quick to answer, settles without a wobble.
+     Used for anything that travels: hover names, tab pills, dialogs, sheets, toasts. */
+  --ease-fluid: linear(0, 0.048, 0.158, 0.295, 0.436, 0.565, 0.678, 0.77, 0.843, 0.899, 0.94, 0.968, 0.988, 1, 1.007, 1.01, 1.011, 1.011, 1.01, 1.008, 1.007, 1.005, 1.004, 1.003, 1.002, 1.001, 1.001, 1, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* Hover: colour, icon slide and name all take this long, in and out. */
+  --ease-smooth: cubic-bezier(0.32, 0.72, 0.24, 1);
+  --dur-hover: 420ms;
   --dur-fast: 140ms;
   --dur: 220ms;
   --dur-slow: 420ms;
@@ -21,7 +27,7 @@
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes m-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes m-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes m-pop-in { from { opacity: 0; transform: scale(0.94) translateY(var(--m-pop-y, -4px)); } to { opacity: 1; transform: none; } }
+@keyframes m-pop-in { from { opacity: 0; transform: scale(0.92) translateY(var(--m-pop-y, -8px)); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes m-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
 @keyframes m-slide-in-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes m-slide-out-down { from { transform: none; } to { transform: translateY(100%); } }
@@ -63,8 +69,8 @@
 
 /* ---------- Surfaces & cards ---------- */
 .surface {
-  transition: box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out),
-    transform var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+  transition: box-shadow var(--dur-hover) var(--ease-smooth), border-color var(--dur-hover) var(--ease-smooth),
+    transform var(--dur-hover) var(--ease-smooth), background-color var(--dur-hover) var(--ease-smooth);
 }
 /* Clickable cards (links, buttons, or opt-in .m-lift) lift on hover. */
 a.surface:hover,
@@ -78,7 +84,90 @@ a.surface:hover,
 .dark .m-lift:hover {
   border-color: rgb(var(--bd2));
 }
-.m-lift { transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
+/* The lifted card still owns the strip it left, so a pointer on its lower edge
+   does not flicker between the two states. */
+:is(a.surface, .surface[role='button'], .m-lift):hover::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 4px;
+}
+:where(a.surface, .surface[role='button'], .m-lift) { position: relative; }
+.m-lift { transition: transform var(--dur-hover) var(--ease-smooth), box-shadow var(--dur-hover) var(--ease-smooth), border-color var(--dur-hover) var(--ease-smooth); }
+
+/* ---------- 3D: cards turn towards the pointer (lib/tilt.ts) ---------- */
+[data-tilt] { transform-style: preserve-3d; position: relative; }
+/* The controller writes the angle every frame; an easing on top would lag behind it. */
+[data-tilting] {
+  will-change: transform;
+  transition-property: background-color, border-color, color, box-shadow, opacity;
+  transition-duration: var(--dur-hover);
+  transition-timing-function: var(--ease-smooth);
+}
+/* A button is lit where the pointer is and stands off the page a little. */
+[data-tilting='button'] {
+  background-image: radial-gradient(72px circle at var(--tilt-x, 50%) var(--tilt-y, 50%), rgb(var(--fg) / calc(var(--tilt-light, 0.045) * var(--tilt-l, 0))), transparent);
+}
+[data-tilting='button']:hover:not(.border-transparent, .border-0) { box-shadow: 0 7px 16px -6px rgb(0 0 0 / 0.22); }
+.dark [data-tilting='button'] { --tilt-light: 0.15; }
+.dark [data-tilting='button']:hover:not(.border-transparent, .border-0) { box-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.12); }
+[data-tilt]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(260px circle at var(--tilt-x, 50%) var(--tilt-y, 50%), rgb(var(--fg) / 0.04), transparent 70%);
+  transition: opacity 320ms var(--ease-out);
+}
+.tilt-pop { transition: transform 420ms var(--ease-fluid); }
+@media (hover: hover) {
+  [data-tilt]:hover { box-shadow: var(--shadow-hover); }
+  [data-tilt]:hover::after { opacity: 1; }
+  [data-tilt]:hover .tilt-pop { transform: translateZ(26px); }
+}
+
+/* Empty states: the icon lies on a stack of plates seen from above; the stack
+   opens while the state is hovered. `flat`: in one 3D space with their card
+   the plates would cut through it. */
+.plates { position: relative; display: block; transform-style: flat; animation: m-float 5s ease-in-out infinite; }
+.plates > span {
+  --z: 0px;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(var(--bd2));
+  border-radius: calc(16px * var(--sq));
+  background: rgb(var(--card) / 0.82);
+  transform: rotateX(54deg) rotateZ(-42deg) translateZ(var(--z));
+  transition: transform 640ms var(--ease-fluid);
+}
+.plates > span:nth-child(1) { --z: -12px; background: rgb(var(--muted)); }
+.plates > span:nth-child(3) { --z: 12px; }
+:is(.group\/empty:hover) .plates > span:nth-child(1) { --z: -24px; }
+:is(.group\/empty:hover) .plates > span:nth-child(3) { --z: 26px; }
+@keyframes m-float { 50% { translate: 0 -5px; } }
+
+/* The security map (components/home/security-map.tsx). */
+.security-map { background-image: radial-gradient(60% 95% at 76% 50%, rgb(var(--fg) / 0.055), transparent 72%); }
+.globe-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: min(280px, calc(100% - 8px));
+  padding: 8px 12px;
+  border: 1px solid rgb(var(--bd2));
+  border-radius: calc(10px * var(--sq));
+  background: rgb(var(--card));
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+.globe-label[data-on] { opacity: 1; }
 
 /* ---------- Form controls ---------- */
 input:not([type='checkbox']):not([type='radio']),
@@ -107,19 +196,51 @@ button[role='switch'] > span { transition: transform 260ms var(--ease-bounce) !i
 button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms var(--ease-bounce) both; --m-pop-y: 0px; }
 
 /* Inline field errors and alerts slide in. */
-[role='alert'] { animation: m-rise 300ms var(--ease-out) both; }
-
-/* ---------- Navigation: underline bars grow from centre ---------- */
-[data-motion='navlink']::after,
-[role='tab']::after {
-  transition: transform 280ms var(--ease-spring), background-color var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+[role='alert'] { animation: m-alert-in 480ms var(--ease-fluid) both; }
+[role='alert'] > :first-child:has(> svg, > [class*='icon-']) { animation: m-pop-in 520ms var(--ease-fluid) 90ms both; --m-pop-y: 0px; }
+@keyframes m-alert-in { from { opacity: 0; transform: translateY(-8px) scale(0.985); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* Without red, a field error carries a mark (its text is not read twice). */
+[role='alert'].text-sev-critical.text-xs { font-weight: 500; }
+[role='alert'].text-sev-critical.text-xs::before {
+  content: '!' / '';
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: rgb(var(--fg));
+  color: rgb(var(--card));
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
-[data-motion='navlink']:not([aria-current='page'])::after { transform: scaleX(0); }
-[data-motion='navlink']:not([aria-current='page']):hover::after { transform: scaleX(0.5); opacity: 0.35; }
-[data-motion='navlink'][aria-current='page']::after { transform: scaleX(1); }
-[role='tab'][data-state='inactive']::after { transform: scaleX(0); }
-[role='tab'][data-state='active']::after { transform: scaleX(1); }
-[role='tab'][data-state='inactive']:hover::after { background-color: rgb(var(--bd2)); transform: scaleX(0.6); }
+
+/* ---------- Navigation: one highlight glides to the active tab, menu link or
+   toggle (lib/use-sliding-indicator.ts sets its place and size) ---------- */
+[data-slide] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: calc(10px * var(--sq));
+  background: rgb(var(--pri) / 0.09);
+  transition: transform 560ms var(--ease-fluid), width 560ms var(--ease-fluid), height 560ms var(--ease-fluid), opacity var(--dur) var(--ease-out);
+}
+[data-slide='plain'],
+[data-slide='toggle'] { background: rgb(var(--card)); box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); }
+[data-slide='line'] { z-index: 0; background: none; }
+[data-slide='line']::after {
+  content: '';
+  position: absolute;
+  inset: auto 12px 0;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(var(--fg));
+}
 
 /* Tab panels fade up when switched. */
 [role='tabpanel'][data-state='active'] { animation: m-rise 320ms var(--ease-out) both; }
@@ -127,7 +248,7 @@ button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms v
 
 /* ---------- Popups: dropdown, popover, select list ---------- */
 [data-motion='pop'][data-state='open'] {
-  animation: m-pop-in 200ms var(--ease-spring) both;
+  animation: m-pop-in 440ms var(--ease-fluid) both;
 }
 [data-motion='pop'][data-state='closed'] { animation: m-pop-out 130ms var(--ease-in) both; }
 [data-motion='pop'][data-side='top'] { --m-pop-y: 4px; }
@@ -137,12 +258,25 @@ button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms v
   transform-origin: var(--radix-dropdown-menu-content-transform-origin,
     var(--radix-popover-content-transform-origin, top));
 }
-[data-floating-list] { transform-origin: top; animation: m-pop-in 200ms var(--ease-spring) both; }
+[data-floating-list] { transform-origin: top; animation: m-pop-in 440ms var(--ease-fluid) both; }
+[data-floating-list][data-state='closed'] { animation: m-pop-out 140ms var(--ease-in) both; }
+/* The rows follow the layer in, one after another (the first eight; the rest
+   are below the fold of a list). */
+[data-motion='pop'][data-state='open'] [role^='menuitem'],
+[data-floating-list][data-state='open'] > [role='option'] { animation: m-item-in 380ms var(--ease-fluid) both; animation-delay: calc(var(--i, 0) * 22ms + 30ms); }
+:is([role^='menuitem'], [role='option']):nth-child(2) { --i: 1; }
+:is([role^='menuitem'], [role='option']):nth-child(3) { --i: 2; }
+:is([role^='menuitem'], [role='option']):nth-child(4) { --i: 3; }
+:is([role^='menuitem'], [role='option']):nth-child(5) { --i: 4; }
+:is([role^='menuitem'], [role='option']):nth-child(6) { --i: 5; }
+:is([role^='menuitem'], [role='option']):nth-child(7) { --i: 6; }
+:is([role^='menuitem'], [role='option']):nth-child(n + 8) { --i: 7; }
+@keyframes m-item-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 [role='menuitem'],
 [role='menuitemcheckbox'],
 [role='option'] {
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
-    padding-left var(--dur) var(--ease-spring);
+  transition: background-color 220ms var(--ease-smooth), color 220ms var(--ease-smooth),
+    padding-left var(--dur-hover) var(--ease-smooth);
 }
 [role='menuitem'][data-highlighted] { padding-left: 0.95rem; }
 
@@ -158,7 +292,11 @@ button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms v
 [data-state='open'] > .icon-chevron-right { transform: rotate(90deg); }
 
 /* ---------- Bottom sheet rises from the bottom edge ---------- */
-[data-motion='sheet'][data-state='open'] { animation: m-slide-in-up 420ms var(--ease-spring) both; }
+[data-motion='sheet'][data-state='open'] { animation: m-slide-in-up 560ms var(--ease-fluid) both; }
+/* What a dialog or sheet holds arrives just after its frame. */
+[data-motion='modal'][data-state='open'] > *,
+[data-motion='sheet'][data-state='open'] > .sheet-scroll { animation: m-rise 460ms var(--ease-out) 70ms both; }
+[data-motion='modal'][data-state='open'] > :nth-child(n + 2) { animation-delay: 120ms; }
 [data-motion='sheet'][data-state='closed'] { animation: m-slide-out-down 240ms var(--ease-in) both; }
 
 /* ---------- Tables: rows rise in on mount, highlight on hover ---------- */
@@ -172,25 +310,76 @@ tbody > tr:nth-child(7) { animation-delay: 150ms; }
 tbody > tr:nth-child(8) { animation-delay: 175ms; }
 tbody > tr:nth-child(9) { animation-delay: 200ms; }
 tbody > tr:nth-child(n + 10) { animation-delay: 225ms; }
-tbody > tr { transition: background-color var(--dur-fast) var(--ease-out); }
+tbody > tr { transition: background-color 260ms var(--ease-smooth); }
 
 /* ---------- Badges, icons, misc ---------- */
 /* Icons are animated Hugeicons (components/icons): each plays its own
    motion when its button/link/tab is hovered or focused, so there are no
    per-icon hover transforms here. */
 
-/* Global loader overlay fades in. */
-[data-motion='overlay'] { animation: m-fade-in 200ms var(--ease-out) both; }
-[data-motion='overlay'] > * { animation: m-pop-in 260ms var(--ease-spring) both; --m-pop-y: 6px; }
+/* Global loading line: creeps towards the end while requests run, then
+   completes and fades (components/api-loading-overlay.tsx). */
+[data-motion='progress'] { transition: opacity 320ms var(--ease-out) 120ms; }
+[data-motion='progress'] > * { transform-origin: left; animation: m-progress 9s cubic-bezier(0.05, 0.7, 0.2, 1) both; }
+[data-motion='progress'][data-done] { opacity: 0; }
+[data-motion='progress'][data-done] > * { animation: none; transform: none; transition: transform 260ms var(--ease-out); }
+@keyframes m-progress { from { transform: scaleX(0); } to { transform: scaleX(0.94); } }
 
-/* Selection + focus ring ease in instead of snapping. */
-:focus-visible { transition: box-shadow var(--dur-fast) var(--ease-out), outline-offset var(--dur-fast) var(--ease-out); }
+/* Toasts slide and make room for each other on the spring; the card leaves softly. */
+[data-sonner-toast] { transition: transform 560ms var(--ease-fluid), opacity 200ms var(--ease-out), height 320ms var(--ease-smooth) !important; }
+/* Upload toast (providers/upload-toast.tsx). */
+.upload-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(var(--fg));
+  transform-origin: left;
+  transition: transform 420ms var(--ease-smooth);
+}
+/* All bytes are sent and the server is still saving: light runs along the bar. */
+.upload-bar[data-waiting] { background: linear-gradient(90deg, rgb(var(--fg)) 35%, rgb(var(--fg) / 0.35) 50%, rgb(var(--fg)) 65%) 0 0 / 300% 100%; animation: upload-wait 1.3s linear infinite; }
+@keyframes upload-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.upload-rise > * { animation: upload-rise 1.5s var(--ease-smooth) infinite; }
+@keyframes upload-rise { 0% { opacity: 0; transform: translateY(7px); } 35%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-7px); } }
+.upload-track { display: grid; grid-template-rows: 1fr; padding-top: 10px; transition: grid-template-rows 420ms var(--ease-smooth) 160ms, padding-top 420ms var(--ease-smooth) 160ms, opacity 260ms var(--ease-smooth) 160ms; }
+.upload-track > * { min-height: 0; }
+.upload-track[data-over] { grid-template-rows: 0fr; padding-top: 0; opacity: 0; }
+.upload-track[data-over] > * { height: 0; transition: height 420ms var(--ease-smooth) 160ms; }
+
+/* Page change (lib/page-transition.tsx): the old page sinks back, the new one
+   rises on the spring; the navbar and the background stand still. */
+html.m-page-switching [data-page] { view-transition-name: page; }
+html.m-page-switching [data-page-top] { view-transition-name: page-top; }
+/* A press answers at once; the release springs back. */
+:is(button, [role='button'], [role='tab']):not(:disabled, [aria-disabled='true']):active { transform: scale(0.96); transition-duration: 110ms; }
+/* The new page answers clicks at once, while it is still arriving. */
+::view-transition { pointer-events: none; }
+::view-transition-group(page) { animation: none; }
+::view-transition-image-pair(page) { isolation: auto; }
+/* Both pages are on screen together, so there is never an empty moment. */
+::view-transition-old(page) { animation: m-page-out 460ms var(--ease-smooth) both; mix-blend-mode: normal; }
+::view-transition-new(page) { animation: m-page-in 720ms var(--ease-smooth) both; mix-blend-mode: normal; }
+::view-transition-old(page-top) { display: none; }
+::view-transition-new(page-top) { animation: none; }
+/* --m-vt-scroll: how far the old page was scrolled, so its picture stays put. */
+@keyframes m-page-out {
+  from { opacity: 1; transform: translateY(calc(-1 * var(--m-vt-scroll, 0px))); }
+  to { opacity: 0; transform: translateY(calc(-1 * var(--m-vt-scroll, 0px) - 10px)); }
+}
+@keyframes m-page-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+/* Click ripple (lib/press.ts), painted on the control's own background. */
+@property --pr { syntax: '<number>'; inherits: true; initial-value: 0; }
+[data-press] {
+  background-image: radial-gradient(circle at var(--pr-x) var(--pr-y),
+    rgb(var(--fg) / calc(0.2 * (1 - var(--pr)))) calc(var(--pr) * var(--pr-r)),
+    transparent calc(var(--pr) * var(--pr-r) + 14px)) !important;
+}
 
 /* Theme switch: circular reveal from the toggle (View Transitions API). */
 ::view-transition-old(root),
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 /* Slow, smooth ease-in-out so the circle starts gently, glides, then settles. */
-::view-transition-new(root) { animation: m-theme-reveal 950ms cubic-bezier(0.65, 0, 0.35, 1); }
+html.m-theme-switching::view-transition-new(root) { animation: m-theme-reveal 950ms cubic-bezier(0.65, 0, 0.35, 1); }
 .m-theme-icon { animation: m-spin-in 700ms cubic-bezier(0.65, 0, 0.35, 1) both; }
 @keyframes m-theme-reveal {
   from { clip-path: circle(0 at var(--m-vt-x, 100%) var(--m-vt-y, 0)); }
@@ -208,7 +397,7 @@ tbody > tr { transition: background-color var(--dur-fast) var(--ease-out); }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  ::view-transition-new(root) { animation: none; }
+  html.m-theme-switching::view-transition-new(root) { animation: none; }
 }
 
 
@@ -283,3 +472,7 @@ html.m-theme-switching *::after {
   .crash-window, .crash-star, .crash-antenna { animation: none; }
   .crash-spark { animation: none; opacity: 1; }
 }
+
+/* How far a hover name is open, 0 to 1 (globals.css, reveal-text.tsx).
+   Registered as a number so the browser can animate it. */
+@property --rv-p { syntax: '<number>'; inherits: true; initial-value: 0; }

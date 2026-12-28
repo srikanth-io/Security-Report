@@ -114,9 +114,14 @@ export function RedactDialog({
       ctx.save();
       ctx.lineWidth = Math.max(2, img.width / 400);
       ctx.setLineDash([8, 6]);
-      ctx.strokeStyle = '#ff2d55';
-      ctx.fillStyle = 'rgba(255,45,85,0.18)';
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
       ctx.fillRect(draft.x, draft.y, draft.w, draft.h);
+      // White dashes over a black line: visible on any screenshot.
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#000';
+      ctx.strokeRect(draft.x, draft.y, draft.w, draft.h);
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = '#fff';
       ctx.strokeRect(draft.x, draft.y, draft.w, draft.h);
       ctx.restore();
     }
@@ -170,7 +175,8 @@ export function RedactDialog({
       if (!blob) throw new ApiError('EVIDENCE_WRITE_TRUNCATED', 0);
       const fd = new FormData();
       fd.append('file', blob, blob.type === 'image/png' ? 'redacted.png' : 'redacted.jpg');
-      await api.upload(`/evidence/redactEvidence/${evidence.id}`, fd);
+      const up = toast.upload(evidence.caption, blob.size);
+      await api.upload(`/evidence/redactEvidence/${evidence.id}`, fd, up.progress).finally(up.close);
       toast.success(t.saved, evidence.caption);
       setConfirm(false);
       onOpenChange(false);

@@ -5,9 +5,9 @@ import { cn } from '../../lib/utils';
 import { RevealText } from './reveal-text';
 
 // Shared control surface: white card fill with a visible grey border so the
-// field reads against the page background, 12px radius, 2px accent focus ring, red border when aria-invalid.
+// field reads against the page background, 12px radius; the border darkens on focus and is solid ink when aria-invalid.
 export const controlClass =
-  'w-full rounded-lg border border-input bg-card px-3.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-destructive';
+  'w-full rounded-lg border border-input bg-card px-3.5 text-sm text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-destructive';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   mono?: boolean;
@@ -44,7 +44,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               onClear();
               inner.current?.focus();
             }}
-            className="group/rv m-fade-in absolute right-2 top-1/2 inline-flex h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded-md px-[5px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="group/rv m-fade-in absolute right-2 top-1/2 inline-flex h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded-md px-[5px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X aria-hidden="true" className="h-3.5 w-3.5" />
             <RevealText textClassName="pl-1">{ui.common.dates.clear}</RevealText>

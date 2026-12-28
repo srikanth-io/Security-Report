@@ -37,6 +37,7 @@
     "@vapt/shared": "workspace:*",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
+    "lenis": "1.3.32",
     "motion": "^15.0.3",
     "qrcode": "^1.5",
     "react": "^18.3.1",
@@ -45,6 +46,7 @@
     "recharts": "^3.11.3",
     "sonner": "^2.0.8",
     "tailwind-merge": "^2.5.4",
+    "three": "0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -52,6 +54,7 @@
     "@types/node": "20.14.12",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "0.188.0",
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.47",

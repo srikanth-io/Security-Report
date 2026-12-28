@@ -1,6 +1,6 @@
 import { Cell, Pie, PieChart } from 'recharts';
 import { cn } from '../../lib/utils';
-import { ChartContainer } from '../ui/chart';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '../ui/chart';
 import { SEVERITY_CHART_CONFIG, severityColors, useChartTheme, type ChartSeverity } from './chart-colors';
 
 export type DonutSlice = { severity: ChartSeverity; n: number };
@@ -30,6 +30,7 @@ export function SeverityDonut({
       <div className="relative h-[180px] w-[180px] shrink-0 max-sm:mx-auto">
         <ChartContainer config={SEVERITY_CHART_CONFIG} className="h-full w-full">
           <PieChart>
+            {!empty && <ChartTooltip allowEscapeViewBox={{ x: true, y: true }} offset={14} wrapperStyle={{ zIndex: 10 }} content={<ChartTooltipContent hideLabel />} />}
             <Pie
               data={empty ? [{ severity: 'Low' as ChartSeverity, n: 1 }] : data}
               dataKey="n"
@@ -77,7 +78,7 @@ export function SeverityDonut({
                 <button
                   type="button"
                   onClick={() => onSelect(s.severity)}
-                  className={cn(row, 'text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring')}
+                  className={cn(row, 'text-foreground hover:bg-muted')}
                 >
                   {body}
                 </button>

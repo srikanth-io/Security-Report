@@ -3,53 +3,43 @@ import { useSyncExternalStore } from 'react';
 import { ui } from '@vapt/content';
 import { getPendingRequests, subscribeActivity } from '../lib/api-activity';
 import { getLocalLoaders, subscribeLocalLoaders } from '../lib/loader-presence';
-import { Spinner } from './ui/spinner';
-import { Card } from './ui/card';
 
-const SHOW_AFTER_MS = 0;
-// Once shown, the loader stays at least this long, so fast responses still
-// register as loading instead of flashing past.
-const MIN_VISIBLE_MS = 450;
+/** Requests faster than this show nothing: a flash reads as a glitch. */
+const SHOW_AFTER_MS = 140;
+/** The time the finished line takes to fade (motion.css `progress`). */
+const FADE_MS = 480;
 
-/** Global loader: shown while any API request is pending, hidden once all settle. */
+/**
+ * Global loading line along the top edge, shown while an API request is
+ * pending and no other loader is on screen. It never covers or blocks the
+ * page (it replaced a full-screen overlay, user request 2026-12-28).
+ */
 export function ApiLoadingOverlay() {
   const pending = useSyncExternalStore(subscribeActivity, getPendingRequests, getPendingRequests);
   // A loader already on screen (button, skeleton, page loader…) speaks for
-  // the request: the overlay stays away so only one loader shows at a time.
+  // the request: the line stays away so only one loader shows at a time.
   const local = useSyncExternalStore(subscribeLocalLoaders, getLocalLoaders, getLocalLoaders);
   const busy = pending > 0 && local === 0;
-  const [visible, setVisible] = React.useState(false);
-
-  const shownAt = React.useRef(0);
+  const [phase, setPhase] = React.useState<'idle' | 'busy' | 'done'>('idle');
 
   React.useEffect(() => {
     if (busy) {
-      const timer = window.setTimeout(() => {
-        shownAt.current = Date.now();
-        setVisible(true);
-      }, SHOW_AFTER_MS);
+      const timer = window.setTimeout(() => setPhase('busy'), SHOW_AFTER_MS);
       return () => window.clearTimeout(timer);
     }
-    if (local > 0) {
-      setVisible(false);
-      return;
-    }
-    const elapsed = shownAt.current ? Date.now() - shownAt.current : MIN_VISIBLE_MS;
-    const hide = window.setTimeout(() => setVisible(false), Math.max(0, MIN_VISIBLE_MS - elapsed));
-    return () => window.clearTimeout(hide);
-  }, [busy, local]);
+    setPhase((p) => (p === 'busy' ? 'done' : p));
+    const timer = window.setTimeout(() => setPhase('idle'), FADE_MS);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
 
-  if (!visible) return null;
-
+  if (phase === 'idle') return null;
   return (
     <div
-      aria-busy="true"
-      data-motion="overlay"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-background/50 backdrop-blur-[1px]"
+      {...(phase === 'busy' ? { role: 'status', 'aria-label': ui.common.state.loading } : { 'aria-hidden': true, 'data-done': '' })}
+      data-motion="progress"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[2px]"
     >
-      <Card className="flex items-center justify-center p-6">
-        <Spinner size={96} label={ui.common.state.loading} global />
-      </Card>
+      <div className="h-full w-full rounded-r-full bg-foreground" />
     </div>
   );
 }

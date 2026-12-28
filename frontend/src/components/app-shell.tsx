@@ -13,6 +13,7 @@ import { ui } from '@vapt/content';
 import { useSession } from '../providers/session.provider';
 import { useTheme } from '../providers/theme.provider';
 import { cn } from '../lib/utils';
+import { useSlidingIndicator } from '../lib/use-sliding-indicator';
 import { Button } from './ui/button';
 import { REVEAL_GROUP, RevealText } from './ui/reveal-text';
 import { Wordmark } from './page';
@@ -60,11 +61,12 @@ export function AppShell() {
   return (
     <CommandProvider>
       <div className="flex min-h-screen flex-col bg-background text-foreground">
-        <div className="sticky top-0 z-40">
+        <div data-page-top className="sticky top-0 z-40">
           <TopNav />
         </div>
-        <main className="mx-auto w-full max-w-page flex-1 px-[var(--page-gutter)] pb-[clamp(24px,4vw,48px)]">
-          {/* Keyed by path so every route change plays the entry animation. */}
+        <main data-page className="mx-auto w-full max-w-page flex-1 px-[var(--page-gutter)] pb-[clamp(24px,4vw,48px)]">
+          {/* Keyed by path: every page starts fresh. Its transition is lib/page-transition.tsx;
+              `page-enter` is the entry for browsers without view transitions. */}
           <div key={location.pathname} className="page-enter">
             <ErrorBoundary>
               <Suspense fallback={<PageLoader />}>
@@ -81,6 +83,7 @@ export function AppShell() {
 
 function TopNav() {
   const { pathname } = useLocation();
+  const slide = useSlidingIndicator<HTMLElement>(':scope > a[aria-current="page"]');
   return (
     <header className="surface flex w-full flex-wrap items-center gap-2 rounded-none border-x-0 border-t-0 px-[var(--page-gutter)] py-2.5 shadow-sm max-sm:justify-between max-sm:pb-0 sm:flex-nowrap sm:gap-4">
       <div className="flex min-w-max flex-none items-center">
@@ -90,10 +93,12 @@ function TopNav() {
       </div>
 
       <nav
+        ref={slide}
         aria-label={t.nav.main}
         data-rv-bounds=""
-        className="scrollbar-hide order-last flex w-full min-w-0 items-stretch self-stretch max-sm:overflow-x-auto sm:order-none sm:ml-6 sm:w-auto sm:flex-none sm:gap-1"
+        className="scrollbar-hide relative order-last flex w-full min-w-0 items-stretch self-stretch max-sm:overflow-x-auto sm:order-none sm:ml-6 sm:w-auto sm:flex-none sm:gap-1"
       >
+        <span data-slide="line" aria-hidden="true" />
         {nav.map(({ to, label, icon: Icon, match }) => (
           <Link
             key={to}
@@ -104,8 +109,6 @@ function TopNav() {
             className={cn(
                 REVEAL_GROUP,
                 'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-1 sm:max-lg:gap-0 text-sm no-underline transition-colors max-sm:h-11 max-sm:flex-1 max-sm:justify-center max-sm:text-[13px] sm:px-3.5',
-                // The underline exists on every link; motion.css scales it in for the active one.
-                'after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-foreground',
                 match.test(pathname)
                   ? 'font-semibold text-foreground'
                   : 'font-medium text-muted-foreground hover:text-foreground',
@@ -233,7 +236,7 @@ function ProfileMenu() {
           type="button"
           aria-label={t.nav.openProfile}
           data-reveal=""
-          className="group/rv flex flex-none items-center rounded-full text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:bg-muted outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-card data-[state=open]:shadow-[0_0_0_3px_rgb(var(--acc))]"
+          className="group/rv flex flex-none items-center rounded-full text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:bg-muted outline-none data-[state=open]:shadow-[0_0_0_3px_rgb(var(--acc))]"
         >
           <Avatar className="size-[38px]">
             {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}

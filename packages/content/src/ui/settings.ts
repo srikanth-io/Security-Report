@@ -241,7 +241,7 @@ export const settings = {
     saved: (name: string) => `${name} is now the report template`,
     failed: 'Could not change the report template',
     loading: 'Loading templates',
-    noRound: 'Create an engagement with a round to see the template on your own data.',
+    sample: 'Shown with sample data. Once an engagement has a round, your own report appears here.',
     previewTitle: (name: string) => `${name} template`,
     previewDescription: 'Drawn on your latest round. Nothing is saved until you choose Use.',
     frame: (name: string) => `Report preview in the ${name} template`,

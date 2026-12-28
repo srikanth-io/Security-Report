@@ -61,9 +61,15 @@ export function useIconAnimation({
   const isControlledRef = useRef(false);
   const isPlayingRef = useRef(false);
   const runRef = useRef(0);
+  const returningRef = useRef(false);
+  const wantedRef = useRef(false);
 
   const startAnimation = useCallback(() => {
+    wantedRef.current = true;
     if (shouldReduceMotion || isPlayingRef.current) return;
+    // Still easing back from the last hover: start again once it is at rest,
+    // instead of snapping there first.
+    if (returningRef.current) return;
 
     isPlayingRef.current = true;
     const run = ++runRef.current;
@@ -74,12 +80,18 @@ export function useIconAnimation({
   }, [controls, shouldReduceMotion]);
 
   const stopAnimation = useCallback(() => {
-    if (!loops) return;
+    wantedRef.current = false;
+    if (!loops || !isPlayingRef.current) return;
 
-    runRef.current++;
+    const run = ++runRef.current;
     isPlayingRef.current = false;
-    void controls.start('normal');
-  }, [controls, loops]);
+    returningRef.current = true;
+    void controls.start('normal').then(() => {
+      if (runRef.current !== run) return;
+      returningRef.current = false;
+      if (wantedRef.current) startAnimation();
+    });
+  }, [controls, loops, startAnimation]);
 
   useImperativeHandle(
     ref,

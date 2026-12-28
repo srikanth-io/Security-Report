@@ -50,13 +50,14 @@ type Envelope = { rCode: number; rObj: unknown; rMsg: unknown[]; req_id?: string
 type FetchOpts = {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
-  // Multipart uploads: pass a ready FormData instead of JSON body.
-  form?: FormData;
   // For endpoints that return raw bytes (PDF, image).
   responseType?: 'json' | 'blob' | 'text';
   // Background requests (polling, type-ahead search) skip the global loader.
   quiet?: boolean;
 };
+
+/** Share of an upload that has left the browser, 0 to 1. */
+export type OnProgress = (fraction: number) => void;
 
 function isEnvelope(v: unknown): v is Envelope {
   return !!v && typeof v === 'object' && 'rCode' in v && 'rObj' in v && 'rMsg' in v;
@@ -74,9 +75,7 @@ async function doRequest<T>(path: string, opts: FetchOpts = {}): Promise<T> {
 async function send<T>(path: string, opts: FetchOpts): Promise<T> {
   const headers: Record<string, string> = {};
   let body: BodyInit | undefined;
-  if (opts.form) {
-    body = opts.form;
-  } else if (opts.body !== undefined) {
+  if (opts.body !== undefined) {
     body = JSON.stringify(opts.body);
     headers['Content-Type'] = 'application/json';
   }
@@ -103,6 +102,22 @@ async function send<T>(path: string, opts: FetchOpts): Promise<T> {
 
   if (isEnvelope(json)) return (json.rObj ?? {}) as T;
   return (json ?? ({} as T)) as T;
+}
+
+/** A multipart POST that reports its progress, which fetch() cannot do. */
+function sendForm<T>(path: string, form: FormData, onProgress?: OnProgress): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api' + path); // same origin: the session cookie goes along
+    if (onProgress) xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onerror = () => reject(new TypeError('Failed to fetch')); // what fetch() throws
+    xhr.onload = () => {
+      const json = xhr.responseText ? safeParse(xhr.responseText) : undefined;
+      if (xhr.status < 200 || xhr.status >= 300) return reject(fromBody(json, xhr.status));
+      resolve((isEnvelope(json) ? (json.rObj ?? {}) : (json ?? {})) as T);
+    };
+    xhr.send(form);
+  });
 }
 
 /** Every request is tracked so the global loader shows while it is in flight, unless `quiet`. */
@@ -161,6 +176,6 @@ export const api = {
     request<T>(p, { ...o, method: 'PUT', body }),
   del: <T>(p: string, o: Omit<FetchOpts, 'method' | 'body'> = {}) =>
     request<T>(p, { ...o, method: 'DELETE' }),
-  upload: <T>(p: string, form: FormData) =>
-    request<T>(p, { method: 'POST', form }),
+  upload: <T>(p: string, form: FormData, onProgress?: OnProgress) =>
+    trackRequest(sendForm<T>(p, form, onProgress)),
 };

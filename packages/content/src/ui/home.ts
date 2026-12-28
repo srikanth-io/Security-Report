@@ -42,6 +42,25 @@ export const home = {
     loading: 'Loading engagements',
   },
   newEngagementAction: 'New engagement',
+  // The 3D map at the top of the dashboard and of a client (components/home/security-map.tsx).
+  securityMap: {
+    eyebrow: 'Security map',
+    loading: 'Loading the security map',
+    headline: (n: number, severity: string) => `${n} ${severity.toLowerCase()} ${n === 1 ? 'finding is' : 'findings are'} still open`,
+    body: (n: number) => `Spread over ${plural(n, 'engagement', 'engagements')}. Point at one to find it on the map, or drag the globe to look around.`,
+    detail: (client: string, live: number) => `${client} · ${live === 0 ? 'nothing open' : `${live} live`}`,
+    findings: {
+      eyebrow: (round: string) => `Findings map · ${round}`,
+      body: 'Findings in the same OWASP category are joined. Point at one to find it on the map, or drag the globe to look around.',
+      detail: (code: string, score: string) => `${code} · CVSS ${score}`,
+    },
+    clear: { title: 'Nothing open right now', body: 'No current round has a live Low, Medium, High or Critical finding.' },
+    empty: {
+      title: 'Your map starts with one engagement',
+      body: 'Each engagement becomes a beacon here, coloured by its worst open finding.',
+      action: 'Create the first engagement',
+    },
+  },
   dashboard: {
     viewAll: (n: number) => `View all ${n}`,
     allItems: (n: number) => plural(n, 'item', 'items'),

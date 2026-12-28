@@ -18,7 +18,7 @@ import { errorText } from './util';
 // in use drives Preview & issue and every new PDF.
 const t = ui.settings.templates;
 
-type TemplateInfo = { template: string; templates: string[]; defaultTemplate: string };
+type TemplateInfo = { template: string; templates: string[]; defaultTemplate: string; hasRound?: boolean };
 
 const PAGE_W = 842; // the report page (794px) plus its 24px side margins
 const previewUrl = (id: string, v: number) => `/api/reportTemplates/getTemplatePreview/${id}?v=${v}`;
@@ -43,11 +43,8 @@ export function TemplatesSection() {
   const [viewing, setViewing] = useState<string | null>(null);
   // One stamp per visit, so thumbnails redraw from current data.
   const [stamp] = useState(() => Date.now());
-  // Whether a round exists to draw on (the first thumbnail tells us).
-  const roundQ = useQuery({
-    queryKey: ['report-template-has-round', stamp],
-    queryFn: async () => (await fetch(previewUrl('swiftant', stamp), { method: 'GET', credentials: 'same-origin' })).ok,
-  });
+  // Without a round of its own the company sees the templates on a made-up report.
+  const sample = q.data?.hasRound === false;
 
   const choose = useMutation({
     mutationFn: (template: string) => api.put<{ template: string }>('/reportTemplates/setReportTemplate', { template }),
@@ -71,7 +68,6 @@ export function TemplatesSection() {
       aria-label={t.download(nameOf(id))} label={t.downloadShort}
       variant="outline"
       size="icon"
-      disabled={roundQ.data === false}
       loading={download.isPending && download.variables === id}
       onClick={() => download.mutate(id)}
     >
@@ -99,7 +95,7 @@ export function TemplatesSection() {
                   )}
                 >
                   <div className="relative bg-[rgb(var(--bg))]">
-                    {roundQ.data === false ? <Swatch id={id} /> : <Thumbnail src={previewUrl(id, stamp)} title={t.frame(nameOf(id))} />}
+                    <Thumbnail src={previewUrl(id, stamp)} title={t.frame(nameOf(id))} />
                     {/* Name across the top and "In use" at the bottom right, each on a frosted
                         strip whose blur and veil fade out into the page. */}
                     <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] bg-card/70 px-3 pb-7 pt-2 backdrop-blur-[6px] [mask-image:linear-gradient(to_bottom,#000_45%,transparent)]">
@@ -137,13 +133,13 @@ export function TemplatesSection() {
               );
             })}
           </ul>
-          {roundQ.data === false ? <Muted className="mt-3 text-[13px]">{t.noRound}</Muted> : null}
+          {sample ? <Muted className="mt-3 text-[13px]">{t.sample}</Muted> : null}
         </>
       )}
 
       <Sheet open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         {viewing && (
-          <SheetContent title={t.previewTitle(nameOf(viewing))} description={t.previewDescription} className="max-w-[1000px]">
+          <SheetContent title={t.previewTitle(nameOf(viewing))} description={sample ? t.sample : t.previewDescription} className="max-w-[1000px]">
             <SheetActions>
               {downloadButton(viewing)}
               {viewing !== current && (
@@ -152,16 +148,11 @@ export function TemplatesSection() {
                 </Button>
               )}
             </SheetActions>
-            {roundQ.data === false ? (
-              <Muted>{t.noRound}</Muted>
-            ) : (
-              <iframe
-                title={t.frame(nameOf(viewing))}
-                src={previewUrl(viewing, stamp)}
-
-                className="h-[70dvh] w-full rounded-xl border border-border bg-muted"
-              />
-            )}
+            <iframe
+              title={t.frame(nameOf(viewing))}
+              src={previewUrl(viewing, stamp)}
+              className="h-[70dvh] w-full rounded-xl border border-border bg-muted"
+            />
           </SheetContent>
         )}
       </Sheet>
@@ -192,31 +183,6 @@ function Thumbnail({ src, title }: { src: string; title: string }) {
         className="pointer-events-none absolute left-0 top-0 origin-top-left border-0"
         style={{ width: PAGE_W, height: 1170, transform: `scale(${scale})` }}
       />
-    </div>
-  );
-}
-
-/** Colour sample when there is no round to draw on yet. */
-const SWATCH: Record<string, { accent: string; panel: string; radius: number; serif?: boolean }> = {
-  swiftant: { accent: '#8EB8E1', panel: '#F3F7FC', radius: 9 },
-};
-
-function Swatch({ id }: { id: string }) {
-  const s = SWATCH[id] ?? SWATCH.swiftant!;
-  return (
-    <div className="flex aspect-[842/1170] w-full items-center justify-center p-4">
-      <div
-        aria-hidden="true"
-        className="flex h-full w-full flex-col justify-between border border-black/10 p-4"
-        style={{ background: s.panel, borderRadius: s.radius }}
-      >
-        <div className="h-2 w-10 rounded-sm bg-white" />
-        <div className="flex flex-col gap-2">
-          <div className="h-3 w-3/4 rounded-sm" style={{ background: s.panel === '#111418' ? '#F5F3EE' : '#0E1116', fontFamily: s.serif ? 'Georgia' : undefined }} />
-          <div className="h-3 w-1/2 rounded-sm" style={{ background: s.panel === '#111418' ? '#F5F3EE' : '#0E1116' }} />
-          <div className="mt-2 h-5 w-10" style={{ background: s.accent, borderRadius: Math.min(s.radius, 8) }} />
-        </div>
-      </div>
     </div>
   );
 }

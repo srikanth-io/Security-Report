@@ -7,6 +7,10 @@ import { SessionProvider } from './providers/session.provider';
 import { ToastProvider } from './providers/toast.provider';
 import { ThemeProvider } from './providers/theme.provider';
 import { ThemeSync } from './providers/theme-sync';
+import { SmoothScroll } from './lib/smooth-scroll';
+import { installTilt } from './lib/tilt';
+import { installPress } from './lib/press';
+import { PageTransition } from './lib/page-transition';
 import { ApiLoadingOverlay } from './components/api-loading-overlay';
 // Fonts are self-hosted so the app works offline and never leaves 127.0.0.1.
 import '@fontsource/inter/400.css';
@@ -20,6 +24,9 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import './styles/globals.css';
 import './styles/motion.css';
+
+installTilt();
+installPress();
 
 const query = new QueryClient({
   defaultOptions: {
@@ -35,7 +42,10 @@ createRoot(document.getElementById('root')!).render(
           <ToastProvider>
             <SessionProvider>
               <ThemeSync />
-              <App />
+              <PageTransition>
+                <SmoothScroll />
+                <App />
+              </PageTransition>
               <ApiLoadingOverlay />
             </SessionProvider>
           </ToastProvider>

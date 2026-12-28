@@ -93,6 +93,11 @@ test.describe.serial('Engagement lifecycle', () => {
   });
 
   test('coverage: add a test case, apply a checklist, search on Enter', async ({ page }) => {
+    // There are no built-in checklists: the company makes its own.
+    const made = await page.request.post('/api/checklists/createChecklist', {
+      data: { name: `Lifecycle checklist ${id}`, framework: 'OWASP API Security Top 10', items: [{ code: 'API1-01', title: 'Object level authorization' }] },
+    });
+    expect(made.ok()).toBeTruthy();
     await page.goto(`${base}?tab=coverage`);
     await page.getByRole('button', { name: 'Add', exact: true }).first().click();
     await page.getByPlaceholder('AC-01').fill('E2E-01');
@@ -102,7 +107,9 @@ test.describe.serial('Engagement lifecycle', () => {
 
     await page.getByRole('button', { name: 'Apply checklist' }).click();
     const d = page.getByRole('dialog', { name: 'Apply a checklist' });
-    await expect(d.getByText(/test cases will be added/)).toBeVisible();
+    await d.getByRole('combobox').or(d.locator('[aria-haspopup="listbox"]')).first().click();
+    await page.getByRole('option', { name: new RegExp(`Lifecycle checklist ${id}`) }).click();
+    await expect(d.getByText(/test cases? will be added/)).toBeVisible();
     await d.getByRole('button', { name: 'Add test cases' }).click();
     await expect(d).toHaveCount(0);
     await expect(page.getByText('API1-01').first()).toBeVisible();

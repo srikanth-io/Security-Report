@@ -46,19 +46,21 @@ export type TablePagerProps = {
 };
 
 /**
- * Footer under a table: rows-per-page select, "1–10 of 42" and the numbered
- * pager. Left out while every row fits on the smallest page, so short tables
- * stay clean.
+ * Footer under every table with rows (user request 2026-12-28): the
+ * rows-per-page select, "1–10 of 42" and the numbered pager. The select is left
+ * out while every row fits on the smallest page, where it would do nothing.
  */
 export function TablePager({ page, pageSize, total, onPage, onPageSize, className }: TablePagerProps) {
-  if (total <= PAGE_SIZES[0]) return null;
+  if (total === 0) return null;
   const t = ui.common.pager;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-3', className)}>
-      <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+      <div className="flex min-h-[34px] items-center gap-2 text-[13px] text-muted-foreground">
+        {total > PAGE_SIZES[0] && (
+        <>
         <span>{t.rowsPerPage}</span>
         <div className="w-[84px]">
           <Select aria-label={t.rowsPerPage} value={String(pageSize)} onChange={(e) => onPageSize(Number(e.target.value))}>
@@ -69,6 +71,8 @@ export function TablePager({ page, pageSize, total, onPage, onPageSize, classNam
             ))}
           </Select>
         </div>
+        </>
+        )}
         <span className="tabular-nums">{t.showingRange(from, to, total)}</span>
       </div>
       <Pagination page={page} pageCount={pageCount} onPageChange={onPage} labels={{ previous: t.previous, next: t.next, page: t.page }} />

@@ -12,7 +12,7 @@ export function SeverityBadge({
   className?: string;
 }) {
   return (
-    <Badge tone={severityTone[severity] ?? 'neutral'} className={className}>
+    <Badge tone={count === 0 ? 'ok' : (severityTone[severity] ?? 'neutral')} className={className}>
       {count === undefined ? severityLabel(severity) : <span aria-label={`${severityLabel(severity)}: ${count}`}>{count}</span>}
     </Badge>
   );

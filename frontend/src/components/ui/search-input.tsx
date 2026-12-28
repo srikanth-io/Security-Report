@@ -65,7 +65,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
           className={cn(
             controlClass,
             'h-10 pl-9 [&::-webkit-search-cancel-button]:appearance-none',
-            draft ? 'pr-9 transition-[padding] duration-300 group-has-[[data-rv-open]]/search:pr-32' : 'pr-3.5',
+            draft ? 'pr-9' : 'pr-3.5',
           )}
         />
         {draft && (
@@ -74,7 +74,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             aria-label={t.clear}
             data-reveal=""
             onClick={clear}
-            className="group/rv m-fade-in absolute right-2 top-1/2 inline-flex h-6 min-w-6 -translate-y-1/2 items-center justify-center px-[5px] text-[13px] font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="group/rv m-fade-in absolute right-2 top-1/2 inline-flex h-6 min-w-6 -translate-y-1/2 items-center justify-center px-[5px] text-[13px] font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X aria-hidden="true" className="h-3.5 w-3.5" />
             <RevealText textClassName="pl-1">{t.clear}</RevealText>

@@ -4,6 +4,7 @@ import { CircleCheck, CircleX, Info, TriangleAlert, X } from '../components/icon
 import { Button } from '../components/ui/button';
 import { ui } from '@vapt/content';
 import { Spinner } from '../components/ui/spinner';
+import { startUpload } from './upload-toast';
 
 // Toaster and snackbar (LC22, LC51), both on sonner.
 //   Toast    — result of something the user just did. Bottom-right stack,
@@ -30,7 +31,7 @@ function card(kind: keyof typeof ICON, title: string, description: string | unde
       role={sticky ? 'alert' : 'status'}
       className="toast-enter flex w-[340px] max-w-full items-start gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3 text-foreground shadow-pop"
     >
-      <span className="mt-0.5 shrink-0">{ICON[kind]}</span>
+      <span key={kind} className="m-pop mt-0.5 shrink-0">{ICON[kind]}</span>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-medium">{title}</div>
         {description && <div className="text-[13px] text-muted-foreground">{description}</div>}
@@ -103,6 +104,8 @@ const api = {
       fail: (t: string, d?: string) => show('error', t, d, id),
     };
   },
+  /** A file being sent: progress, then its result, in one card (upload-toast.tsx). */
+  upload: startUpload,
   snackbar,
 };
 

@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, Muted, Page, PageHeader, Stack, StatCard } from
 import { PageLoader } from '../components/math-loader';
 import { ClientFormDialog } from '../components/home/client-form-dialog';
 import { ClientLogo } from '../components/client-logo';
+import { EngagementsMap } from '../components/home/security-map';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
 import { useEngagementRows } from '../components/home/use-engagement-rows';
 
@@ -190,6 +191,7 @@ export function ClientDetailPage() {
               </div>
             )}
 
+            {rows.length > 0 && <EngagementsMap rows={rows} loading={false} eyebrow={client.name} />}
             <CompanyProfile client={client} />
             <ClientDetails client={client} />
 

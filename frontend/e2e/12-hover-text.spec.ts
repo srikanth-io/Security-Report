@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { test, expect, settle, seedEngagement, uid } from './fixtures';
 
-// Every control that shows only an icon says what it does on hover: the control
-// widens and its name opens beside the icon (components/ui/reveal-text.tsx),
-// moving its neighbours aside. No tooltips.
+// Every control that shows only an icon says what it does on hover: its
+// name opens beside the icon, over the content (components/ui/reveal-text.tsx),
+// and its neighbours stay where they are. No tooltips.
 
 /** Marks the visible links and buttons with no readable text, and gives their names. */
 const iconOnly = (page: Page, scope: string) =>

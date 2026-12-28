@@ -20,6 +20,9 @@ import { useToast } from '../../providers/toast.provider';
 import type { MatrixRow, MatrixVM } from '../engagement-matrix.tab';
 import type { RoundSnapshot } from './round-dialogs';
 import { formatDate } from './format';
+import { SecurityMap, type MapEntry } from '../../components/home/security-map';
+import { SEVERITY_TOKENS, type ChartSeverity } from '../../components/home/chart-colors';
+import { COUNTED_SEVERITIES } from '../../components/home/use-engagement-rows';
 
 type TestCaseLite = { id: string; result: string };
 
@@ -48,6 +51,7 @@ export function OverviewTab({
   return (
     <Stack>
       {activeRound && <Stats engagement={engagement} round={activeRound} matrix={matrixQ.data} />}
+      {activeRound && <FindingsMap engagementId={engagement.id} round={activeRound} />}
       {activeRound?.kind === 'correction' && <CorrectionChangesCard engagementId={engagement.id} round={activeRound} />}
       <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
         <div className="min-w-0 flex-[2_1_480px]">
@@ -69,6 +73,42 @@ export function OverviewTab({
         </div>
       </div>
     </Stack>
+  );
+}
+
+/** The round's open findings on the 3D globe; left out while there are none. */
+function FindingsMap({ engagementId, round }: { engagementId: string; round: Round }) {
+  const m = ui.home.securityMap;
+  const { data } = useQuery({
+    queryKey: ['snapshots', round.id],
+    queryFn: () => api.get<RoundSnapshot[]>(`/rounds/${round.id}/listSnapshots`),
+  });
+  const entries = useMemo<MapEntry[]>(
+    () =>
+      (data ?? [])
+        .filter((s) => isLive(s.status) && s.severity in SEVERITY_TOKENS)
+        .sort((a, b) => b.cvssScore - a.cvssScore)
+        .map((s) => ({
+          id: s.findingId,
+          to: `/engagements/${engagementId}/rounds/${round.id}/findings/${s.findingId}`,
+          title: s.finding.title,
+          detail: m.findings.detail(s.finding.code, s.cvssScore.toFixed(1)),
+          token: SEVERITY_TOKENS[s.severity as ChartSeverity],
+          weight: s.cvssScore / 10,
+          group: s.finding.owaspTop10 ?? undefined,
+          severity: s.severity,
+        })),
+    [data, engagementId, round.id, m],
+  );
+  const top = COUNTED_SEVERITIES.find((s) => entries.some((e) => e.severity === s));
+  if (!top) return null;
+  return (
+    <SecurityMap
+      eyebrow={m.findings.eyebrow(round.label)}
+      headline={m.headline(entries.filter((e) => e.severity === top).length, top)}
+      body={m.findings.body}
+      entries={entries}
+    />
   );
 }
 

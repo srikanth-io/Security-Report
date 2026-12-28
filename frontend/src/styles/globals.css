@@ -5,36 +5,38 @@
 /* Design tokens — Security Report UI v2 (matte black).
    Source of truth: security-report-ui.html (.L / .D). Values are stored as
    RGB channels so Tailwind's opacity modifiers work (bg-sev-critical/13).
-   There is no blue and no brand hue: colour appears only in severity and
-   status badges. The printed PDF keeps its own palette in packages/report. */
+   Strictly monochrome (user decision 2026-12-28): every token is a pure grey,
+   severity and status included. Severity reads by strength: the worse it is,
+   the further it stands from the card, always with its name beside it. Colour is
+   left to content: client logos, evidence and the printed PDF. */
 @layer base {
   :root {
-    --bg: 243 243 242;        /* #F3F3F2 page background */
-    --fg: 22 22 22;           /* #161616 text */
-    --card: 255 255 255;      /* #FFFFFF cards, navbar, dialogs */
-    --muted: 238 238 236;     /* #EEEEEC input fill, table header */
-    --mfg: 95 95 92;          /* #5F5F5C secondary text */
-    --bd: 234 234 232;        /* #EAEAE8 row dividers */
-    --bd2: 217 217 214;       /* #D9D9D6 control borders, loader track */
-    --ring: 176 176 172;      /* #B0B0AC thin, light focus ring */
-    --th: 244 244 242;        /* #F4F4F2 table header (lighter grey) */
-    --pri: 22 22 22;          /* #161616 accent */
+    --bg: 245 245 245;
+    --fg: 18 18 18;
+    --card: 255 255 255;
+    --muted: 238 238 238;
+    --mfg: 92 92 92;
+    --bd: 232 232 232;
+    --bd2: 212 212 212;
+    --ring: 18 18 18;
+    --th: 243 243 243;
+    --pri: 18 18 18;
     --pfg: 255 255 255;       /* text on accent */
-    --acc: 231 231 228;       /* #E7E7E4 active engagement tab */
-    --panel: 22 22 22;        /* #161616 sign-in brand panel */
-    --dest: 220 38 38;        /* #DC2626 destructive */
-    --c-crit: 179 18 58;      /* #B3123A */
-    --c-high: 161 68 0;       /* #A14400 */
-    --c-med: 122 94 0;        /* #7A5E00 */
-    --c-low: 74 83 97;        /* #4A5361 */
-    --c-ok: 17 96 58;         /* #11603A */
-    --c-pur: 90 39 166;       /* #5A27A6 */
-    /* Chart fills (validated for #FFFFFF card): magenta-red, orange, amber, blue.
-       Kept apart from the badge tones above, which are text colours. */
-    --chart-crit: 194 24 91;    /* #C2185B */
-    --chart-high: 224 96 26;    /* #E0601A */
-    --chart-med: 212 162 0;     /* #D4A200 */
-    --chart-low: 79 124 196;    /* #4F7CC4 */
+    --acc: 226 226 226;
+    --auth-beacon: 163 163 163;
+    --panel: 20 20 20;
+    --dest: 18 18 18;
+    --c-crit: 18 18 18;
+    --c-high: 52 52 52;
+    --c-med: 78 78 78;
+    --c-low: 96 96 96;
+    --c-ok: 64 64 64;
+    --c-pur: 40 40 40;
+    /* Chart fills: one ordered grey ramp, strongest first. */
+    --chart-crit: 18 18 18;
+    --chart-high: 92 92 92;
+    --chart-med: 148 148 148;
+    --chart-low: 196 196 196;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.05);
     --shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 36px rgba(0, 0, 0, 0.08);
     --card-border: transparent;
@@ -51,31 +53,30 @@
   }
 
   .dark {
-    --bg: 12 12 12;           /* #0C0C0C */
-    --fg: 242 242 240;        /* #F2F2F0 */
-    --card: 22 22 22;         /* #161616 */
-    --muted: 33 33 33;        /* #212121 */
-    --mfg: 163 163 160;       /* #A3A3A0 */
-    --bd: 36 36 36;           /* #242424 */
-    --bd2: 53 53 53;          /* #353535 */
-    --ring: 98 98 96;         /* #626260 thin focus ring */
-    --th: 40 40 40;           /* #282828 table header */
-    --pri: 242 242 240;
-    --pfg: 22 22 22;
-    --acc: 42 42 42;          /* #2A2A2A */
-    --panel: 28 28 28;        /* #1C1C1C */
-    --dest: 220 38 38;
-    --c-crit: 255 143 168;    /* #FF8FA8 */
-    --c-high: 255 176 122;    /* #FFB07A */
-    --c-med: 244 204 74;      /* #F4CC4A */
-    --c-low: 180 188 200;     /* #B4BCC8 */
-    --c-ok: 111 211 160;      /* #6FD3A0 */
-    --c-pur: 195 161 245;     /* #C3A1F5 */
-    /* Chart fills (validated for #161616 card). */
-    --chart-crit: 243 102 154;  /* #F3669A */
-    --chart-high: 212 79 19;    /* #D44F13 */
-    --chart-med: 197 149 59;    /* #C5953B */
-    --chart-low: 88 165 228;    /* #58A5E4 */
+    --bg: 10 10 10;
+    --fg: 245 245 245;
+    --card: 20 20 20;
+    --muted: 34 34 34;
+    --mfg: 166 166 166;
+    --bd: 36 36 36;
+    --bd2: 58 58 58;
+    --ring: 245 245 245;
+    --th: 30 30 30;
+    --pri: 245 245 245;
+    --pfg: 18 18 18;
+    --acc: 46 46 46;
+    --panel: 26 26 26;
+    --dest: 245 245 245;
+    --c-crit: 245 245 245;
+    --c-high: 218 218 218;
+    --c-med: 192 192 192;
+    --c-low: 168 168 168;
+    --c-ok: 204 204 204;
+    --c-pur: 226 226 226;
+    --chart-crit: 245 245 245;
+    --chart-high: 172 172 172;
+    --chart-med: 116 116 116;
+    --chart-low: 74 74 74;
     --shadow: none;
     --shadow-hover: none;
     --card-border: rgb(36 36 36);
@@ -126,7 +127,7 @@
     opacity: 0.85;
   }
   mark {
-    @apply rounded-[3px] bg-sev-medium/20 px-0.5 text-foreground;
+    @apply rounded-[3px] bg-foreground/15 px-0.5 text-foreground;
   }
 }
 
@@ -169,10 +170,20 @@
     background: currentColor;
     animation: wv 1.2s ease-in-out infinite;
   }
+  /* Skeleton: a band of light crosses it. Only the band's transform moves. */
   .sk {
-    @apply rounded-[6px] bg-muted;
-    animation: pu 1.6s ease-in-out infinite;
+    @apply relative overflow-hidden rounded-[6px] bg-muted;
+    animation: m-fade-in 260ms ease-out both;
   }
+  .sk::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgb(var(--card) / 0.75) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: sk-sweep 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  .dark .sk::after { background: linear-gradient(100deg, transparent 20%, rgb(var(--fg) / 0.06) 50%, transparent 80%); }
 }
 
 @keyframes mth {
@@ -189,9 +200,9 @@
     transform: translateY(calc(var(--wv-amp, 7px) * -1));
   }
 }
-@keyframes pu {
-  50% {
-    opacity: 0.5;
+@keyframes sk-sweep {
+  to {
+    transform: translateX(100%);
   }
 }
 /* Page entry: each route fades and rises in a few pixels. */
@@ -205,11 +216,13 @@
     transform: none;
   }
 }
-.page-enter {
-  animation: rise 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+@supports not (view-transition-name: page) {
+  .page-enter { animation: rise 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 }
-/* Every clickable control responds to hover and press: it lifts slightly on
-   hover and shrinks a touch while pressed, then eases back on release. */
+/* Every clickable control responds to hover and press: its fill changes on
+   hover, it dips while pressed and springs back on release. It does not move on
+   hover: a lift took the control's edge from under the pointer, which flickered
+   between the two states and restarted its icon (user report 2026-12-28). */
 @layer base {
   button:not(:disabled),
   a,
@@ -218,25 +231,16 @@
   [role='option'],
   label[for] {
     transition-property: transform, background-color, border-color, color, box-shadow, opacity;
-    transition-duration: 240ms;
-    transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-duration: var(--dur-hover);
+    transition-timing-function: var(--ease-smooth);
   }
   button:not(:disabled):active,
   [role='button']:not([aria-disabled='true']):active,
   [role='tab']:active {
-    transform: scale(0.97);
-  }
-  button:not(:disabled):hover,
-  a:hover {
-    transform: translateY(-1px);
+    transform: scale(0.96);
   }
   button:disabled,
   [aria-disabled='true'] {
-    transform: none;
-  }
-  /* Icon controls that open their name on hover grow instead of lifting:
-     a lift moved a control from under a pointer on its edge. */
-  [data-reveal]:not(:disabled):hover {
     transform: none;
   }
   /* Icon names open OVER the content (reveal-text.tsx, user decision
@@ -247,6 +251,9 @@
   :where([data-reveal]) {
     position: relative;
     isolation: isolate;
+  }
+  :where([data-reveal][data-rv-closing]) {
+    z-index: 39;
   }
   :where([data-reveal][data-rv-open]) {
     z-index: 40;
@@ -259,15 +266,34 @@
   /* The pill covers the control exactly (border included): a slot the size
      of the control for its icon, then the name on its right. It grows to the
      right, or (data-rv-dir=left) to the left, staying inside its box; then
-     the icon slides left with the pill's edge, in step with the name opening
-     (same duration and easing as the track in reveal-text.tsx). */
+     the icon slides left with the pill's edge. Everything follows --rv-p
+     (0 closed, 1 open), so the parts can never drift apart, and moving away
+     half-way turns back from where it is. */
+  [data-reveal] > * {
+    --rv-p: 0;
+    transition: --rv-p var(--dur-hover) var(--ease-smooth);
+  }
+  [data-reveal][data-rv-open] > * {
+    --rv-p: 1;
+    transition: --rv-p var(--dur-hover) var(--ease-smooth);
+  }
+  [data-rv-pill] { opacity: clamp(0, var(--rv-p) * 3, 1); }
+  [data-rv-pill='base'],
+  [data-rv-pill='face'] { contain: layout; }
+  [data-rv-track] { width: calc(max(0, var(--rv-p)) * (var(--rv-tw, 0px) - 6px)); margin-left: calc(max(0, var(--rv-p)) * -6px); }
+  [data-rv-pill='face'] [data-rv-box] {
+    opacity: clamp(0, var(--rv-p) * 1.6 - 0.5, 1);
+    translate: calc((1 - var(--rv-p)) * 10px) 0;
+  }
+  [data-rv-pill='below'] { top: calc(100% + 4px); translate: 0 calc((1 - var(--rv-p)) * -6px); }
+  [data-rv-side='above'] > [data-rv-pill='below'] { top: auto; bottom: calc(100% + 4px); translate: 0 calc((1 - var(--rv-p)) * 6px); }
   [data-rv-pill='base'],
   [data-rv-pill='face'] {
     top: calc(-1 * var(--rv-bw, 0px));
     bottom: calc(-1 * var(--rv-bw, 0px));
     left: calc(-1 * var(--rv-bw, 0px));
     flex-direction: row-reverse;
-    padding-right: 0.625rem;
+    padding-right: calc(max(0, var(--rv-p)) * 12px);
   }
   [data-rv-dir='left'] > [data-rv-pill='base'],
   [data-rv-dir='left'] > [data-rv-pill='face'] {
@@ -277,14 +303,11 @@
   /* The slide uses `translate`, not `transform`: an icon's own transform
      animation (the theme icon's spin, a press scale) would override a
      transform and leave the icon over its name. */
-  :where([data-reveal]) > :where(:not([data-rv-pill])) {
-    transition: translate 300ms cubic-bezier(.2, .8, .2, 1);
-  }
-  [data-reveal][data-rv-open][data-rv-dir='left'] > :not([data-rv-pill]) {
-    translate: calc(-1 * var(--rv-tw, 0px)) 0;
+  [data-reveal][data-rv-dir='left'] > :not([data-rv-pill]) {
+    translate: calc(-1 * var(--rv-p) * var(--rv-tw, 0px)) 0;
   }
   @media (prefers-reduced-motion: reduce) {
-    :where([data-reveal]) > :where(:not([data-rv-pill])) { transition: none; }
+    [data-reveal] > *, [data-reveal][data-rv-open] > * { transition: none; }
   }
   [data-rv-spacer] {
     width: calc(var(--rv-w, 2.25rem) - 2 * var(--rv-bw, 0px));
@@ -293,8 +316,8 @@
 /* Modals: the card scales up and rises into place over a fading backdrop; it
    closes a little faster so it never feels stuck. */
 @keyframes modal-in {
-  0% { opacity: 0; transform: translate(-50%, calc(-50% + 36px)) scale(0.86); }
-  70% { opacity: 1; transform: translate(-50%, calc(-50% - 4px)) scale(1.012); }
+  0% { opacity: 0; transform: translate(-50%, calc(-50% + 22px)) scale(0.95); }
+  45% { opacity: 1; }
   100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 @keyframes modal-out {
@@ -304,7 +327,7 @@
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes backdrop-out { from { opacity: 1; } to { opacity: 0; } }
 [data-motion='modal'][data-state='open'] {
-  animation: modal-in 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: modal-in 540ms var(--ease-fluid) both;
 }
 [data-motion='modal'][data-state='closed'] {
   animation: modal-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
@@ -315,10 +338,10 @@
 [data-motion='backdrop'][data-state='closed'] {
   animation: backdrop-out 200ms ease-in both;
 }
-/* Toasts slide in from the bottom-right corner; the snackbar rises from below. */
+/* Toasts and the snackbar rise into place from below. */
 @keyframes toast-in {
-  0% { opacity: 0; transform: translate(140px, 96px) scale(0.86); }
-  65% { opacity: 1; transform: translate(-8px, -6px) scale(1.02); }
+  0% { opacity: 0; transform: translateY(28px) scale(0.95); }
+  45% { opacity: 1; }
   100% { opacity: 1; transform: none; }
 }
 @keyframes snackbar-in {
@@ -326,16 +349,18 @@
   to { opacity: 1; transform: none; }
 }
 .toast-enter {
-  animation: toast-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: toast-in 560ms var(--ease-fluid) both;
 }
 .snackbar-enter {
-  animation: snackbar-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: snackbar-in 520ms var(--ease-fluid) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mth,
   .wv,
   .sk,
+  .sk::after,
+  .plates,
   .page-enter,
   .toast-enter,
   .snackbar-enter,
@@ -350,8 +375,6 @@
   label[for] {
     transition: none;
   }
-  button:not(:disabled):hover,
-  a:hover,
   button:not(:disabled):active,
   [role='tab']:active {
     transform: none;
@@ -507,7 +530,7 @@
     );
     background-clip: padding-box;
     opacity: 0;
-    transition: opacity 150ms ease;
+    transition: opacity 260ms var(--ease-smooth);
   }
   tr:hover .row-actions > *,
   tr:focus-within .row-actions > *,
@@ -540,14 +563,22 @@
   }
 }
 
-/* Focus (user decision 2026-12-21): every focus indicator is a thin, light
-   ring (--ring). Controls use `focus-visible:ring-1 ring-ring`; anything
-   without its own style (links, native elements) gets the same as an outline. */
-@layer base {
-  :focus-visible {
-    outline: 1px solid rgb(var(--ring));
-    outline-offset: 2px;
-  }
+/* Focus (user decision 2026-12-28): no rings. A keyboard-focused control takes
+   a shade over its own fill (a background image, so it works on every fill),
+   a field darkens its border, and small controls grow a little. Windows high
+   contrast mode, which drops backgrounds, keeps an outline. */
+:focus,
+:focus-visible { outline: none; }
+:is(a, button, summary, [role='button'], [role='tab'], [role='option'], [tabindex='0']):not([role='tabpanel']):focus-visible {
+  background-image: linear-gradient(rgb(var(--fg) / 0.13), rgb(var(--fg) / 0.13));
+}
+:is(input, textarea, select):not([type='checkbox']):not([type='radio']):focus,
+:is([aria-haspopup='listbox'], [aria-haspopup='dialog'])[aria-expanded='true'].border-input {
+  border-color: rgb(var(--fg) / 0.6);
+}
+:is(input[type='checkbox'], input[type='radio'], [role='switch'], [role='radio']):focus-visible { scale: 1.18; }
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid; }
 }
 
 /* Tables on phones: every row is a block, every cell a "label  value" line.

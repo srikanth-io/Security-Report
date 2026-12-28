@@ -155,6 +155,7 @@ function ReportPreview({
           <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
           <Button
             variant={zoom === 'fitWidth' ? 'secondary' : 'outline'}
+            className={zoom === 'fitWidth' ? 'border-foreground hover:border-foreground' : undefined}
             size="icon-sm"
             aria-label={t.fitWidth}
             onClick={() => setZoom('fitWidth')}

@@ -120,12 +120,23 @@ function IssuerLogo({ issuer, logo }: { issuer: Issuer; logo: LogoState }) {
     onError: (e: unknown) => toast.error(ui.settings.people.failed, errorText(e)),
   });
   const upload = useMutation({
-    mutationFn: (file: File) => {
+    mutationFn: async (file: File) => {
       const fd = new FormData();
       fd.append('file', file, file.name);
-      return api.upload<Org>('/organization/uploadOrganizationLogo', fd);
+      const up = toast.upload(file.name, file.size);
+      try {
+        const o = await api.upload<Org>('/organization/uploadOrganizationLogo', fd, up.progress);
+        up.done(t.logoSaved);
+        return o;
+      } catch (e) {
+        up.fail(ui.settings.people.failed, errorText(e));
+        throw e;
+      }
     },
-    ...after(t.logoSaved),
+    onSuccess: (o: Org) => {
+      qc.setQueryData(KEY, o);
+      setVersion((v) => v + 1);
+    },
   });
   const restore = useMutation({ mutationFn: () => api.post<Org>('/organization/restoreOrganizationLogo', {}), ...after(t.logoRestored) });
   const remove = useMutation({
@@ -184,7 +195,7 @@ function IssuerLogo({ issuer, logo }: { issuer: Issuer; logo: LogoState }) {
           e.preventDefault();
           setOpen(true);
         }}
-        className="group/photo group/rv relative flex h-36 w-full cursor-pointer items-center justify-center rounded-xl border border-border bg-white p-5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="group/photo group/rv relative flex h-36 w-full cursor-pointer items-center justify-center rounded-xl border border-border bg-white p-5"
       >
         {preview(false)}
         <span

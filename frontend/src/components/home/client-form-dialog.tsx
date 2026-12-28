@@ -140,7 +140,9 @@ export function ClientFormDialog({
         if (logoFile) {
           const fd = new FormData();
           fd.append('file', logoFile, logoFile.name);
-          await api.upload(`/clients/uploadClientLogo/${client.id}`, fd);
+          // The saved (or failed) message below reports the result.
+          const up = toast.upload(logoFile.name, logoFile.size);
+          await api.upload(`/clients/uploadClientLogo/${client.id}`, fd, up.progress).finally(up.close);
         } else if (logoRemoved && initial?.hasLogo) {
           await api.del(`/clients/deleteClientLogo/${client.id}`);
         }

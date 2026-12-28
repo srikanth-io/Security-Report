@@ -181,7 +181,7 @@ export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[];
                       aria-label={c.bar(n.pass, n.fail, n.na, n.notTested)}
                       className="flex h-2 w-full overflow-hidden rounded-full bg-muted"
                     >
-                      <span className="h-full bg-state-ok transition-[width] duration-500" style={{ width: pct(n.pass) }} />
+                      <span className="h-full bg-[rgb(var(--chart-med))] transition-[width] duration-500" style={{ width: pct(n.pass) }} />
                       <span className="h-full bg-sev-critical transition-[width] duration-500" style={{ width: pct(n.fail) }} />
                       <span className="h-full bg-input transition-[width] duration-500" style={{ width: pct(n.na) }} />
                     </div>
@@ -191,7 +191,7 @@ export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[];
             }}
           </CappedList>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
-            <Legend className="bg-state-ok" label={c.legend.pass} />
+            <Legend className="bg-[rgb(var(--chart-med))]" label={c.legend.pass} />
             <Legend className="bg-sev-critical" label={c.legend.fail} />
             <Legend className="bg-input" label={c.legend.na} />
             <Legend className="bg-muted ring-1 ring-inset ring-border" label={c.legend.notTested} />
@@ -265,7 +265,7 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
                 aria-pressed={active}
                 aria-label={h.cell(code, name, n)}
                 onClick={() => setSelected(code)}
-                className={`m-press flex h-full min-h-[78px] w-full flex-col justify-between gap-1 rounded-xl border p-2.5 text-left transition-[box-shadow,transform] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-card disabled:cursor-default ${active ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-card' : 'border-border'} ${n === 0 ? 'bg-muted/50' : 'cursor-pointer hover:shadow-md'} ${dark ? 'text-primary-foreground' : 'text-foreground'}`}
+                className={`m-press flex h-full min-h-[78px] w-full flex-col justify-between gap-1 rounded-xl border p-2.5 text-left transition-[box-shadow,transform] disabled:cursor-default ${active ? 'border-foreground shadow-[inset_0_-4px_0_rgb(var(--mfg))]' : 'border-border'} ${n === 0 ? 'bg-muted/50' : 'cursor-pointer hover:shadow-md'} ${dark ? 'text-primary-foreground' : 'text-foreground'}`}
                 style={n ? { backgroundColor: `rgb(var(--pri) / ${alpha.toFixed(2)})` } : undefined}
               >
                 <span className="flex w-full items-baseline justify-between gap-2">

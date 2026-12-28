@@ -286,7 +286,7 @@ function RunsPanel({
             <li key={run.id} className="flex items-start gap-3 rounded-lg bg-muted/50 p-3 text-sm transition-colors hover:bg-muted">
               <button
                 type="button"
-                className="group flex min-w-0 flex-1 flex-col gap-1 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="group flex min-w-0 flex-1 flex-col gap-1 text-left"
                 aria-label={t.runs.openOutput(label)}
                 onClick={() => setOpenId(run.id)}
               >
@@ -368,11 +368,12 @@ function ImportPanel({ engagementId, onDone, className }: { engagementId: string
       form.append('file', file);
       form.append('format', format);
       if (format === 'lines') form.append('kind', kind);
+      const up = toast.upload(file.name, file.size);
       try {
-        const res = await api.upload<{ parsed: number; added: number }>(`/engagements/${engagementId}/importEnum`, form);
-        toast.success(t.import.done(res.added, res.parsed), file.name);
+        const res = await api.upload<{ parsed: number; added: number }>(`/engagements/${engagementId}/importEnum`, form, up.progress);
+        up.done(t.import.done(res.added, res.parsed), file.name);
       } catch (e) {
-        toast.error(t.import.failed, errText(e));
+        up.fail(t.import.failed, errText(e));
       }
     }
     setBusy(null);
@@ -604,7 +605,7 @@ function ResultsPanel({
                         {/* The value is the keyboard way into the details sheet. */}
                         <button
                           type="button"
-                          className="break-all text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                          className="break-all text-left"
                           aria-label={t.results.openDetails(it.value)}
                           onClick={(e) => {
                             e.stopPropagation();

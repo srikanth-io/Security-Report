@@ -1,28 +1,28 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 
-// Badge (LC02, LC03): tinted, never solid. Text in the tone colour on a 13%
-// tint of it, with a 6px dot (or a small icon) so meaning never rests on
-// colour alone.
+// Badge (LC02, LC03), monochrome: the stronger the fill, the more it matters.
+// Critical is solid ink, then two greys, then an outline; good states are quiet.
+// The name is always written out, so meaning never rests on the shade.
 export type Tone = 'crit' | 'high' | 'med' | 'low' | 'ok' | 'pur' | 'neutral';
 
 const toneClass: Record<Tone, string> = {
-  crit: 'bg-sev-critical/13 text-sev-critical',
-  high: 'bg-sev-high/13 text-sev-high',
-  med: 'bg-sev-medium/13 text-sev-medium',
-  low: 'bg-sev-low/13 text-sev-low',
-  ok: 'bg-state-ok/13 text-state-ok',
-  pur: 'bg-state-reopen/13 text-state-reopen',
+  crit: 'bg-foreground text-card',
+  high: 'bg-foreground/[0.22] text-foreground',
+  med: 'bg-foreground/[0.11] text-foreground',
+  low: 'text-foreground shadow-[inset_0_0_0_1px_rgb(var(--bd2))]',
+  ok: 'bg-foreground/[0.06] text-muted-foreground',
+  pur: 'bg-foreground/[0.11] text-foreground underline decoration-dotted underline-offset-2',
   neutral: 'bg-muted text-foreground',
 };
 
 const dotClass: Record<Tone, string> = {
-  crit: 'bg-sev-critical',
-  high: 'bg-sev-high',
-  med: 'bg-sev-medium',
-  low: 'bg-sev-low',
-  ok: 'bg-state-ok',
-  pur: 'bg-state-reopen',
+  crit: 'bg-card',
+  high: 'bg-foreground',
+  med: 'bg-foreground/60',
+  low: 'shadow-[inset_0_0_0_1.5px_rgb(var(--mfg))]',
+  ok: 'bg-foreground/35',
+  pur: 'bg-foreground',
   neutral: 'bg-muted-foreground',
 };
 

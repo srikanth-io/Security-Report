@@ -50,23 +50,28 @@ export function useEvidence({
     mutationFn: async (files: File[]) => {
       const id = await resolveSnapshotId();
       let done = 0;
+      const up = toast.upload(files[0].name, files[0].size);
       try {
         for (const file of files) {
           setUploadingName(file.name);
+          if (file !== files[0]) up.next(file.name, file.size);
           const fd = new FormData();
           fd.append('file', file);
           fd.append('caption', file.name);
           // New uploads are tagged After; the tester can change it on the tile.
           fd.append('phase', 'after');
-          await api.upload(`/snapshots/${id}/uploadEvidence`, fd);
+          await api.upload(`/snapshots/${id}/uploadEvidence`, fd, up.progress);
           done += 1;
         }
+        up.done(t.uploaded, files.length === 1 ? files[0].name : undefined);
+      } catch (e) {
+        up.fail(t.uploadFailed, errorText(e));
       } finally {
         setUploadingName(null);
         if (done > 0) onChanged();
       }
     },
-    onSuccess: () => toast.success(t.uploaded),
+    // Only finding the snapshot can fail here; the upload reports itself.
     onError: (e) => toast.error(t.uploadFailed, errorText(e)),
   });
 

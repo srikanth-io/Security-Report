@@ -1,4 +1,4 @@
-// Dashboard (screens 02 and 02a). Four stat cards, the severity chart (click a
+// Dashboard (screens 02 and 02a). The 3D security map, four stat cards, the severity chart (click a
 // slice or trend area to list its findings) beside Needs attention, then
 // Overdue fixes, Testing windows, Coverage progress and the OWASP heatmap
 // (components/home/dashboard-insights.tsx), Round status, the engagements table. Everything is derived from
@@ -17,6 +17,7 @@ import { Card, CardDescription, CardTitle, SectionCard } from '../components/ui/
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Mono, Muted, Page, PageHeader, Stack, StatCard } from '../components/page';
 import { engagementTabHref } from '../components/engagement-header';
+import { EngagementsMap } from '../components/home/security-map';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
 import { COUNTED_SEVERITIES, useEngagementRows, type EngagementRow } from '../components/home/use-engagement-rows';
 import { CoverageProgressCard, OverdueFixesCard, OwaspHeatmapCard, TestingWindowsCard } from '../components/home/dashboard-insights';
@@ -60,6 +61,17 @@ export function DashboardPage() {
           <ErrorState onRetry={() => refetch()} />
         ) : (
           <>
+            <EngagementsMap
+              rows={rows}
+              loading={isLoading}
+              action={
+                empty && (
+                  <Button asChild variant="secondary" className="w-fit">
+                    <Link to="/engagements/new" className="no-underline">{ui.home.securityMap.empty.action}</Link>
+                  </Button>
+                )
+              }
+            />
             <Stats rows={rows} loading={isLoading} />
             {/* Masonry (user decision 2026-12-21): every card is as tall as its
                 content; they are shared out so the columns end close together,

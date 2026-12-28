@@ -239,7 +239,7 @@ export function CompareTab({ engagementId }: { engagementId: string }) {
                           <TableHead scope="row" className="whitespace-nowrap">
                             <button
                               type="button"
-                              className="font-mono text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                              className="font-mono text-[13px] font-medium underline-offset-4 hover:underline"
                               aria-label={t.openDetails(r.code)}
                               onClick={(e) => {
                                 e.stopPropagation();

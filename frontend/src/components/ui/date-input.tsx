@@ -5,6 +5,7 @@ import { ui } from '@vapt/content';
 import { cn } from '../../lib/utils';
 import { controlClass } from './input';
 import { FLOATING_ATTR, useFloating } from './floating';
+import { usePresence } from '../../lib/use-presence';
 import { Button } from './button';
 
 // App date picker. Same call shape as the old <Input type="date">: value is
@@ -53,6 +54,7 @@ export function DateInput({ id, value = '', onChange, min, max, disabled, classN
   const listRef = React.useRef<HTMLDivElement>(null);
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const style = useFloating(btnRef, open, CAL_HEIGHT);
+  const layer = usePresence(open, 150);
 
   // Each time the calendar opens, show the month of the current value.
   React.useEffect(() => {
@@ -121,14 +123,16 @@ export function DateInput({ id, value = '', onChange, min, max, disabled, classN
       </button>
       {name && <input type="hidden" name={name} value={value} />}
 
-      {open &&
+      {layer.present &&
         createPortal(
           <div
             ref={listRef}
             {...{ [FLOATING_ATTR]: '' }}
             role="dialog"
+            data-state={layer.state}
+            aria-hidden={open ? undefined : true}
             aria-label={aria['aria-label']}
-            style={{ ...style, width: style.minWidth }}
+            style={{ ...style, width: style.minWidth, pointerEvents: open ? 'auto' : 'none' }}
             className="surface rounded-xl p-3 shadow-lg"
           >
             <div className="mb-2 flex items-center justify-between">

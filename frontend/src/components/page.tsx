@@ -134,9 +134,9 @@ export function Stack({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 /** Stat card (LC28): label, big Space Grotesk number, small note. */
 export function StatCard({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <Card className="p-card">
+    <Card className="p-card" data-tilt="7">
       <div className="text-[13px] text-muted-foreground">{label}</div>
-      <div className="break-words font-display text-[length:var(--fs-stat)] font-bold leading-[1.2]">
+      <div className="tilt-pop break-words font-display text-[length:var(--fs-stat)] font-bold leading-[1.2]">
         {typeof value === 'number' ? <CountUp value={value} /> : value}
       </div>
       {note && <div className="text-xs text-muted-foreground">{note}</div>}
@@ -161,14 +161,18 @@ export function EmptyState({
   return (
     <div
       data-icon-trigger
+      data-tilt="3"
       className={cn(
-        'flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input bg-card text-center',
+        'group/empty flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input bg-card text-center',
         // Hovering anywhere on the empty state plays the icon's own animation.
         size === 'lg' ? 'px-8 py-14' : 'p-8',
       )}
     >
-      <span className={cn('text-muted-foreground', size === 'lg' ? '[&_svg]:size-8' : '[&_svg]:size-7')}>
-        {icon ?? <FileText aria-hidden="true" />}
+      {/* A stack of glass plates that turns with the pointer, the icon on top. */}
+      <span className={cn('plates text-muted-foreground', size === 'lg' ? 'size-20 [&_svg]:size-8' : 'size-16 [&_svg]:size-7')}>
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+        <span>{icon ?? <FileText aria-hidden="true" />}</span>
       </span>
       <div className={size === 'lg' ? 'font-display text-lg font-semibold' : 'font-medium'}>{title}</div>
       {body && <div className="max-w-[380px] text-sm text-muted-foreground">{body}</div>}
@@ -255,6 +259,16 @@ export function Field({
   children: React.ReactNode;
   className?: string;
 }) {
+  const messageId = `${htmlFor}-message`;
+  // The control itself says it is wrong and which text explains it, so a
+  // screen reader reads both. A wrapper around the control is left alone.
+  const control =
+    (error || hint) && React.isValidElement<React.AriaAttributes & { id?: string }>(children) && children.props.id === htmlFor
+      ? React.cloneElement(children, {
+          'aria-invalid': children.props['aria-invalid'] ?? (error ? true : undefined),
+          'aria-describedby': children.props['aria-describedby'] ?? messageId,
+        })
+      : children;
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {action ? (
@@ -265,13 +279,13 @@ export function Field({
       ) : (
         <Label htmlFor={htmlFor}>{label}</Label>
       )}
-      {children}
+      {control}
       {error ? (
-        <div role="alert" className="text-xs text-sev-critical">
+        <div role="alert" id={messageId} className="text-xs text-sev-critical">
           {error}
         </div>
       ) : (
-        hint && <div className="text-xs text-muted-foreground">{hint}</div>
+        hint && <div id={messageId} className="text-xs text-muted-foreground">{hint}</div>
       )}
     </div>
   );

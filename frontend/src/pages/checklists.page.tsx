@@ -90,7 +90,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
                   <button
                     type="button"
                     onClick={() => onOpen(c.id)}
-                    className="min-h-6 min-w-0 text-left font-display text-[15px] font-semibold leading-snug hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="min-h-6 min-w-0 text-left font-display text-[15px] font-semibold leading-snug hover:underline"
                   >
                     {c.name}
                   </button>
@@ -289,7 +289,7 @@ function ChecklistEditor({ id }: { id: string | null }) {
                   className={cn(
                     'rounded-xl border border-input p-3 transition-[opacity,box-shadow] duration-200',
                     dragFrom === i && 'opacity-50',
-                    dragFrom !== null && dragOver === i && dragFrom !== i && 'ring-1 ring-ring',
+                    dragFrom !== null && dragOver === i && dragFrom !== i && 'bg-foreground/[0.08]',
                   )}
                 >
                     <div className="-mr-1 -mt-1 flex items-center justify-between gap-1">

@@ -24,7 +24,7 @@ export default {
         secondary: { DEFAULT: c('--muted'), foreground: c('--fg') },
         accent: { DEFAULT: c('--acc'), foreground: c('--fg') },
         primary: { DEFAULT: c('--pri'), foreground: c('--pfg') },
-        destructive: { DEFAULT: c('--dest'), foreground: 'rgb(255 255 255 / <alpha-value>)' },
+        destructive: { DEFAULT: c('--dest'), foreground: c('--pfg') },
         border: c('--bd'),
         input: c('--bd2'),
         th: c('--th'),
@@ -53,6 +53,7 @@ export default {
       },
       boxShadow: {
         card: 'var(--shadow)',
+        btn: '0 1px 2px rgba(0,0,0,0.05), 0 2px 6px rgba(0,0,0,0.05)',
         pop: '0 4px 16px rgba(0,0,0,0.16)',
         menu: '0 16px 48px rgba(16,24,40,0.18)',
         dialog: '0 10px 40px rgba(0,0,0,0.25)',
@@ -65,6 +66,9 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       maxWidth: { page: '1200px' },
+      // Every hover change eases at one pace (motion.css).
+      transitionDuration: { DEFAULT: 'var(--dur-hover)' },
+      transitionTimingFunction: { DEFAULT: 'var(--ease-smooth)' },
     },
   },
   plugins: [animate],

@@ -453,7 +453,7 @@ export function RoadmapTab({
                       maxLength={60}
                       placeholder={t.columnNamePlaceholder}
                       onChange={(e) => patchBucket(b.priority, { label: e.target.value })}
-                      className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-medium placeholder:text-muted-foreground hover:border-input focus-visible:border-input focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-medium placeholder:text-muted-foreground hover:border-input"
                     />
                   )}
                   <Badge dot={false} className="ml-auto shrink-0">{t.findings(count)}</Badge>
@@ -593,7 +593,7 @@ export function RoadmapTab({
                           maxLength={120}
                           placeholder={t.actionN(i + 1)}
                           onChange={(e) => patchItem(b.priority, i, { title: e.target.value })}
-                          className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-semibold placeholder:font-semibold placeholder:text-muted-foreground hover:border-input focus-visible:border-input focus-visible:bg-card focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                          className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-semibold placeholder:font-semibold placeholder:text-muted-foreground hover:border-input focus-visible:bg-card"
                         />
                       )}
                       {!locked && (

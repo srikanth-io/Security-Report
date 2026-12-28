@@ -4,6 +4,7 @@ import { Check, ChevronDown } from '../icons';
 import { cn } from '../../lib/utils';
 import { controlClass } from './input';
 import { FLOATING_ATTR, useFloating } from './floating';
+import { usePresence } from '../../lib/use-presence';
 
 // Styled dropdown that keeps the native <select> call shape: children are
 // <option> elements, onChange receives an event whose target.value is the
@@ -96,6 +97,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     // The room the list needs: its rows (about 36px each), at most 256px.
     const listStyle = useFloating(btnRef, open, Math.min(256, options.length * 36 + 8));
     const { visibility, maxHeight } = listStyle;
+    const layer = usePresence(open, 150);
 
     const setRefs = React.useCallback(
       (node: HTMLButtonElement | null) => {
@@ -233,20 +235,22 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           </span>
           <ChevronDown
             aria-hidden="true"
-            className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150', open && 'rotate-180')}
+            className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-[var(--ease-fluid)]', open && 'rotate-180')}
           />
         </button>
 
         {name && <input type="hidden" name={name} value={current} />}
 
-        {open &&
+        {layer.present &&
           createPortal(
           <ul
             ref={listRef}
             id={listId}
             role="listbox"
+            data-state={layer.state}
+            aria-hidden={open ? undefined : true}
             {...{ [FLOATING_ATTR]: '' }}
-            style={listStyle}
+            style={open ? listStyle : { ...listStyle, pointerEvents: 'none' }}
             className="surface max-h-64 overflow-auto rounded-lg p-1 shadow-lg"
           >
             {options.map((opt, i) => {

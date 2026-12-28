@@ -185,8 +185,10 @@ export function SearchPage() {
               <Masonry minColumnWidth={420}>
                 {linkGroups.map((g) => (
                   <SectionCard key={g.key} title={g.title} description={t.matches(g.items.length)}>
+                    <PagedRows rows={g.items} resetKey={term}>
+                      {(pageItems) => (
                     <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                      {g.items.map((item) => (
+                      {pageItems.map((item) => (
                         <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
                           <Link to={item.to}>
                             <Highlight text={item.text} term={term} />
@@ -199,6 +201,8 @@ export function SearchPage() {
                         </li>
                       ))}
                     </ul>
+                      )}
+                    </PagedRows>
                   </SectionCard>
                 ))}
               </Masonry>

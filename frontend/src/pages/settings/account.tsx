@@ -122,18 +122,24 @@ function ProfileCard() {
   }
 
   const uploadAvatar = useMutation({
-    mutationFn: ({ blob, name }: { blob: Blob; name: string }) => {
+    mutationFn: async ({ blob, name }: { blob: Blob; name: string }) => {
       const fd = new FormData();
       fd.append('file', blob, name);
-      return api.upload<{ hasAvatar: boolean }>('/profile/uploadAvatar', fd);
+      const up = toast.upload(name, blob.size);
+      try {
+        const res = await api.upload<{ hasAvatar: boolean }>('/profile/uploadAvatar', fd, up.progress);
+        up.done(p.uploaded);
+        return res;
+      } catch (e) {
+        up.fail(p.uploadFailed, errorText(e));
+        throw e;
+      }
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['profile'] });
       setAvatarVersion((n) => n + 1);
       setCropFile(null);
-      toast.success(p.uploaded);
     },
-    onError: (e) => toast.error(p.uploadFailed, errorText(e)),
   });
 
   const removeAvatar = useMutation({
@@ -205,7 +211,7 @@ function ProfileCard() {
               disabled={uploadAvatar.isPending}
               onClick={() => (profile.hasAvatar ? setViewOpen(true) : fileRef.current?.click())}
               data-reveal=""
-              className="group/photo group/rv flex shrink-0 cursor-pointer items-center rounded-2xl border-0 bg-transparent p-0 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/40"
+              className="group/photo group/rv flex shrink-0 cursor-pointer items-center rounded-2xl border-0 bg-transparent p-0 text-sm font-medium text-foreground"
             >
               <span className="relative size-[72px] shrink-0 overflow-hidden rounded-2xl">
                 <Avatar className="size-full rounded-2xl bg-muted text-muted-foreground">

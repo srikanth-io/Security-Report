@@ -17,9 +17,14 @@ import { cn } from '../../lib/utils';
  * a direct child, after the icon. `below` opens it under a wide control (an
  * image) instead.
  *
- * Text longer than 16rem scrolls slowly to its end and back while open, with
+ * Text longer than 20rem scrolls slowly to its end and back while open, with
  * a fade at the edge it runs past instead of an ellipsis (motion.css
  * `rv-marquee`). With reduced motion it ends in an ellipsis.
+ *
+ * One number drives the whole opening: `--rv-p` runs 0 → 1
+ * (globals.css), and the pill's width, the icon's slide and the text's fade are
+ * computed from it. They used to be three animations on different clocks,
+ * which made the icon and the pill's edge drift apart (user report 2026-12-28).
  *
  * Open state is `data-rv-open` on the control, set by one document-level
  * controller below, not CSS :hover, so only real pointer movement opens or
@@ -33,14 +38,23 @@ export const REVEAL_GROUP = 'group/rv';
 /** Fired on document whenever a control opens or closes (Masonry waits for it). */
 export const REVEAL_EVENT = 'rv-change';
 
-/** The nearest card (`.surface`), ancestor that clips its overflow sideways, or one marked `data-rv-bounds` (a
- *  row whose neighbours must stay uncovered, like the navbar), or null for the window. */
-function clipBox(el: HTMLElement): DOMRect | null {
+/** Where a name may go: inside the window, every ancestor that clips, and the nearest card (`.surface`)
+ *  or element marked `data-rv-bounds` (a row whose neighbours must stay uncovered, like the navbar). */
+function room(el: HTMLElement) {
+  const box = { left: 6, right: document.documentElement.clientWidth - 6, bottom: window.innerHeight - 6 };
+  let soft = false; // only the nearest card bounds the name; everything that clips does
   for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-    const o = getComputedStyle(p).overflowX;
-    if (o !== 'visible' || p.hasAttribute('data-rv-bounds') || p.classList.contains('surface')) return p.getBoundingClientRect();
+    const s = getComputedStyle(p);
+    const clips = s.overflowX !== 'visible';
+    if (!clips && (soft || !(p.hasAttribute('data-rv-bounds') || p.classList.contains('surface')))) continue;
+    soft = true;
+    const r = p.getBoundingClientRect();
+    box.left = Math.max(box.left, r.left);
+    box.right = Math.min(box.right, r.right);
+    if (clips) box.bottom = Math.min(box.bottom, r.bottom);
+    if (s.position === 'fixed') break;
   }
-  return null;
+  return box;
 }
 
 /**
@@ -52,19 +66,30 @@ function clipBox(el: HTMLElement): DOMRect | null {
 function prepare(el: HTMLElement): boolean {
   const pill = el.querySelector<HTMLElement>(':scope > [data-rv-pill="face"], :scope > [data-rv-pill="below"]');
   if (!pill || !pill.getClientRects().length) return false;
-  if (pill.dataset.rvPill === 'below') return true;
   const r = el.getBoundingClientRect();
-  const box = clipBox(el);
-  const left = box ? box.left : 0;
-  const right = box ? box.right : document.documentElement.clientWidth;
+  const { left, right, bottom } = room(el);
+  if (pill.dataset.rvPill === 'below') {
+    // As wide as its text, centred under the picture and kept inside the box;
+    // above it when there is no room underneath.
+    el.style.setProperty('--rv-max', `${Math.max(80, Math.min(320, right - left - 8)).toFixed(0)}px`);
+    const w = pill.offsetWidth;
+    const x = Math.max(left + 4, Math.min(right - 4 - w, r.left + (r.width - w) / 2));
+    el.style.setProperty('--rv-x', `${(x - r.left).toFixed(1)}px`);
+    el.dataset.rvSide = r.bottom + pill.offsetHeight + 4 > bottom && r.top > pill.offsetHeight + 4 ? 'above' : 'below';
+    return true;
+  }
+  // The name takes the side with room and never more than that side has; a
+  // longer one scrolls inside it.
+  const most = Math.max(r.left - left, right - r.right) - 20;
+  el.style.setProperty('--rv-max', `${Math.max(48, Math.min(320, most)).toFixed(0)}px`);
   // The name is always on the right of the icon (user decision 2026-12-28).
   // The pill grows LEFT (user decision 2026-12-28): the icon slides left with
   // the pill's edge and the name opens where the icon was. Only when that
   // would leave the clipping box (a dialog, a scrolling row, the window) and
   // the right side has more room does it grow right instead.
   const text = pill.querySelector<HTMLElement>('[data-rv-box]');
-  const tw = (text?.offsetWidth ?? 0) + 10;
-  const need = tw + 10; // the name, its gap and the pill's end padding
+  const tw = (text?.offsetWidth ?? 0) + 6; // 12px end padding, less the 6px the name moves into the icon's own margin
+  const need = tw + 4;
   const fitsLeft = r.left - need >= left;
   el.dataset.rvDir = fitsLeft || r.left - left >= right - r.right ? 'left' : 'right';
   el.style.setProperty('--rv-tw', `${tw}px`);
@@ -73,11 +98,26 @@ function prepare(el: HTMLElement): boolean {
   return true;
 }
 
+/** The closing time in globals.css. */
+const CLOSE_MS = 430;
+/** While the page glides, controls pass under a still pointer: wait for it to settle. */
+const SETTLE_MS = 110;
+let scrolledAt = -SETTLE_MS;
+let settle = 0;
+const pointer = { x: -1, y: -1 };
+
 let open: HTMLElement | null = null;
 function setOpen(el: HTMLElement | null) {
   if (el && !prepare(el)) el = null;
   if (el === open) return;
-  open?.removeAttribute('data-rv-open');
+  if (open) {
+    // Stays above its neighbours until it has closed: dropping behind them at
+    // once cut the closing name in half.
+    const was = open;
+    was.removeAttribute('data-rv-open');
+    was.setAttribute('data-rv-closing', '');
+    window.setTimeout(() => was.removeAttribute('data-rv-closing'), CLOSE_MS);
+  }
   open = el;
   el?.setAttribute('data-rv-open', '');
   document.dispatchEvent(new Event(REVEAL_EVENT));
@@ -93,6 +133,8 @@ function install() {
     'pointermove',
     (e) => {
       if (e.pointerType === 'touch') return;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
       // Browsers send a move without movement after a layout shift: ignore it.
       if (!e.movementX && !e.movementY) return;
       // Hit-tested, not e.target: a disabled button still names itself (it says
@@ -100,6 +142,7 @@ function install() {
       const hit = document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element | null);
       const target = hit?.closest<HTMLElement>('[data-reveal]') ?? null;
       if (target === open) return;
+      if (target && performance.now() - scrolledAt < SETTLE_MS) return;
       // Still over the open control: keep it. The pill itself does not count
       // (pointer-events: none), so moving onto covered content closes it.
       if (open && open.isConnected && inside(open, e.clientX, e.clientY)) return;
@@ -107,7 +150,10 @@ function install() {
     },
     { passive: true },
   );
-  document.documentElement.addEventListener('pointerleave', () => setOpen(null));
+  document.documentElement.addEventListener('pointerleave', () => {
+    pointer.x = -1;
+    setOpen(null);
+  });
   document.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') setOpen(null);
   });
@@ -120,7 +166,23 @@ function install() {
     if (open && e.target === open && !open.matches(':hover')) setOpen(null);
   });
   // A scrolled page moves the control: close rather than float elsewhere.
-  document.addEventListener('scroll', () => { if (open && !open.matches(':focus-visible')) setOpen(null); }, { passive: true, capture: true });
+  // Once it rests, the control now under the pointer opens. Text fields and
+  // lists that scroll on their own, away from the control, do not count.
+  document.addEventListener(
+    'scroll',
+    (e) => {
+      const moved = e.target as Node;
+      if (open && !moved.contains(open)) return;
+      scrolledAt = performance.now();
+      if (open && !open.matches(':focus-visible')) setOpen(null);
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        if (open || pointer.x < 0) return;
+        setOpen(document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>('[data-reveal]') ?? null);
+      }, SETTLE_MS);
+    },
+    { passive: true, capture: true },
+  );
 }
 install();
 
@@ -185,19 +247,18 @@ function SidePill({
       data-reveal-text=""
       data-rv-pill={base ? 'base' : 'face'}
       className={cn(
-        'pointer-events-none absolute flex w-max items-center rounded-[inherit] opacity-0 transition-opacity duration-150 group-data-[rv-open]/rv:opacity-100 motion-reduce:transition-none',
+        'pointer-events-none absolute flex w-max items-center rounded-[inherit]',
         base ? 'bg-card [border-color:transparent] [border-style:solid] [border-width:inherit]' : '[background:inherit] [border:inherit] [box-shadow:inherit]',
         className,
       )}
     >
-      {/* The track opens (grid 0fr → 1fr) and clips, so the text keeps its
-          full size the whole time and never re-wraps mid-animation. */}
-      <span className="grid grid-cols-[0fr] transition-[grid-template-columns] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] group-data-[rv-open]/rv:grid-cols-[1fr] motion-reduce:transition-none">
-        <span className="min-w-0 overflow-hidden">
-          <span data-rv-box="" className={cn('block w-max max-w-[16rem] whitespace-nowrap', base && 'invisible', textClassName)}>
-            <span ref={boxRef} className="block overflow-hidden text-ellipsis whitespace-nowrap">
-              <span data-rv-run="">{children}</span>
-            </span>
+      {/* The track opens and clips, so the text keeps its full size the whole
+          time and never re-wraps mid-animation. Its width, the icon's slide
+          and the fades all follow one number, --rv-p (globals.css). */}
+      <span data-rv-track="" className="block min-w-0 overflow-hidden">
+        <span data-rv-box="" className={cn('block w-max max-w-[var(--rv-max,20rem)] whitespace-nowrap text-[13px] font-medium leading-5 tracking-normal', base && 'invisible', textClassName)}>
+          <span ref={boxRef} className="block overflow-hidden text-ellipsis whitespace-nowrap">
+            <span data-rv-run="">{children}</span>
           </span>
         </span>
       </span>
@@ -228,12 +289,12 @@ export function RevealText({
         data-reveal-text=""
         data-rv-pill="below"
         className={cn(
-          'pointer-events-none absolute inset-x-0 top-full z-30 mt-1 grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-200 group-data-[rv-open]/rv:grid-rows-[1fr] group-data-[rv-open]/rv:opacity-100 motion-reduce:transition-none',
+          'pointer-events-none absolute left-[var(--rv-x,0px)] z-30 w-max max-w-[var(--rv-max,20rem)]',
           className,
         )}
       >
-        <span className="min-h-0 overflow-hidden">
-          <span data-rv-box="" className={cn('block rounded-lg border border-border bg-card px-2.5 py-1.5 text-left text-xs font-medium text-muted-foreground shadow-sm', textClassName)}>
+        <span className="block">
+          <span data-rv-box="" className={cn('block rounded-lg border border-border bg-card px-2.5 py-1.5 text-left text-[13px] font-medium leading-5 text-foreground shadow-pop', textClassName)}>
             <span ref={box} className="block overflow-hidden text-ellipsis whitespace-nowrap">
               <span data-rv-run="">{children}</span>
             </span>

@@ -3,7 +3,7 @@
    prefers-reduced-motion. */
 
 .au-card {
-  background-image: radial-gradient(rgba(242, 242, 240, 0.09) 1px, transparent 1.4px);
+  background-image: radial-gradient(rgba(245, 245, 245, 0.09) 1px, transparent 1.4px);
   background-size: 22px 22px;
 }
 
@@ -71,9 +71,9 @@
 
 .au-use { animation: au-use 5s ease-in-out infinite; }
 @keyframes au-use {
-  0%, 8% { stroke: rgba(242, 242, 240, 0.34); stroke-width: 1.5; }
-  18%, 60% { stroke: #f2f2f0; stroke-width: 2.5; }
-  75%, 100% { stroke: rgba(242, 242, 240, 0.14); stroke-width: 1.5; }
+  0%, 8% { stroke: rgba(245, 245, 245, 0.34); stroke-width: 1.5; }
+  18%, 60% { stroke: #f5f5f5; stroke-width: 2.5; }
+  75%, 100% { stroke: rgba(245, 245, 245, 0.14); stroke-width: 1.5; }
 }
 
 .au-ust { animation: au-ust 5s ease-in-out infinite; }

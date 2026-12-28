@@ -71,7 +71,7 @@ export function ChartTooltipContent({
   const { config } = useChart();
   if (!active || !payload?.length) return null;
   return (
-    <div className="grid min-w-[9rem] gap-1.5 rounded-lg border border-border bg-card px-2.5 py-2 text-xs shadow-md">
+    <div className="grid min-w-[10rem] max-w-[min(260px,80vw)] gap-1.5 rounded-lg border border-input bg-card px-3 py-2.5 text-[13px] leading-snug text-foreground shadow-pop">
       {!hideLabel && label !== undefined && (
         <div className="font-medium">{labelFormatter ? labelFormatter(label) : String(label)}</div>
       )}
@@ -80,7 +80,7 @@ export function ChartTooltipContent({
         .map((item) => {
           const key = String(item.dataKey ?? item.name);
           const cfg = config[key];
-          const color = item.color ?? cfg?.color;
+          const color = cfg?.color ?? item.color;
           return (
             <div key={key} className="flex items-center gap-2">
               <span
@@ -110,7 +110,7 @@ export function ChartLegendContent({ payload }: { payload?: ReadonlyArray<any> }
         const cfg = config[key];
         return (
           <div key={key} className="flex items-center gap-1.5 text-muted-foreground">
-            <span className="h-2 w-2 rounded-full" style={{ background: item.color ?? cfg?.color }} />
+            <span className="h-2 w-2 rounded-full" style={{ background: cfg?.color ?? item.color }} />
             {cfg?.label ?? item.value}
           </div>
         );

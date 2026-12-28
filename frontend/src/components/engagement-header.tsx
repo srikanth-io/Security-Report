@@ -127,7 +127,7 @@ export function EngagementHeader({
               key={key}
               value={key}
               asChild
-              className="h-[34px] flex-1 rounded-md px-3.5 text-[13px] font-semibold text-muted-foreground after:hidden hover:text-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+              className="h-[34px] flex-1 rounded-md px-3.5 text-[13px] font-semibold text-muted-foreground after:hidden hover:text-foreground data-[state=active]:text-foreground"
             >
               <Link to={engagementTabHref(engagementId, key, roundId || undefined)} className="no-underline">
                 {t.engagementTabs[key]}

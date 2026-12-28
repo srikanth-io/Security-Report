@@ -57,6 +57,11 @@ export const common = {
   searchField: {
     clear: 'Clear search',
   },
+  upload: {
+    label: 'Upload progress',
+    sent: (sent: string, all: string) => `${sent} of ${all}`,
+    finishing: 'Sent, now saving',
+  },
   dates: {
     placeholder: 'Pick a date',
     today: 'Today',

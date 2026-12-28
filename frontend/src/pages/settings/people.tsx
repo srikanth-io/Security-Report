@@ -13,6 +13,7 @@ import { SectionCard } from '../../components/ui/card';
 import { IssuerCard } from '../../components/settings/issuer-card';
 import { TableSkeleton } from '../../components/ui/misc';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
+import { PagedRows } from '../../components/ui/table-pager';
 import { useSession } from '../../providers/session.provider';
 import { useToast } from '../../providers/toast.provider';
 import { errorText, formatDate } from './util';
@@ -67,6 +68,20 @@ export function PeopleSection() {
     onSettled: () => setRemoving(null),
   });
 
+  const inviteRow = (i: PendingInvite) => (
+    <TableRow key={i.id}>
+      <TableHead scope="row" className="font-medium"><Muted>{t.pending}</Muted></TableHead>
+      <TableCell><Badge>{t.roles[i.role]}</Badge></TableCell>
+      <TableCell />
+      <TableCell className="whitespace-nowrap"><Muted>{t.expires(formatDate(i.expiresAt))}</Muted></TableCell>
+      <TableCell className="row-actions text-right">
+        <Button size="icon-sm" variant="ghost" aria-label={t.cancelInvite} onClick={() => cancel.mutate(i.id)}>
+          <Trash2 aria-hidden="true" />
+        </Button>
+      </TableCell>
+    </TableRow>
+  );
+
   return (
     <>
       <IssuerCard />
@@ -85,6 +100,14 @@ export function PeopleSection() {
         ) : !people.data ? (
           <TableSkeleton label={t.loading} />
         ) : (
+          // Members first, then the invites still open.
+          <PagedRows
+            rows={[
+              ...people.data.members.map((member) => ({ kind: 'member' as const, member })),
+              ...people.data.invites.map((invite) => ({ kind: 'invite' as const, invite })),
+            ]}
+          >
+            {(pageRows) => (
           <Table>
             <TableHeader>
               <TableRow>
@@ -92,11 +115,14 @@ export function PeopleSection() {
                 <TableHead scope="col">{t.columns.role}</TableHead>
                 <TableHead scope="col">{t.columns.twoFactor}</TableHead>
                 <TableHead scope="col">{t.columns.lastSignIn}</TableHead>
-                <TableHead scope="col"><span className="sr-only">{t.columns.actions}</span></TableHead>
+                <TableHead scope="col" className="row-actions-head"><span className="sr-only">{t.columns.actions}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {people.data.members.map((m) => (
+              {pageRows.map((row) => {
+                if (row.kind === 'invite') return inviteRow(row.invite);
+                const m = row.member;
+                return (
                 <TableRow key={m.id}>
                   <TableHead scope="row" className="font-medium">
                     {m.fullName || m.username}
@@ -105,7 +131,7 @@ export function PeopleSection() {
                   <TableCell><Badge>{t.roles[m.role]}</Badge></TableCell>
                   <TableCell><Muted>{m.totpEnabled ? t.on : t.off}</Muted></TableCell>
                   <TableCell className="whitespace-nowrap"><Muted>{m.lastLoginAt ? formatDate(m.lastLoginAt) : t.never}</Muted></TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="row-actions text-right">
                     {m.id !== me?.id && (
                       <RowMenu
                         label={t.actionsFor(m.username)}
@@ -119,22 +145,12 @@ export function PeopleSection() {
                     )}
                   </TableCell>
                 </TableRow>
-              ))}
-              {people.data.invites.map((i) => (
-                <TableRow key={i.id}>
-                  <TableHead scope="row" className="font-medium"><Muted>{t.pending}</Muted></TableHead>
-                  <TableCell><Badge>{t.roles[i.role]}</Badge></TableCell>
-                  <TableCell />
-                  <TableCell className="whitespace-nowrap"><Muted>{t.expires(formatDate(i.expiresAt))}</Muted></TableCell>
-                  <TableCell className="text-right">
-                    <Button size="icon-sm" variant="ghost" aria-label={t.cancelInvite} onClick={() => cancel.mutate(i.id)}>
-                      <Trash2 aria-hidden="true" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
+            )}
+          </PagedRows>
         )}
       </SectionCard>
       <InviteLinkDialog invite={link} onClose={() => setLink(null)} />

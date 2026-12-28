@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useSession } from './providers/session.provider';
 import { LoginPage } from './pages/login.page';
@@ -7,24 +7,56 @@ import { AppShell } from './components/app-shell';
 import { NotFoundPage } from './pages/not-found.page';
 import { ErrorState } from './components/page';
 import { ui } from '@vapt/content';
+import { registerScreen } from './lib/page-transition';
 
 /** A screen that is downloaded the first time it is opened. */
-const screen = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
-  lazy(() => load().then((m) => ({ default: m[name] })));
+const loaders: Array<() => Promise<unknown>> = [];
+const screen = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K, path?: RegExp) => {
+  let ready: ComponentType | undefined;
+  const get = () => load().then((m) => ({ default: (ready = m[name]) }));
+  loaders.push(get);
+  if (path) registerScreen(path, get);
+  const Lazy = lazy(get) as unknown as ComponentType;
+  // A lazy component always shows the loader once, even when its file is here:
+  // a screen that is already loaded is drawn directly.
+  return function Screen() {
+    const [View] = useState(() => ({ Screen: ready ?? Lazy }));
+    return <View.Screen />;
+  };
+};
 
-const DashboardPage = screen(() => import('./pages/dashboard.page'), 'DashboardPage');
+/** Once signed in and idle, the other screens are fetched one by one, so moving
+ *  to one glides straight to it instead of passing through a loader. */
+function usePreloadScreens(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    let stop = false;
+    const timer = window.setTimeout(async () => {
+      for (const load of loaders) {
+        if (stop) return;
+        await load().catch(() => undefined); // offline: it is fetched when opened
+      }
+    }, 1200);
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [on]);
+}
+
+const DashboardPage = screen(() => import('./pages/dashboard.page'), 'DashboardPage', /^\/$/);
 const FirstRunPage = screen(() => import('./pages/first-run.page'), 'FirstRunPage');
 const ForgotPasswordPage = screen(() => import('./pages/forgot-password.page'), 'ForgotPasswordPage');
-const LibraryPage = screen(() => import('./pages/library.page'), 'LibraryPage');
-const ChecklistsPage = screen(() => import('./pages/checklists.page'), 'ChecklistsPage');
-const SettingsPage = screen(() => import('./pages/settings.page'), 'SettingsPage');
-const ClientsPage = screen(() => import('./pages/clients.page'), 'ClientsPage');
-const ClientDetailPage = screen(() => import('./pages/client-detail.page'), 'ClientDetailPage');
-const EngagementsPage = screen(() => import('./pages/engagements.page'), 'EngagementsPage');
-const NewEngagementPage = screen(() => import('./pages/new-engagement.page'), 'NewEngagementPage');
-const EngagementDetailPage = screen(() => import('./pages/engagement-detail.page'), 'EngagementDetailPage');
-const SearchPage = screen(() => import('./pages/search.page'), 'SearchPage');
-const FindingEditorPage = screen(() => import('./pages/finding-editor.page'), 'FindingEditorPage');
+const LibraryPage = screen(() => import('./pages/library.page'), 'LibraryPage', /^\/library/);
+const ChecklistsPage = screen(() => import('./pages/checklists.page'), 'ChecklistsPage', /^\/checklists/);
+const SettingsPage = screen(() => import('./pages/settings.page'), 'SettingsPage', /^\/settings/);
+const ClientsPage = screen(() => import('./pages/clients.page'), 'ClientsPage', /^\/clients$/);
+const ClientDetailPage = screen(() => import('./pages/client-detail.page'), 'ClientDetailPage', /^\/clients\/./);
+const EngagementsPage = screen(() => import('./pages/engagements.page'), 'EngagementsPage', /^\/engagements$/);
+const NewEngagementPage = screen(() => import('./pages/new-engagement.page'), 'NewEngagementPage', /^\/engagements\/new$/);
+const EngagementDetailPage = screen(() => import('./pages/engagement-detail.page'), 'EngagementDetailPage', /^\/engagements\/(?!new$)[^/]+$/);
+const SearchPage = screen(() => import('./pages/search.page'), 'SearchPage', /^\/search/);
+const FindingEditorPage = screen(() => import('./pages/finding-editor.page'), 'FindingEditorPage', /\/findings\//);
 const TermsPage = screen(() => import('./pages/legal.page'), 'TermsPage');
 const PrivacyPage = screen(() => import('./pages/legal.page'), 'PrivacyPage');
 const JoinPage = screen(() => import('./pages/join.page'), 'JoinPage');
@@ -45,6 +77,7 @@ export function App() {
 
 function Screens() {
   const { state, refresh } = useSession();
+  usePreloadScreens(state.status === 'authed');
 
   if (state.status === 'loading') {
     return fullPage;

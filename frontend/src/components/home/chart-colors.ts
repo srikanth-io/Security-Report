@@ -3,13 +3,9 @@ import { useSyncExternalStore } from 'react';
 // SVG fill/stroke attributes cannot resolve CSS variables, so the severity
 // colours are read from the document at render time and passed as rgb().
 //
-// Charts use their own --chart-* fills (globals.css), not the badge text
-// tones: the badge tones are deliberately muted text colours and read as
-// near-identical dark shades when used as large fills. The chart fills were
-// checked with the dataviz palette validator (lightness band, chroma, colour-
-// blind and normal-vision separation of adjacent slices) on the light card
-// (#FFFFFF) and the dark card (#161616). Light Medium sits below 3:1 against
-// the card, so every chart keeps its legend with names and counts.
+// Charts use one ordered grey ramp (--chart-*, globals.css), strongest for
+// Critical in both themes. Low sits close to the card, so every chart keeps
+// its legend with names and counts, and slices are separated by a gap.
 export const SEVERITY_TOKENS = {
   Critical: '--chart-crit',
   High: '--chart-high',
@@ -26,10 +22,10 @@ export function readToken(name: string, fallback: string): string {
 
 export function severityColors(): Record<ChartSeverity, string> {
   return {
-    Critical: readToken(SEVERITY_TOKENS.Critical, '#C2185B'),
-    High: readToken(SEVERITY_TOKENS.High, '#E0601A'),
-    Medium: readToken(SEVERITY_TOKENS.Medium, '#D4A200'),
-    Low: readToken(SEVERITY_TOKENS.Low, '#4F7CC4'),
+    Critical: readToken(SEVERITY_TOKENS.Critical, '#121212'),
+    High: readToken(SEVERITY_TOKENS.High, '#5C5C5C'),
+    Medium: readToken(SEVERITY_TOKENS.Medium, '#949494'),
+    Low: readToken(SEVERITY_TOKENS.Low, '#C4C4C4'),
   };
 }
 

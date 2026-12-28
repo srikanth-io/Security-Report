@@ -77,9 +77,9 @@ export function FileDrop({
         take(e.dataTransfer.files);
       }}
       className={cn(
-        'relative flex flex-col items-center justify-center gap-1 border border-dashed border-border px-3 text-center text-muted-foreground',
+        'relative flex flex-col items-center justify-center gap-1 border border-dashed border-input px-3 text-center text-muted-foreground transition-[background-color,border-color,transform] hover:border-foreground/50',
         size === 'sm' ? 'h-24 rounded-xl text-xs' : 'min-h-[240px] rounded-2xl text-[13px]',
-        over && 'border-primary bg-muted',
+        over && 'scale-[1.012] border-foreground bg-foreground/[0.06] text-foreground',
         disabled && 'opacity-60',
         className,
       )}
@@ -91,12 +91,12 @@ export function FileDrop({
         </>
       ) : (
         <>
-          <Upload aria-hidden="true" className="h-4 w-4" />
+          <Upload aria-hidden="true" className={cn('h-4 w-4 transition-transform', over && '-translate-y-1.5 scale-125')} />
           <button
             type="button"
             disabled={off}
             onClick={() => inputRef.current?.click()}
-            className="min-h-6 rounded-sm font-medium text-foreground underline underline-offset-4 after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed"
+            className="min-h-6 rounded-sm font-medium text-foreground underline underline-offset-4 after:absolute after:inset-0 disabled:cursor-not-allowed"
           >
             {paste ? t.promptPaste : t.prompt}
           </button>

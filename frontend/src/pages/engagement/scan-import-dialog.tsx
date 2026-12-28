@@ -92,16 +92,18 @@ export function ScanImportDialog({
     const file = files[0];
     if (!file) return;
     setParsing(file.name);
+    const up = toast.upload(file.name, file.size);
     try {
       const fd = new FormData();
       fd.append('file', file);
       fd.append('format', format);
-      const res = await api.upload<{ candidates: Candidate[] }>(`/rounds/${roundId}/previewScanImport`, fd);
+      const res = await api.upload<{ candidates: Candidate[] }>(`/rounds/${roundId}/previewScanImport`, fd, up.progress);
+      up.close(); // the list of findings is the result
       setCandidates(res.candidates);
       // Keep everything except informational matches and duplicates of an existing finding.
       setKept(new Set(res.candidates.filter((c) => c.scannerSeverity !== 'info' && !c.existingCode).map((c) => c.key)));
     } catch (e) {
-      toast.error(t.parseFailed, errText(e));
+      up.fail(t.parseFailed, errText(e));
     } finally {
       setParsing(null);
     }

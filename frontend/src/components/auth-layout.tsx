@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { ui } from '@vapt/content';
 import { cn } from '../lib/utils';
 import { Wordmark } from './page';
+import { Globe, hasWebGL } from './three/globe';
 import { AuthArt, type ArtKind } from './auth-art';
 
 // Sign-in shells, one per screen pattern. The form (title, subtitle, top
@@ -99,7 +100,7 @@ function Form({
 function Chip() {
   return (
     <span className="inline-flex h-[30px] items-center gap-2 whitespace-nowrap rounded-md bg-white/10 px-3 font-mono text-[11px] tracking-[0.06em]">
-      <span className="au-live size-[7px] rounded-full bg-[#6FD3A0]" aria-hidden="true" />
+      <span className="au-live size-[7px] rounded-full bg-[#F5F5F5]" aria-hidden="true" />
       {window.location.host}
     </span>
   );
@@ -108,6 +109,19 @@ function Chip() {
 /** Logo for the dark brand panels: always the light-ink file. */
 function DarkLogo({ size = 16 }: { size?: number }) {
   return <Wordmark size={size} tone="light" />;
+}
+
+/** Neutral beacons: nobody is signed in yet, so there is nothing to tell. */
+const SIGN_IN_BEACONS = Array.from({ length: 9 }, (_, i) => ({
+  id: String(i),
+  title: '',
+  token: '--auth-beacon',
+  weight: 0.2 + ((i * 5) % 9) / 12,
+  group: String(i % 3),
+}));
+
+function SignInGlobe() {
+  return hasWebGL() ? <Globe dark items={SIGN_IN_BEACONS} className="h-[clamp(260px,46vh,480px)] w-full" /> : <AuthArt kind="vault" className="w-full max-w-[540px]" />;
 }
 
 function SplitShell({
@@ -132,7 +146,8 @@ function SplitShell({
             <Chip />
           </div>
           <div className="flex flex-1 items-center justify-center py-6">
-            <AuthArt kind={art} className="w-full max-w-[540px]" />
+            {/* The sign-in panel shows the globe over the drawn vault; without WebGL the drawing stays. */}
+            {hero ? <SignInGlobe /> : <AuthArt kind={art} className="w-full max-w-[540px]" />}
           </div>
           {hero && (
 <>

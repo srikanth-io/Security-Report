@@ -17,7 +17,6 @@ export function Pagination({
   labels: { previous: string; next: string; page: (n: number) => string };
   className?: string;
 }) {
-  if (pageCount <= 1) return null;
   const pages = pageWindow(page, pageCount);
   return (
     <nav aria-label="Pagination" className={cn('flex flex-wrap items-center gap-1.5', className)}>
@@ -35,7 +34,7 @@ export function Pagination({
             aria-current={p === page ? 'page' : undefined}
             aria-label={labels.page(p)}
             onClick={() => onPageChange(p)}
-            className="min-w-9"
+            className={cn('min-w-9', p === page && 'border-foreground hover:border-foreground')}
           >
             {p}
           </Button>

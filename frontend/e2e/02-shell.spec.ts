@@ -92,7 +92,7 @@ test.describe('App shell and navigation', () => {
   });
 
   test('cards share one inner padding', async ({ page }) => {
-    await page.goto('/checklists');
+    await page.goto('/library');
     await settle(page);
     const pads = await page.locator('main .surface').evaluateAll((els) =>
       els.filter((e) => e.closest('nav') === null && e.tagName !== 'HEADER').map((e) => getComputedStyle(e).paddingTop),

@@ -99,7 +99,7 @@ export function EvidenceTile({
       onClick={onView}
       aria-label={`${ui.common.actions.view}: ${evidence.caption}`}
       data-reveal=""
-      className={`${REVEAL_GROUP} block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring`}
+      className={`${REVEAL_GROUP} block w-full rounded-xl text-left`}
     >
       <EvidenceThumb evidence={evidence} className={compact ? 'h-24' : 'h-[130px]'} />
       <RevealText direction="below">{`${ui.common.actions.view}: ${evidence.caption}`}</RevealText>

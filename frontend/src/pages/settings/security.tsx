@@ -506,7 +506,7 @@ function CheckupCard({ me, passkeys, others }: { me: MeDetails | undefined; pass
         aria-valuenow={done}
         aria-label={c.score(done, items.length)}
       >
-        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${(done / items.length) * 100}%` }} />
+        <div className="h-full origin-left rounded-full bg-primary transition-transform duration-500" style={{ transform: `scaleX(${done / items.length})` }} />
       </div>
       <ul className="m-stagger m-0 mt-3 flex list-none flex-col gap-2 p-0">
         {items.map((i) => (
