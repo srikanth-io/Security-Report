@@ -95,6 +95,22 @@
     "BACKUP_PICKER_UNSUPPORTED": "The folder picker needs Windows. Type the folder path instead.",
     "BACKUP_PICKER_FAILED": "The folder picker could not open. Type the folder path instead.",
     "BACKUP_DIR_INVALID": "That folder cannot be used. Give a full path (for example D:\\Backups) to a folder you can write to.",
-    "ROUND_NOT_CORRECTION": "Change notes belong to a correction round."
+    "ROUND_NOT_CORRECTION": "Change notes belong to a correction round.",
+    "LOGO_NO_FILE": "Choose an image to upload.",
+    "LOGO_TOO_LARGE": "The logo is larger than 5 MB. Choose a smaller image.",
+    "LOGO_TYPE_NOT_ALLOWED": "Only PNG, JPEG or WebP images can be used as a logo.",
+    "LOGO_NOT_FOUND": "There is no uploaded logo to show.",
+    "HTTP_0": "Could not reach the server. Check your connection and try again.",
+    "HTTP_400": "The request could not be accepted. Check the details and try again.",
+    "HTTP_401": "Your session has ended. Sign in again to continue.",
+    "HTTP_403": "You do not have permission to do that.",
+    "HTTP_404": "The server does not offer this action yet. It may need restarting after an update.",
+    "HTTP_408": "The server took too long to answer. Try again.",
+    "HTTP_409": "Someone else changed this at the same time. Reload and try again.",
+    "HTTP_413": "The file is too large to upload.",
+    "HTTP_415": "That type of file is not accepted.",
+    "HTTP_429": "Too many attempts. Wait a moment and try again.",
+    "HTTP_4XX": "The request could not be completed. Check the details and try again.",
+    "HTTP_5XX": "The server ran into a problem. Try again in a moment."
   }
 }

@@ -581,7 +581,7 @@ export function RoadmapTab({
                           className={`${REVEAL_GROUP} -ml-1 flex h-7 min-w-5 shrink-0 cursor-grab items-center justify-center rounded px-0.5 text-[13px] font-medium text-muted-foreground hover:bg-muted active:cursor-grabbing [@media(hover:none)]:hidden`}
                         >
                           <GripDots />
-                          <RevealText textClassName="pr-1">{t.dragAction}</RevealText>
+                          <RevealText textClassName="pl-1">{t.dragAction}</RevealText>
                         </button>
                       )}
                       {locked ? (
@@ -687,7 +687,7 @@ export function RoadmapTab({
                                     <Button
                                       variant="ghost"
                                       size="icon-sm"
-                                      aria-label={t.unlink(codeOf(id))}
+                                      aria-label={t.unlink(codeOf(id))} label={ui.common.actions.remove}
                                       onClick={() =>
                                         patchItem(b.priority, i, { findingIds: it.findingIds.filter((x) => x !== id) })
                                       }

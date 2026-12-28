@@ -1,13 +1,14 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 import { CardSlotCtx } from './action-slot';
+import { RevealReserve } from './reveal-text';
 
 // Card (LC27). 18px radius, soft shadow in light, 1px border in dark (`.surface`).
 // Every card uses one inner padding, --card-pad (14px, `p-card`); CardHeader/CardContent keep the shadcn API so
 // older screens compose the same way.
 export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('surface min-w-0 rounded-2xl', className)} {...props} />
+    <div ref={ref} data-selectable className={cn('surface min-w-0 rounded-2xl', className)} {...props} />
   ),
 );
 Card.displayName = 'Card';
@@ -76,13 +77,21 @@ export function SectionCard({
   return (
     <Card className={cn(padding, className)}>
       {(title || description || action) && (
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-[1_1_220px]">
-            {title && <CardTitle>{title}</CardTitle>}
-            {description && <CardDescription>{description}</CardDescription>}
-          </div>
-          {title && <div ref={setSlot} className="flex-none empty:hidden" />}
-          {action}
+        // The actions float right: the title and the first lines of the
+        // description wrap beside them, and the description uses the full
+        // width once below them (user decision 2026-12-28: no empty column
+        // under an icon). Room for the widest hover name is kept, so opening
+        // one never re-wraps the title. On phones a full-width action (a
+        // search box) goes under the text instead.
+        <div data-card-head className="mb-3 flow-root max-sm:has-[.w-full]:flex max-sm:has-[.w-full]:flex-col">
+          {(action || title) && (
+            <RevealReserve className="float-right mb-1 ml-3 gap-3 max-sm:has-[.w-full]:order-last max-sm:has-[.w-full]:float-none max-sm:has-[.w-full]:ml-0 max-sm:has-[.w-full]:mt-3 max-sm:has-[.w-full]:w-full empty:hidden">
+              {title && <div ref={setSlot} className="flex-none empty:hidden" />}
+              {action}
+            </RevealReserve>
+          )}
+          {title && <CardTitle>{title}</CardTitle>}
+          {description && <CardDescription>{description}</CardDescription>}
         </div>
       )}
       <CardSlotCtx.Provider value={title ? slot : undefined}>{children}</CardSlotCtx.Provider>

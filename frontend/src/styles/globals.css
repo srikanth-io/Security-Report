@@ -239,6 +239,56 @@
   [data-reveal]:not(:disabled):hover {
     transform: none;
   }
+  /* Icon names open OVER the content (reveal-text.tsx, user decision
+     2026-12-28): the control is the containing block of its name pill and a
+     stacking context; while open it sits above its neighbours. :where()
+     keeps these at zero specificity, so a control that is itself absolute
+     (a search box's clear button, table row actions) stays absolute. */
+  :where([data-reveal]) {
+    position: relative;
+    isolation: isolate;
+  }
+  :where([data-reveal][data-rv-open]) {
+    z-index: 40;
+  }
+  /* The control's own content (its icon) paints above the pill. */
+  :where([data-reveal]) > :where(:not([data-rv-pill])) {
+    position: relative;
+    z-index: 1;
+  }
+  /* The pill covers the control exactly (border included): a slot the size
+     of the control for its icon, then the name on its right. It grows to the
+     right, or (data-rv-dir=left) to the left, staying inside its box; then
+     the icon slides left with the pill's edge, in step with the name opening
+     (same duration and easing as the track in reveal-text.tsx). */
+  [data-rv-pill='base'],
+  [data-rv-pill='face'] {
+    top: calc(-1 * var(--rv-bw, 0px));
+    bottom: calc(-1 * var(--rv-bw, 0px));
+    left: calc(-1 * var(--rv-bw, 0px));
+    flex-direction: row-reverse;
+    padding-right: 0.625rem;
+  }
+  [data-rv-dir='left'] > [data-rv-pill='base'],
+  [data-rv-dir='left'] > [data-rv-pill='face'] {
+    left: auto;
+    right: calc(-1 * var(--rv-bw, 0px));
+  }
+  /* The slide uses `translate`, not `transform`: an icon's own transform
+     animation (the theme icon's spin, a press scale) would override a
+     transform and leave the icon over its name. */
+  :where([data-reveal]) > :where(:not([data-rv-pill])) {
+    transition: translate 300ms cubic-bezier(.2, .8, .2, 1);
+  }
+  [data-reveal][data-rv-open][data-rv-dir='left'] > :not([data-rv-pill]) {
+    translate: calc(-1 * var(--rv-tw, 0px)) 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-reveal]) > :where(:not([data-rv-pill])) { transition: none; }
+  }
+  [data-rv-spacer] {
+    width: calc(var(--rv-w, 2.25rem) - 2 * var(--rv-bw, 0px));
+  }
 }
 /* Modals: the card scales up and rises into place over a fading backdrop; it
    closes a little faster so it never feels stuck. */
@@ -338,10 +388,24 @@
   }
 }
 
-/* Controls are not text to copy: a click or drag on a button, tab, menu item,
-   nav link, label, keyboard hint or table header never starts a text
-   selection. Content (cells, findings, inputs, code) stays selectable. */
+/* Text selection is opt-in. The app chrome (headers, breadcrumbs, page titles,
+   empty states, menus) never starts a selection; only content meant to be
+   copied does: table cells, card details ([data-selectable], set by Card),
+   inputs and code. Inside that content, controls, labels and card headings
+   stay unselectable. */
 @layer base {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  td,
+  [data-selectable],
+  pre,
+  code {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  [data-card-head],
   button,
   [role='button'],
   [role='tab'],

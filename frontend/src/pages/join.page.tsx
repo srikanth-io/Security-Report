@@ -15,7 +15,7 @@ import { SignUpForm } from './first-run.page';
 
 const t = ui.common.auth.join;
 
-type Invite = { company: string; newCompany: boolean; role: string };
+type Invite = { company: string; role: string };
 
 export function JoinPage() {
   const { state, acceptInvite, logout } = useSession();
@@ -56,9 +56,9 @@ export function JoinPage() {
     );
   }
 
-  const { company, newCompany } = invite.data;
+  const { company } = invite.data;
   return (
-    <AuthLayout variant="side" title={t.title(company)} subtitle={newCompany ? t.newCompany : t.existingCompany}>
+    <AuthLayout variant="side" title={t.title(company)} subtitle={t.existingCompany}>
       <SignUpForm
         submit={async (input) => {
           await acceptInvite({ token, ...input });

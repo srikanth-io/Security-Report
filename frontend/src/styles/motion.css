@@ -221,16 +221,65 @@ html.m-theme-switching *::after {
 }
 
 /* ---------- Hover text (components/ui/reveal-text.tsx): text longer than its
-   room shows an ellipsis at rest; while its control is hovered or focused it
-   scrolls to its end, pauses, and scrolls back. Reduced motion keeps the
-   ellipsis. ---------- */
+   room scrolls to its end, pauses, and scrolls back while its control is
+   hovered or focused. It never shows an ellipsis (user decision 2026-12-28):
+   the edge the text runs past fades out instead, the right edge at the start
+   and the left edge at the end. Reduced motion keeps an ellipsis, as there is
+   no other way to see that the text goes on. ---------- */
+@property --rv-fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --rv-fade-r { syntax: '<length>'; inherits: false; initial-value: 14px; }
 @keyframes rv-marquee {
   0%, 18% { transform: translateX(0); }
   82%, 100% { transform: translateX(var(--rv-shift, 0)); }
 }
+@keyframes rv-marquee-fade {
+  0%, 18% { --rv-fade-l: 0px; --rv-fade-r: 14px; }
+  82%, 100% { --rv-fade-l: 14px; --rv-fade-r: 0px; }
+}
 @media (prefers-reduced-motion: no-preference) {
+  [data-rv-box] > [data-rv-overflow] {
+    text-overflow: clip;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--rv-fade-l), #000 calc(100% - var(--rv-fade-r)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--rv-fade-l), #000 calc(100% - var(--rv-fade-r)), transparent);
+  }
+  [data-rv-open] [data-rv-box] > [data-rv-overflow] {
+    animation: rv-marquee-fade var(--rv-dur, 4s) ease-in-out 250ms infinite alternate;
+  }
   [data-rv-open] [data-rv-overflow] > [data-rv-run] {
     display: inline-block;
-    animation: rv-marquee var(--rv-dur, 4s) ease-in-out 450ms infinite alternate;
+    animation: rv-marquee var(--rv-dur, 4s) ease-in-out 250ms infinite alternate;
   }
+}
+
+/* ---------- Crash screen skyline (components/crash-screen.tsx): lit windows
+   flicker, stars twinkle, the snapped antenna sways and sparks. Reduced
+   motion switches them off (rule above). ---------- */
+@keyframes crash-flicker {
+  0%, 100% { fill-opacity: 0.35; }
+  45% { fill-opacity: 0.35; }
+  50% { fill-opacity: 0.05; }
+  55% { fill-opacity: 0.4; }
+  60% { fill-opacity: 0.08; }
+  70% { fill-opacity: 0.35; }
+}
+@keyframes crash-twinkle {
+  0%, 100% { stroke-opacity: 0.5; }
+  50% { stroke-opacity: 0.12; }
+}
+@keyframes crash-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-7deg); }
+}
+@keyframes crash-spark {
+  0%, 62%, 100% { opacity: 0; }
+  66%, 74% { opacity: 1; }
+  70% { opacity: 0.2; }
+}
+.crash-window { animation: crash-flicker 4.6s ease-in-out infinite; }
+.crash-star { animation: crash-twinkle 3.2s ease-in-out infinite; }
+.crash-antenna { transform-box: fill-box; transform-origin: 0% 100%; animation: crash-sway 3s ease-in-out infinite; }
+.crash-spark { animation: crash-spark 3s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .crash-window, .crash-star, .crash-antenna { animation: none; }
+  .crash-spark { animation: none; opacity: 1; }
 }

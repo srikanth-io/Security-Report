@@ -13,10 +13,57 @@ import { Skeleton, TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Muted, Page, PageHeader, Stack, StatCard } from '../components/page';
 import { PageLoader } from '../components/math-loader';
 import { ClientFormDialog } from '../components/home/client-form-dialog';
+import { ClientLogo } from '../components/client-logo';
 import { EngagementsTable, sortByStamp } from '../components/home/engagements-table';
 import { useEngagementRows } from '../components/home/use-engagement-rows';
 
 const t = ui.home.clientDetail;
+const f = ui.home.clients.form;
+
+/** The company profile and report branding, as label / value pairs; blank fields are left out. */
+function CompanyProfile({ client }: { client: Client }) {
+  const rows: { label: string; value: React.ReactNode }[] = [];
+  const add = (label: string, value: React.ReactNode | null | undefined) => {
+    if (value) rows.push({ label, value });
+  };
+  add(f.legalName, client.legalName);
+  add(f.registrationNo, client.registrationNo && <span className="font-mono">{client.registrationNo}</span>);
+  add(f.address, client.address && <span className="whitespace-pre-wrap">{client.address}</span>);
+  add(f.website, client.website && <a href={client.website} target="_blank" rel="noreferrer noopener" className="break-all">{client.website}</a>);
+  add(f.email, client.email && <a href={`mailto:${client.email}`} className="break-all">{client.email}</a>);
+  add(f.phone, client.phone && <a href={`tel:${client.phone.replace(/[^+\d]/g, '')}`}>{client.phone}</a>);
+  add(
+    f.brandColor,
+    client.brandColor && (
+      <span className="inline-flex items-center gap-2 font-mono">
+        <span aria-hidden="true" className="h-4 w-4 rounded border border-border" style={{ background: client.brandColor }} />
+        {client.brandColor}
+      </span>
+    ),
+  );
+  add(f.footer, client.reportFooter);
+  add(f.disclaimer, client.reportDisclaimer && <span className="line-clamp-4 whitespace-pre-wrap">{client.reportDisclaimer}</span>);
+
+  return (
+    <SectionCard title={t.profile.title} description={t.profile.description}>
+      <div className="flex flex-wrap items-start gap-5">
+        <ClientLogo client={client} size="lg" className="!h-20 !w-32" />
+        {rows.length === 0 ? (
+          <Muted className="min-w-0 flex-1 self-center">{t.profile.empty}</Muted>
+        ) : (
+          <dl className="m-0 grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-x-5 gap-y-3 text-[13px]">
+            {rows.map((r) => (
+              <div key={r.label} className="flex min-w-0 flex-col gap-0.5">
+                <dt className="text-xs text-muted-foreground">{r.label}</dt>
+                <dd className="m-0 min-w-0">{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </SectionCard>
+  );
+}
 
 /** Contacts and private notes; notes are left out when there are none. */
 function ClientDetails({ client }: { client: Client }) {
@@ -105,7 +152,12 @@ export function ClientDetailPage() {
     <Page back={back} crumbs={crumbs}>
       <Stack>
         <PageHeader
-          title={client.name}
+          title={
+            <span className="flex min-w-0 items-center gap-3">
+              <ClientLogo client={client} size="md" />
+              <span className="min-w-0">{client.name}</span>
+            </span>
+          }
           subtitle={t.subtitle(client.shortCode, isLoading ? client._count?.engagements ?? 0 : rows.length)}
           actions={
             <>
@@ -138,6 +190,7 @@ export function ClientDetailPage() {
               </div>
             )}
 
+            <CompanyProfile client={client} />
             <ClientDetails client={client} />
 
             {isLoading ? (

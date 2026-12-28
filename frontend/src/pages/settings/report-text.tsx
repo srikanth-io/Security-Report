@@ -83,7 +83,7 @@ export function ReportTextSection() {
                 {draft[k] !== '' && (
                   <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                     <span className="tabular-nums">{t.count(draft[k].length, q.data.limits[k])}</span>
-                    <Button variant="ghost" size="icon-sm" aria-label={t.reset(f.label)} onClick={() => setDraft({ ...draft, [k]: '' })}>
+                    <Button variant="ghost" size="icon-sm" aria-label={t.reset(f.label)} label={t.resetShort} onClick={() => setDraft({ ...draft, [k]: '' })}>
                       <Undo2 aria-hidden="true" />
                     </Button>
                   </div>

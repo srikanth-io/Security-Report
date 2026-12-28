@@ -303,7 +303,7 @@ function ChecklistEditor({ id }: { id: string | null }) {
                           className={`${REVEAL_GROUP} -ml-1 flex h-7 min-w-6 cursor-grab items-center justify-center rounded px-1 text-[13px] font-medium text-muted-foreground hover:bg-muted active:cursor-grabbing`}
                         >
                           <GripDots />
-                          <RevealText textClassName="pr-1">{e.dragItem}</RevealText>
+                          <RevealText textClassName="pl-1">{e.dragItem}</RevealText>
                         </button>
                       <div className="flex gap-1">
                       <Button variant="ghost" size="icon-sm" aria-label={e.moveUp} disabled={i === 0} onClick={() => move(i, -1)}>

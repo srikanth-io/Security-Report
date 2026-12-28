@@ -1,16 +1,16 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { ui } from '@vapt/content';
-import { ErrorState } from './page';
+import { CrashScreen } from './crash-screen';
 
 /**
- * Keeps one broken screen from blanking the whole app: shows the standard
- * error state with a retry in its place, with the navigation still usable.
+ * Keeps one broken screen from blanking the whole app: shows the full-screen
+ * crash view in its place, with the navigation still usable. It sits inside a
+ * wrapper keyed by path (AppShell), so opening another page clears it.
  */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown) {
+    return { error: error instanceof Error ? error : new Error(String(error)) };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -18,11 +18,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
   }
 
   render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <div className="py-8">
-        <ErrorState message={ui.common.state.crashed} onRetry={() => this.setState({ failed: false })} />
-      </div>
-    );
+    if (!this.state.error) return this.props.children;
+    return <CrashScreen error={this.state.error} onRetry={() => this.setState({ error: null })} />;
   }
 }

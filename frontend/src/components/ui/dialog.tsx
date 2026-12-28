@@ -5,6 +5,7 @@ import { ui } from '@vapt/content';
 import { X } from '../icons';
 import { ActionSlotPortal, ActionSlotProvider, ActionSlotTarget } from './action-slot';
 import { Button } from './button';
+import { useRevealReserve } from './reveal-text';
 
 // Dialog (LC18): card surface, 18px radius, 24px padding, dimmed backdrop.
 // One built-in close (X) at the right end of the title row, after the
@@ -65,10 +66,14 @@ export const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement> & {
   /** Show the built-in close button (off only while the dialog must not be dismissed). */
   close?: boolean;
-}) => (
-  <div className="flex items-start justify-between gap-3">
-    <div className={cn('flex min-w-0 flex-1 flex-col text-left', className)} {...props} />
-    <div className="flex flex-none items-center gap-2">
+}) => {
+  const actions = useRevealReserve<HTMLDivElement>();
+  return (
+  // The actions float right so the description uses the full width below
+  // them. Room for the widest hover name is reserved (useRevealReserve), so
+  // opening one never re-wraps the title or resizes the dialog.
+  <div className="flow-root">
+    <div ref={actions} data-rv-reserve="" className="float-right mb-1 ml-3 flex items-center justify-end gap-2">
       <ActionSlotTarget />
       {close && (
         <DialogPrimitive.Close asChild>
@@ -78,8 +83,11 @@ export const DialogHeader = ({
         </DialogPrimitive.Close>
       )}
     </div>
+    {/* Block, not flex: a flex box would not wrap around the floated actions. */}
+    <div className={cn('min-w-0 text-left', className)} {...props} />
   </div>
-);
+  );
+};
 DialogHeader.displayName = 'DialogHeader';
 
 // Rendered on the title row (DialogHeader); inline only when the dialog has no header.

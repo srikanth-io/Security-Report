@@ -203,6 +203,7 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
           engagementId={engagementId}
           title={eng.title}
           meta={[eng.client?.name, eng.clientReference, eng.environment]}
+          client={eng.client}
           rounds={rounds}
           roundId={activeRound?.id ?? ''}
           onRoundChange={selectRound}

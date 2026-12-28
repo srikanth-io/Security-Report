@@ -119,12 +119,21 @@ async function errorFrom(res: Response): Promise<ApiError> {
 function fromBody(json: unknown, status: number): ApiError {
   if (isEnvelope(json)) {
     const obj = (json.rObj ?? {}) as Record<string, unknown>;
-    const code = typeof json.rMsg[0] === 'string' ? (json.rMsg[0] as string) : `HTTP_${status}`;
+    const code = knownCode(json.rMsg[0], status);
     return new ApiError(code, status, obj.issues as ApiError['issues'], detailOf(obj), json.req_id);
   }
   const j = (json as Record<string, unknown>) ?? {};
-  const code = typeof j.message === 'string' ? j.message : `HTTP_${status}`;
+  const code = knownCode(j.message, status);
   return new ApiError(code, status, j.issues as ApiError['issues'], detailOf(j));
+}
+
+/**
+ * The error code to show: the API's own code (UPPER_SNAKE_CASE), else the
+ * HTTP status. A framework message such as "Cannot PATCH /api/..." is not
+ * meant for people; codeToText turns HTTP_<status> into plain words.
+ */
+function knownCode(v: unknown, status: number): string {
+  return typeof v === 'string' && /^[A-Z][A-Z0-9_]+$/.test(v) ? v : `HTTP_${status}`;
 }
 
 function detailOf(j: Record<string, unknown>): Record<string, unknown> | undefined {

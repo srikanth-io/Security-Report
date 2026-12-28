@@ -64,6 +64,7 @@ export function DetailsTab({ draft, set, locked, errors }: TabProps) {
                       variant="ghost"
                       size="icon-sm"
                       aria-label={t.deletePoint(i + 1)}
+                      label={ui.common.actions.delete}
                       onClick={() => set({ impact: draft.impact.filter((_, j) => j !== i) })}
                     >
                       <Trash2 aria-hidden="true" />

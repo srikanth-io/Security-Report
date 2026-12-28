@@ -47,7 +47,7 @@ test.describe('Phone', () => {
   test('top-level and settings screens fit', async ({ page }) => {
     test.setTimeout(90_000);
     const paths = ['/', '/clients', `/clients/${s.clientId}`, '/engagements', '/engagements/new', '/library', '/library?template=new', '/checklists', '/checklists?id=new', '/search?q=finding', '/nope', '/terms'];
-    for (const x of ['glossary', 'references', 'account', 'security', 'people', 'companies', 'templates', 'reportText', 'backup', 'audit']) paths.push(`/settings/${x}`);
+    for (const x of ['glossary', 'references', 'account', 'security', 'people', 'templates', 'reportText', 'backup', 'audit']) paths.push(`/settings/${x}`);
     for (const path of paths) {
       await page.goto(path);
       // The gallery loads its previews as they scroll into view, so its network never goes idle.

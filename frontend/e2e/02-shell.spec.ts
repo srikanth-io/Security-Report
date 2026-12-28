@@ -85,8 +85,10 @@ test.describe('App shell and navigation', () => {
     await page.goto('/clients');
     const btnSelect = await page.getByRole('button', { name: 'Add client' }).first().evaluate((el) => getComputedStyle(el).userSelect);
     expect(btnSelect).toBe('none');
-    const h1Select = await page.getByRole('heading', { level: 1 }).evaluate((el) => getComputedStyle(el).userSelect);
-    expect(h1Select).not.toBe('none');
+    // Selection is opt-in (user decision): table cells and card details, not page chrome.
+    await settle(page);
+    const cellSelect = await page.locator('td').first().evaluate((el) => getComputedStyle(el).userSelect);
+    expect(cellSelect).not.toBe('none');
   });
 
   test('cards share one inner padding', async ({ page }) => {

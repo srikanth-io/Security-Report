@@ -10,6 +10,7 @@ import { Alert } from './ui/alert';
 import { Button } from './ui/button';
 import { Label } from './ui/label';
 import { CountUp } from './ui/count-up';
+import { RevealReserve } from './ui/reveal-text';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from './ui/breadcrumb';
 
 // Layout pieces shared by every signed-in screen. A screen file should hold
@@ -119,7 +120,8 @@ export function PageHeader({
           <div className={cn('text-muted-foreground', size === 'sm' ? 'text-[13px]' : 'text-sm')}>{subtitle}</div>
         )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+      {/* Room for the widest hover name is kept, so opening one never re-wraps the title. */}
+      {actions && <RevealReserve className="flex-wrap gap-3">{actions}</RevealReserve>}
     </div>
   );
 }
@@ -224,7 +226,7 @@ export function LockedBanner({ children, actions }: { children: React.ReactNode;
     <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-state-ok/[0.12] px-3.5 py-2.5 text-state-ok">
       <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span className="min-w-[200px] flex-1 text-sm">{children}</span>
-      {actions}
+      {actions && <RevealReserve className="gap-2.5">{actions}</RevealReserve>}
     </div>
   );
 }

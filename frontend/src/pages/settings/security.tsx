@@ -7,6 +7,7 @@ import { cn } from '../../lib/utils';
 import { parseAgent } from '../../lib/device-info';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Badge } from '../../components/ui/badge';
+import { RevealReserve } from '../../components/ui/reveal-text';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
 import { Masonry } from '../../components/ui/masonry';
@@ -159,11 +160,11 @@ export function SecuritySection() {
             detail={me ? me.totpEnabled ? <span className="text-state-ok">{a.twoFactorOn}</span> : a.twoFactorOff : null}
             action={
               !me ? null : me.totpEnabled ? (
-                <Button aria-label={t.methods.view(a.twoFactor)} variant="outline" size="icon-sm" onClick={() => setTwoFactorSheet(true)}>
+                <Button aria-label={t.methods.view(a.twoFactor)} label={t.methods.viewShort} variant="outline" size="icon-sm" onClick={() => setTwoFactorSheet(true)}>
                   <Eye aria-hidden="true" />
                 </Button>
               ) : (
-                <Button aria-label={t.methods.add(a.twoFactor)} size="icon-sm" onClick={() => setSetupOpen(true)}>
+                <Button aria-label={t.methods.add(a.twoFactor)} label={t.methods.addShort} size="icon-sm" onClick={() => setSetupOpen(true)}>
                   <Plus aria-hidden="true" />
                 </Button>
               )
@@ -175,7 +176,7 @@ export function SecuritySection() {
             detail={passkeysQ.isSuccess ? a.passkeyCount(passkeys.length) : null}
             action={
               !passkeysQ.isSuccess ? null : passkeys.length > 0 ? (
-                <Button aria-label={t.methods.view(a.passkeys)} variant="outline" size="icon-sm" onClick={() => setPasskeySheet(true)}>
+                <Button aria-label={t.methods.view(a.passkeys)} label={t.methods.viewShort} variant="outline" size="icon-sm" onClick={() => setPasskeySheet(true)}>
                   <Eye aria-hidden="true" />
                 </Button>
               ) : (
@@ -260,7 +261,7 @@ export function SecuritySection() {
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={t.sessions.end(deviceName(s.userAgent))}
+                            aria-label={t.sessions.end(deviceName(s.userAgent))} label={ui.common.actions.signOut}
                             loading={endSession.isPending && endSession.variables === s.key}
                             onClick={() => endSession.mutate(s.key)}
                           >
@@ -352,7 +353,7 @@ export function SecuritySection() {
                             <Muted>{pk.lastUsedAt ? formatDateTime(pk.lastUsedAt) : a.table.never}</Muted>
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button variant="destructive" size="icon-sm" aria-label={a.removePasskeyLabel(pk.name)} onClick={() => setRemoving(pk)}>
+                            <Button variant="destructive" size="icon-sm" aria-label={a.removePasskeyLabel(pk.name)} label={a.removePasskeyShort} onClick={() => setRemoving(pk)}>
                               <Trash2 aria-hidden="true" />
                             </Button>
                           </TableCell>
@@ -450,11 +451,12 @@ function MethodRow({
       )}
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted [&_svg]:size-[18px]">{icon}</span>
-      <div className="min-w-[160px] flex-1">
+      {/* The action floats right: the detail uses the full width below it. */}
+      <div className="flow-root min-w-[160px] flex-1">
+        {action && <RevealReserve className="float-right mb-1 ml-3 gap-2">{action}</RevealReserve>}
         <div className="font-medium">{title}</div>
         <div className="text-[13px] text-muted-foreground">{detail}</div>
       </div>
-      {action && <div className="flex items-center gap-2">{action}</div>}
     </div>
   );
 }

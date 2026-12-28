@@ -291,6 +291,7 @@ export function NewEngagementPage() {
                           size="icon"
                           className="mt-6"
                           aria-label={t.target.removeAsset(i + 1)}
+                          label={ui.common.actions.remove}
                           onClick={() => setAssets((list) => list.filter((_, j) => j !== i))}
                         >
                           <Trash2 aria-hidden="true" />

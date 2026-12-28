@@ -6,6 +6,8 @@ import type { Round } from '../lib/types';
 import { Select } from './ui/select';
 import { RoundBadge } from './status-badge';
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
+import { RevealReserve } from './ui/reveal-text';
+import { ClientLogo } from './client-logo';
 
 // Engagement header card: shared by every engagement screen and the finding
 // editor. Name, "[Client] · reference · environment", the round selector
@@ -42,8 +44,11 @@ export function EngagementHeader({
   onRoundChange,
   activeTab,
   actions,
+  client,
 }: {
   engagementId: string;
+  /** The engagement's client: its logo is shown beside the title. */
+  client?: { id: string; name: string; shortCode: string; logoBlobId?: string | null; updatedAt?: string };
   /** Extra header buttons, shown before the round selector. */
   actions?: React.ReactNode;
   title: string;
@@ -63,9 +68,11 @@ export function EngagementHeader({
   const enumQ = useQuery({ queryKey: ['enum-items', engagementId], queryFn: () => reconApi.items(engagementId), enabled: !!engagementId });
   const enumCount = enumQ.data?.length ?? 0;
   return (
-    <div className="surface rounded-3xl p-card">
+    <div data-selectable className="surface rounded-3xl p-card">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-3.5">
+          {client && <ClientLogo client={{ ...client, hasLogo: !!client.logoBlobId }} size="lg" className="max-sm:hidden" />}
+          <div className="min-w-0">
           <h1 className="m-0 font-display text-[22px] font-bold leading-tight tracking-[-0.03em] sm:text-[28px] sm:leading-normal">{title}</h1>
           {(metaText || active) && (
             // Meta line, then the round status badge right after it.
@@ -74,9 +81,11 @@ export function EngagementHeader({
               {active && <RoundBadge status={active.status} locked={active.status === 'issued'} />}
             </div>
           )}
+          </div>
         </div>
         {(active || actions) && (
-          <div className="flex w-full items-center gap-2.5 sm:w-auto">
+          // Room for the widest hover name is kept, so opening one never re-wraps the title.
+          <RevealReserve className="w-full gap-2.5 sm:w-auto">
             {actions}
             {active && (
             <div className="min-w-0 flex-1 sm:w-40 sm:flex-none">
@@ -94,7 +103,7 @@ export function EngagementHeader({
               </Select>
             </div>
             )}
-          </div>
+          </RevealReserve>
         )}
       </div>
       {/* Ten tabs do not fit a phone: there they are one list. */}

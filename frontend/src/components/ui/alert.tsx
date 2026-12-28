@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { CircleCheck, CircleX, Info, TriangleAlert } from '../icons';
 import { cn } from '../../lib/utils';
+import { RevealReserve } from './reveal-text';
 
 // Alert (LC21): inline, inside the page, for states that stay until fixed.
 // Never use a toast for these.
@@ -51,11 +52,12 @@ export function Alert({
   return (
     <div role="alert" className={cn('flex items-start gap-3 rounded-xl p-3', styles[variant], className)}>
       <span className={cn('grid size-8 shrink-0 place-items-center rounded-lg [&_svg]:size-4', chips[variant])}>{icon ?? <Icon />}</span>
-      <div className="min-w-0 flex-1 self-center">
+      {/* The action floats right: the text uses the full width below it. */}
+      <div className="flow-root min-w-0 flex-1 self-center">
+        {action && <RevealReserve className="float-right mb-1 ml-3 gap-2">{action}</RevealReserve>}
         <div className="text-sm font-semibold">{title}</div>
         {children && <div className="text-[13px] text-muted-foreground">{children}</div>}
       </div>
-      {action}
     </div>
   );
 }

@@ -98,6 +98,7 @@ export function StepsTab({
                     variant="ghost"
                     size="icon-sm"
                     aria-label={t.delete(i + 1)}
+                      label={ui.common.actions.delete}
                     onClick={() => set({ steps: steps.filter((_, j) => j !== i) })}
                   >
                     <Trash2 aria-hidden="true" />

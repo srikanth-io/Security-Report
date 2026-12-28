@@ -16,6 +16,7 @@ import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { Skeleton, TableSkeleton } from '../components/ui/misc';
 import { EmptyState, ErrorState, Mono, Muted, Page, PageHeader, Stack } from '../components/page';
 import { ClientFormDialog } from '../components/home/client-form-dialog';
+import { ClientLogo } from '../components/client-logo';
 import { useEngagementRows, type EngagementRow } from '../components/home/use-engagement-rows';
 import { relativeTime } from '../components/home/format';
 import { useToast } from '../providers/toast.provider';
@@ -150,7 +151,10 @@ export function ClientsPage() {
                       {pageRows.map((c) => (
                         <TableRow key={c.id}>
                           <TableHead scope="row" className="font-medium">
-                            <Link to={`/clients/${c.id}`}>{c.name}</Link>
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <ClientLogo client={c} size="sm" />
+                              <Link to={`/clients/${c.id}`} className="min-w-0 truncate">{c.name}</Link>
+                            </span>
                           </TableHead>
                           <TableCell>
                             <Mono>{c.shortCode}</Mono>
@@ -217,7 +221,7 @@ function RowMenu({ label, onEdit, onDelete }: { label: string; onEdit: () => voi
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={label}>
+        <Button variant="ghost" size="icon-sm" aria-label={label} label={ui.common.actions.rowActions}>
           <MoreHorizontal aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>

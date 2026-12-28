@@ -10,7 +10,7 @@ import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
+import { IssuerCard } from '../../components/settings/issuer-card';
 import { TableSkeleton } from '../../components/ui/misc';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import { useSession } from '../../providers/session.provider';
@@ -69,7 +69,7 @@ export function PeopleSection() {
 
   return (
     <>
-      <CompanyNameCard />
+      <IssuerCard />
       <SectionCard
         title={t.title}
         description={t.description}
@@ -149,35 +149,5 @@ export function PeopleSection() {
         onConfirm={() => removing && remove.mutate(removing.id)}
       />
     </>
-  );
-}
-
-function CompanyNameCard() {
-  const { state, refresh } = useSession();
-  const toast = useToast();
-  const current = state.status === 'authed' ? state.me.organization.name : '';
-  const [name, setName] = useState(current);
-  const save = useMutation({
-    mutationFn: () => api.patch('/organization/updateOrganization', { name: name.trim() }),
-    onSuccess: async () => {
-      await refresh();
-      toast.success(t.company.saved);
-    },
-    onError: (e) => toast.error(t.failed, errorText(e)),
-  });
-  const clean = name.trim();
-  return (
-    <SectionCard title={t.company.title} description={t.company.description}>
-      <form
-        className="flex max-w-[460px] items-center gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save.mutate();
-        }}
-      >
-        <Input aria-label={t.company.label} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
-        <Button type="submit" loading={save.isPending} disabled={!clean || clean === current}>{t.company.save}</Button>
-      </form>
-    </SectionCard>
   );
 }

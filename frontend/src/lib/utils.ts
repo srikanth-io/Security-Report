@@ -18,7 +18,10 @@ export function codeToText(
 ): string {
   if (!code) return fallback;
   const map = messages.errorCodes as Record<string, string>;
-  return map[code] ?? fallback;
+  if (map[code]) return map[code];
+  // An HTTP status without its own message: the message for its class.
+  const http = /^HTTP_([45])\d\d$/.exec(code);
+  return (http && map[`HTTP_${http[1]}XX`]) || fallback;
 }
 
 export type { ErrorCodeKey };

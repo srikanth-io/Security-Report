@@ -4,12 +4,24 @@
 
 export type ClientContact = { name: string; role: string; email: string; phone: string };
 
+/** A client is a company the organisation holds data for, with its profile and report branding. */
 export type Client = {
   id: string;
   name: string;
   shortCode: string;
   contacts: ClientContact[];
   notes: string | null;
+  hasLogo?: boolean;
+  legalName?: string | null;
+  address?: string | null;
+  registrationNo?: string | null;
+  website?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  brandColor?: string | null;
+  reportDisclaimer?: string | null;
+  reportFooter?: string | null;
+  updatedAt?: string;
   _count?: { engagements: number };
 };
 
@@ -35,6 +47,8 @@ export type Engagement = EngagementListItem & {
   windowStart: string;
   windowEnd: string;
   nextFindingSeq: number;
+  /** getEngagement returns the whole client row; logoBlobId says whether it has a logo. */
+  client: { id: string; name: string; shortCode: string; logoBlobId?: string | null; updatedAt?: string };
 };
 
 export type NewEngagementInput = {

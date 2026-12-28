@@ -91,7 +91,8 @@ function TopNav() {
 
       <nav
         aria-label={t.nav.main}
-        className="scrollbar-hide order-last flex w-full min-w-0 items-stretch self-stretch overflow-x-auto sm:order-none sm:ml-6 sm:w-auto sm:flex-none sm:gap-1"
+        data-rv-bounds=""
+        className="scrollbar-hide order-last flex w-full min-w-0 items-stretch self-stretch max-sm:overflow-x-auto sm:order-none sm:ml-6 sm:w-auto sm:flex-none sm:gap-1"
       >
         {nav.map(({ to, label, icon: Icon, match }) => (
           <Link
@@ -113,7 +114,7 @@ function TopNav() {
             {/* Phones: a row of labels under the logo. Tablets: icons only, the label stays for screen readers. */}
             <Icon aria-hidden="true" className="h-4 w-4 shrink-0 max-sm:hidden" />
             <span className="sm:max-lg:sr-only">{label}</span>
-            <RevealText className="hidden sm:max-lg:grid">{label}</RevealText>
+            <RevealText className="hidden sm:max-lg:flex">{label}</RevealText>
           </Link>
         ))}
       </nav>
@@ -238,7 +239,7 @@ function ProfileMenu() {
             {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}
             <AvatarFallback className="bg-primary/[0.1] text-xs font-bold text-foreground">{initials}</AvatarFallback>
           </Avatar>
-          <RevealText><span className="pr-3">{t.nav.openProfile}</span></RevealText>
+          <RevealText><span className="pl-2.5">{t.nav.openProfile}</span></RevealText>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={12} aria-label={t.profile.menu} className="w-[min(320px,calc(100vw-24px))] rounded-3xl p-2.5 shadow-menu">

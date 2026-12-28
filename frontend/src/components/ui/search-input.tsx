@@ -77,7 +77,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             className="group/rv m-fade-in absolute right-2 top-1/2 inline-flex h-6 min-w-6 -translate-y-1/2 items-center justify-center px-[5px] text-[13px] font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <X aria-hidden="true" className="h-3.5 w-3.5" />
-            <RevealText textClassName="pr-1">{t.clear}</RevealText>
+            <RevealText textClassName="pl-1">{t.clear}</RevealText>
           </button>
         )}
       </div>

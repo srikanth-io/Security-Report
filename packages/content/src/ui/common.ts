@@ -84,6 +84,7 @@ export const common = {
     copy: 'Copy',
     view: 'View',
     replace: 'Replace',
+    signOut: 'Sign out',
   },
   pager: {
     rowsPerPage: 'Rows per page',
@@ -102,6 +103,14 @@ export const common = {
     genericError: 'Something went wrong.',
     apiDown: 'The API is not answering. Check that it is running, then try again.',
     crashed: 'This screen stopped working. Try again, or open another page.',
+    crash: {
+      title: 'This screen stopped working',
+      body: 'Something on this page broke while it was drawing. Your saved work is safe. Try again, reload the app, or head back to the dashboard.',
+      detail: 'Error',
+      retry: 'Try again',
+      reload: 'Reload the app',
+      home: 'Go to the dashboard',
+    },
     none: 'None',
     showing: (shown: number, total: number) => `Showing ${shown} of ${total}`,
   },
@@ -279,7 +288,6 @@ export const common = {
     join: {
       loading: 'Checking the invitation',
       title: (company: string) => `Join ${company}`,
-      newCompany: 'Create your account. You will be the owner of this company.',
       existingCompany: 'Create your account to work on this company’s reports.',
       invalidTitle: 'This invitation does not work',
       invalidBody: 'It was already used, was cancelled or has expired. Ask for a new link.',
@@ -325,7 +333,7 @@ export const common = {
         },
         {
           heading: 'Where the data lives',
-          body: 'All data stays in the database of the server you opened this app on. There is no telemetry and no automatic upload. Colleagues in your company see the same data as you; other companies on the server do not. Whoever runs the server makes the backups, and they hold every company’s data.',
+          body: 'All data stays in the database of the server you opened this app on. There is no telemetry and no automatic upload. Colleagues in your company see the same data as you. Whoever runs the server makes the backups.',
         },
         {
           heading: 'Secrets and client data',

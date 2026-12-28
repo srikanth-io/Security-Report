@@ -615,6 +615,7 @@ function TemplateForm({
                           variant="ghost"
                           size="icon"
                           aria-label={e.removeRemediation(i + 1)}
+                          label={ui.common.actions.remove}
                           onClick={() => setRemediation((list) => list.filter((_, j) => j !== i))}
                         >
                           <Trash2 aria-hidden="true" />

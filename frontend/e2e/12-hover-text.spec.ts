@@ -72,7 +72,7 @@ test.describe('Hover text on icon buttons', () => {
 
   test('main and settings screens', async ({ page }) => {
     let n = 0;
-    for (const path of ['/', '/clients', `/clients/${s.clientId}`, '/engagements/new', '/library', '/library?template=new', '/checklists', '/checklists?id=new', ...['glossary', 'references', 'account', 'security', 'people', 'companies', 'templates', 'reportText', 'backup', 'audit'].map((x) => `/settings/${x}`)]) {
+    for (const path of ['/', '/clients', `/clients/${s.clientId}`, '/engagements/new', '/library', '/library?template=new', '/checklists', '/checklists?id=new', ...['glossary', 'references', 'account', 'security', 'people', 'templates', 'reportText', 'backup', 'audit'].map((x) => `/settings/${x}`)]) {
       await page.goto(path);
       if (path === '/settings/templates') await expect(page.getByText('SwiftAnt Security Report').first()).toBeVisible();
       else await settle(page);
@@ -114,7 +114,7 @@ test.describe('Hover text on icon buttons', () => {
     expect(await everyIconSpeaks(page, 'dialog', '[role="dialog"]')).toBeGreaterThan(1);
   });
 
-  test('the text opens beside the icon and moves its neighbour', async ({ page }) => {
+  test('the text opens over the content, and its neighbour stays put', async ({ page }) => {
     await page.goto('/clients');
     await settle(page);
     const theme = page.getByRole('button', { name: 'Switch theme' });
@@ -123,12 +123,12 @@ test.describe('Hover text on icon buttons', () => {
     const b = (await theme.boundingBox())!;
     await page.mouse.move(b.x + 4, b.y + 4);
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-    const text = theme.locator('[data-reveal-text]');
-    await expect.poll(() => text.evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThan(20);
+    const text = theme.locator('[data-rv-pill="face"] [data-rv-box]');
+    await expect.poll(() => text.evaluate((e) => e.parentElement!.getBoundingClientRect().width)).toBeGreaterThan(20);
     await expect(page.locator('[role="tooltip"]')).toHaveCount(0);
-    // The neighbour moved aside instead of being covered.
-    await expect.poll(async () => (await search.boundingBox())!.x).not.toBe(before.x);
+    // It opens over the content (user decision 2026-12-28): the neighbour does not move.
+    expect((await search.boundingBox())!.x).toBe(before.x);
     await page.mouse.move(2, 400);
-    await expect.poll(() => text.evaluate((e) => e.getBoundingClientRect().width)).toBeLessThan(1);
+    await expect.poll(() => text.evaluate((e) => e.parentElement!.getBoundingClientRect().width)).toBeLessThan(1);
   });
 });

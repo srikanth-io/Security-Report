@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Ellipsis } from '../icons';
 import { Button } from '../ui/button';
+import { ui } from '@vapt/content';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +22,7 @@ export function RowMenu({ label, items }: { label: string; items: RowMenuItem[] 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={label}>
+        <Button variant="ghost" size="icon-sm" aria-label={label} label={ui.common.actions.rowActions}>
           <Ellipsis aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>

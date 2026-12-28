@@ -103,6 +103,7 @@ export const finding = {
     view: 'View',
     delete: 'Delete',
     deleteLabel: (caption: string) => `Delete evidence: ${caption}`,
+    deleteShort: 'Delete',
     noPreview: 'No preview',
     redacted: 'Redacted',
     redactAction: 'Redact',

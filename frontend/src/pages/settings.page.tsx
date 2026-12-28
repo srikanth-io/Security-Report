@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { BookOpen, BookText, Building2, DatabaseBackup, FileText, History, Link2, ShieldCheck, UserPlus, UserRound } from '../components/icons';
+import { BookOpen, BookText, DatabaseBackup, FileText, History, Link2, ShieldCheck, UserPlus, UserRound } from '../components/icons';
 import { ui } from '@vapt/content';
 import { Page, PageHeader } from '../components/page';
 import { GlossarySection } from './settings/glossary';
@@ -11,7 +11,6 @@ import { SecuritySection } from './settings/security';
 import { TemplatesSection } from './settings/templates';
 import { ReportTextSection } from './settings/report-text';
 import { PeopleSection } from './settings/people';
-import { CompaniesSection } from './settings/companies';
 import { useSession, type Me } from '../providers/session.provider';
 import { BackupSection } from './settings/backup';
 import { Select } from '../components/ui/select';
@@ -39,7 +38,6 @@ const SECTIONS: Array<{
   { id: 'account', icon: UserRound, view: AccountSection },
   { id: 'security', icon: ShieldCheck, view: SecuritySection },
   { id: 'people', icon: UserPlus, view: PeopleSection, allowed: isOwner },
-  { id: 'companies', icon: Building2, view: CompaniesSection, allowed: isHostOwner },
   { id: 'templates', icon: FileText, view: TemplatesSection },
   { id: 'reportText', icon: BookText, view: ReportTextSection },
   { id: 'backup', icon: DatabaseBackup, view: BackupSection, allowed: isHostOwner },
@@ -71,7 +69,8 @@ export function SettingsPage() {
         <PageHeader size="lg" title={t.title} />
         <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
           {/* The section list stays put below the navbar; only the section scrolls. */}
-          <div className="w-full shrink-0 sm:sticky sm:top-20 sm:z-10 sm:max-h-[calc(100dvh-6rem)] sm:w-[210px] sm:overflow-y-auto">
+          {/* The negative margin and padding leave room for the card shadow (30px blur, 10px drop), which a scrolling box would clip to a square; the card itself stays put. */}
+          <div className="w-full shrink-0 sm:sticky sm:top-14 sm:z-10 sm:-mx-8 sm:-mb-12 sm:-mt-6 sm:max-h-[calc(100dvh-3.5rem)] sm:w-[calc(210px+4rem)] sm:pointer-events-none sm:overflow-y-auto sm:px-8 sm:pb-12 sm:pt-6 [&>*]:pointer-events-auto">
             {/* Phones: one list, so the section itself is on the first screen. */}
             <div className="sm:hidden">
               <Select aria-label={t.navLabel} value={active.id} onChange={(e) => navigate(sectionHref(e.target.value as SectionId))}>

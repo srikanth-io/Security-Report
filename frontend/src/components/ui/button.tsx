@@ -43,10 +43,11 @@ export interface ButtonProps
   label?: React.ReactNode;
 }
 
-// Icon-only buttons name themselves on hover (user decision 2026-12-23): the
-// icon alone at rest; on hover or keyboard focus the button itself widens and
-// its text opens beside the icon, so the buttons next to it move aside and
-// nothing is covered. No hover lift on these: the growth is the response.
+// Icon-only buttons name themselves on hover: the icon alone at rest; on
+// hover or keyboard focus their name opens beside the icon OVER the content
+// around it, and the button keeps its size, so nothing next to it moves or
+// re-wraps (user decision 2026-12-28; see reveal-text.tsx). No hover lift on
+// these: the name is the response.
 const REVEAL_SIZE: Record<string, string> = {
   icon: 'w-max min-w-10 px-3',
   'icon-sm': 'w-max min-w-[34px] px-[9px]',

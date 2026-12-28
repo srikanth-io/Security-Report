@@ -223,6 +223,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
       engagementId={engagementId}
       title={engagementQ.data.title}
       meta={[engagementQ.data.client?.name, engagementQ.data.clientReference, engagementQ.data.environment]}
+      client={engagementQ.data.client}
       rounds={roundsQ.data}
       roundId={roundId}
       activeTab="findings"

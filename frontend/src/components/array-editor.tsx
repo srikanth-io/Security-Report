@@ -49,7 +49,7 @@ export function ArrayEditor({
             rows={minRows}
           />
           {!disabled && rows.length > 1 && (
-            <Button variant="ghost" size="icon-sm" aria-label={t.remove(i + 1)} onClick={() => remove(i)}>
+            <Button variant="ghost" size="icon-sm" aria-label={t.remove(i + 1)} label={ui.common.actions.delete} onClick={() => remove(i)}>
               <Trash2 aria-hidden="true" />
             </Button>
           )}
