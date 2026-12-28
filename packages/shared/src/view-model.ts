@@ -31,14 +31,35 @@ export interface ReportViewModel {
   owaspCoverage: OwaspCoverageRow[];
   /** OWASP API category codes (API1…) the coverage checklist lists but nobody ran. */
   owaspApiNotTested?: string[];
-  /** The company's own wording from Settings; a missing key prints the built-in text. */
-  reportText?: { distribution?: string; retention?: string; disclaimer?: string; closure?: string };
+  /**
+   * The company's own wording from Settings; a missing key prints the built-in
+   * text. A client's own disclaimer replaces the Settings one, and its footer
+   * line prints at the foot of every page.
+   */
+  reportText?: { distribution?: string; retention?: string; disclaimer?: string; closure?: string; footer?: string };
+  /** Logos as data: URLs (the renderer has no file or network access). */
+  branding?: {
+    /**
+     * Who issues the report. Absent: SwiftAnt with its built-in logo. null: no
+     * company (no issuer name or logo anywhere in the report). logo: a data:
+     * URL, 'builtin' for the issuer's own logo, or absent to print its name.
+     */
+    issuer?: { name: string; logo?: string } | null;
+    /** The client's logo, shown as "Prepared for" on the covers. */
+    clientLogo?: string;
+    /** The client's accent colour (#rrggbb) for the cover accents. */
+    accent?: string;
+  };
   evidenceRegister: EvidenceRegisterRow[];
   appendixD: AppendixDVM;
 }
 
 export interface EngagementVM {
   clientName: string;
+  /** The client's company profile, where filled in. */
+  clientLegalName?: string;
+  clientAddress?: string;
+  clientWebsite?: string;
   clientReference: string;
   title: string;
   targetName: string;

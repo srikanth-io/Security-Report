@@ -26,7 +26,13 @@ section.bleed{page:bleed}
 .cv,.bk{position:relative;height:792pt;overflow:hidden;display:flex;flex-direction:column}
 .cv{background:#fff}
 .cv-art{position:absolute;top:0;right:0;width:330pt;height:330pt}
-.cv-logo{position:relative;width:250pt;margin:60pt 0 0 52pt}
+.cv-logo{position:relative;align-self:flex-start;width:auto;max-width:250pt;max-height:80pt;object-fit:contain;margin:60pt 0 0 52pt}
+.cv-wordmark{position:relative;align-self:flex-start;margin:60pt 0 0 52pt;max-width:300pt;font-size:24pt;font-weight:800;line-height:1.1;color:var(--navy);letter-spacing:.3pt}
+.cv-logo-none{height:80pt;margin-top:60pt}
+.cv-client{position:absolute;top:56pt;right:52pt;display:flex;flex-direction:column;align-items:flex-end;gap:6pt;max-width:180pt;text-align:right}
+.cv-client i{font-style:normal;font-size:7pt;font-weight:700;letter-spacing:1.1pt;text-transform:uppercase;color:#5b8fc7}
+.cv-client span{display:block;background:#fff;border-radius:8pt;padding:8pt 10pt;box-shadow:0 1pt 6pt rgba(10,37,64,.12)}
+.cv-client img{display:block;max-width:150pt;max-height:48pt;object-fit:contain}
 .cv-main{position:relative;margin:auto 0 42pt;padding:0 54pt}
 .cv-eyebrow,.bk-eyebrow{font-size:8.5pt;font-weight:700;letter-spacing:2.2pt;text-transform:uppercase;color:#5b8fc7;margin-bottom:14pt}
 .cv h1{font-size:31pt;line-height:1.1;margin:0 0 24pt}
@@ -42,7 +48,9 @@ section.bleed{page:bleed}
 .bk{background:var(--navy);color:#dbe6f3;padding:0 60pt}
 .bk-art{position:absolute;top:0;right:0;width:430pt;height:430pt}
 .bk-logo{position:relative;align-self:flex-start;margin-top:60pt;background:#fff;border-radius:10pt;padding:14pt 18pt}
-.bk-logo img{display:block;width:170pt}
+.bk-logo img{display:block;width:auto;max-width:170pt;max-height:70pt;object-fit:contain}
+.bk-wordmark{position:relative;align-self:flex-start;margin-top:60pt;max-width:320pt;font-size:22pt;font-weight:800;line-height:1.1;color:#fff;letter-spacing:.3pt}
+.bk-logo-none{height:98pt;margin-top:60pt}
 .bk-main{position:relative;margin-top:auto;max-width:450pt}
 .bk-eyebrow{color:#8eb8e1}
 .bk-title{font-weight:700;color:#fff;line-height:1.2;margin-bottom:14pt;overflow-wrap:anywhere}

@@ -13,7 +13,8 @@ import type {
   StatusHistoryNode,
 } from '@vapt/shared';
 import { OWASP_TOP_10_2025, owaspTop10Label, severityFromScore } from '@vapt/shared';
-import { PrismaService } from '../../prisma/prisma.service';
+import { PrismaService, SystemPrisma } from '../../prisma/prisma.service';
+import { DEFAULT_ISSUER, ISSUERS, type IssuerId } from './issuers';
 import { CorrectionService } from '../correction/correction.service';
 import { FileBlobService } from '../files/file-blob.service';
 import { fillNarrative, narrativeCounts } from './narrative-counts';
@@ -31,10 +32,36 @@ import { ReportTextService } from './report-text.service';
 export class ViewModelLoader {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(SystemPrisma) private readonly system: SystemPrisma,
     @Inject(CorrectionService) private readonly corrections: CorrectionService,
     @Inject(FileBlobService) private readonly blobs: FileBlobService,
     @Inject(ReportTextService) private readonly texts: ReportTextService,
   ) {}
+
+  /**
+   * The issuer (fixed in code, picked in Settings → People: SwiftAnt or no
+   * company), the client's logo (data: URL) and accent colour.
+   */
+  private async branding(organizationId: string, client: { logoBlobId: string | null; brandColor: string | null }) {
+    const org = await this.system.organization.findUnique({
+      where: { id: organizationId },
+      select: { reportIssuer: true, logoBlobId: true, issuerLogoRemoved: true },
+    });
+    const known = org && org.reportIssuer in ISSUERS ? ISSUERS[org.reportIssuer as IssuerId] : null;
+    const pick = org?.reportIssuer === 'none' ? null : known ?? ISSUERS[DEFAULT_ISSUER];
+    const [issuerLogo, clientLogo] = await Promise.all([
+      pick && org?.logoBlobId ? this.blobs.dataUrl(org.logoBlobId) : null,
+      client.logoBlobId ? this.blobs.dataUrl(client.logoBlobId) : null,
+    ]);
+    const issuer = pick
+      ? { name: pick.name, logo: issuerLogo ?? (org?.issuerLogoRemoved ? undefined : 'builtin') }
+      : null;
+    return {
+      issuer,
+      clientLogo: clientLogo ?? undefined,
+      accent: client.brandColor ?? undefined,
+    };
+  }
 
   /** Correction change list for the report; left out when there is nothing to list. */
   private async correctionVm(roundId: string) {
@@ -353,6 +380,9 @@ export class ViewModelLoader {
       classification: eng.classification,
       engagement: {
         clientName: eng.client.name,
+        clientLegalName: eng.client.legalName ?? undefined,
+        clientAddress: eng.client.address ?? undefined,
+        clientWebsite: eng.client.website ?? undefined,
         clientReference: eng.clientReference,
         title: eng.title,
         targetName: eng.targetName,
@@ -423,7 +453,13 @@ export class ViewModelLoader {
       references: references.map((r) => ({ label: r.label, url: r.url })),
       owaspCoverage,
       owaspApiNotTested: Array.from({ length: 10 }, (_, i) => `API${i + 1}`).filter(untested),
-      reportText: await this.texts.custom(),
+      reportText: {
+        ...(await this.texts.custom()),
+        // The client's own wording replaces the Settings disclaimer.
+        ...(eng.client.reportDisclaimer ? { disclaimer: eng.client.reportDisclaimer } : {}),
+        ...(eng.client.reportFooter ? { footer: eng.client.reportFooter } : {}),
+      },
+      branding: await this.branding(eng.organizationId, eng.client),
       evidenceRegister,
       appendixD,
     };

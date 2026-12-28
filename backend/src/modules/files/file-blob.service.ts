@@ -7,15 +7,15 @@ import { runAsCompany } from '../../prisma/company-context';
 import { PrismaService, SystemPrisma } from '../../prisma/prisma.service';
 
 /**
- * Blob storage for every file the app keeps: evidence images, profile photos
- * and issued report PDFs. The bytes are stored base64-encoded in the
+ * Blob storage for every file the app keeps: evidence images, profile photos,
+ * company logos and issued report PDFs. The bytes are stored base64-encoded in the
  * FileBlob table and are never written to disk as a plain file (user
  * decision 2026-12-22). Uploads arrive in memory (multer memory storage).
  *
  * At startup, files left in <repo-root>/data by earlier versions are moved in
  * and the originals are overwritten and deleted.
  */
-export type BlobKind = 'evidence' | 'avatar' | 'report-pdf';
+export type BlobKind = 'evidence' | 'avatar' | 'report-pdf' | 'logo';
 
 export interface StoredBlob {
   id: string;

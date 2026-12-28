@@ -1,20 +1,44 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Req,
+  Res,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { CLIENT_LOGO_MAX_BYTES } from '@vapt/shared';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { zBody } from '../../common/zod-validation.pipe';
 import { Access } from '../auth/access';
 import type { AuthenticatedRequest } from '../auth/auth.types';
+import { ISSUER_IDS } from '../report/issuers';
 import { OrganizationsService } from './organizations.service';
 
 const Name = z.string().trim().min(1).max(120);
 const Role = z.object({ role: z.enum(['owner', 'member']) });
 const Rename = z.object({ name: Name });
-const NewCompany = z.object({ companyName: Name });
+const SetIssuer = z.object({ issuer: z.enum(ISSUER_IDS) });
 
+/**
+ * Your own company: its name and report logo, its people and their
+ * invitations. Inviting outside companies was removed (user decision
+ * 2026-12-28): this is one organisation's internal tool.
+ */
 @Controller('organization')
 export class OrganizationsController {
   constructor(@Inject(OrganizationsService) private readonly svc: OrganizationsService) {}
 
-  // ------------------------------------------------------- own company
   @Get('listMembers')
   @Access('owner')
   people(@Req() req: AuthenticatedRequest) {
@@ -53,23 +77,49 @@ export class OrganizationsController {
     return this.svc.removeMember(req.session!.organizationId, id);
   }
 
-  // ---------------------------------------- every company on this instance
-  @Get('listCompanies')
-  @Access('hostOwner')
-  companies() {
-    return this.svc.companies();
+  // ------------------------------------------------- report logo (issuer)
+  @Get('getOrganization')
+  organization(@Req() req: AuthenticatedRequest) {
+    return this.svc.organization(req.session!.organizationId);
   }
 
-  @Post('inviteCompany')
-  @Access('hostOwner')
-  inviteCompany(@Body(zBody(NewCompany)) input: z.infer<typeof NewCompany>) {
-    return this.svc.invite({ companyName: input.companyName });
+  @Patch('setReportIssuer')
+  @Access('owner')
+  setIssuer(@Req() req: AuthenticatedRequest, @Body(zBody(SetIssuer)) input: z.infer<typeof SetIssuer>) {
+    return this.svc.setIssuer(req.session!.organizationId, input.issuer);
   }
 
-  @Delete('cancelCompanyInvite/:id')
-  @Access('hostOwner')
+  @Post('restoreOrganizationLogo')
+  @Access('owner')
   @HttpCode(200)
-  cancelCompanyInvite(@Param('id') id: string) {
-    return this.svc.cancelInvite(null, id);
+  restoreLogo(@Req() req: AuthenticatedRequest) {
+    return this.svc.restoreLogo(req.session!.organizationId);
+  }
+
+  @Post('uploadOrganizationLogo')
+  @Access('owner')
+  // One byte over the limit still arrives, so the service can name the error.
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: CLIENT_LOGO_MAX_BYTES + 1 } }))
+  uploadLogo(@Req() req: AuthenticatedRequest, @UploadedFile() file: Express.Multer.File | undefined) {
+    return this.svc.uploadLogo(req.session!.organizationId, file);
+  }
+
+  @Get('getOrganizationLogo')
+  @Header('Content-Security-Policy', "default-src 'none'; img-src 'self' data:;")
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('Cache-Control', 'private, max-age=0, must-revalidate')
+  async getLogo(@Req() req: AuthenticatedRequest, @Res() res: Response) {
+    const logo = await this.svc.readLogo(req.session!.organizationId);
+    if (!logo) throw new NotFoundException('LOGO_NOT_FOUND');
+    res.setHeader('Content-Type', logo.mime);
+    res.setHeader('Content-Disposition', 'inline');
+    res.send(logo.buffer);
+  }
+
+  @Delete('deleteOrganizationLogo')
+  @Access('owner')
+  @HttpCode(200)
+  deleteLogo(@Req() req: AuthenticatedRequest) {
+    return this.svc.deleteLogo(req.session!.organizationId);
   }
 }

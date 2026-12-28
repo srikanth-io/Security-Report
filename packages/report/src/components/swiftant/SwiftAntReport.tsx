@@ -211,6 +211,30 @@ const targetLine = (vm: ReportViewModel) => {
   return targetName.toLowerCase().includes(environment.toLowerCase()) ? targetName : `${targetName} (${environment})`;
 };
 
+/** Who issues the report: its name, header brand and logo; null for no company. */
+type IssuerView = { name: string; brand: string; logo?: string } | null;
+function issuerOf(vm: ReportViewModel): IssuerView {
+  const i = vm.branding?.issuer;
+  if (i === null) return null;
+  if (!i) return { name: T.issuerName, brand: T.brand, logo: SWIFTANT_LOGO };
+  return {
+    name: i.name,
+    brand: i.name === T.issuerName ? T.brand : i.name.toUpperCase(),
+    logo: i.logo === 'builtin' ? SWIFTANT_LOGO : i.logo,
+  };
+}
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Boilerplate names the issuer: with no company, it names "the assessor" instead. */
+function say(vm: ReportViewModel, text: string): string {
+  const i = issuerOf(vm);
+  if (i && i.name === T.issuerName) return text;
+  const full = i ? i.name : T.noIssuerParty;
+  const short = i ? i.name : T.noIssuerShort;
+  return text.replace(new RegExp(escapeRe(T.issuerName), 'g'), full).replace(new RegExp(escapeRe(T.issuerShort), 'g'), short);
+}
+/** The foot-of-page line: the client's own footer, else the built-in notice. */
+const footerOf = (vm: ReportViewModel) => say(vm, vm.reportText?.footer ?? T.footerNotice);
+
 // Inline styles: the PDF header and footer are drawn outside the document CSS.
 const FONT = 'Aptos,"Segoe UI",Calibri,sans-serif';
 const NAVY = '#0a2540';
@@ -221,11 +245,16 @@ const bar = (extra: React.CSSProperties): React.CSSProperties => ({
 const Gap = () => <span>{'   ·   '}</span>;
 
 function HeaderBar({ vm }: { vm: ReportViewModel }) {
+  const issuer = issuerOf(vm);
   return (
     <div style={bar({ fontSize: '8.5pt', borderBottom: '.7pt solid #8eb8e1', paddingBottom: '5pt' })}>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-        <b style={{ color: NAVY }}>{T.brand}</b>
-        <Gap />
+        {issuer ? (
+          <>
+            <b style={{ color: NAVY }}>{issuer.brand}</b>
+            <Gap />
+          </>
+        ) : null}
         {targetLine(vm)}
       </span>
       <b style={{ color: NAVY, paddingLeft: '12pt' }}>{`${vm.round.label}  ·  ${longDate(vm.round.reportDate)}`}</b>
@@ -239,7 +268,7 @@ function FooterBar({ vm, pages }: { vm: ReportViewModel; pages?: React.ReactNode
       <span>
         <b style={{ color: '#c96161' }}>{vm.classification.toUpperCase()}</b>
         <Gap />
-        <i>{T.footerNotice}</i>
+        <i>{footerOf(vm)}</i>
       </span>
       {pages}
     </div>
@@ -262,12 +291,13 @@ export function swiftantPageCss(vm: ReportViewModel): string {
   const top = `${box}vertical-align:bottom;padding-bottom:7pt;margin-bottom:13pt;border-bottom:.6pt solid #cfdceb;white-space:nowrap;`;
   const bottom = `${box}vertical-align:top;padding-top:7pt;margin-top:12pt;border-top:.6pt solid #cfdceb;white-space:nowrap;`;
   const none = '@top-left{content:none}@top-center{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}';
+  const issuer = issuerOf(vm);
   return `@page{size:8.5in 11in;margin:.8in .75in .78in .75in;
-@top-left{content:${cssText(T.brand)};${top}font-weight:700;letter-spacing:.9pt;color:${NAVY};width:22%}
+@top-left{content:${issuer ? cssText(issuer.brand) : 'none'};${top}font-weight:700;letter-spacing:.9pt;color:${NAVY};width:22%}
 @top-center{content:${cssText(targetLine(vm), 64)};${top}}
 @top-right{content:${cssText(`${vm.round.label}\u00a0\u00a0·\u00a0\u00a0${longDate(vm.round.reportDate)}`)};${top}font-weight:700;color:${NAVY};width:22%}
 @bottom-left{content:${cssText(vm.classification.toUpperCase())};${bottom}font-weight:700;letter-spacing:.9pt;color:#b84a4a;width:22%}
-@bottom-center{content:${cssText(T.footerNotice)};${bottom}font-style:italic}
+@bottom-center{content:${cssText(footerOf(vm), 90)};${bottom}font-style:italic}
 @bottom-right{content:${cssText(`${T.page}\u00a0`)} counter(page) ${cssText(`\u00a0${T.of}\u00a0`)} counter(pages);${bottom}color:${NAVY};width:22%}}
 @page :first{margin:0;${none}}
 @page bleed{margin:0;${none}}`;
@@ -362,11 +392,19 @@ function Cover({ vm }: { vm: ReportViewModel }) {
     [T.coverReferenceLabel, e.clientReference ?? ''],
     [D.preparedBy, e.preparedBy ?? ''],
   ];
+  const b = vm.branding;
   return (
-    <section className="page bleed cover-page" data-page="cover">
+    // A client's accent colour replaces the sky accent on its cover.
+    <section className="page bleed cover-page" data-page="cover" style={b?.accent ? ({ '--sky': b.accent } as React.CSSProperties) : undefined}>
       <div className="cv">
-        <Arcs className="cv-art" stroke="#e6eef8" accent="#8eb8e1" />
-        <img className="cv-logo" src={SWIFTANT_LOGO} alt={T.logoAlt} />
+        <Arcs className="cv-art" stroke="#e6eef8" accent={b?.accent ?? '#8eb8e1'} />
+        <IssuerMark vm={vm} variant="cv" />
+        {b?.clientLogo ? (
+          <div className="cv-client">
+            <i>{T.coverPreparedFor}</i>
+            <span><img src={b.clientLogo} alt={e.clientName} /></span>
+          </div>
+        ) : null}
         <div className="cv-main">
           <div className="cv-eyebrow">{T.coverEyebrow}</div>
           <h1>
@@ -383,12 +421,25 @@ function Cover({ vm }: { vm: ReportViewModel }) {
           </div>
           <div className="cv-foot">
             <b>{vm.classification.toUpperCase()}</b>
-            <span>{T.footerNotice}</span>
+            <span>{footerOf(vm)}</span>
           </div>
         </div>
       </div>
     </section>
   );
+}
+
+/**
+ * The issuer on a cover: its logo, its name when its logo was deleted, or an
+ * empty block of the same height when the report carries no company.
+ */
+function IssuerMark({ vm, variant }: { vm: ReportViewModel; variant: 'cv' | 'bk' }) {
+  const issuer = issuerOf(vm);
+  if (!issuer) return <div className={`${variant}-logo-none`} />;
+  if (!issuer.logo) return <div className={`${variant}-wordmark`}>{issuer.name}</div>;
+  return variant === 'cv'
+    ? <img className="cv-logo" src={issuer.logo} alt={issuer.name} />
+    : <div className="bk-logo"><img src={issuer.logo} alt={issuer.name} /></div>;
 }
 
 function BackCover({ vm }: { vm: ReportViewModel }) {
@@ -405,18 +456,18 @@ function BackCover({ vm }: { vm: ReportViewModel }) {
     <section className="page bleed back-page" data-page="back">
       <div className="bk">
         <Arcs className="bk-art" stroke="#16365e" accent="#3d6fa6" />
-        <div className="bk-logo"><img src={SWIFTANT_LOGO} alt={T.logoAlt} /></div>
+        <IssuerMark vm={vm} variant="bk" />
         <div className="bk-main">
           <div className="bk-eyebrow">{T.backEyebrow}</div>
           <div className="bk-title" style={{ fontSize: `${fitSize(title, [[90, 16], [55, 19]], 23)}pt` }}>{title}</div>
-          <p>{vm.reportText?.distribution ?? T.distribution}</p>
+          <p>{say(vm, vm.reportText?.distribution ?? T.distribution)}</p>
         </div>
         <div className="bk-meta">
           {meta.filter(([, v]) => v).map(([k, v]) => <div key={k}><i>{k}</i><b>{v}</b></div>)}
         </div>
         <div className="bk-foot">
-          <span>{e.preparedBy ? fill(T.backPrepared, { by: e.preparedBy }) : T.brand}</span>
-          <span>{T.footerNotice}</span>
+          <span>{e.preparedBy ? fill(T.backPrepared, { by: e.preparedBy }) : issuerOf(vm)?.brand ?? ''}</span>
+          <span>{footerOf(vm)}</span>
         </div>
       </div>
     </section>
@@ -477,9 +528,9 @@ function DocumentControl({ vm, H2 }: Ctx) {
           </Grid>
         </>
       ) : null}
-      <p className="small"><b>{T.distributionLabel}</b>{' '}{vm.reportText?.distribution ?? T.distribution}</p>
-      <p className="small"><b>{T.retentionLabel}</b>{' '}{vm.reportText?.retention ?? T.retention}</p>
-      {vm.reportText?.disclaimer ? <p className="small"><b>{T.disclaimerLabel}</b>{' '}{vm.reportText.disclaimer}</p> : null}
+      <p className="small"><b>{T.distributionLabel}</b>{' '}{say(vm, vm.reportText?.distribution ?? T.distribution)}</p>
+      <p className="small"><b>{T.retentionLabel}</b>{' '}{say(vm, vm.reportText?.retention ?? T.retention)}</p>
+      {vm.reportText?.disclaimer ? <p className="small"><b>{T.disclaimerLabel}</b>{' '}{say(vm, vm.reportText.disclaimer)}</p> : null}
     </Sheet>
   );
 }
@@ -581,7 +632,7 @@ function Scope({ vm, H2, H3, has }: Ctx) {
   );
 }
 
-function RiskFramework({ H2, H3 }: Ctx) {
+function RiskFramework({ vm, H2, H3 }: Ctx) {
   return (
     <>
       <H2 id="risk" next />
@@ -592,7 +643,7 @@ function RiskFramework({ H2, H3 }: Ctx) {
       </Grid>
       <H3 id="lifecycle" />
       <Grid head={T.statusHead} widths={['26%', undefined]}>
-        {T.statuses.map(([s, meaning]) => <tr key={s}><td>{s}</td><td>{meaning}</td></tr>)}
+        {T.statuses.map(([s, meaning]) => <tr key={s}><td>{s}</td><td>{say(vm, meaning)}</td></tr>)}
       </Grid>
     </>
   );
@@ -826,7 +877,7 @@ function AppendixBCD({ vm, H2, H3, figures }: Ctx) {
         </Grid>
       ) : null}
       <H2 id="appendixD" next />
-      <p>{vm.reportText?.closure ?? T.closureIntro}</p>
+      <p>{say(vm, vm.reportText?.closure ?? T.closureIntro)}</p>
       <H3 id="retests" />
       {retests.length ? (
         <Grid head={T.retestHead} widths={[undefined, '22%', '22%', '14%']} long>

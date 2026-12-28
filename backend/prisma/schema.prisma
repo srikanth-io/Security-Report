@@ -21,9 +21,16 @@ datasource db {
 model Organization {
   id        String   @id @default(cuid())
   name      String
-  // The company that runs this instance. It alone sees backups, requests made
-  // before sign-in, and can invite other companies.
+  // The company that runs this instance. It alone sees backups and requests
+  // made before sign-in.
   isHost    Boolean  @default(false)
+  // The report issuer, from the list fixed in code (src/modules/report/issuers.ts):
+  // 'swiftant' or 'none' (reports carry no company).
+  reportIssuer String @default("swiftant")
+  // A replacement for the issuer's built-in logo (FileBlob, kind 'logo').
+  logoBlobId String?
+  // The issuer's logo was deleted: reports print its name instead.
+  issuerLogoRemoved Boolean @default(false)
   createdAt DateTime @default(now())
 
   users                 User[]
@@ -63,7 +70,9 @@ model Organization {
 model Invite {
   id             String        @id @default(cuid())
   tokenHash      String        @unique
-  // Set: join this company. Null: start a new company called companyName.
+  // The company the person joins. Invitations that started a new company
+  // were removed (user decision 2026-12-28); the column stays nullable and
+  // companyName unused so older rows still read.
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   companyName    String?
@@ -82,6 +91,20 @@ model Client {
   shortCode   String
   contacts    String? // JSON array: name, role, email, phone
   notes       String?
+  // Company profile (user decision 2026-12-28: clients are the companies the
+  // organisation holds data for). The logo is a FileBlob (kind 'logo').
+  logoBlobId       String?
+  legalName        String?
+  address          String?
+  registrationNo   String?
+  website          String?
+  email            String?
+  phone            String?
+  // Report branding for this client: accent colour (#rrggbb) and its own
+  // disclaimer / footer line, which replace the Settings wording on its reports.
+  brandColor       String?
+  reportDisclaimer String?
+  reportFooter     String?
   engagements Engagement[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -733,7 +756,7 @@ model BackupSchedule {
 // 2026-12-22). sha256 is of the decoded bytes.
 model FileBlob {
   id        String   @id @default(cuid())
-  kind      String // evidence | avatar | report-pdf
+  kind      String // evidence | avatar | report-pdf | logo
   mime      String
   size      Int
   sha256    String

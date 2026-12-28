@@ -2,19 +2,25 @@ import { createHash, randomBytes } from 'node:crypto';
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { SystemPrisma } from '../../prisma/prisma.service';
+import { FileBlobService } from '../files/file-blob.service';
+import { checkLogo } from '../clients/clients.service';
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /**
- * Companies, their people, and the one-time links that let someone join.
- * There is no open sign-up: an owner invites people to their company, and an
- * owner of the host company invites new companies. Accounts are not covered by
- * row-level security, so every query here filters by company itself.
+ * Your company, its people, and the one-time links that let someone join.
+ * There is no open sign-up: an owner invites people to their company.
+ * Inviting outside companies was removed (user decision 2026-12-28).
+ * Accounts are not covered by row-level security, so every query here filters
+ * by company itself.
  */
 @Injectable()
 export class OrganizationsService {
-  constructor(@Inject(SystemPrisma) private readonly system: SystemPrisma) {}
+  constructor(
+    @Inject(SystemPrisma) private readonly system: SystemPrisma,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
+  ) {}
 
   async people(organizationId: string) {
     const [members, invites] = await Promise.all([
@@ -35,19 +41,55 @@ export class OrganizationsService {
     };
   }
 
-  async companies() {
-    const [companies, invites] = await Promise.all([
-      this.system.organization.findMany({
-        orderBy: [{ isHost: 'desc' }, { name: 'asc' }],
-        select: { id: true, name: true, isHost: true, createdAt: true, _count: { select: { users: true } } },
-      }),
-      this.system.invite.findMany({
-        where: { organizationId: null, expiresAt: { gt: new Date() } },
-        orderBy: { createdAt: 'desc' },
-        select: { id: true, companyName: true, createdAt: true, expiresAt: true },
-      }),
-    ]);
-    return { companies: companies.map(({ _count, ...c }) => ({ ...c, people: _count.users })), invites };
+/**
+   * The company and its report issuer. logo: 'builtin' (the issuer's own
+   * logo), 'custom' (an uploaded replacement) or 'none' (deleted: reports
+   * print the issuer's name).
+   */
+  async organization(organizationId: string) {
+    const org = await this.system.organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: { id: true, name: true, logoBlobId: true, reportIssuer: true, issuerLogoRemoved: true },
+    });
+    const logo = org.logoBlobId ? 'custom' : org.issuerLogoRemoved ? 'none' : 'builtin';
+    return { id: org.id, name: org.name, reportIssuer: org.reportIssuer, logo, hasLogo: !!org.logoBlobId };
+  }
+
+  async setIssuer(organizationId: string, issuer: string) {
+    await this.system.organization.update({ where: { id: organizationId }, data: { reportIssuer: issuer } });
+    return this.organization(organizationId);
+  }
+
+  /** Replaces the issuer's logo on report covers. */
+  async uploadLogo(organizationId: string, file: { mimetype: string; size: number; buffer: Buffer } | undefined) {
+    const mime = checkLogo(file);
+    const org = await this.system.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { logoBlobId: true } });
+    const blob = await this.blobs.put('logo', mime, file!.buffer);
+    await this.system.organization.update({ where: { id: organizationId }, data: { logoBlobId: blob.id, issuerLogoRemoved: false } });
+    await this.blobs.remove([org.logoBlobId]);
+    return this.organization(organizationId);
+  }
+
+  async readLogo(organizationId: string) {
+    const org = await this.system.organization.findUnique({ where: { id: organizationId }, select: { logoBlobId: true } });
+    return org?.logoBlobId ? this.blobs.get(org.logoBlobId) : null;
+  }
+
+  /** No logo at all: reports print the issuer's name instead. */
+  async deleteLogo(organizationId: string) {
+    return this.clearLogo(organizationId, true);
+  }
+
+  /** Back to the issuer's built-in logo. */
+  async restoreLogo(organizationId: string) {
+    return this.clearLogo(organizationId, false);
+  }
+
+  private async clearLogo(organizationId: string, removed: boolean) {
+    const org = await this.system.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { logoBlobId: true } });
+    await this.system.organization.update({ where: { id: organizationId }, data: { logoBlobId: null, issuerLogoRemoved: removed } });
+    await this.blobs.remove([org.logoBlobId]);
+    return this.organization(organizationId);
   }
 
   async rename(organizationId: string, name: string) {
@@ -55,17 +97,16 @@ export class OrganizationsService {
   }
 
   /** The token is returned once; only its hash is kept. */
-  async invite(to: { organizationId: string; role: string } | { companyName: string }) {
+  async invite(to: { organizationId: string; role: string }) {
     const token = randomBytes(32).toString('base64url');
     const invite = await this.system.invite.create({
-      data: { role: 'owner', ...to, tokenHash: hashOf(token), expiresAt: new Date(Date.now() + INVITE_TTL_MS) },
+      data: { ...to, tokenHash: hashOf(token), expiresAt: new Date(Date.now() + INVITE_TTL_MS) },
       select: { expiresAt: true },
     });
     return { token, expiresAt: invite.expiresAt };
   }
 
-  /** `organizationId: null` cancels an invitation for a new company. */
-  async cancelInvite(organizationId: string | null, id: string) {
+  async cancelInvite(organizationId: string, id: string) {
     const { count } = await this.system.invite.deleteMany({ where: { id, organizationId } });
     if (!count) throw new NotFoundException('INVITE_NOT_FOUND');
     return { ok: true };
@@ -74,10 +115,11 @@ export class OrganizationsService {
   async readInvite(token: string) {
     const invite = await this.system.invite.findUnique({
       where: { tokenHash: hashOf(token) },
-      select: { expiresAt: true, companyName: true, role: true, organization: { select: { name: true } } },
+      select: { expiresAt: true, role: true, organization: { select: { name: true } } },
     });
-    if (!invite || invite.expiresAt <= new Date()) throw new NotFoundException('INVITE_INVALID');
-    return { company: invite.organization?.name ?? invite.companyName!, newCompany: !invite.organization, role: invite.role };
+    // Invitations that started a new company are no longer valid.
+    if (!invite?.organization || invite.expiresAt <= new Date()) throw new NotFoundException('INVITE_INVALID');
+    return { company: invite.organization.name, role: invite.role };
   }
 
   /** Spends the invitation inside `tx` and returns the company and role it gives. */
@@ -86,10 +128,8 @@ export class OrganizationsService {
     const invite = await tx.invite.findUnique({ where: { tokenHash } });
     // The delete decides: of two requests with one link, only one removes the row.
     const { count } = await tx.invite.deleteMany({ where: { tokenHash, expiresAt: { gt: new Date() } } });
-    if (!invite || !count) throw new NotFoundException('INVITE_INVALID');
-    const organizationId =
-      invite.organizationId ?? (await tx.organization.create({ data: { name: invite.companyName! }, select: { id: true } })).id;
-    return { organizationId, role: invite.role };
+    if (!invite?.organizationId || !count) throw new NotFoundException('INVITE_INVALID');
+    return { organizationId: invite.organizationId, role: invite.role };
   }
 
   async setRole(organizationId: string, userId: string, role: string) {
