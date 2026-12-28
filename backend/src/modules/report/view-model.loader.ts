@@ -13,13 +13,16 @@ import type {
   StatusHistoryNode,
 } from '@vapt/shared';
 import { OWASP_TOP_10_2025, owaspTop10Label, severityFromScore } from '@vapt/shared';
-import { PrismaService, SystemPrisma } from '../../prisma/prisma.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { DEFAULT_ISSUER, ISSUERS, type IssuerId } from './issuers';
 import { CorrectionService } from '../correction/correction.service';
 import { FileBlobService } from '../files/file-blob.service';
+import { OrganizationsService } from '../organizations/organizations.service';
 import { fillNarrative, narrativeCounts } from './narrative-counts';
 import { inReportOrder } from './report-order';
 import { ReportTextService } from './report-text.service';
+import { sampleReport } from './sample-report';
+import { currentCompany } from '../../prisma/company-context';
 
 /**
  * Builds a ReportViewModel for one round from the database.
@@ -32,7 +35,7 @@ import { ReportTextService } from './report-text.service';
 export class ViewModelLoader {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(SystemPrisma) private readonly system: SystemPrisma,
+    @Inject(OrganizationsService) private readonly organizations: OrganizationsService,
     @Inject(CorrectionService) private readonly corrections: CorrectionService,
     @Inject(FileBlobService) private readonly blobs: FileBlobService,
     @Inject(ReportTextService) private readonly texts: ReportTextService,
@@ -43,10 +46,7 @@ export class ViewModelLoader {
    * company), the client's logo (data: URL) and accent colour.
    */
   private async branding(organizationId: string, client: { logoBlobId: string | null; brandColor: string | null }) {
-    const org = await this.system.organization.findUnique({
-      where: { id: organizationId },
-      select: { reportIssuer: true, logoBlobId: true, issuerLogoRemoved: true },
-    });
+    const org = await this.organizations.issuerSettings(organizationId);
     const known = org && org.reportIssuer in ISSUERS ? ISSUERS[org.reportIssuer as IssuerId] : null;
     const pick = org?.reportIssuer === 'none' ? null : known ?? ISSUERS[DEFAULT_ISSUER];
     const [issuerLogo, clientLogo] = await Promise.all([
@@ -73,6 +73,17 @@ export class ViewModelLoader {
       narrative: [...c.narrative],
       roadmapChanged: c.roadmapChanged,
     };
+  }
+
+  /** The made-up report, with this company's own issuer, wording, glossary and references. */
+  async sample(): Promise<ReportViewModel> {
+    const [glossary, references, reportText, branding] = await Promise.all([
+      this.prisma.glossaryTerm.findMany({ orderBy: { term: 'asc' }, select: { term: true, definition: true } }),
+      this.prisma.reference.findMany({ orderBy: { label: 'asc' }, select: { label: true, url: true } }),
+      this.texts.custom(),
+      this.branding(currentCompany().organizationId, { logoBlobId: null, brandColor: null }),
+    ]);
+    return sampleReport({ glossary, references, reportText, branding });
   }
 
   async load(roundId: string): Promise<ReportViewModel | null> {

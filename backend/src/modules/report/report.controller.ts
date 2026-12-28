@@ -42,8 +42,8 @@ export class ReportController {
   // ------------------------------------------------ report templates
 
   @Get('reportTemplates/getReportTemplate')
-  getTemplate() {
-    return this.templates.describe();
+  async getTemplate() {
+    return { ...(await this.templates.describe()), hasRound: await this.svc.hasRound() };
   }
 
   @Put('reportTemplates/setReportTemplate')
@@ -56,7 +56,6 @@ export class ReportController {
   async templatePreview(@Param('template') template: string, @Res() res: Response) {
     if (!isReportTemplate(template)) throw new BadRequestException('REPORT_TEMPLATE_UNKNOWN');
     const html = await this.svc.renderTemplatePreview();
-    if (!html) throw new NotFoundException('ROUND_NOT_FOUND');
     setPreviewHeaders(res);
     // The gallery shows pages on a pale backdrop instead of the print preview grey.
     res.send(html.replace('</head>', '<style>body{background:#F6F6F4}</style></head>'));
@@ -67,7 +66,6 @@ export class ReportController {
   async templatePdf(@Param('template') template: string, @Res() res: Response) {
     if (!isReportTemplate(template)) throw new BadRequestException('REPORT_TEMPLATE_UNKNOWN');
     const pdf = await this.svc.renderTemplatePreviewPdf();
-    if (!pdf) throw new NotFoundException('ROUND_NOT_FOUND');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${template}-template.pdf"`);
     res.setHeader('Content-Length', pdf.length);

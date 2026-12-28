@@ -34,24 +34,28 @@ export class ReportService {
 
   /**
    * A template shown on real data for Settings → Report templates: the latest
-   * draft round (else the latest round). Null when there is no round yet.
+   * draft round (else the latest round), or a made-up report while there is no
+   * round yet, so a template can always be previewed.
    */
-  async renderTemplatePreview(): Promise<string | null> {
-    const vm = await this.templatePreviewModel();
-    return vm ? renderReportHtml(vm, { fontCss: reportFontCss() }) : null;
+  async renderTemplatePreview(): Promise<string> {
+    return renderReportHtml(await this.templatePreviewModel(), { fontCss: reportFontCss() });
   }
 
   /** The same template preview printed as a PDF, for Settings → Report templates → Download. */
-  async renderTemplatePreviewPdf(): Promise<Buffer | null> {
-    const vm = await this.templatePreviewModel();
-    return vm ? this.renderer.renderTwoPass(vm) : null;
+  async renderTemplatePreviewPdf(): Promise<Buffer> {
+    return this.renderer.renderTwoPass(await this.templatePreviewModel());
+  }
+
+  /** False while the templates are drawn on the made-up report. */
+  async hasRound(): Promise<boolean> {
+    return (await this.prisma.round.count({ take: 1 })) > 0;
   }
 
   private async templatePreviewModel() {
     const round =
       (await this.prisma.round.findFirst({ where: { status: 'draft' }, orderBy: { reportDate: 'desc' }, select: { id: true } })) ??
       (await this.prisma.round.findFirst({ orderBy: { reportDate: 'desc' }, select: { id: true } }));
-    return round ? this.loader.load(round.id) : null;
+    return (round && (await this.loader.load(round.id))) ?? this.loader.sample();
   }
 
   /** Current value of every narrative count token, for the narrative editor. */

@@ -7,9 +7,10 @@ import { ReportTemplateService } from './report-template.service';
 import { ReportTextService } from './report-text.service';
 import { RoundLockedInterceptor } from './round-locked.interceptor';
 import { CorrectionModule } from '../correction/correction.module';
+import { OrganizationsModule } from '../organizations/organizations.module';
 
 @Module({
-  imports: [CorrectionModule],
+  imports: [CorrectionModule, OrganizationsModule],
   controllers: [ReportController],
   providers: [ReportService, ReportRenderer, ViewModelLoader, RoundLockedInterceptor, ReportTemplateService, ReportTextService],
   exports: [ReportService, ReportRenderer, ViewModelLoader, RoundLockedInterceptor],

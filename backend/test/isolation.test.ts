@@ -6,7 +6,7 @@
  * It refuses to run on a database that already has accounts.
  */
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { after, before, test } from 'node:test';
@@ -15,6 +15,7 @@ import { createApp } from '../src/create-app';
 import { COMPANY_TABLES } from '../src/prisma/company-tables';
 import { runAsCompany } from '../src/prisma/company-context';
 import { PrismaService, SystemPrisma } from '../src/prisma/prisma.service';
+import { OrganizationsService } from '../src/modules/organizations/organizations.service';
 
 const SECRET = 'ALPHA-ONLY';
 // A fresh password per run (meets the password rules), so none is kept in the repo.
@@ -120,8 +121,10 @@ before(async () => {
   const signUp = (username: string) => ({ username, password: PASSWORD, email: `${username}@example.com` });
   assert.equal((await call('host', 'POST', '/auth/signup', { ...signUp('host-owner'), companyName: 'Host' })).status, 201);
   for (const who of ['alpha', 'beta']) {
-    const invite = await call('host', 'POST', '/organization/inviteCompany', { companyName: who });
-    assert.equal((await call(who, 'POST', '/auth/acceptInvite', { ...signUp(`${who}-owner`), token: invite.data.token })).status, 201);
+    // No route creates a second company any more; the isolation must hold all the same.
+    const { id: organizationId } = await system.organization.create({ data: { name: who }, select: { id: true } });
+    const invite = await app.get(OrganizationsService).invite({ organizationId, role: 'owner' });
+    assert.equal((await call(who, 'POST', '/auth/acceptInvite', { ...signUp(`${who}-owner`), token: invite.token })).status, 201);
   }
   alpha = (await call('alpha', 'GET', '/auth/getCurrentUser')).data.organization.id;
   beta = (await call('beta', 'GET', '/auth/getCurrentUser')).data.organization.id;
@@ -255,7 +258,7 @@ test('roles: members and other companies are kept out of owner and host routes',
   assert.equal((await call('member', 'GET', '/clients/listClients')).data.length, 1);
 
   for (const url of ['/organization/listMembers', '/audit/listAuditLog']) assert.equal((await call('member', 'GET', url)).status, 403, url);
-  for (const url of ['/backup/listBackups', '/backup/getBackupSchedule', '/organization/listCompanies']) {
+  for (const url of ['/backup/listBackups', '/backup/getBackupSchedule']) {
     assert.equal((await call('alpha', 'GET', url)).status, 403, url);
     assert.equal((await call('host', 'GET', url)).status, 200, url);
   }
@@ -268,6 +271,19 @@ test('roles: members and other companies are kept out of owner and host routes',
 
   const audit = await call('beta', 'GET', '/audit/listAuditLog?pageSize=100');
   assert.ok(audit.data.items.length > 0 && !audit.text.includes('alpha-owner'));
+});
+
+test('a company without a round previews the report templates on made-up data', async () => {
+  const info = await call('beta', 'GET', '/reportTemplates/getReportTemplate');
+  assert.equal(info.data.hasRound, false);
+  const preview = await call('beta', 'GET', '/reportTemplates/getTemplatePreview/swiftant');
+  assert.equal(preview.status, 200);
+  assert.match(preview.text, /Example Company/);
+  assert.ok(!preview.text.includes(SECRET), 'nothing of alpha is in it');
+  if (process.env.SAMPLE_OUT) writeFileSync(process.env.SAMPLE_OUT, preview.text);
+  // Alpha has a round, so it sees its own.
+  assert.equal((await call('alpha', 'GET', '/reportTemplates/getReportTemplate')).data.hasRound, true);
+  assert.ok((await call('alpha', 'GET', '/reportTemplates/getTemplatePreview/swiftant')).text.includes(SECRET));
 });
 
 test('deleting an account takes only what is its own', async () => {

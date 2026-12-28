@@ -41,7 +41,7 @@ export class OrganizationsService {
     };
   }
 
-/**
+  /**
    * The company and its report issuer. logo: 'builtin' (the issuer's own
    * logo), 'custom' (an uploaded replacement) or 'none' (deleted: reports
    * print the issuer's name).
@@ -53,6 +53,14 @@ export class OrganizationsService {
     });
     const logo = org.logoBlobId ? 'custom' : org.issuerLogoRemoved ? 'none' : 'builtin';
     return { id: org.id, name: org.name, reportIssuer: org.reportIssuer, logo, hasLogo: !!org.logoBlobId };
+  }
+
+  /** What the report loader needs to print this company's issuer. */
+  issuerSettings(organizationId: string) {
+    return this.system.organization.findUnique({
+      where: { id: organizationId },
+      select: { reportIssuer: true, logoBlobId: true, issuerLogoRemoved: true },
+    });
   }
 
   async setIssuer(organizationId: string, issuer: string) {
