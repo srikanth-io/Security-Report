@@ -149,7 +149,7 @@ export const settings = {
       },
     },
     extension: {
-      name: 'VAPT Report Manager',
+      name: 'Security-Reports-MCP',
       description: 'Read engagements and record findings, evidence and retest results in VAPT Report Manager.',
       token: 'API token',
       tokenHint: 'Create it in VAPT Report Manager: Settings, API tokens.',

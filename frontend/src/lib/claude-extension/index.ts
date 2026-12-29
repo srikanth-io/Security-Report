@@ -15,7 +15,7 @@ export const mcpAddress = () => `${window.location.origin}/api/mcp`;
 export function claudeExtension(): Blob {
   const manifest = {
     manifest_version: '0.3',
-    name: 'vapt-report-manager',
+    name: 'security-reports-mcp',
     display_name: t.name,
     version: '1.0.0',
     description: t.description,

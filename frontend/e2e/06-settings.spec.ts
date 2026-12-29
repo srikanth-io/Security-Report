@@ -81,7 +81,7 @@ test.describe('Settings', () => {
     const token = await made.getByLabel('API token').inputValue();
     const address = `${new URL(page.url()).origin}/api/mcp`;
     const [download] = await Promise.all([page.waitForEvent('download'), made.locator('#connect-extension').click()]);
-    expect(download.suggestedFilename()).toBe('vapt-report-manager.mcpb');
+    expect(download.suggestedFilename()).toBe('security-reports-mcp.mcpb');
 
     // Unpacked and started the way Claude starts it.
     const dir = test.info().outputPath('extension');
@@ -124,13 +124,13 @@ test.describe('Settings', () => {
     await settle(page);
     const address = `${new URL(page.url()).origin}/api/mcp`;
     const setups: Record<string, (text: string, link: string) => { url?: string; key?: string }> = {
-      'Claude Code': (x) => ({ url: x.match(/vapt (\S+)/)?.[1], key: x.match(/"Authorization: Bearer (\S+)"/)?.[1] }),
+      'Claude Code': (x) => ({ url: x.match(/Security-Reports-MCP (\S+)/)?.[1], key: x.match(/"Authorization: Bearer (\S+)"/)?.[1] }),
       'ChatGPT and Codex': (x) => ({ url: x.match(/url = "(.+)"/)?.[1], key: x.match(/"Authorization" = "Bearer (\S+)"/)?.[1] }),
       OpenCode: (x) => ({ url: x.match(/--url (\S+)/)?.[1], key: x.match(/"Authorization=Bearer (\S+)"/)?.[1] }),
-      'Gemini CLI': (x) => ({ url: x.match(/vapt (\S+)/)?.[1], key: x.match(/"Authorization: Bearer (\S+)"/)?.[1] }),
+      'Gemini CLI': (x) => ({ url: x.match(/Security-Reports-MCP (\S+)/)?.[1], key: x.match(/"Authorization: Bearer (\S+)"/)?.[1] }),
       Cursor: (x, link) => {
         const { url, headers } = JSON.parse(atob(new URL(link).searchParams.get('config')!));
-        expect(JSON.parse(x).mcpServers.vapt).toEqual({ url, headers });
+        expect(JSON.parse(x).mcpServers['Security-Reports-MCP']).toEqual({ url, headers });
         return { url, key: headers.Authorization.slice(7) };
       },
       'VS Code': (x, link) => {
@@ -139,7 +139,7 @@ test.describe('Settings', () => {
         return { url: server.url, key: server.headers.Authorization.slice(7) };
       },
       'Another app': (x) => {
-        const { url, headers } = JSON.parse(x).mcpServers.vapt;
+        const { url, headers } = JSON.parse(x).mcpServers['Security-Reports-MCP'];
         return { url, key: headers.Authorization.slice(7) };
       },
     };

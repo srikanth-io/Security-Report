@@ -14,7 +14,7 @@ export type AiAppSetup = {
   showToken?: boolean;
 };
 
-const NAME = 'vapt';
+const NAME = 'Security-Reports-MCP';
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 export function aiAppSetup(app: AiApp, token: string): AiAppSetup {

@@ -173,7 +173,7 @@ export function ConnectAppDialog({ app, made, onClose }: { app: AiApp; made: New
         </DialogHeader>
         {app === 'claude' && (
           <Field label={m.downloadLabel} htmlFor="connect-extension" hint={m.downloadHint}>
-            <Button id="connect-extension" className="self-start" onClick={() => downloadBlob('vapt-report-manager.mcpb', claudeExtension())}>
+            <Button id="connect-extension" className="self-start" onClick={() => downloadBlob('security-reports-mcp.mcpb', claudeExtension())}>
               <Download aria-hidden="true" />
               {m.download}
             </Button>
