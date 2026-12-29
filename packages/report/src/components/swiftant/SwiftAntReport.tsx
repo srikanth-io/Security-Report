@@ -380,6 +380,16 @@ function Arcs({ className, stroke, accent }: { className: string; stroke: string
 /** Long target names step down in size so the cover never spills onto a second page. */
 const fitSize = (text: string, sizes: [number, number][], base: number) => sizes.find(([len]) => text.length > len)?.[1] ?? base;
 
+/** The window, short: what both dates share is said once ("12 – 23 January 2026"). A line only breaks after the dash. */
+function shortSpan(from: string, to: string): string {
+  const [a, b] = [longDate(from), longDate(to)];
+  const [x, y] = [a.split(' '), b.split(' ')];
+  if (!a || !b || a === b) return span(from, to);
+  const start = x[2] !== y[2] ? x : x[1] !== y[1] ? x.slice(0, 2) : x.slice(0, 1);
+  return `${start.join('\u00a0')}\u00a0– ${y.join('\u00a0')}`;
+}
+
+/** Navy upper part with the title and target, white lower part with the report's facts. */
 function Cover({ vm }: { vm: ReportViewModel }) {
   const e = vm.engagement;
   const D = T.docControl;
@@ -388,32 +398,37 @@ function Cover({ vm }: { vm: ReportViewModel }) {
     [D.client, e.clientName],
     [D.version, vm.round.label],
     [D.date, longDate(vm.round.reportDate)],
-    [D.window, span(e.windowStart, e.windowEnd)],
+    [D.window, shortSpan(e.windowStart, e.windowEnd)],
     [T.coverReferenceLabel, e.clientReference ?? ''],
     [D.preparedBy, e.preparedBy ?? ''],
   ];
   const b = vm.branding;
   return (
-    // A client's accent colour replaces the sky accent on its cover.
-    <section className="page bleed cover-page" data-page="cover" style={b?.accent ? ({ '--sky': b.accent } as React.CSSProperties) : undefined}>
+    // A client's accent colour draws the band under the navy part, where any colour stays visible.
+    <section className="page bleed cover-page" data-page="cover" style={b?.accent ? ({ '--accent': b.accent } as React.CSSProperties) : undefined}>
       <div className="cv">
-        <Arcs className="cv-art" stroke="#e6eef8" accent={b?.accent ?? '#8eb8e1'} />
-        <IssuerMark vm={vm} variant="cv" />
-        {b?.clientLogo ? (
-          <div className="cv-client">
-            <i>{T.coverPreparedFor}</i>
-            <span><img src={b.clientLogo} alt={e.clientName} /></span>
+        <div className="cv-hero">
+          <Arcs className="cv-art" stroke="#16365e" accent="#3d6fa6" />
+          <div className="cv-top">
+            <IssuerMark vm={vm} variant="cv" />
+            {b?.clientLogo ? (
+              <div className="cv-client">
+                <i>{T.coverPreparedFor}</i>
+                <span><img src={b.clientLogo} alt={e.clientName} /></span>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-        <div className="cv-main">
-          <div className="cv-eyebrow">{T.coverEyebrow}</div>
-          <h1>
-            {T.coverTitle.map((l) => <span key={l}>{l}</span>)}
-            <span className="accent">{T.coverTitleAccent}</span>
-          </h1>
-          <div className="cv-rule" />
-          <div className="cv-target" style={{ fontSize: `${fitSize(e.targetName, [[90, 14], [60, 16]], 19)}pt` }}>{e.targetName}</div>
-          {sub ? <div className="cv-sub">{sub}</div> : null}
+          <div className="cv-main">
+            <div className="cv-eyebrow">{T.coverEyebrow}</div>
+            <h1>
+              {T.coverTitle.map((l) => <span key={l}>{l}</span>)}
+              <span className="accent">{T.coverTitleAccent}</span>
+            </h1>
+            <div className="cv-target">
+              <b style={{ fontSize: `${fitSize(e.targetName, [[90, 13], [60, 15]], 19)}pt` }}>{e.targetName}</b>
+              {sub ? <span>{sub}</span> : null}
+            </div>
+          </div>
         </div>
         <div className="cv-panel">
           <div className="cv-grid">
@@ -437,9 +452,7 @@ function IssuerMark({ vm, variant }: { vm: ReportViewModel; variant: 'cv' | 'bk'
   const issuer = issuerOf(vm);
   if (!issuer) return <div className={`${variant}-logo-none`} />;
   if (!issuer.logo) return <div className={`${variant}-wordmark`}>{issuer.name}</div>;
-  return variant === 'cv'
-    ? <img className="cv-logo" src={issuer.logo} alt={issuer.name} />
-    : <div className="bk-logo"><img src={issuer.logo} alt={issuer.name} /></div>;
+  return <div className={`${variant}-logo`}><img src={issuer.logo} alt={issuer.name} /></div>;
 }
 
 function BackCover({ vm }: { vm: ReportViewModel }) {
