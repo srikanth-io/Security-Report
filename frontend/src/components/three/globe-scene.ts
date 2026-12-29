@@ -160,7 +160,7 @@ export class GlobeScene {
 
   private recolor() {
     const ink = this.opts.dark ? new Color('#F5F5F5') : this.token('--fg');
-    const card = this.opts.dark ? new Color('#141414') : this.token('--card');
+    const card = this.opts.dark ? new Color('#171717') : this.token('--card');
     this.dots.material.color.copy(ink);
     this.core.material.color.copy(card);
     for (const r of this.rings) {
@@ -206,7 +206,7 @@ export class GlobeScene {
         if (mid.length() < 0.2) mid.set(0, 1, 0);
         const curve = new QuadraticBezierCurve3(a, mid.setLength(R * (1.25 + a.distanceTo(c) * 0.3)), c);
         const arc = new Line(new BufferGeometry().setFromPoints(curve.getPoints(48)), new LineBasicMaterial({ transparent: true, opacity: 0.28 }));
-        (arc.material as LineBasicMaterial).color.set('#8A8A8A');
+        (arc.material as LineBasicMaterial).color.set('#737373');
         arc.renderOrder = 2;
         const dot = new Mesh(this.ball, new MeshBasicMaterial());
         dot.scale.setScalar(0.022);

@@ -188,7 +188,7 @@ function Palette() {
   let lastGroup = '';
   return (
     <DialogContent
-      className="top-[42%] max-w-[640px] gap-0 overflow-hidden p-0"
+      className="top-[42%] max-w-[640px] gap-0 overflow-hidden p-0 sm:p-0"
       onOpenAutoFocus={(e) => {
         e.preventDefault();
         (e.currentTarget as HTMLElement).querySelector('input')?.focus();
@@ -208,7 +208,7 @@ function Palette() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
-          className="h-14 w-full border-0 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground"
+          className="h-14 w-full border-0 bg-transparent text-[15px] text-foreground outline-none placeholder:text-tertiary"
         />
         {loading && <Spinner size={18} label={c.loading} />}
         <Kbd className="shrink-0">Esc</Kbd>
@@ -243,7 +243,7 @@ function Palette() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-card transition-transform duration-200 [&_svg]:size-4',
+                    'flex size-8 shrink-0 items-center justify-center rounded-md bg-input transition-transform duration-200 [&_svg]:size-4',
                     on && 'scale-105',
                   )}
                 >

@@ -10,6 +10,7 @@ import {
   EngagementHeader,
   type EngagementTab,
 } from '../components/engagement-header';
+import { HeaderActionsProvider } from '../components/header-actions';
 import { DeleteEngagementButton } from './engagement/delete-engagement';
 import { PageLoader } from '../components/math-loader';
 import { EmptyState, ErrorState, Page } from '../components/page';
@@ -30,7 +31,11 @@ import { defaultRound, findingCode } from './engagement/format';
 export function EngagementDetailPage() {
   const { id } = useParams<{ id: string }>();
   if (!id) return <Navigate to="/" replace />;
-  return <EngagementDetail engagementId={id} />;
+  return (
+    <HeaderActionsProvider>
+      <EngagementDetail engagementId={id} />
+    </HeaderActionsProvider>
+  );
 }
 
 const isTab = (v: string | null): v is EngagementTab => !!v && (ENGAGEMENT_TABS as readonly string[]).includes(v);

@@ -2,26 +2,26 @@ import * as React from 'react';
 import { cn } from '../../lib/utils';
 
 // Badge (LC02, LC03), monochrome: the stronger the fill, the more it matters.
-// Critical is solid ink, then two greys, then an outline; good states are quiet.
+// Critical is solid ink, then lighter and lighter fills. No outlines.
 // The name is always written out, so meaning never rests on the shade.
 export type Tone = 'crit' | 'high' | 'med' | 'low' | 'ok' | 'pur' | 'neutral';
 
 const toneClass: Record<Tone, string> = {
-  crit: 'bg-foreground text-card',
-  high: 'bg-foreground/[0.22] text-foreground',
-  med: 'bg-foreground/[0.11] text-foreground',
-  low: 'text-foreground shadow-[inset_0_0_0_1px_rgb(var(--bd2))]',
-  ok: 'bg-foreground/[0.06] text-muted-foreground',
-  pur: 'bg-foreground/[0.11] text-foreground underline decoration-dotted underline-offset-2',
-  neutral: 'bg-muted text-foreground',
+  crit: 'bg-primary text-primary-foreground',
+  high: 'bg-accent text-accent-foreground',
+  med: 'bg-input text-foreground',
+  low: 'bg-muted text-foreground',
+  ok: 'bg-muted text-muted-foreground',
+  pur: 'bg-input text-foreground underline decoration-dotted underline-offset-2',
+  neutral: 'bg-input text-foreground',
 };
 
 const dotClass: Record<Tone, string> = {
-  crit: 'bg-card',
-  high: 'bg-foreground',
-  med: 'bg-foreground/60',
+  crit: 'bg-primary-foreground',
+  high: 'bg-accent-foreground',
+  med: 'bg-foreground',
   low: 'shadow-[inset_0_0_0_1.5px_rgb(var(--mfg))]',
-  ok: 'bg-foreground/35',
+  ok: 'bg-tertiary',
   pur: 'bg-foreground',
   neutral: 'bg-muted-foreground',
 };

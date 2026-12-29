@@ -7,6 +7,7 @@ import { api, ApiError } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
 import { Button } from './ui/button';
 import { SectionCard } from './ui/card';
+import { HeaderActions } from './header-actions';
 import { ConfirmDialog } from './ui/alert-dialog';
 import { TableSkeleton } from './ui/misc';
 import { EmptyState, ErrorState } from './page';
@@ -59,11 +60,14 @@ export function InlineList<T extends Row>({
   listFilter,
   editMode = 'inline',
   toolbar,
+  headerButtons,
 }: {
   title: string;
   description?: string;
   /** Search / filters shown at the right end of the card header, before Add. */
   toolbar?: ReactNode;
+  /** Set on an engagement tab's only list: these buttons and Add move to the title section above the tabs. */
+  headerButtons?: ReactNode;
   /** Backend route names relative to /api, e.g. `engagements/<id>/listAssets`. */
   routes: { list: string; create: string; update: string; remove: string };
   /** react-query key used by the list fetch and invalidated on write. */
@@ -230,11 +234,11 @@ export function InlineList<T extends Row>({
       title={title}
       description={description}
       action={
-        (toolbar || (!disabled && !adding)) && (
+        (toolbar || (!headerButtons && !disabled && !adding)) && (
           <div className="flex flex-wrap items-center justify-end gap-2">
             {/* `contents`: the toolbar's controls and Add wrap as one row, so Add never sits alone. */}
             {toolbar && <div className="contents [&>div]:contents">{toolbar}</div>}
-            {!disabled && !adding && (
+            {!headerButtons && !disabled && !adding && (
               <Button aria-label={t.add} variant="outline" size="icon-sm" onClick={startAdd}>
                 <Plus aria-hidden="true" />
               </Button>
@@ -243,6 +247,16 @@ export function InlineList<T extends Row>({
         )
       }
     >
+      {headerButtons && (
+        <HeaderActions>
+          {headerButtons}
+          {!disabled && !adding && (
+            <Button aria-label={t.add} variant="outline" size="icon" onClick={startAdd}>
+              <Plus aria-hidden="true" />
+            </Button>
+          )}
+        </HeaderActions>
+      )}
       {q.isLoading && <TableSkeleton label={t.loading} />}
       {q.isError && <ErrorState onRetry={() => q.refetch()} />}
       {q.data && !showTable && <EmptyState title={empty} />}

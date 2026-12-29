@@ -22,7 +22,7 @@ export const PopoverContent = React.forwardRef<
       sideOffset={sideOffset}
       side={side}
       data-motion="pop"
-      className={cn('surface z-50 w-72 rounded-xl p-4 text-foreground shadow-lg outline-none', className)}
+      className={cn('surface floating z-50 w-72 rounded-xl p-4 text-foreground shadow-lg outline-none', className)}
       {...props}
     />
   </PopoverPrimitive.Portal>

@@ -251,7 +251,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             aria-hidden={open ? undefined : true}
             {...{ [FLOATING_ATTR]: '' }}
             style={open ? listStyle : { ...listStyle, pointerEvents: 'none' }}
-            className="surface max-h-64 overflow-auto rounded-lg p-1 shadow-lg"
+            className="surface floating max-h-64 overflow-auto rounded-lg p-1 shadow-lg"
           >
             {options.map((opt, i) => {
               const isSelected = i === selectedIndex;
@@ -269,7 +269,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                   onClick={() => pick(i)}
                   className={cn(
                     'flex cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-sm text-foreground',
-                    isActive && 'bg-muted',
+                    isActive ? 'bg-muted' : isSelected && 'bg-raised',
                     isSelected && 'font-semibold',
                     opt.disabled && 'cursor-not-allowed opacity-50',
                   )}

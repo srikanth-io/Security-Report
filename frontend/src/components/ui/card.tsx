@@ -3,7 +3,7 @@ import { cn } from '../../lib/utils';
 import { CardSlotCtx } from './action-slot';
 import { RevealReserve } from './reveal-text';
 
-// Card (LC27). 18px radius, soft shadow in light, 1px border in dark (`.surface`).
+// Card (LC27). 18px radius, a thin light border and a minimal shadow (`.surface`).
 // Every card uses one inner padding, --card-pad (14px, `p-card`); CardHeader/CardContent keep the shadcn API so
 // older screens compose the same way.
 export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(

@@ -239,7 +239,7 @@ export function StartRetestDialog({
               (title, count, table, pager) and the new round details. */}
           <div className="flex flex-wrap items-stretch gap-4">
             <SectionCard
-              className="min-w-0 flex-[2_1_480px] border border-border shadow-none"
+              className="min-w-0 flex-[2_1_480px] tile shadow-none"
               title={t.listTitle(latest?.label ?? '')}
               description={snapshotsQ.data ? t.listCount(live.length) : undefined}
             >
@@ -282,7 +282,7 @@ export function StartRetestDialog({
               )}
             </SectionCard>
 
-            <SectionCard className="min-w-0 flex-[1_1_280px] border border-border shadow-none" title={t.detailsTitle}>
+            <SectionCard className="min-w-0 flex-[1_1_280px] tile shadow-none" title={t.detailsTitle}>
               <div className="flex flex-col gap-4">
               <Field label={t.label} htmlFor="sr-label" hint={t.labelHint}>
                 <Input id="sr-label" mono value={nextLabel} disabled readOnly />

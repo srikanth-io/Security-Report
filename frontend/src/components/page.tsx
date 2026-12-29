@@ -21,7 +21,7 @@ export function BackButton({ to, children }: { to: string; children: React.React
   return (
     <Link
       to={to}
-      className="inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card pl-2.5 pr-3.5 text-[13px] font-semibold text-foreground no-underline"
+      className="inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-raised hover:bg-raised-hover transition-colors pl-2.5 pr-3.5 text-[13px] font-semibold text-foreground no-underline"
     >
       <ChevronLeft aria-hidden="true" className="h-[15px] w-[15px]" />
       {children}
@@ -134,9 +134,9 @@ export function Stack({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 /** Stat card (LC28): label, big Space Grotesk number, small note. */
 export function StatCard({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <Card className="p-card" data-tilt="7">
+    <Card className="p-card">
       <div className="text-[13px] text-muted-foreground">{label}</div>
-      <div className="tilt-pop break-words font-display text-[length:var(--fs-stat)] font-bold leading-[1.2]">
+      <div className="break-words font-display text-[length:var(--fs-stat)] font-bold leading-[1.2]">
         {typeof value === 'number' ? <CountUp value={value} /> : value}
       </div>
       {note && <div className="text-xs text-muted-foreground">{note}</div>}
@@ -161,19 +161,13 @@ export function EmptyState({
   return (
     <div
       data-icon-trigger
-      data-tilt="3"
       className={cn(
-        'group/empty flex flex-col items-center gap-3 rounded-2xl border border-dashed border-input bg-card text-center',
+        'group/empty flex flex-col items-center gap-3 rounded-2xl border border-border bg-card text-center',
         // Hovering anywhere on the empty state plays the icon's own animation.
         size === 'lg' ? 'px-8 py-14' : 'p-8',
       )}
     >
-      {/* A stack of glass plates that turns with the pointer, the icon on top. */}
-      <span className={cn('plates text-muted-foreground', size === 'lg' ? 'size-20 [&_svg]:size-8' : 'size-16 [&_svg]:size-7')}>
-        <span aria-hidden="true" />
-        <span aria-hidden="true" />
-        <span>{icon ?? <FileText aria-hidden="true" />}</span>
-      </span>
+      <span className={cn('text-muted-foreground', size === 'lg' ? '[&_svg]:size-9' : '[&_svg]:size-7')}>{icon ?? <FileText aria-hidden="true" />}</span>
       <div className={size === 'lg' ? 'font-display text-lg font-semibold' : 'font-medium'}>{title}</div>
       {body && <div className="max-w-[380px] text-sm text-muted-foreground">{body}</div>}
       {actions && <div className="flex flex-wrap items-center justify-center gap-3">{actions}</div>}
@@ -227,7 +221,7 @@ export function KeyValueList({
 /** Locked banner (LC39): shown on every screen of an issued round. */
 export function LockedBanner({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-state-ok/[0.12] px-3.5 py-2.5 text-state-ok">
+    <div className="flex flex-wrap items-center gap-2.5 rounded-xl bg-raised px-3.5 py-2.5 text-state-ok">
       <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span className="min-w-[200px] flex-1 text-sm">{children}</span>
       {actions && <RevealReserve className="gap-2.5">{actions}</RevealReserve>}

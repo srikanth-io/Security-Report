@@ -33,7 +33,7 @@ export function Progress({ value, label, className }: { value: number; label: st
       aria-valuenow={v}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={cn('h-2 overflow-hidden rounded bg-muted', className)}
+      className={cn('h-2 overflow-hidden rounded bg-input', className)}
     >
       <div className="h-2 origin-left rounded bg-primary transition-transform duration-500 ease-out" style={{ transform: `scaleX(${v / 100})` }} />
     </div>

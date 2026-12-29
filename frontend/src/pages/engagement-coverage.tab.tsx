@@ -211,11 +211,9 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
         title={t.title}
         description={t.description}
         toolbar={
-          // Search and filters, then export / import / apply checklist, all at
-          // the card header's right end.
+          // Search and filters stay with the table; the buttons are in the title section.
+          summary.total > 0 ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
-          {summary.total > 0 && (
-            <>
               <div className="w-full sm:w-[260px]">
                 <SearchInput
                   aria-label={t.search}
@@ -246,18 +244,21 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
                   ))}
                 </Select>
               </div>
-            </>
-          )}
-            <Button size="icon-sm" aria-label={ct.exportCsv} variant="outline" onClick={exportCsv} disabled={!summary.total}>
+          </div>
+          ) : undefined
+        }
+        headerButtons={
+          <>
+            <Button size="icon" aria-label={ct.exportCsv} variant="outline" onClick={exportCsv} disabled={!summary.total}>
               <Download aria-hidden="true" />
             </Button>
-            <Button size="icon-sm" aria-label={ct.importCsv} variant="outline" onClick={() => setImportOpen(true)}>
+            <Button size="icon" aria-label={ct.importCsv} variant="outline" onClick={() => setImportOpen(true)}>
               <Upload aria-hidden="true" />
             </Button>
-            <Button size="icon-sm" aria-label={ui.recon.checklists.apply.action} variant="outline" onClick={() => setApplyOpen(true)}>
+            <Button size="icon" aria-label={ui.recon.checklists.apply.action} variant="outline" onClick={() => setApplyOpen(true)}>
               <ListChecks aria-hidden="true" />
             </Button>
-          </div>
+          </>
         }
         routes={{ list: `engagements/${engagementId}/listTestCases`, create: `engagements/${engagementId}/createTestCase`, update: `engagements/${engagementId}/updateTestCase`, remove: `engagements/${engagementId}/deleteTestCase` }}
         listQueryKey={['test-cases', engagementId]}

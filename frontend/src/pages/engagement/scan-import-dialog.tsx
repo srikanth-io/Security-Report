@@ -198,7 +198,7 @@ export function ScanImportDialog({
                 <li
                   key={c.key}
                   className={cn(
-                    'flex gap-3 rounded-xl border border-input p-3 transition-opacity',
+                    'flex gap-3 tile rounded-xl p-3 transition-opacity',
                     !kept.has(c.key) && 'opacity-60',
                   )}
                 >

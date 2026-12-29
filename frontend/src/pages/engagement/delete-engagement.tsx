@@ -46,7 +46,7 @@ export function DeleteEngagementButton({
 
   return (
     <>
-      <Button size="icon" aria-label={t.action} variant="outline" className="shrink-0 text-sev-critical hover:text-sev-critical" onClick={() => setOpen(true)}>
+      <Button size="icon" aria-label={t.action} variant="outline" className="shrink-0" onClick={() => setOpen(true)}>
         <Trash2 aria-hidden="true" />
       </Button>
       <ConfirmDialog

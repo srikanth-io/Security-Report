@@ -193,7 +193,6 @@ export function SecuritySection() {
         <SectionCard
           key="delete"
           title={t.deleteAccount.title}
-          className="bg-[color-mix(in_srgb,rgb(var(--dest))_7%,rgb(var(--card)))] [--card-border:rgb(var(--dest)/0.22)]"
           description={deleteScope(sessionMe).card}
           action={
             <Button
@@ -463,7 +462,7 @@ function MethodRow({
 
 function Fact({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2.5">
+    <div className="flex flex-col gap-1 tile rounded-lg px-3 py-2.5">
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="text-sm font-medium">{value}</dd>
     </div>
@@ -499,7 +498,7 @@ function CheckupCard({ me, passkeys, others }: { me: MeDetails | undefined; pass
       action={<Badge tone={done === items.length ? 'ok' : done >= items.length / 2 ? 'med' : 'high'}>{c.score(done, items.length)}</Badge>}
     >
       <div
-        className="h-1.5 overflow-hidden rounded-full bg-muted"
+        className="h-1.5 overflow-hidden rounded-full bg-input"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={items.length}

@@ -122,7 +122,7 @@ export function CvssCalculator({
                       disabled={disabled}
                       // Width = content + an equal share of the room, so the letter being
                       // hovered widens smoothly with its full name and the others make room.
-                      className="group/rv h-7 min-w-7 flex-[1_1_auto] rounded-sm px-1.5 text-xs data-[rv-open]:shrink-0 font-medium text-foreground data-[state=on]:bg-primary/[0.12] data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-none"
+                      className="group/rv h-7 min-w-7 flex-[1_1_auto] rounded-sm px-1.5 text-xs data-[rv-open]:shrink-0 font-medium text-foreground data-[state=on]:bg-transparent data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-none"
                     >
                       {v}
                       <RevealText textClassName="pl-1 font-normal">{names[v]}</RevealText>

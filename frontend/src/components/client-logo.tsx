@@ -30,7 +30,7 @@ export function ClientLogo({
   const url = src ?? (client.hasLogo ? `/api/clients/getClientLogo/${client.id}?v=${encodeURIComponent(client.updatedAt ?? '')}` : null);
   if (url && broken !== url) {
     return (
-      <span className={cn('inline-flex shrink-0 items-center justify-center overflow-hidden border border-border bg-white p-1', SIZE[size], className)}>
+      <span className={cn('inline-flex shrink-0 items-center justify-center overflow-hidden bg-white p-1', SIZE[size], className)}>
         <img src={url} alt="" className="max-h-full max-w-full object-contain" onError={() => setBroken(url)} />
       </span>
     );

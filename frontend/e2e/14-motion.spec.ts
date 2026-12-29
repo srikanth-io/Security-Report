@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect, settle, seedEngagement, uid } from './fixtures';
 
 // Motion that carries meaning: page changes, upload progress, hover names, and
@@ -57,22 +58,25 @@ test('keyboard focus is shown without a ring', async ({ page }) => {
     return { outline: c.outlineStyle, shadow: c.boxShadow, fill: c.backgroundImage };
   });
   expect(look.outline).toBe('none');
-  expect(look.shadow).toMatch(/none|rgba\(0, 0, 0, 0\)/);
+  // A soft shadow is fine; a hard zero-blur edge would be a ring.
+  expect(look.shadow).not.toMatch(/\b0px 0px 0px [1-9]\d*px/);
   expect(look.fill).toContain('gradient');
 });
+
+// Set on the page, not with the switch: that saves the theme on the account,
+// which other tests share.
+async function wear(page: Page, scheme: 'light' | 'dark') {
+  await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), scheme === 'dark');
+  await page.waitForTimeout(700); // colours ease to the new theme
+}
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`${scheme}: text is readable and everything is grey`, async ({ page, request }) => {
     const s = await seedEngagement(request, `Mono ${uid()}`, ['One', 'Two']);
-    await page.goto('/');
-    await settle(page);
-    if ((await page.evaluate(() => document.documentElement.classList.contains('dark'))) !== (scheme === 'dark')) {
-      await page.getByRole('button', { name: 'Switch theme' }).click();
-      await page.waitForTimeout(1200);
-    }
     for (const path of ['/', '/clients', '/library', '/settings/security', `/engagements/${s.engagementId}?tab=findings&round=${s.roundId}`]) {
       await page.goto(path);
       await settle(page);
+      await wear(page, scheme);
       await page.waitForTimeout(900); // entries finished
       const bad = await page.evaluate(() => {
         const rgba = (v: string) => {
@@ -108,6 +112,69 @@ for (const scheme of ['light', 'dark'] as const) {
         return out;
       });
       expect.soft(bad, `${scheme} ${path}`).toEqual([]);
+    }
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`${scheme}: nothing has a ring, borders are the one light tone, and cards stay still on hover`, async ({ page }) => {
+    for (const path of ['/', '/clients', '/library', '/settings/account']) {
+      await page.goto(path);
+      await settle(page);
+      await wear(page, scheme);
+      const bad = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('main button:not([role="checkbox"]):not([role="radio"]):not(.bg-field):not([aria-current]), main .tile, main .surface')].flatMap((e) => {
+          const c = getComputedStyle(e);
+          const bd = `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--bd').trim().split(/\s+/).join(', ')})`;
+          const edge = (['Top', 'Right', 'Bottom', 'Left'] as const).some((s) => parseFloat(c[`border${s}Width`]) > 0 && !/, 0\)$/.test(c[`border${s}Color`]) && c[`border${s}Color`] !== bd);
+          const ring = /\b0px 0px 0px [1-9]\d*px/.test(c.boxShadow);
+          return edge || ring ? [`${e.tagName} ${e.className.slice(0, 80)}`] : [];
+        }),
+      );
+      expect.soft(bad, path).toEqual([]);
+    }
+    await page.goto('/');
+    await settle(page);
+    await wear(page, scheme);
+    // No shadow at rest anywhere; the card under the pointer gets one.
+    const shadows = await page.evaluate(() => {
+      const drop = (v: string) => v !== 'none' && v.split(/,(?![^(]*\))/).some((p) => !p.includes('inset') && !/rgba\(0, 0, 0, 0\)/.test(p));
+      return [...document.querySelectorAll('body *')].filter((e) => !e.matches(':hover') && drop(getComputedStyle(e).boxShadow)).map((e) => `${e.tagName} ${e.className}`.slice(0, 90));
+    });
+    expect.soft(shadows).toEqual([]);
+    const card = page.locator('main div.surface').first();
+    await card.hover();
+    await expect.soft(card).toHaveCSS('box-shadow', /8px/);
+    // The card keeps its fill; a tile in it turns off-white.
+    await expect.soft(card).toHaveCSS('background-color', scheme === 'dark' ? 'rgb(23, 23, 23)' : 'rgb(255, 255, 255)');
+    const tile = page.locator('main .tile').first();
+    await tile.hover();
+    await expect.soft(tile).toHaveCSS('background-color', scheme === 'dark' ? 'rgb(33, 33, 33)' : 'rgb(245, 245, 245)');
+    // Nor does navigation: header, breadcrumb, tab lists.
+    await page.goto('/settings/account');
+    await settle(page);
+    await wear(page, scheme);
+    for (const sel of ['nav.surface']) {
+      const el = page.locator(sel).first();
+      await el.hover();
+      await page.waitForTimeout(500);
+      expect.soft(await el.evaluate((e) => getComputedStyle(e).boxShadow), sel).not.toMatch(/[1-9]\d*px/);
+    }
+    // Whatever answers a hover gets a small one: a tab, a link button, an icon button's opened name.
+    const tab = page.locator('[role=tab][data-state=inactive]').first();
+    await tab.hover();
+    await expect.soft(tab).toHaveCSS('box-shadow', /4px/);
+    await page.locator('header button').first().hover();
+    await page.waitForTimeout(500);
+    expect.soft(await page.locator('header button').first().locator('[data-rv-pill=base]').evaluate((e) => getComputedStyle(e, '::after').boxShadow)).toMatch(/4px/);
+    await page.goto('/');
+    await settle(page);
+    for (const sel of ['main .surface', 'main .m-lift', 'main button[data-reveal]']) {
+      const el = page.locator(sel).first();
+      if (!(await el.count())) continue;
+      await el.hover();
+      await page.waitForTimeout(400);
+      expect(await el.evaluate((e) => getComputedStyle(e).transform), sel).toBe('none');
     }
   });
 }

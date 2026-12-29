@@ -26,7 +26,7 @@ function daysBetween(a: string | Date, b: string | Date) {
   return Math.round((d(b) - d(a)) / DAY);
 }
 
-const rowLink = 'm-lift flex items-center gap-3 rounded-xl border border-border bg-card p-3 text-foreground no-underline hover:bg-muted/40';
+const rowLink = 'm-lift flex items-center gap-3 tile rounded-xl p-3 text-foreground no-underline';
 
 /* ---------------------------------------------------------------- Overdue */
 
@@ -179,11 +179,11 @@ export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[];
                     <div
                       role="img"
                       aria-label={c.bar(n.pass, n.fail, n.na, n.notTested)}
-                      className="flex h-2 w-full overflow-hidden rounded-full bg-muted"
+                      className="flex h-2 w-full overflow-hidden rounded-full bg-input"
                     >
                       <span className="h-full bg-[rgb(var(--chart-med))] transition-[width] duration-500" style={{ width: pct(n.pass) }} />
                       <span className="h-full bg-sev-critical transition-[width] duration-500" style={{ width: pct(n.fail) }} />
-                      <span className="h-full bg-input transition-[width] duration-500" style={{ width: pct(n.na) }} />
+                      <span className="h-full bg-muted-foreground transition-[width] duration-500" style={{ width: pct(n.na) }} />
                     </div>
                   </Link>
                 </li>
@@ -193,8 +193,8 @@ export function CoverageProgressCard({ rows, loading }: { rows: EngagementRow[];
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
             <Legend className="bg-[rgb(var(--chart-med))]" label={c.legend.pass} />
             <Legend className="bg-sev-critical" label={c.legend.fail} />
-            <Legend className="bg-input" label={c.legend.na} />
-            <Legend className="bg-muted ring-1 ring-inset ring-border" label={c.legend.notTested} />
+            <Legend className="bg-muted-foreground" label={c.legend.na} />
+            <Legend className="bg-input" label={c.legend.notTested} />
           </div>
         </>
       )}
@@ -255,8 +255,7 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
           // dark text; high counts a dark grey with light text, so the text
           // never sits on a mid grey it cannot be read against.
           const ratio = n / max;
-          const alpha = n === 0 ? 0 : ratio <= 0.5 ? 0.1 + 0.25 * (ratio / 0.5) : 0.72 + 0.28 * ((ratio - 0.5) / 0.5);
-          const dark = alpha > 0.5;
+          const dark = ratio > 0.5;
           return (
             <li key={code} className="min-w-0">
               <button
@@ -265,8 +264,8 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
                 aria-pressed={active}
                 aria-label={h.cell(code, name, n)}
                 onClick={() => setSelected(code)}
-                className={`m-press flex h-full min-h-[78px] w-full flex-col justify-between gap-1 rounded-xl border p-2.5 text-left transition-[box-shadow,transform] disabled:cursor-default ${active ? 'border-foreground shadow-[inset_0_-4px_0_rgb(var(--mfg))]' : 'border-border'} ${n === 0 ? 'bg-muted/50' : 'cursor-pointer hover:shadow-md'} ${dark ? 'text-primary-foreground' : 'text-foreground'}`}
-                style={n ? { backgroundColor: `rgb(var(--pri) / ${alpha.toFixed(2)})` } : undefined}
+                className={`m-press flex h-full min-h-[78px] w-full flex-col justify-between gap-1 rounded-xl p-2.5 text-left relative overflow-hidden transition-transform disabled:cursor-default ${active ? 'after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-tertiary' : ''} ${n === 0 ? 'tile' : 'cursor-pointer hover:opacity-85'} ${dark ? 'text-primary-foreground' : 'text-foreground'}`}
+                style={n ? { backgroundColor: dark ? 'rgb(var(--pri))' : 'rgb(var(--chart-low))' } : undefined}
               >
                 <span className="flex w-full items-baseline justify-between gap-2">
                   <Mono className="text-xs font-semibold">{code}</Mono>

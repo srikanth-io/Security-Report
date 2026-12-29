@@ -190,7 +190,7 @@ export function CompareTab({ engagementId }: { engagementId: string }) {
                 <Button variant="outline" size="icon" className="relative shrink-0" aria-label={`${t.filters.label}: ${active.label}`} disabled={sameRound}>
                   <Filter className="size-4" aria-hidden />
                   {filter !== 'changed' && (
-                    <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-primary ring-2 ring-card" aria-hidden />
+                    <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-primary " aria-hidden />
                   )}
                 </Button>
               </DropdownMenuTrigger>
@@ -451,7 +451,7 @@ function CompareSheet({
                 return (
                   <section key={s.title} className="flex flex-col gap-2">
                     <h3 className="m-0 text-[13px] font-semibold text-muted-foreground">{s.title}</h3>
-                    <div className="overflow-hidden rounded-xl border border-border">
+                    <div className="tile overflow-hidden rounded-xl border border-border">
                       {/* Column heads: field · From round · To round. */}
                       <div className="hidden grid-cols-[150px_1fr_1fr] gap-3 border-b border-border bg-th px-3 py-2 text-xs font-semibold text-muted-foreground md:grid">
                         <span>{d.field}</span>
@@ -463,7 +463,7 @@ function CompareSheet({
                           key={f.label}
                           className={cn(
                             'grid gap-2 border-b border-border px-3 py-2.5 text-sm last:border-0 md:grid-cols-[150px_1fr_1fr] md:gap-3',
-                            f.changed && 'bg-[color-mix(in_srgb,rgb(var(--c-med))_7%,rgb(var(--card)))]',
+                            f.changed && 'bg-input',
                           )}
                         >
                           <div className="flex items-start gap-2 text-[13px] font-medium">

@@ -29,7 +29,7 @@ function card(kind: keyof typeof ICON, title: string, description: string | unde
   return (
     <div
       role={sticky ? 'alert' : 'status'}
-      className="toast-enter flex w-[340px] max-w-full items-start gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3 text-foreground shadow-pop"
+      className="toast-enter flex w-[340px] max-w-full items-start gap-2.5 floating rounded-xl bg-card px-3.5 py-3 text-foreground shadow-pop"
     >
       <span key={kind} className="m-pop mt-0.5 shrink-0">{ICON[kind]}</span>
       <div className="min-w-0 flex-1">
@@ -37,7 +37,7 @@ function card(kind: keyof typeof ICON, title: string, description: string | unde
         {description && <div className="text-[13px] text-muted-foreground">{description}</div>}
       </div>
       {sticky && (
-        <Button variant="ghost" size="icon-sm" aria-label={ui.common.actions.dismiss} onClick={() => toast.dismiss(id)} className="size-7 text-muted-foreground hover:text-foreground">
+        <Button variant="ghost" size="icon-sm" aria-label={ui.common.actions.dismiss} onClick={() => toast.dismiss(id)} className="size-7">
           <X aria-hidden="true" />
         </Button>
       )}
@@ -59,7 +59,7 @@ function snackbar(message: string, opts: SnackbarOptions = {}) {
     (t) => (
       <div
         role="status"
-        className="snackbar-enter inline-flex max-w-full items-center gap-3 rounded-xl border border-border bg-card py-3 pl-3.5 pr-3 text-sm text-foreground shadow-pop"
+        className="snackbar-enter inline-flex max-w-full items-center gap-3 floating rounded-xl bg-card py-3 pl-3.5 pr-3 text-sm text-foreground shadow-pop"
       >
         <span className="min-w-0 flex-1">{message}</span>
         {opts.action && (
@@ -74,7 +74,7 @@ function snackbar(message: string, opts: SnackbarOptions = {}) {
             {opts.action.label}
           </button>
         )}
-        <Button variant="ghost" size="icon-sm" aria-label={ui.common.actions.dismiss} className="size-7 text-muted-foreground hover:text-foreground" onClick={() => toast.dismiss(t)}>
+        <Button variant="ghost" size="icon-sm" aria-label={ui.common.actions.dismiss} className="size-7" onClick={() => toast.dismiss(t)}>
           <X aria-hidden="true" />
         </Button>
       </div>

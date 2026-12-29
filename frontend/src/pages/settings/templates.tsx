@@ -90,8 +90,8 @@ export function TemplatesSection() {
                 <li
                   key={id}
                   className={cn(
-                    'group/tpl flex flex-col overflow-hidden rounded-xl border transition-[border-color,box-shadow]',
-                    inUse ? 'border-foreground/40 shadow-[0_0_0_1px_rgb(var(--fg)/0.25)]' : 'border-border hover:border-foreground/25',
+                    'group/tpl flex flex-col overflow-hidden tile rounded-xl',
+                    inUse && 'border-foreground bg-raised',
                   )}
                 >
                   <div className="relative bg-[rgb(var(--bg))]">
@@ -151,7 +151,7 @@ export function TemplatesSection() {
             <iframe
               title={t.frame(nameOf(viewing))}
               src={previewUrl(viewing, stamp)}
-              className="h-[70dvh] w-full rounded-xl border border-border bg-muted"
+              className="h-[70dvh] w-full rounded-xl border-0 bg-muted"
             />
           </SheetContent>
         )}

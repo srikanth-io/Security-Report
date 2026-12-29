@@ -10,12 +10,12 @@ export const Switch = React.forwardRef<
   <SwitchPrimitive.Root
     ref={ref}
     className={cn(
-      'inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-muted p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-45 data-[state=checked]:bg-primary',
+      'inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-input p-0.5 transition-colors disabled:cursor-not-allowed disabled:opacity-45 data-[state=checked]:bg-primary',
       className,
     )}
     {...props}
   >
-    <SwitchPrimitive.Thumb className="block h-4 w-4 rounded-full bg-white transition-transform data-[state=checked]:translate-x-4" />
+    <SwitchPrimitive.Thumb className="block h-4 w-4 rounded-full bg-tertiary transition-[transform,background-color] data-[state=checked]:bg-background data-[state=checked]:translate-x-4" />
   </SwitchPrimitive.Root>
 ));
 Switch.displayName = 'Switch';

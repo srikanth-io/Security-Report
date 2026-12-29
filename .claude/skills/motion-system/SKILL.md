@@ -50,11 +50,11 @@ write one-off `@keyframes` inside a component.
 |---|---|
 | Route change | `PageTransition` (`lib/page-transition.tsx`, View Transitions cross-fade); the old page stays until the new screen's file is loaded |
 | Page blocks | `<Page>` content has `.m-stagger` — each block rises in turn |
-| Button / link hover & press | every shared `Button` turns towards the pointer, is lit from it and sinks when pressed (`lib/tilt.ts`, `data-flat` opts out); a ripple from the click point (`lib/press.ts`); colours ease over `--dur-hover`. No lift |
+| Button / link hover & press | flat, no 3D (user decision 2026-12-29): border or fill eases over `--dur-hover`, press scales to .96, a ripple from the click point (`lib/press.ts`) |
 | Icon inside a button | Icons are animated Hugeicons from `components/icons` (never an icon package directly): each plays its own animation when its button / link / tab / menu item is hovered or keyboard-focused. Missing icon: add it from the `@hugeicons-animated` registry into `components/icons/animated` and export it from `components/icons/index.tsx` |
-| Clickable card | `a.surface`, `.surface[role=button]` or add `.m-lift` → lifts 2px + deeper shadow |
+| Clickable card | `a.surface`, `.surface[role=button]` or add `.m-lift` → stays still; fill changes and the hover shadow fades in |
 | Navbar link, tabs, toggle group | one `[data-slide]` highlight glides to the active item (`useSlidingIndicator`); `[role=tabpanel]` rises in |
-| Small display card (stat, empty state) | `data-tilt="degrees"` turns it towards the pointer (`lib/tilt.ts`); `.tilt-pop` floats a child |
+| Card hover | no movement; one soft shadow fades in (user decision 2026-12-29); a clickable one (`.m-lift`) only changes its fill |
 | Security map | `SecurityMap` / `Globe` (three.js); stops drawing off screen, still picture under reduced motion |
 | Skeleton | `.sk` — a band of light crosses it |
 | Page scrolling | `SmoothScroll` (Lenis); never add `scroll-behavior: smooth` on top |
@@ -74,13 +74,12 @@ write one-off `@keyframes` inside a component.
 | Toast / snackbar | `.toast-enter` / `.snackbar-enter` (globals.css) |
 | Global API loader | `data-motion="progress"` — 2px line along the top edge, after 140 ms |
 | Stat numbers | `<StatCard value={number}>` counts up via `components/ui/count-up.tsx` |
-| Empty-state icon | `.plates` — a stack that floats and opens on hover |
 | Theme toggle | View Transitions circular reveal from the button + icon `.m-spin-in` |
 
 ## Utilities you can use in JSX
 
 `m-fade-in` · `m-rise` · `m-pop` · `m-shake` · `m-bump` ·
-`m-spin-in` · `m-stagger` (on a parent) · `m-lift` (hover lift).
+`m-spin-in` · `m-stagger` (on a parent) · `m-lift` (hover fill, no movement).
 
 Re-trigger a one-shot animation by changing the element's React `key`
 (e.g. `<span key={count} className="m-bump">`).

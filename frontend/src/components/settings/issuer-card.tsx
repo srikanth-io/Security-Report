@@ -56,7 +56,7 @@ export function IssuerCard() {
 
   const value = org.data?.reportIssuer ?? DEFAULT_ISSUER_ID;
   const tile =
-    'group/tile relative flex cursor-pointer flex-col gap-3 rounded-2xl border border-border bg-background p-4 text-sm font-normal transition-colors hover:border-foreground/25 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-primary';
+    'group/tile relative flex cursor-pointer flex-col gap-3 tile rounded-2xl p-4 text-sm font-normal has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-raised';
 
   return (
     <SectionCard title={t.title} description={t.description}>
@@ -77,7 +77,7 @@ export function IssuerCard() {
           ))}
           <Label htmlFor={`issuer-${NO_ISSUER_ID}`} className={tile}>
             <TileHead id={NO_ISSUER_ID} name={t.noneName} />
-            <span className="flex h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 text-center text-xs text-muted-foreground">
+            <span className="flex h-36 w-full flex-col items-center justify-center gap-2 rounded-xl bg-field px-4 text-center text-xs text-muted-foreground">
               <Building2 aria-hidden="true" className="h-6 w-6" />
               {t.noneHint}
             </span>
@@ -180,8 +180,8 @@ function IssuerLogo({ issuer, logo }: { issuer: Issuer; logo: LogoState }) {
       <img src={src} alt={t.logoAlt(issuer.name)} className={cn('max-w-full object-contain', big ? 'max-h-40' : 'max-h-24')} />
     ) : (
       <span className="flex flex-col items-center gap-1.5 text-center">
-        <span className={cn('font-extrabold tracking-tight text-neutral-800', big ? 'text-3xl' : 'text-2xl')}>{issuer.name}</span>
-        <span className="text-xs text-neutral-500">{t.noLogo}</span>
+        <span className={cn('font-extrabold tracking-tight text-[#171717]', big ? 'text-3xl' : 'text-2xl')}>{issuer.name}</span>
+        <span className="text-xs text-[#737373]">{t.noLogo}</span>
       </span>
     );
 
@@ -195,7 +195,7 @@ function IssuerLogo({ issuer, logo }: { issuer: Issuer; logo: LogoState }) {
           e.preventDefault();
           setOpen(true);
         }}
-        className="group/photo group/rv relative flex h-36 w-full cursor-pointer items-center justify-center rounded-xl border border-border bg-white p-5"
+        className="group/photo group/rv relative flex h-36 w-full cursor-pointer items-center justify-center rounded-xl bg-white p-5"
       >
         {preview(false)}
         <span
@@ -228,7 +228,7 @@ function IssuerLogo({ issuer, logo }: { issuer: Issuer; logo: LogoState }) {
             <DialogTitle>{t.logoAlt(issuer.name)}</DialogTitle>
             <DialogDescription>{t.logoHint}</DialogDescription>
           </DialogHeader>
-          <span className="flex aspect-[2/1] w-full items-center justify-center rounded-2xl border border-border bg-white p-6">{preview(true)}</span>
+          <span className="flex aspect-[2/1] w-full items-center justify-center rounded-2xl bg-white p-6">{preview(true)}</span>
           <DialogFooter>
             <Button variant="outline" size="icon" aria-label={src ? t.replaceLogo : t.uploadLogo} loading={upload.isPending} onClick={() => input.current?.click()}>
               <Upload aria-hidden="true" />

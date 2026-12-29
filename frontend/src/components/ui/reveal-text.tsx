@@ -9,8 +9,9 @@ import { cn } from '../../lib/utils';
  * earlier "the control grows and pushes its neighbours" of 2026-12-23).
  *
  * The name opens as a pill that looks like the control itself grew: it
- * inherits the control's background, border, radius and ring, on a solid
- * card-coloured base so the content under it never shows through. The pill
+ * inherits the control's border and radius, on a solid base, and the text under
+ * it fades out towards it, there and nowhere else, never a blur (user decision
+ * 2026-12-29). The pill
  * grows to the LEFT (the icon slides left, the name opens on its right), or to
  * the right only when the nearest clipping box has no room on the left. Put `REVEAL_GROUP`
  * and `data-reveal` on the control (the hover target) and this inside it as
@@ -57,6 +58,21 @@ function room(el: HTMLElement) {
   return box;
 }
 
+/** The fill the control stands on: the covered text fades into it. */
+function ground(el: HTMLElement): string {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    // Named by token where possible: a fill still easing (hover, theme switch)
+    // would be read half-way.
+    if (p.matches('.tile:not(.surface):hover, .stack-table tbody tr:hover')) return 'rgb(var(--tint))';
+    if (p.matches('.surface, .tile, .floating, .stack-table, .bg-card')) return 'rgb(var(--card))';
+    if (p.matches('.bg-muted')) return 'rgb(var(--muted))';
+    const c = getComputedStyle(p).backgroundColor;
+    const alpha = (c.match(/[\d.]+/g) ?? [])[3];
+    if (alpha === undefined || Number(alpha) === 1) return c;
+  }
+  return 'rgb(var(--bg))';
+}
+
 /**
  * Sizes and direction the pill needs, read once when the control opens.
  * False when the control shows no name at this size (its pill is hidden, e.g.
@@ -94,6 +110,7 @@ function prepare(el: HTMLElement): boolean {
   el.dataset.rvDir = fitsLeft || r.left - left >= right - r.right ? 'left' : 'right';
   el.style.setProperty('--rv-tw', `${tw}px`);
   el.style.setProperty('--rv-w', `${el.offsetWidth}px`);
+  el.style.setProperty('--rv-ground', ground(el));
   el.style.setProperty('--rv-bw', getComputedStyle(el).borderLeftWidth || '0px');
   return true;
 }
@@ -227,7 +244,7 @@ function useOverflow(children: React.ReactNode) {
   return box;
 }
 
-/** One layer of the side pill: the solid base, or the face that copies the control. */
+/** One layer of the side pill: the solid base and its fade, or the face with the border and the name. */
 function SidePill({
   base,
   children,
@@ -248,7 +265,7 @@ function SidePill({
       data-rv-pill={base ? 'base' : 'face'}
       className={cn(
         'pointer-events-none absolute flex w-max items-center rounded-[inherit]',
-        base ? 'bg-card [border-color:transparent] [border-style:solid] [border-width:inherit]' : '[background:inherit] [border:inherit] [box-shadow:inherit]',
+        base ? '[border-color:transparent] [border-style:solid] [border-width:inherit]' : '[border:inherit]',
         className,
       )}
     >
@@ -294,7 +311,7 @@ export function RevealText({
         )}
       >
         <span className="block">
-          <span data-rv-box="" className={cn('block rounded-lg border border-border bg-card px-2.5 py-1.5 text-left text-[13px] font-medium leading-5 text-foreground shadow-pop', textClassName)}>
+          <span data-rv-box="" className={cn('block floating rounded-lg bg-card px-2.5 py-1.5 text-left text-[13px] font-medium leading-5 text-foreground shadow-pop', textClassName)}>
             <span ref={box} className="block overflow-hidden text-ellipsis whitespace-nowrap">
               <span data-rv-run="">{children}</span>
             </span>

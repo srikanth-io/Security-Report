@@ -1,7 +1,7 @@
 import { Cell, Pie, PieChart } from 'recharts';
 import { cn } from '../../lib/utils';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '../ui/chart';
-import { SEVERITY_CHART_CONFIG, severityColors, useChartTheme, type ChartSeverity } from './chart-colors';
+import { SEVERITY_CHART_CONFIG, SEVERITY_COLORS, type ChartSeverity } from './chart-colors';
 
 export type DonutSlice = { severity: ChartSeverity; n: number };
 
@@ -20,8 +20,7 @@ export function SeverityDonut({
   unit: string;
   onSelect?: (severity: ChartSeverity) => void;
 }) {
-  useChartTheme(); // re-read colours when light/dark changes
-  const colors = severityColors();
+  const colors = SEVERITY_COLORS;
   const data = slices.filter((s) => s.n > 0);
   const empty = data.length === 0;
   const clickable = !!onSelect && !empty;

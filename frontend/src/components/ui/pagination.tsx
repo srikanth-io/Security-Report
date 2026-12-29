@@ -34,7 +34,7 @@ export function Pagination({
             aria-current={p === page ? 'page' : undefined}
             aria-label={labels.page(p)}
             onClick={() => onPageChange(p)}
-            className={cn('min-w-9', p === page && 'border-foreground hover:border-foreground')}
+            className={cn('min-w-9', p === page && 'border-foreground font-bold hover:bg-raised')}
           >
             {p}
           </Button>

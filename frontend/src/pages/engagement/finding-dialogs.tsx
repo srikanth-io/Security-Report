@@ -276,7 +276,7 @@ export function FromLibraryDialog({
                     <Label
                       key={x.id}
                       htmlFor={id}
-                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-primary"
+                      className="flex w-full cursor-pointer items-center gap-2.5 tile rounded-xl px-3 py-2.5 text-sm font-normal has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-raised"
                     >
                       <RadioGroupItem id={id} value={x.id} />
                       <span className="min-w-0 flex-1">{x.title}</span>

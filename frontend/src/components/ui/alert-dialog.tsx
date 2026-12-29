@@ -42,7 +42,7 @@ export function ConfirmDialog({
         <AlertDialogPrimitive.Overlay data-motion="backdrop" className="fixed inset-0 z-50 bg-black/45" />
         <AlertDialogPrimitive.Content data-motion="modal"
           className={cn(
-            'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100%-24px)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col gap-3.5 overflow-y-auto rounded-2xl border border-border bg-card p-5 sm:w-[calc(100%-64px)] sm:p-6 text-foreground shadow-dialog',
+            'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100%-24px)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col gap-3.5 overflow-y-auto rounded-2xl bg-card p-5 sm:w-[calc(100%-64px)] sm:p-6 text-foreground shadow-dialog',
           )}
         >
           {/* The actions float right so the description uses the full width
@@ -63,7 +63,7 @@ export function ConfirmDialog({
               </Button>
               {/* The close X at the end of the title row, like every dialog and sheet (no separate Cancel). */}
               <AlertDialogPrimitive.Cancel asChild>
-                <Button size="icon" aria-label={cancelLabel} variant="ghost" className="text-muted-foreground hover:text-foreground"><X aria-hidden="true" /></Button>
+                <Button size="icon" aria-label={cancelLabel} variant="ghost"><X aria-hidden="true" /></Button>
               </AlertDialogPrimitive.Cancel>
             </div>
             <AlertDialogPrimitive.Title className="m-0 font-display text-lg font-semibold">

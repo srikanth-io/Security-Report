@@ -287,9 +287,9 @@ function ChecklistEditor({ id }: { id: string | null }) {
                   }}
                   onDragEnd={endDrag}
                   className={cn(
-                    'rounded-xl border border-input p-3 transition-[opacity,box-shadow] duration-200',
+                    'tile rounded-xl p-3 transition-[opacity,box-shadow] duration-200',
                     dragFrom === i && 'opacity-50',
-                    dragFrom !== null && dragOver === i && dragFrom !== i && 'bg-foreground/[0.08]',
+                    dragFrom !== null && dragOver === i && dragFrom !== i && 'bg-muted',
                   )}
                 >
                     <div className="-mr-1 -mt-1 flex items-center justify-between gap-1">
@@ -312,7 +312,7 @@ function ChecklistEditor({ id }: { id: string | null }) {
                       <Button variant="ghost" size="icon-sm" aria-label={e.moveDown} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
                         <ArrowDown aria-hidden="true" />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={e.removeItem} className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
+                      <Button variant="ghost" size="icon-sm" aria-label={e.removeItem} className="text-destructive hover:bg-raised hover:text-destructive" onClick={() => setItems((l) => l.filter((_, j) => j !== i))}>
                         <Trash2 aria-hidden="true" />
                       </Button>
                       </div>

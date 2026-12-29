@@ -12,16 +12,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // White in light mode, set off by a thin border and a soft shadow, never a
-        // grey fill (user decision 2026-12-28). Dark mode keeps a pale tint.
-        default:
-          'border-foreground/25 bg-card text-foreground shadow-btn hover:border-foreground/45 dark:border-transparent dark:bg-primary/[0.09] dark:shadow-none dark:hover:bg-primary/[0.15]',
-        secondary:
-          'border-input bg-card text-foreground shadow-btn hover:border-foreground/40 dark:border-transparent dark:bg-foreground/[0.06] dark:shadow-none dark:hover:bg-foreground/[0.12]',
-        outline: 'border-input bg-card text-foreground hover:border-foreground/40 dark:hover:bg-muted',
-        ghost: 'border-transparent bg-transparent text-foreground hover:bg-foreground/[0.04] dark:hover:bg-foreground/[0.08]',
-        // Delete: quiet at rest; turns to solid ink on hover, unlike any other button.
-        destructive: 'border-transparent bg-transparent text-foreground hover:bg-foreground hover:text-card',
+        // Midway between white and off-white (dark: page and card), with the same thin light border
+        // as cards and inputs (user decision 2026-12-29). Flat, no ring.
+        default: 'border-border bg-raised text-foreground hover:bg-raised-hover',
+        secondary: 'border-border bg-raised text-foreground hover:bg-raised-hover',
+        outline: 'border-border bg-raised text-foreground hover:bg-raised-hover',
+        ghost: 'border-transparent bg-transparent text-foreground hover:bg-hover',
+        // Delete: the same off-white hover as every button (user decision 2026-12-29).
+        destructive: 'border-transparent bg-transparent text-foreground hover:bg-raised-hover',
+        // Inside an input field only (show password): the field is the box.
+        bare: 'border-transparent bg-transparent text-muted-foreground hover:bg-hover hover:text-foreground',
         link: 'h-auto min-h-6 border-transparent p-0 text-[13px] font-medium text-foreground underline underline-offset-4',
       },
       size: {
@@ -32,6 +32,12 @@ const buttonVariants = cva(
         'icon-sm': 'h-[34px] w-[34px] px-0',
       },
     },
+    // Every icon-only button is the same box as the back button, whatever its
+    // variant (user decision 2026-12-29).
+    compoundVariants: [
+      { variant: 'ghost', size: ['icon', 'icon-sm'], class: 'border-border bg-raised hover:bg-raised-hover' },
+      { variant: 'destructive', size: ['icon', 'icon-sm'], class: 'border-border bg-raised' },
+    ],
     defaultVariants: { variant: 'default', size: 'default' },
   },
 );
@@ -76,8 +82,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const classes = reveal
       ? cn(buttonVariants({ variant, size }), REVEAL_SIZE[size as string], REVEAL_GROUP, 'gap-0 disabled:pointer-events-auto disabled:cursor-not-allowed', className)
       : cn(buttonVariants({ variant, size, className }));
-    // `data-btn`: turns towards the pointer (lib/tilt.ts). A text link stays flat.
-    const mark = { ...(reveal && { 'data-reveal': '' }), ...(variant !== 'link' && { 'data-btn': '' }) };
+    const mark = reveal ? { 'data-reveal': '' } : {};
 
     return asChild ? (
       // asChild forwards styles to an arbitrary element (usually a Link or <a>).

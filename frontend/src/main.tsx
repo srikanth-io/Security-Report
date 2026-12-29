@@ -8,7 +8,6 @@ import { ToastProvider } from './providers/toast.provider';
 import { ThemeProvider } from './providers/theme.provider';
 import { ThemeSync } from './providers/theme-sync';
 import { SmoothScroll } from './lib/smooth-scroll';
-import { installTilt } from './lib/tilt';
 import { installPress } from './lib/press';
 import { PageTransition } from './lib/page-transition';
 import { ApiLoadingOverlay } from './components/api-loading-overlay';
@@ -25,7 +24,6 @@ import '@fontsource/jetbrains-mono/500.css';
 import './styles/globals.css';
 import './styles/motion.css';
 
-installTilt();
 installPress();
 
 const query = new QueryClient({

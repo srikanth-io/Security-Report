@@ -5,7 +5,7 @@ import { api } from '../../lib/api';
 import { Skeleton } from '../ui/misc';
 import { Muted } from '../page';
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '../ui/chart';
-import { SEVERITY_CHART_CONFIG, severityColors, readToken, useChartTheme, type ChartSeverity } from './chart-colors';
+import { SEVERITY_CHART_CONFIG, SEVERITY_COLORS, type ChartSeverity } from './chart-colors';
 
 type TrendMonth = { month: string } & Record<ChartSeverity, number>;
 const ORDER: ChartSeverity[] = ['Critical', 'High', 'Medium', 'Low'];
@@ -18,7 +18,6 @@ function monthLabel(month: string): string {
 /** Findings per month, stacked by severity, read from the database. */
 export function SeverityTrendChart({ onSelect }: { onSelect?: (severity: ChartSeverity) => void } = {}) {
   const t = ui.home.dashboard.trend;
-  useChartTheme(); // re-read colours when light/dark changes
   const trend = useQuery({
     queryKey: ['dashboard', 'severityTrend'],
     queryFn: () => api.get<{ months: TrendMonth[] }>('/dashboard/getSeverityTrend?months=6'),
@@ -31,9 +30,9 @@ export function SeverityTrendChart({ onSelect }: { onSelect?: (severity: ChartSe
   const total = months.reduce((n, m) => n + ORDER.reduce((acc, s) => acc + (m[s] ?? 0), 0), 0);
   if (total === 0) return <Muted>{t.empty}</Muted>;
 
-  const colors = severityColors();
-  const grid = readToken('--bd', '#eaeae8');
-  const muted = readToken('--mfg', '#5f5f5c');
+  const colors = SEVERITY_COLORS;
+  const grid = 'rgb(var(--bd))';
+  const muted = 'rgb(var(--mfg))';
 
   return (
     <ChartContainer config={SEVERITY_CHART_CONFIG} className="h-[240px] w-full">

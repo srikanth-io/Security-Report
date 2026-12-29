@@ -79,11 +79,11 @@ function UploadCard({ id, store }: { id: string | number; store: Store }) {
       // While it runs the progress bar speaks for it; a live region would read out every percent.
       role={sending ? undefined : s.phase === 'failed' ? 'alert' : 'status'}
       data-upload={s.phase}
-      className="toast-enter w-[340px] max-w-full rounded-xl border border-border bg-card px-3.5 py-3 text-foreground shadow-pop"
+      className="toast-enter w-[340px] max-w-full floating rounded-xl bg-card px-3.5 py-3 text-foreground shadow-pop"
     >
       {sending && <Busy />}
       <div className="flex items-center gap-3">
-        <span key={s.phase} className={cn('m-pop grid size-9 shrink-0 place-items-center rounded-lg [&_svg]:size-4', s.phase === 'done' ? 'bg-foreground text-card' : 'bg-muted', sending && 'upload-rise')}>
+        <span key={s.phase} className={cn('m-pop grid size-9 shrink-0 place-items-center rounded-lg [&_svg]:size-4', s.phase === 'done' ? 'bg-foreground text-background' : 'bg-muted', sending && 'upload-rise')}>
           {sending ? <Upload aria-hidden="true" /> : s.phase === 'done' ? <CircleCheck aria-hidden="true" /> : <CircleX aria-hidden="true" />}
         </span>
         <div className="min-w-0 flex-1">
@@ -96,14 +96,14 @@ function UploadCard({ id, store }: { id: string | number; store: Store }) {
         </div>
         {sending && <span aria-hidden="true" className="text-sm font-semibold tabular-nums">{percent}%</span>}
         {s.phase === 'failed' && (
-          <Button variant="ghost" size="icon-sm" aria-label={ui.common.actions.dismiss} onClick={() => toast.dismiss(id)} className="size-7 text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" size="icon-sm" aria-label={ui.common.actions.dismiss} onClick={() => toast.dismiss(id)} className="size-7">
             <X aria-hidden="true" />
           </Button>
         )}
       </div>
       {/* Folds away once the upload is over. */}
       <div className="upload-track" data-over={sending ? undefined : ''}>
-        <div role="progressbar" aria-label={t.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="relative h-1.5 overflow-hidden rounded-full bg-muted">
+        <div role="progressbar" aria-label={t.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="relative h-1.5 overflow-hidden rounded-full bg-input">
           <div className="upload-bar" data-waiting={sending && sent ? '' : undefined} style={{ transform: `scaleX(${s.fraction})` }} />
         </div>
       </div>

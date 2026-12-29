@@ -297,7 +297,7 @@ export const home = {
       brandingHint: 'Used on this client’s reports instead of the defaults.',
       brandColor: 'Accent colour',
       brandColorHint: 'Colours the cover accents. Leave empty for the default blue.',
-      brandColorInvalid: 'Use a colour like #0a2540.',
+      brandColorInvalid: 'Use a colour like #171717.',
       brandColorPick: 'Pick accent colour',
       brandColorClear: 'Use the default colour',
       disclaimer: 'Disclaimer',

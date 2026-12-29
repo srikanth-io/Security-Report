@@ -10,6 +10,7 @@ import type { FindingListItem, Round } from '../../lib/types';
 import { FINDING_STATUSES } from '../../lib/types';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
+import { HeaderActions } from '../../components/header-actions';
 import { SearchInput } from '../../components/ui/search-input';
 import { Select } from '../../components/ui/select';
 import { TableSkeleton } from '../../components/ui/misc';
@@ -157,14 +158,37 @@ export function FindingsTab({
         </LockedBanner>
       )}
 
-      {/* One card: title, subtitle and actions, then filters, table and pager. */}
+      <HeaderActions>
+            <Button size="icon" aria-label={ft.export} variant="outline" onClick={exportFindings} disabled={exporting || total === 0}>
+              <Download aria-hidden="true" />
+            </Button>
+            {!locked && (
+              <Button size="icon" aria-label={ft.import} variant="outline" onClick={() => setBundleOpen(true)}>
+                <Upload aria-hidden="true" />
+              </Button>
+            )}
+            {!locked && (
+              <Button size="icon" aria-label={ui.engagement.scanImport.action} variant="outline" onClick={() => setScanOpen(true)}>
+                <ScanSearch aria-hidden="true" />
+              </Button>
+            )}
+            {!locked && (
+              <Button size="icon" aria-label={t.fromLibrary} variant="outline" onClick={() => setLibraryOpen(true)}>
+                <BookOpen aria-hidden="true" />
+              </Button>
+            )}
+            <Button size="icon" aria-label={t.addFinding} onClick={() => setAddOpen(true)} disabled={locked}>
+              <Plus aria-hidden="true" />
+            </Button>
+      </HeaderActions>
+
+      {/* One card: title, subtitle and filters, then table and pager. */}
       <SectionCard
         title={t.listTitle}
         description={total > 0 ? t.listDescription(round.label, filtered.length, total) : t.listDescriptionEmpty(round.label)}
         action={
+            total > 0 && (
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            {total > 0 && (
-              <>
               <div className="w-full sm:w-[220px]">
                 <SearchInput
                   aria-label={t.search}
@@ -193,30 +217,8 @@ export function FindingsTab({
                   ))}
                 </Select>
               </div>
-              </>
-            )}
-            <Button size="icon" aria-label={ft.export} variant="outline" onClick={exportFindings} disabled={exporting || total === 0}>
-              <Download aria-hidden="true" />
-            </Button>
-            {!locked && (
-              <Button size="icon" aria-label={ft.import} variant="outline" onClick={() => setBundleOpen(true)}>
-                <Upload aria-hidden="true" />
-              </Button>
-            )}
-            {!locked && (
-              <Button size="icon" aria-label={ui.engagement.scanImport.action} variant="outline" onClick={() => setScanOpen(true)}>
-                <ScanSearch aria-hidden="true" />
-              </Button>
-            )}
-            {!locked && (
-              <Button size="icon" aria-label={t.fromLibrary} variant="outline" onClick={() => setLibraryOpen(true)}>
-                <BookOpen aria-hidden="true" />
-              </Button>
-            )}
-            <Button size="icon" aria-label={t.addFinding} onClick={() => setAddOpen(true)} disabled={locked}>
-              <Plus aria-hidden="true" />
-            </Button>
           </div>
+            )
         }
       >
         {list.isLoading ? (

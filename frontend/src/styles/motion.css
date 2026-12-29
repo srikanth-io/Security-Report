@@ -72,83 +72,9 @@
   transition: box-shadow var(--dur-hover) var(--ease-smooth), border-color var(--dur-hover) var(--ease-smooth),
     transform var(--dur-hover) var(--ease-smooth), background-color var(--dur-hover) var(--ease-smooth);
 }
-/* Clickable cards (links, buttons, or opt-in .m-lift) lift on hover. */
-a.surface:hover,
-.surface[role='button']:hover,
-.m-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05), 0 16px 40px rgba(0, 0, 0, 0.09);
-}
-.dark a.surface:hover,
-.dark .surface[role='button']:hover,
-.dark .m-lift:hover {
-  border-color: rgb(var(--bd2));
-}
-/* The lifted card still owns the strip it left, so a pointer on its lower edge
-   does not flicker between the two states. */
-:is(a.surface, .surface[role='button'], .m-lift):hover::before {
-  content: '';
-  position: absolute;
-  inset: auto 0 -3px;
-  height: 4px;
-}
-:where(a.surface, .surface[role='button'], .m-lift) { position: relative; }
-.m-lift { transition: transform var(--dur-hover) var(--ease-smooth), box-shadow var(--dur-hover) var(--ease-smooth), border-color var(--dur-hover) var(--ease-smooth); }
-
-/* ---------- 3D: cards turn towards the pointer (lib/tilt.ts) ---------- */
-[data-tilt] { transform-style: preserve-3d; position: relative; }
-/* The controller writes the angle every frame; an easing on top would lag behind it. */
-[data-tilting] {
-  will-change: transform;
-  transition-property: background-color, border-color, color, box-shadow, opacity;
-  transition-duration: var(--dur-hover);
-  transition-timing-function: var(--ease-smooth);
-}
-/* A button is lit where the pointer is and stands off the page a little. */
-[data-tilting='button'] {
-  background-image: radial-gradient(72px circle at var(--tilt-x, 50%) var(--tilt-y, 50%), rgb(var(--fg) / calc(var(--tilt-light, 0.045) * var(--tilt-l, 0))), transparent);
-}
-[data-tilting='button']:hover:not(.border-transparent, .border-0) { box-shadow: 0 7px 16px -6px rgb(0 0 0 / 0.22); }
-.dark [data-tilting='button'] { --tilt-light: 0.15; }
-.dark [data-tilting='button']:hover:not(.border-transparent, .border-0) { box-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.12); }
-[data-tilt]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(260px circle at var(--tilt-x, 50%) var(--tilt-y, 50%), rgb(var(--fg) / 0.04), transparent 70%);
-  transition: opacity 320ms var(--ease-out);
-}
-.tilt-pop { transition: transform 420ms var(--ease-fluid); }
-@media (hover: hover) {
-  [data-tilt]:hover { box-shadow: var(--shadow-hover); }
-  [data-tilt]:hover::after { opacity: 1; }
-  [data-tilt]:hover .tilt-pop { transform: translateZ(26px); }
-}
-
-/* Empty states: the icon lies on a stack of plates seen from above; the stack
-   opens while the state is hovered. `flat`: in one 3D space with their card
-   the plates would cut through it. */
-.plates { position: relative; display: block; transform-style: flat; animation: m-float 5s ease-in-out infinite; }
-.plates > span {
-  --z: 0px;
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgb(var(--bd2));
-  border-radius: calc(16px * var(--sq));
-  background: rgb(var(--card) / 0.82);
-  transform: rotateX(54deg) rotateZ(-42deg) translateZ(var(--z));
-  transition: transform 640ms var(--ease-fluid);
-}
-.plates > span:nth-child(1) { --z: -12px; background: rgb(var(--muted)); }
-.plates > span:nth-child(3) { --z: 12px; }
-:is(.group\/empty:hover) .plates > span:nth-child(1) { --z: -24px; }
-:is(.group\/empty:hover) .plates > span:nth-child(3) { --z: 26px; }
-@keyframes m-float { 50% { translate: 0 -5px; } }
+/* Cards stay still on hover (user decision 2026-12-29): no lift, no 3D. A
+   clickable one only changes its fill. */
+.m-lift { transition: background-color var(--dur-hover) var(--ease-smooth); }
 
 /* The security map (components/home/security-map.tsx). */
 .security-map { background-image: radial-gradient(60% 95% at 76% 50%, rgb(var(--fg) / 0.055), transparent 72%); }
@@ -159,10 +85,10 @@ a.surface:hover,
   width: max-content;
   max-width: min(280px, calc(100% - 8px));
   padding: 8px 12px;
-  border: 1px solid rgb(var(--bd2));
+  border: 1px solid var(--float-border);
   border-radius: calc(10px * var(--sq));
   background: rgb(var(--card));
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  box-shadow: var(--shadow-float);
   pointer-events: none;
   opacity: 0;
   transition: opacity 180ms var(--ease-out);
@@ -175,10 +101,6 @@ textarea,
 select {
   transition: border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out),
     background-color var(--dur) var(--ease-out);
-}
-input:not([type='checkbox']):not([type='radio']):not([aria-invalid='true']):hover:not(:disabled):not(:focus),
-textarea:not([aria-invalid='true']):hover:not(:disabled):not(:focus) {
-  border-color: rgb(var(--mfg) / 0.55);
 }
 input[type='checkbox'],
 input[type='radio'] {
@@ -227,12 +149,13 @@ button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms v
   opacity: 0;
   pointer-events: none;
   border-radius: calc(10px * var(--sq));
-  background: rgb(var(--pri) / 0.09);
+  /* Selected: the button shade with the shared thin border. */
+  border: 1px solid rgb(var(--bd));
+  background: rgb(var(--pill));
+
   transition: transform 560ms var(--ease-fluid), width 560ms var(--ease-fluid), height 560ms var(--ease-fluid), opacity var(--dur) var(--ease-out);
 }
-[data-slide='plain'],
-[data-slide='toggle'] { background: rgb(var(--card)); box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); }
-[data-slide='line'] { z-index: 0; background: none; }
+[data-slide='line'] { z-index: 0; background: none; border: 0; box-shadow: none; }
 [data-slide='line']::after {
   content: '';
   position: absolute;

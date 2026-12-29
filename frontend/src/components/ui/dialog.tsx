@@ -42,7 +42,7 @@ export const DialogContent = React.forwardRef<
       ref={ref}
       data-motion="modal"
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100%-24px)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-card p-5 sm:max-h-[calc(100dvh-64px)] sm:w-[calc(100%-64px)] sm:p-6 text-foreground shadow-dialog duration-200',
+        'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100%-24px)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-2xl bg-card p-5 sm:max-h-[calc(100dvh-64px)] sm:w-[calc(100%-64px)] sm:p-6 text-foreground shadow-dialog duration-200',
         className,
       )}
       onInteractOutside={(e) => {
@@ -77,7 +77,7 @@ export const DialogHeader = ({
       <ActionSlotTarget />
       {close && (
         <DialogPrimitive.Close asChild>
-          <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" aria-label={ui.common.actions.close}>
+          <Button variant="ghost" size="icon" aria-label={ui.common.actions.close}>
             <X aria-hidden="true" />
           </Button>
         </DialogPrimitive.Close>

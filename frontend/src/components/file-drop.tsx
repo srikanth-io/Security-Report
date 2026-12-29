@@ -77,9 +77,9 @@ export function FileDrop({
         take(e.dataTransfer.files);
       }}
       className={cn(
-        'relative flex flex-col items-center justify-center gap-1 border border-dashed border-input px-3 text-center text-muted-foreground transition-[background-color,border-color,transform] hover:border-foreground/50',
+        'relative flex flex-col items-center justify-center gap-1 border border-border bg-field px-3 text-center text-muted-foreground transition-[background-color,transform] hover:bg-input',
         size === 'sm' ? 'h-24 rounded-xl text-xs' : 'min-h-[240px] rounded-2xl text-[13px]',
-        over && 'scale-[1.012] border-foreground bg-foreground/[0.06] text-foreground',
+        over && 'scale-[1.012] bg-input text-foreground',
         disabled && 'opacity-60',
         className,
       )}

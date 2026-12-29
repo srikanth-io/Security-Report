@@ -155,7 +155,7 @@ function ReportPreview({
           <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
           <Button
             variant={zoom === 'fitWidth' ? 'secondary' : 'outline'}
-            className={zoom === 'fitWidth' ? 'border-foreground hover:border-foreground' : undefined}
+            className={zoom === 'fitWidth' ? 'border-foreground hover:bg-raised' : undefined}
             size="icon-sm"
             aria-label={t.fitWidth}
             onClick={() => setZoom('fitWidth')}
@@ -370,7 +370,7 @@ export function IssueTab({
       <div className="flex min-w-0 flex-col gap-[var(--section-gap)]">
         <div className="flex justify-center">
           <Card className="flex w-full max-w-[620px] flex-col gap-[18px] p-card">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-state-ok/15 text-state-ok">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-raised text-state-ok">
               <Check aria-hidden="true" className="h-5 w-5" />
             </div>
             <div>

@@ -15,6 +15,7 @@ import { Select } from '../components/ui/select';
 import { Textarea } from '../components/ui/textarea';
 import { ErrorState, LockedBanner } from '../components/page';
 import { SectionCard } from '../components/ui/card';
+import { HeaderActions } from '../components/header-actions';
 import { PageLoader } from '../components/math-loader';
 import { RoadmapCard } from '../components/finding/roadmap-card';
 import { FindingPicker } from '../components/finding/finding-picker';
@@ -45,9 +46,9 @@ function timelineOptions(current: string): string[] {
 const toneOf = (p: Priority) => PRIORITY_TONE[p] ?? 'bg-muted text-foreground';
 
 const PRIORITY_TONE: Record<Priority, string> = {
-  P0: 'bg-sev-critical/13 text-sev-critical',
-  P1: 'bg-sev-medium/13 text-sev-medium',
-  P2: 'bg-sev-low/13 text-sev-low',
+  P0: 'bg-raised text-sev-critical',
+  P1: 'bg-raised text-sev-medium',
+  P2: 'bg-raised text-sev-low',
 };
 
 type RoadmapItem = {
@@ -372,27 +373,25 @@ export function RoadmapTab({
   return (
     <div className="flex min-w-0 flex-col gap-[var(--section-gap)]">
       {locked && <LockedBanner>{t.lockedBanner}</LockedBanner>}
+      {!locked && (
+        <HeaderActions>
+              <Button aria-label={t.addColumn} variant="outline" size="icon" disabled={buckets.length >= MAX_COLUMNS} onClick={addColumn}>
+                <Grid3x3 aria-hidden="true" />
+              </Button>
+              {(snaps.data ?? []).some((s) => isLive(s.status)) && (
+                <Button aria-label={t.reset} variant="outline" size="icon" onClick={() => setConfirmReset(true)}>
+                  <RefreshCw aria-hidden="true" />
+                </Button>
+              )}
+              <Button size="icon" aria-label={t.save} loading={save.isPending} onClick={onSave}>
+                <Check aria-hidden="true" />
+              </Button>
+        </HeaderActions>
+      )}
 
       <SectionCard
         title={t.title}
         description={locked ? undefined : t.subtitle}
-        action={
-          !locked && (
-            <div className="flex items-center gap-3">
-              <Button aria-label={t.addColumn} variant="outline" size="icon-sm" disabled={buckets.length >= MAX_COLUMNS} onClick={addColumn}>
-                <Grid3x3 aria-hidden="true" />
-              </Button>
-              {(snaps.data ?? []).some((s) => isLive(s.status)) && (
-                <Button aria-label={t.reset} variant="outline" size="icon-sm" onClick={() => setConfirmReset(true)}>
-                  <RefreshCw aria-hidden="true" />
-                </Button>
-              )}
-              <Button size="icon-sm" aria-label={t.save} loading={save.isPending} onClick={onSave}>
-                <Check aria-hidden="true" />
-              </Button>
-            </div>
-          )
-        }
       >
       {/* The card holds only the title, options and any warnings; the board
           sits below it on the page. */}
@@ -432,7 +431,7 @@ export function RoadmapTab({
               aria-label={b.priority}
               className={cn(
                 'surface flex w-[320px] min-w-[320px] flex-1 flex-col overflow-hidden rounded-2xl transition-shadow',
-                drag && over === bucketKey && 'ring-2 ring-primary/40',
+                drag && over === bucketKey && 'bg-input',
               )}
             >
               {/* Each column is its own card: colour bar, header, then a light
@@ -453,7 +452,7 @@ export function RoadmapTab({
                       maxLength={60}
                       placeholder={t.columnNamePlaceholder}
                       onChange={(e) => patchBucket(b.priority, { label: e.target.value })}
-                      className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-medium placeholder:text-muted-foreground hover:border-input"
+                      className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-medium placeholder:text-tertiary hover:bg-field"
                     />
                   )}
                   <Badge dot={false} className="ml-auto shrink-0">{t.findings(count)}</Badge>
@@ -501,9 +500,9 @@ export function RoadmapTab({
               </div>
               <div
                 className={cn(
-                  'flex flex-col gap-3 bg-muted/40 p-2.5 transition-colors',
+                  'flex flex-col gap-3 bg-muted p-2.5 transition-colors',
                   drag && 'flex-1',
-                  drag && over === bucketKey && 'bg-muted/80',
+                  drag && over === bucketKey && 'bg-input',
                 )}
                 onDragOver={(e) => {
                   if (!drag || locked) return;
@@ -565,9 +564,9 @@ export function RoadmapTab({
                       endDrag();
                     }}
                     className={cn(
-                      'm-fade-in flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-3 shadow-sm transition-[opacity,box-shadow]',
+                      'm-fade-in flex min-w-0 flex-col gap-3 rounded-lg bg-raised p-3 transition-[opacity]',
                       isSource && 'opacity-50',
-                      drag && over === cardKey && !isSource && 'ring-2 ring-primary/40',
+                      drag && over === cardKey && !isSource && 'bg-input',
                     )}
                   >
                     <div className="flex items-center gap-2">
@@ -593,7 +592,7 @@ export function RoadmapTab({
                           maxLength={120}
                           placeholder={t.actionN(i + 1)}
                           onChange={(e) => patchItem(b.priority, i, { title: e.target.value })}
-                          className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-semibold placeholder:font-semibold placeholder:text-muted-foreground hover:border-input focus-visible:bg-card"
+                          className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] font-semibold placeholder:font-semibold placeholder:text-tertiary hover:bg-field focus-visible:bg-field"
                         />
                       )}
                       {!locked && (
@@ -729,8 +728,8 @@ export function RoadmapTab({
                 <div
                   aria-hidden="true"
                   className={cn(
-                    'm-fade-in flex min-h-[64px] flex-1 items-center justify-center rounded-lg border-2 border-dashed border-input text-[13px] text-muted-foreground',
-                    over === bucketKey && 'border-primary/50 bg-card text-foreground',
+                    'm-fade-in flex min-h-[64px] flex-1 items-center justify-center rounded-lg bg-muted text-[13px] text-muted-foreground',
+                    over === bucketKey && 'bg-input text-foreground',
                   )}
                 >
                   {t.dropHere}

@@ -88,7 +88,7 @@ export function ForgotPasswordPage() {
     return (
       <AuthLayout variant="mail" title={t.doneTitle} subtitle={t.doneBody} top={back}>
         <div className="flex flex-col items-start gap-4">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-state-ok/[0.12] text-state-ok">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-raised text-state-ok">
             <Check aria-hidden="true" className="h-6 w-6" />
           </span>
           <Button onClick={() => navigate('/login')}>{t.signIn}</Button>

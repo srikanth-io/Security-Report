@@ -26,12 +26,11 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, InputProps>(
         <div className="absolute right-1 top-1/2 -translate-y-1/2">
           <Button
             type="button"
-            variant="ghost"
+            variant="bare"
             size="icon-sm"
             aria-label={label}
             aria-pressed={visible}
             onClick={() => setVisible((v) => !v)}
-            className="text-muted-foreground hover:text-foreground"
           >
             {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
           </Button>

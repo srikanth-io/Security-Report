@@ -25,7 +25,7 @@ export const DropdownMenuContent = React.forwardRef<
       align={align}
       collisionPadding={12}
       data-motion="pop"
-      className={cn('surface z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[180px] overflow-y-auto rounded-lg p-1 shadow-lg', className)}
+      className={cn('surface floating z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[180px] overflow-y-auto rounded-lg p-1 shadow-lg', className)}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>

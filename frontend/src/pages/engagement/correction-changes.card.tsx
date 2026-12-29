@@ -52,13 +52,13 @@ export function CorrectionChangesCard({ engagementId, round }: { engagementId: s
       ) : (
         <ul className="m-stagger m-0 flex list-none flex-col gap-2 p-0">
           {reportLevel.length > 0 && (
-            <li className="rounded-xl border border-input p-3 text-sm">
+            <li className="tile rounded-xl p-3 text-sm">
               <span className="font-medium">{t.reportText}</span>
               <Muted className="block text-[13px]">{names(reportLevel)}</Muted>
             </li>
           )}
           {c.findings.map((f) => (
-            <li key={f.findingId} className="flex flex-col gap-2 rounded-xl border border-input p-3 text-sm">
+            <li key={f.findingId} className="flex flex-col gap-2 tile rounded-xl p-3 text-sm">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <Link to={`/engagements/${engagementId}/rounds/${round.id}/findings/${f.findingId}`} className="font-mono text-[13px] font-medium">
                   {f.code}

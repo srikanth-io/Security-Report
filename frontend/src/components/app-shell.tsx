@@ -236,11 +236,11 @@ function ProfileMenu() {
           type="button"
           aria-label={t.nav.openProfile}
           data-reveal=""
-          className="group/rv flex flex-none items-center rounded-full text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:bg-muted outline-none data-[state=open]:shadow-[0_0_0_3px_rgb(var(--acc))]"
+          className="group/rv flex flex-none items-center rounded-full text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:bg-muted outline-none"
         >
           <Avatar className="size-[38px]">
             {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}
-            <AvatarFallback className="bg-primary/[0.1] text-xs font-bold text-foreground">{initials}</AvatarFallback>
+            <AvatarFallback className="bg-muted text-xs font-bold text-foreground">{initials}</AvatarFallback>
           </Avatar>
           <RevealText><span className="pl-2.5">{t.nav.openProfile}</span></RevealText>
         </button>
@@ -249,7 +249,7 @@ function ProfileMenu() {
         <div className="flex items-center gap-3 p-2.5">
           <Avatar className="size-[42px]">
             {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}
-            <AvatarFallback className="bg-primary/[0.1] text-sm font-bold text-foreground">{initials}</AvatarFallback>
+            <AvatarFallback className="bg-muted text-sm font-bold text-foreground">{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{name}</div>

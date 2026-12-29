@@ -50,7 +50,7 @@ export function startDragPreview(e: DragEvent<HTMLElement>, el: HTMLElement = e.
     pointerEvents: 'none',
     opacity: '1',
     background: 'rgb(var(--card))',
-    boxShadow: '0 18px 40px -12px rgb(0 0 0 / 0.35)',
+    boxShadow: 'var(--shadow-float)',
     transition: 'none',
     willChange: 'transform',
   });

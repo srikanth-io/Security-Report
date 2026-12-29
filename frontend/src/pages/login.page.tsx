@@ -177,8 +177,8 @@ export function LoginPage() {
     return (
       <AuthLayout variant="immersive" title={t.passkey.title} subtitle={t.passkey.subtitle} top={<BackToSignIn onClick={toPassword} />}>
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-border p-7 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/[0.12] text-primary">
+          <div className="flex flex-col items-center gap-3 tile rounded-2xl p-7 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-input text-primary">
               <KeyRound aria-hidden="true" className="h-[26px] w-[26px]" />
             </span>
             <div className="font-medium">{passkeyFailed ? t.passkey.failedTitle : t.passkey.waitingTitle}</div>

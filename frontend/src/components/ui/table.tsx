@@ -9,7 +9,7 @@ export const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTM
   ({ className, ...props }, ref) => {
     const wrap = useStackLabels();
     return (
-      <div ref={wrap} className="stack-table relative w-full overflow-x-auto rounded-lg border border-input">
+      <div ref={wrap} className="stack-table relative w-full overflow-x-auto rounded-lg border border-border bg-card">
         <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
       </div>
     );
@@ -29,7 +29,7 @@ TableBody.displayName = 'TableBody';
 
 export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTMLTableRowElement>>(
   ({ className, ...props }, ref) => (
-    <tr ref={ref} className={cn('border-b border-input transition-colors hover:bg-muted/50', className)} {...props} />
+    <tr ref={ref} className={cn('border-b border-border transition-colors hover:bg-[rgb(var(--tint))]', className)} {...props} />
   ),
 );
 TableRow.displayName = 'TableRow';

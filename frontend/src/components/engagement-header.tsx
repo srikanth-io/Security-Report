@@ -7,6 +7,7 @@ import { Select } from './ui/select';
 import { RoundBadge } from './status-badge';
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 import { RevealReserve } from './ui/reveal-text';
+import { HeaderActionsSlot } from './header-actions';
 import { ClientLogo } from './client-logo';
 
 // Engagement header card: shared by every engagement screen and the finding
@@ -83,12 +84,12 @@ export function EngagementHeader({
           )}
           </div>
         </div>
-        {(active || actions) && (
-          // Room for the widest hover name is kept, so opening one never re-wraps the title.
-          <RevealReserve className="w-full gap-2.5 sm:w-auto">
+          {/* The open tab's buttons, then the round selector. Hidden while it holds neither. */}
+          <RevealReserve className="w-full flex-wrap gap-2.5 sm:w-auto [&:not(:has(button))]:hidden">
+            <HeaderActionsSlot />
             {actions}
             {active && (
-            <div className="min-w-0 flex-1 sm:w-40 sm:flex-none">
+            <div className="min-w-[130px] flex-1 sm:w-40 sm:flex-none">
               <Select
                 aria-label={t.round.selector}
                 value={roundId}
@@ -104,7 +105,6 @@ export function EngagementHeader({
             </div>
             )}
           </RevealReserve>
-        )}
       </div>
       {/* Ten tabs do not fit a phone: there they are one list. */}
       <div className="sm:hidden">
@@ -132,7 +132,7 @@ export function EngagementHeader({
               <Link to={engagementTabHref(engagementId, key, roundId || undefined)} className="no-underline">
                 {t.engagementTabs[key]}
                 {key === 'enumeration' && enumCount > 0 && (
-                  <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-foreground/10 px-1.5 text-[11px] font-semibold tabular-nums" aria-hidden="true">
+                  <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-input px-1.5 text-[11px] font-semibold tabular-nums" aria-hidden="true">
                     {enumCount}
                   </span>
                 )}

@@ -71,9 +71,9 @@
 
 .au-use { animation: au-use 5s ease-in-out infinite; }
 @keyframes au-use {
-  0%, 8% { stroke: rgba(245, 245, 245, 0.34); stroke-width: 1.5; }
-  18%, 60% { stroke: #f5f5f5; stroke-width: 2.5; }
-  75%, 100% { stroke: rgba(245, 245, 245, 0.14); stroke-width: 1.5; }
+  0%, 8% { stroke: #737373; stroke-width: 1.5; }
+  18%, 60% { stroke: #F5F5F5; stroke-width: 2.5; }
+  75%, 100% { stroke: #333333; stroke-width: 1.5; }
 }
 
 .au-ust { animation: au-ust 5s ease-in-out infinite; }
@@ -131,15 +131,17 @@
   [class^="au-"], [class*=" au-"], .wv { animation: none !important; }
 }
 
-/* Light tone: the same artwork on a white panel. Light ink becomes dark ink,
-   dark card fills become light grey; the green status colour stays. */
-.au-light svg [stroke="#F2F2F0"] { stroke: #161616; }
-.au-light svg [fill="#F2F2F0"] { fill: #161616; }
-.au-light svg [stroke="rgba(242,242,240,0.34)"] { stroke: rgba(22, 22, 22, 0.34); }
-.au-light svg [stroke="rgba(242,242,240,0.14)"] { stroke: rgba(22, 22, 22, 0.14); }
-.au-light svg [fill="rgba(242,242,240,0.34)"] { fill: rgba(22, 22, 22, 0.34); }
-.au-light svg [fill="rgba(242,242,240,0.14)"] { fill: rgba(22, 22, 22, 0.14); }
-.au-light svg [fill="rgba(242,242,240,0.6)"] { fill: rgba(22, 22, 22, 0.6); }
-.au-light svg [fill="#232323"], .au-light svg [fill="#1F1F1F"] { fill: #EEEEEC; }
-.au-light svg [fill="#161616"] { fill: #F2F2F0; }
-.au-light svg [stroke="#161616"] { stroke: #F2F2F0; }
+/* Light tone: the same artwork on a white panel, each colour swapped for its
+   light-theme partner. */
+.au-light svg [stroke="#F5F5F5"] { stroke: #171717; }
+.au-light svg [fill="#F5F5F5"] { fill: #171717; }
+.au-light svg [stroke="#D4D4D4"] { stroke: #404040; }
+.au-light svg [fill="#D4D4D4"] { fill: #404040; }
+.au-light svg [stroke="#A3A3A3"] { stroke: #525252; }
+.au-light svg [fill="#A3A3A3"] { fill: #525252; }
+.au-light svg [stroke="#333333"] { stroke: #E5E5E5; }
+.au-light svg [fill="#333333"] { fill: #E5E5E5; }
+.au-light svg [stroke="#171717"] { stroke: #FFFFFF; }
+.au-light svg [fill="#171717"] { fill: #FFFFFF; }
+.au-light svg [stroke="#0A0A0A"] { stroke: #F5F5F5; }
+.au-light svg [fill="#0A0A0A"] { fill: #F5F5F5; }

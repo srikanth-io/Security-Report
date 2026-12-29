@@ -135,7 +135,7 @@ export function FindingsImportDialog({
             </div>
             <ul className="m-stagger m-0 flex max-h-[46vh] list-none flex-col gap-1.5 overflow-y-auto p-0 pr-1">
               {bundle.findings.map((f, i) => (
-                <li key={i} className={cn('flex items-center gap-3 rounded-lg border border-input px-3 py-2', !kept.has(i) && 'opacity-60')}>
+                <li key={i} className={cn('flex items-center gap-3 tile rounded-lg px-3 py-2', !kept.has(i) && 'opacity-60')}>
                   <Checkbox
                     hideLabel
                     label={ui.engagement.scanImport.keep(f.title)}

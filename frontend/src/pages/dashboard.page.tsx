@@ -144,7 +144,7 @@ function RoundStatusCard({ rows, loading }: { rows: EngagementRow[]; loading: bo
       ) : (
         <dl className="grid grid-cols-3 gap-2 text-sm">
           {tiles.map(([label, n]) => (
-            <div key={label} className="flex min-w-0 flex-col gap-1 rounded-lg border border-border px-3 py-2">
+            <div key={label} className="flex min-w-0 flex-col gap-1 tile rounded-lg px-3 py-2">
               <dt className="truncate text-xs text-muted-foreground">{label}</dt>
               <dd className="text-xl font-semibold tabular-nums">{n}</dd>
             </div>
@@ -170,7 +170,7 @@ function SeverityChart({ rows, loading }: { rows: EngagementRow[]; loading: bool
   if (!loading && rows.length === 0) return null;
 
   return (
-    <Card className="flex flex-col gap-6 border border-border p-card">
+    <Card className="flex flex-col gap-6 p-card">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="flex min-w-[200px] flex-1 flex-col gap-2">
           <CardTitle>{view === 'trend' ? t.trend.title : b.title}</CardTitle>
@@ -268,7 +268,7 @@ function SeverityFindingsSheet({
                   <Link
                     to={`/engagements/${row.engagement.id}/rounds/${roundId}/findings/${snap.findingId}`}
                     onClick={onClose}
-                    className="m-lift flex flex-col gap-2 rounded-xl border border-border bg-card p-3.5 text-foreground no-underline hover:bg-muted/40"
+                    className="m-lift flex flex-col gap-2 tile rounded-xl p-3.5 text-foreground no-underline"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -372,9 +372,9 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
               <li key={x.key}>
                 <Link
                   to={x.to}
-                  className="m-lift flex gap-3 rounded-xl bg-[color-mix(in_srgb,rgb(var(--c-high))_8%,rgb(var(--card)))] p-3 text-foreground no-underline hover:bg-[color-mix(in_srgb,rgb(var(--c-high))_13%,rgb(var(--card)))]"
+                  className="m-lift flex gap-3 tile rounded-xl p-3 text-foreground no-underline"
                 >
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-sev-high/13 text-sev-high">
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sev-high">
                     <TriangleAlert className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">

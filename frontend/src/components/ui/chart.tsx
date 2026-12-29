@@ -71,7 +71,7 @@ export function ChartTooltipContent({
   const { config } = useChart();
   if (!active || !payload?.length) return null;
   return (
-    <div className="grid min-w-[10rem] max-w-[min(260px,80vw)] gap-1.5 rounded-lg border border-input bg-card px-3 py-2.5 text-[13px] leading-snug text-foreground shadow-pop">
+    <div className="grid min-w-[10rem] max-w-[min(260px,80vw)] gap-1.5 floating rounded-lg bg-card px-3 py-2.5 text-[13px] leading-snug text-foreground shadow-pop">
       {!hideLabel && label !== undefined && (
         <div className="font-medium">{labelFormatter ? labelFormatter(label) : String(label)}</div>
       )}

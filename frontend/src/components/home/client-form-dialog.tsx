@@ -305,7 +305,7 @@ export function ClientFormDialog({
             {contacts.map((c, i) => {
               const errors = submitted ? contactErrors[i] : {};
               return (
-                <div key={i} className="flex items-start gap-2 rounded-lg border border-input p-3">
+                <div key={i} className="flex items-start gap-2 tile rounded-lg p-3">
                   <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
                     {CONTACT_FIELDS.map((f) => {
                       const error = f.key === 'name' ? errors.name : f.key === 'email' ? errors.email : undefined;
@@ -344,8 +344,8 @@ export function ClientFormDialog({
                 <input
                   type="color"
                   aria-label={t.brandColorPick}
-                  className="h-9 w-11 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-1"
-                  value={COLOUR.test(profile.brandColor.trim()) ? profile.brandColor.trim().toLowerCase() : '#3b82f6'}
+                  className="h-9 w-11 shrink-0 cursor-pointer rounded-md border-0 bg-field p-1"
+                  value={COLOUR.test(profile.brandColor.trim()) ? profile.brandColor.trim().toLowerCase() : '#171717'}
                   onChange={set('brandColor')}
                 />
                 <Input
@@ -353,7 +353,7 @@ export function ClientFormDialog({
                   mono
                   className="max-w-[9rem]"
                   maxLength={7}
-                  placeholder="#0a2540"
+                  placeholder="#171717"
                   value={profile.brandColor}
                   onChange={set('brandColor')}
                   aria-invalid={submitted && !!colourError}

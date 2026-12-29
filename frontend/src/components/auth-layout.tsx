@@ -140,7 +140,7 @@ function SplitShell({
   return (
     <main className="grid min-h-screen grid-cols-1 bg-card text-foreground md:h-screen md:grid-cols-2">
       <div className={cn('min-w-0', flip && 'md:order-last')}>
-        <section className="au-card relative flex min-h-[600px] flex-col justify-between overflow-hidden bg-panel p-8 text-white md:h-screen md:p-12">
+        <section className="au-card relative flex min-h-[600px] flex-col justify-between overflow-hidden bg-panel p-8 text-panel-foreground md:h-screen md:p-12">
           <div className="flex items-center justify-between gap-3">
             <DarkLogo />
             <Chip />
@@ -192,7 +192,7 @@ function FullShell({ form }: { form: React.ReactNode }) {
 function SideShell({ form }: { form: React.ReactNode }) {
   return (
     <main className="grid min-h-screen grid-cols-1 bg-card text-foreground lg:grid-cols-2">
-      <section className="au-card relative flex flex-col justify-between overflow-hidden bg-panel p-8 text-white md:p-12 lg:h-screen">
+      <section className="au-card relative flex flex-col justify-between overflow-hidden bg-panel p-8 text-panel-foreground md:p-12 lg:h-screen">
         <div className="flex items-center justify-between gap-3">
           <DarkLogo />
           <Chip />
@@ -232,7 +232,7 @@ function SheetShell({ form }: { form: React.ReactNode }) {
           <p className="m-0 text-[14px] opacity-70">{t.heroes.twoFactor.body}</p>
         </div>
       </div>
-      <section className="mx-auto flex w-full max-w-[640px] flex-col gap-4 rounded-t-[28px] border border-b-0 border-border bg-card px-6 pb-8 pt-3 shadow-[0_-24px_60px_rgba(0,0,0,0.35)] md:px-12">
+      <section className="mx-auto flex w-full max-w-[640px] flex-col gap-4 rounded-t-[28px] bg-card px-6 pb-8 pt-3 shadow-dialog md:px-12">
         <span aria-hidden="true" className="mx-auto h-[5px] w-11 rounded-full bg-[rgb(var(--bd2))]" />
         {form}
       </section>
@@ -242,13 +242,13 @@ function SheetShell({ form }: { form: React.ReactNode }) {
 
 function StackedShell({ form }: { form: React.ReactNode }) {
   return (
-    <main className="flex min-h-screen flex-col bg-card text-foreground">
+    <main className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="flex items-center justify-between gap-4 px-6 py-6 md:px-10">
         <Wordmark size={18} />
       </header>
       <div className="flex flex-1 items-center justify-center px-6 pb-10">
-        <div className="w-full max-w-[500px] overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_10px_30px_rgba(0,0,0,0.08)]">
-          <div className="au-card flex flex-col gap-4 bg-panel p-6 text-white">
+        <div className="w-full max-w-[500px] overflow-hidden rounded-[28px] bg-card shadow-card">
+          <div className="au-card flex flex-col gap-4 bg-panel p-6 text-panel-foreground">
             <div className="flex items-center justify-between gap-3">
               <DarkLogo size={14} />
               <Chip />
@@ -265,7 +265,7 @@ function StackedShell({ form }: { form: React.ReactNode }) {
 function MailShell({ form }: { form: React.ReactNode }) {
   return (
     <main className="flex min-h-screen flex-col bg-card text-foreground">
-      <section className="au-card relative flex min-h-[44vh] flex-col items-center justify-between gap-6 overflow-hidden rounded-b-[32px] bg-panel px-6 pb-10 pt-6 text-white">
+      <section className="au-card relative flex min-h-[44vh] flex-col items-center justify-between gap-6 overflow-hidden rounded-b-[32px] bg-panel px-6 pb-10 pt-6 text-panel-foreground">
         <div className="flex w-full items-center justify-between gap-3">
           <DarkLogo />
           <Chip />
@@ -286,7 +286,7 @@ function DocumentShell({ form }: { form: React.ReactNode }) {
         <Wordmark size={18} />
         <div className="mt-8 w-full max-w-[680px]">{form}</div>
       </div>
-      <aside className="au-card relative hidden flex-col justify-between overflow-hidden bg-panel p-10 text-white lg:flex lg:h-screen">
+      <aside className="au-card relative hidden flex-col justify-between overflow-hidden bg-panel p-10 text-panel-foreground lg:flex lg:h-screen">
         <div className="flex items-center justify-between gap-3">
           <DarkLogo />
           <Chip />
