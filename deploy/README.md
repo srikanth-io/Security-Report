@@ -24,6 +24,24 @@ One Docker stack on the server PC builds and hosts the rest: Postgres (`db`), th
 - **Deploy** (`.github/workflows/deploy.yml`) runs after a push to `backend`, or after the frontend checks pass on a push to `frontend`, or by hand (Actions > Deploy > Run workflow). It runs the backend checks first and stops if they fail, then on the server PC checks out both branches, runs `docker compose --profile prod up -d --build` and waits for `https://<SITE_HOST>/api/auth/getSignupStatus` to answer.
 - The first visit to the site opens first-run setup: create the owner account there straight after the first deploy.
 
+## Alternative: Render + Supabase (serverless-free, no home server)
+
+Instead of the Docker stack on a home PC, the backend can run on **Render** (a managed container host) with the database on **Supabase** (managed Postgres). The frontend stays on Vercel. This needs no always-on PC and no Tailscale. Config lives in `render.yaml` and `deploy/render.Dockerfile` / `deploy/render-start.sh`.
+
+Why not Google Cloud Run: it scales to zero with an ephemeral disk and is not meant to hold a database, so a single container with its own Postgres would lose data. Render runs an always-reachable container (free tier sleeps when idle, ~1-min cold start, 512 MB RAM — large report PDFs can be tight), and the database lives in Supabase, not the container.
+
+1. **Supabase**: create a project. Project settings > Database > Connection string > **Session pooler** (host `...pooler.supabase.com`, port **5432**). Use that as `DATABASE_URL`. Do **not** use the Transaction pooler (6543): the app sets a per-transaction role and creates the `vapt_app` role for row-level security, which needs session-mode features. The pooler user is `postgres`, which can `CREATE ROLE`; the app creates `vapt_app` on first start.
+2. **Render**: New > Blueprint, connect the GitHub repo, pick the `backend` branch (it reads `render.yaml`). Fill the secret env vars it leaves blank:
+   - `DATABASE_URL`: the Supabase Session pooler string.
+   - `VAPT_PROXY_KEY`: a 32+ char hex key (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), the **same value** as in Vercel.
+   - `RESEND_API_KEY` + `MAIL_FROM`: for invite/password-change email (optional — blank disables mail; invites still show a copyable link).
+   - `APP_URL` and `SITE_HOST` default to `https://securityreports.vercel.app` / `securityreports.vercel.app`; change them if the frontend URL differs. `SITE_HOST` must match the browser host for passkeys.
+   The first deploy builds the Docker image (installs Chrome for the renderer) and runs `prisma migrate deploy` against Supabase on start.
+3. **Vercel** project `securityreports` > env vars (Production): `API_ORIGIN` = the Render service URL (`https://vapt-api-xxxx.onrender.com`), `VAPT_PROXY_KEY` = the same key as on Render. Redeploy. The middleware forwards `/api/*` to Render and passes the visitor's address in `X-Vapt-Client-Ip`; the API reads it (via `VAPT_PROXY_KEY`) so rate limits, lockout and the audit log key on the visitor, not Vercel — the same job the Caddyfile does in the Docker stack.
+4. First visit opens first-run setup: create the owner account straight away.
+
+Backups on Render free are ephemeral (no persistent disk): create one from Settings > Backup and download it; it will not survive a restart. Run migrations are applied automatically on each deploy, same as the Docker stack.
+
 ## Local
 - `docker compose up -d` starts only Postgres for development.
 - `docker compose --profile prod up -d --build` runs the whole stack by hand from a folder holding both checkouts as `backend/` and `frontend/`, using a `.env` file (see `env.example`).
