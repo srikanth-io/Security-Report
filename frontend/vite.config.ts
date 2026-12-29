@@ -17,6 +17,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 3000,
     strictPort: true,
+    // Playwright's downloads land there; watching one that is still locked stops Vite on Windows.
+    watch: { ignored: ['**/e2e/.results/**'] },
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:3001',
