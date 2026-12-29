@@ -25,7 +25,7 @@ Keep the token out of Git and out of chats.
 
 ## 2. Connect the client
 
-**Claude, from the app**: Settings → API tokens → Connect to Claude makes the token and then offers each way below, filled in.
+**From the app**: Settings → API tokens → Connect an AI app. Pick the app (Claude, Claude Code, ChatGPT and Codex, OpenCode, Cursor, VS Code, Gemini CLI or another), and it makes a token and shows that app's setup, filled in. The same by hand:
 
 **Claude desktop app**: open the downloaded `vapt-report-manager.mcpb`, choose Install, paste the token. The file holds the address of the app it came from, never the token.
 
@@ -37,7 +37,27 @@ Keep the token out of Git and out of chats.
 claude mcp add --transport http --scope user vapt http://127.0.0.1:3001/api/mcp --header "Authorization: Bearer <token>"
 ```
 
-**Cursor, VS Code and other clients with an MCP settings file** (the key names differ a little per client)
+**ChatGPT desktop app and Codex** (they share `~/.codex/config.toml`; restart after the change)
+
+```toml
+[mcp_servers.vapt]
+url = "http://127.0.0.1:3001/api/mcp"
+http_headers = { "Authorization" = "Bearer <token>" }
+```
+
+**OpenCode**
+
+```
+opencode mcp add vapt --url http://127.0.0.1:3001/api/mcp --header "Authorization=Bearer <token>"
+```
+
+**Gemini CLI**
+
+```
+gemini mcp add --scope user --transport http vapt http://127.0.0.1:3001/api/mcp --header "Authorization: Bearer <token>"
+```
+
+**Cursor (`~/.cursor/mcp.json`) and other clients with an MCP settings file** (the key names differ a little per client; VS Code uses `servers` instead of `mcpServers`, with `"type": "http"`)
 
 ```json
 { "mcpServers": { "vapt": { "url": "http://127.0.0.1:3001/api/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
@@ -51,7 +71,7 @@ claude mcp add --transport http --scope user vapt http://127.0.0.1:3001/api/mcp 
 
 **Your own agent**: any MCP SDK with a Streamable HTTP client; send the `Authorization` header with every request.
 
-Web apps that can sign in to an MCP server only through OAuth cannot connect: the server takes tokens only.
+ChatGPT in the browser, and other web apps that sign in to an MCP server only through OAuth, cannot connect: the server takes tokens only.
 
 ## What an agent can do
 
