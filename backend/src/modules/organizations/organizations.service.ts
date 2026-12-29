@@ -3,6 +3,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import type { Prisma } from '@prisma/client';
 import { SystemPrisma } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';
+import { MailService } from '../mail/mail.service';
 import { checkLogo } from '../clients/clients.service';
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -20,6 +21,7 @@ export class OrganizationsService {
   constructor(
     @Inject(SystemPrisma) private readonly system: SystemPrisma,
     @Inject(FileBlobService) private readonly blobs: FileBlobService,
+    @Inject(MailService) private readonly mail: MailService,
   ) {}
 
   async people(organizationId: string) {
@@ -104,13 +106,26 @@ export class OrganizationsService {
     return this.system.organization.update({ where: { id: organizationId }, data: { name }, select: { id: true, name: true } });
   }
 
-  /** The token is returned once; only its hash is kept. */
-  async invite(to: { organizationId: string; role: string }) {
+  /**
+   * The token is returned once; only its hash is kept. When an email is given,
+   * the join link is also sent there (best-effort: a mail failure never fails
+   * the invite — the owner can still copy the link from the dialog).
+   */
+  async invite(to: { organizationId: string; role: string; email?: string }) {
+    const { email, ...data } = to;
     const token = randomBytes(32).toString('base64url');
     const invite = await this.system.invite.create({
-      data: { ...to, tokenHash: hashOf(token), expiresAt: new Date(Date.now() + INVITE_TTL_MS) },
+      data: { ...data, tokenHash: hashOf(token), expiresAt: new Date(Date.now() + INVITE_TTL_MS) },
       select: { expiresAt: true },
     });
+    if (email) {
+      const org = await this.system.organization.findUnique({ where: { id: to.organizationId }, select: { name: true } });
+      await this.mail.sendInvite(email, {
+        company: org?.name ?? 'your company',
+        role: to.role,
+        acceptUrl: `${this.mail.appUrl()}/join#${token}`,
+      });
+    }
     return { token, expiresAt: invite.expiresAt };
   }
 

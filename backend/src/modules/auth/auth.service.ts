@@ -164,6 +164,11 @@ export class AuthService {
     });
   }
 
+  /** Who to notify about an account event (e.g. a password change). */
+  async contactFor(userId: string) {
+    return this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, username: true } });
+  }
+
   /** Replaces the password hash and clears lockout. Ends every existing session. */
   /**
    * Signed-in password change. Checks the current password first (a wrong

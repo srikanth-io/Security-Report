@@ -27,6 +27,7 @@ import { OrganizationsService } from './organizations.service';
 
 const Name = z.string().trim().min(1).max(120);
 const Role = z.object({ role: z.enum(['owner', 'member']) });
+const InviteBody = Role.extend({ email: z.string().email().max(254).optional() });
 const Rename = z.object({ name: Name });
 const SetIssuer = z.object({ issuer: z.enum(ISSUER_IDS) });
 
@@ -53,8 +54,8 @@ export class OrganizationsController {
 
   @Post('inviteMember')
   @Access('owner')
-  invite(@Req() req: AuthenticatedRequest, @Body(zBody(Role)) input: z.infer<typeof Role>) {
-    return this.svc.invite({ organizationId: req.session!.organizationId, role: input.role });
+  invite(@Req() req: AuthenticatedRequest, @Body(zBody(InviteBody)) input: z.infer<typeof InviteBody>) {
+    return this.svc.invite({ organizationId: req.session!.organizationId, role: input.role, email: input.email });
   }
 
   @Delete('cancelInvite/:id')

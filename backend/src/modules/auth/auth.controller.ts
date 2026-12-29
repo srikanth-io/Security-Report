@@ -17,6 +17,7 @@ import { AuthService } from './auth.service';
 import { TotpService } from './totp.service';
 import { PasskeyService } from './passkey.service';
 import { OrganizationsService } from '../organizations/organizations.service';
+import { MailService } from '../mail/mail.service';
 import { Public } from './session.guard';
 import { sendEnvelope } from '../../common/api-envelope';
 import { AUTH_COOKIE_NAME, SESSION_TTL_MS } from './auth.config';
@@ -75,6 +76,7 @@ export class AuthController {
     @Inject(TotpService) private readonly totp: TotpService,
     @Inject(PasskeyService) private readonly passkeys: PasskeyService,
     @Inject(OrganizationsService) private readonly organizations: OrganizationsService,
+    @Inject(MailService) private readonly mail: MailService,
   ) {}
 
   // ------------------------------------------------------------- first run
@@ -172,6 +174,7 @@ export class AuthController {
     }
 
     await this.auth.setPassword(user.id, input.password);
+    if (user.email) await this.mail.sendPasswordChanged(user.email, { username: user.username, at: new Date() });
     return { ok: true };
   }
 
@@ -189,6 +192,8 @@ export class AuthController {
   async changePassword(@Body() body: unknown, @Req() req: AuthenticatedRequest, @Res() res: Response) {
     const input = ChangePasswordSchema.parse(body);
     await this.auth.changePassword(req.session!.userId, req.session!.sessionId, input.currentPassword, input.password);
+    const contact = await this.auth.contactFor(req.session!.userId);
+    if (contact?.email) await this.mail.sendPasswordChanged(contact.email, { username: contact.username, at: new Date() });
     sendEnvelope(res, 200, { ok: true });
   }
 

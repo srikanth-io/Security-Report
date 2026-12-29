@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from './prisma/prisma.module';
+import { MailModule } from './modules/mail/mail.module';
 import { FileBlobModule } from './modules/files/file-blob.module';
 import { ReportModule } from './modules/report/report.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -29,6 +30,7 @@ import { McpModule } from './modules/mcp/mcp.module';
   // request to the audit log, success or failure, with secrets redacted.
   imports: [
     PrismaModule,
+    MailModule,
     FileBlobModule,
     AuthModule,
     OrganizationsModule,
