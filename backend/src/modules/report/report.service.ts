@@ -1,7 +1,8 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { renderReportHtml } from '@vapt/report';
+import { renderReportHtml, type ReportTemplateId } from '@vapt/report';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportRenderer } from './report.renderer';
+import { ReportTemplateService } from './report-template.service';
 import { ViewModelLoader } from './view-model.loader';
 import { reportFontCss } from './report-fonts';
 import { FileBlobService, sha256Of } from '../files/file-blob.service';
@@ -24,12 +25,13 @@ export class ReportService {
     @Inject(ViewModelLoader) private readonly loader: ViewModelLoader,
     @Inject(ReportRenderer) private readonly renderer: ReportRenderer,
     @Inject(FileBlobService) private readonly blobs: FileBlobService,
+    @Inject(ReportTemplateService) private readonly templates: ReportTemplateService,
   ) {}
 
   async renderHtml(roundId: string): Promise<string | null> {
     const vm = await this.loader.load(roundId);
     if (!vm) return null;
-    return renderReportHtml(vm, { fontCss: reportFontCss() });
+    return renderReportHtml(vm, { template: await this.templates.current(), fontCss: reportFontCss() });
   }
 
   /**
@@ -37,13 +39,13 @@ export class ReportService {
    * draft round (else the latest round), or a made-up report while there is no
    * round yet, so a template can always be previewed.
    */
-  async renderTemplatePreview(): Promise<string> {
-    return renderReportHtml(await this.templatePreviewModel(), { fontCss: reportFontCss() });
+  async renderTemplatePreview(template: ReportTemplateId): Promise<string> {
+    return renderReportHtml(await this.templatePreviewModel(), { template, fontCss: reportFontCss() });
   }
 
   /** The same template preview printed as a PDF, for Settings → Report templates → Download. */
-  async renderTemplatePreviewPdf(): Promise<Buffer> {
-    return this.renderer.renderTwoPass(await this.templatePreviewModel());
+  async renderTemplatePreviewPdf(template: ReportTemplateId): Promise<Buffer> {
+    return this.renderer.renderTwoPass(await this.templatePreviewModel(), template);
   }
 
   /** False while the templates are drawn on the made-up report. */
@@ -103,7 +105,7 @@ export class ReportService {
         const vm = await this.loader.load(roundId);
         if (!vm) throw new NotFoundException('ROUND_NOT_FOUND');
         return {
-          buffer: await this.renderer.renderTwoPass(vm),
+          buffer: await this.renderer.renderTwoPass(vm, await this.templates.current()),
           fromDisk: false,
           issuedButMissing: true,
         } as RenderedPdf;
@@ -112,6 +114,6 @@ export class ReportService {
 
     const vm = await this.loader.load(roundId);
     if (!vm) throw new NotFoundException('ROUND_NOT_FOUND');
-    return { buffer: await this.renderer.renderTwoPass(vm), fromDisk: false };
+    return { buffer: await this.renderer.renderTwoPass(vm, await this.templates.current()), fromDisk: false };
   }
 }

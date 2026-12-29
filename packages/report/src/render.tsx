@@ -3,8 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReportViewModel } from '@vapt/shared';
 import { SwiftAntReport, swiftantPageCss } from './components/swiftant/SwiftAntReport';
 import { SWIFTANT_CSS } from './components/swiftant/styles';
+import { LOOK_CSS } from './components/looks/styles';
+import { DEFAULT_REPORT_TEMPLATE, type ReportTemplateId } from './templates';
 
 export interface RenderOptions {
+  template?: ReportTemplateId; // the design; the built-in default when left out
   tocPages?: Record<string, number>; // heading id → page number (second pass)
   fontCss?: string; // @font-face rules (data: URLs) for a font the machine lacks
 }
@@ -32,13 +35,14 @@ export function flowPrint(): FlowPrint {
 export function renderReportHtml(vm: ReportViewModel, opts: RenderOptions = {}): string {
   // React must be in scope: tsx compiles this file with the classic JSX runtime.
   void React;
-  const body = renderToStaticMarkup(<SwiftAntReport vm={vm} tocPages={opts.tocPages} />);
+  const look = opts.template ?? DEFAULT_REPORT_TEMPLATE;
+  const body = renderToStaticMarkup(<SwiftAntReport vm={vm} tocPages={opts.tocPages} look={look} />);
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>${escape(vm.engagement.title)} · ${escape(vm.round.label)}</title>
-<style>${opts.fontCss ?? ''}${SWIFTANT_CSS}${swiftantPageCss(vm)}</style>
+<style>${opts.fontCss ?? ''}${SWIFTANT_CSS}${LOOK_CSS[look]}${swiftantPageCss(vm)}</style>
 </head>
 <body>
 ${body}

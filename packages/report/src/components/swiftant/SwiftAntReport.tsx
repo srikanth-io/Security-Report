@@ -1,12 +1,15 @@
 import * as React from 'react';
 import type { FindingVM, ReportViewModel, RoadmapBucketVM, Severity, Status } from '@vapt/shared';
 import { labels, reportText, swiftantReport as T } from '@vapt/content';
+import type { ReportTemplateId } from '../../templates';
+import { Halftone, Ribbon } from '../looks/art';
 import { SWIFTANT_LOGO } from './logo';
 
 /**
  * The SwiftAnt VAPT report: same sections, order and look as the report
  * SwiftAnt issues by hand, filled from the round. Counts, figure numbers,
- * coverage tables and the evidence register are derived here.
+ * coverage tables and the evidence register are derived here. The other
+ * templates (`look`) print the same content in another design.
  */
 
 // ------------------------------------------------------------------ helpers
@@ -293,7 +296,7 @@ export function swiftantPageCss(vm: ReportViewModel): string {
   const none = '@top-left{content:none}@top-center{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}';
   const issuer = issuerOf(vm);
   return `@page{size:8.5in 11in;margin:.8in .75in .78in .75in;
-@top-left{content:${issuer ? cssText(issuer.brand) : 'none'};${top}font-weight:700;letter-spacing:.9pt;color:${NAVY};width:22%}
+@top-left{content:${issuer ? cssText(issuer.brand) : '""'};${top}font-weight:700;letter-spacing:.9pt;color:${NAVY};width:22%}
 @top-center{content:${cssText(targetLine(vm), 64)};${top}}
 @top-right{content:${cssText(`${vm.round.label}\u00a0\u00a0·\u00a0\u00a0${longDate(vm.round.reportDate)}`)};${top}font-weight:700;color:${NAVY};width:22%}
 @bottom-left{content:${cssText(vm.classification.toUpperCase())};${bottom}font-weight:700;letter-spacing:.9pt;color:#b84a4a;width:22%}
@@ -316,18 +319,22 @@ function Sheet({ vm, name, className, children }: { vm: ReportViewModel; name: s
 
 // ------------------------------------------------------------------- report
 
-export function SwiftAntReport({ vm, tocPages }: { vm: ReportViewModel; tocPages?: Record<string, number> }) {
+export function SwiftAntReport({ vm, tocPages, look = 'swiftant' }: { vm: ReportViewModel; tocPages?: Record<string, number>; look?: ReportTemplateId }) {
   const plan = outline(vm);
   const figures = numberFigures(vm.findings);
-  const H2 = ({ id, next }: { id: string; next?: boolean }) =>
-    plan.title[id] ? <h2 id={id} className={next ? 'next' : undefined}>{plan.title[id]}</h2> : null;
+  const H2 = ({ id, next }: { id: string; next?: boolean }) => {
+    if (!plan.title[id]) return null;
+    if (look === 'swiftant') return <h2 id={id} className={next ? 'next' : undefined}>{plan.title[id]}</h2>;
+    return <h2 id={id} className={next ? 'ch next' : 'ch'}><ChapterTitle text={plan.title[id]} look={look} art={next ? undefined : `art-${id}`} /></h2>;
+  };
   const H3 = ({ id }: { id: string }) => <h3 id={id} className="sec">{plan.title[id]}</h3>;
   const has = (id: string) => id in plan.title;
-  const ctx: Ctx = { vm, H2, H3, has, plan, figures };
+  const ctx: Ctx = { vm, H2, H3, has, plan, figures, look };
+  const chapters = { exec: <Executive {...ctx} />, scope: <Scope {...ctx} />, risk: <RiskFramework {...ctx} />, summary: <Summary {...ctx} /> };
 
   return (
     <>
-      <Cover vm={vm} />
+      {look === 'swiftant' ? <Cover vm={vm} /> : <ArtCover vm={vm} look={look} />}
       <DocumentControl {...ctx} />
       <Sheet vm={vm} name="toc">
         <H2 id="toc" />
@@ -339,18 +346,16 @@ export function SwiftAntReport({ vm, tocPages }: { vm: ReportViewModel; tocPages
           </a>
         ))}
       </Sheet>
-      <Sheet vm={vm} name="body">
-        <Executive {...ctx} />
-        <Scope {...ctx} />
-        <RiskFramework {...ctx} />
-        <Summary {...ctx} />
-      </Sheet>
+      {/* The SwiftAnt template runs these chapters on; the others open each on its own page. */}
+      {look === 'swiftant'
+        ? <Sheet vm={vm} name="body">{chapters.exec}{chapters.scope}{chapters.risk}{chapters.summary}</Sheet>
+        : Object.entries(chapters).map(([id, chapter]) => <Sheet key={id} vm={vm} name={id}>{chapter}</Sheet>)}
       {/* The Detailed Findings heading opens the first finding's page, so it is never left alone at the foot of the summary. */}
       {vm.findings.map((f, i) => <Finding key={f.code} f={f} {...ctx} first={i === 0} />)}
       <Closing {...ctx} />
       <AppendixA {...ctx} />
       <AppendixBCD {...ctx} />
-      <BackCover vm={vm} />
+      <BackCover vm={vm} look={look} />
     </>
   );
 }
@@ -362,6 +367,26 @@ interface Ctx {
   has: (id: string) => boolean;
   plan: ReturnType<typeof outline>;
   figures: Figure[];
+  look: ReportTemplateId;
+}
+
+type ArtLook = Exclude<ReportTemplateId, 'swiftant'>;
+const ART_BLUE = '#1b9ad0';
+
+/** "2. Scope" and "Appendix A - Reference" set as a number or label and a title, with the template's drawing. */
+function ChapterTitle({ text, look, art }: { text: string; look: ArtLook; art?: string }) {
+  const numbered = /^(\d+)\. (.+)$/.exec(text);
+  const appendix = /^(Appendix \w) - (.+)$/.exec(text);
+  return (
+    <>
+      {numbered ? <span className="no">{numbered[1]}</span> : null}
+      {appendix ? <span className="ap">{appendix[1]}</span> : null}
+      {numbered?.[2] ?? appendix?.[2] ?? text}
+      {!art ? null : look === 'lines'
+        ? <Ribbon className="ch-art" id={art} accent={ART_BLUE} small />
+        : <Halftone className="ch-art" from={ART_BLUE} to="#0a2540" patch />}
+    </>
+  );
 }
 
 /** Concentric arcs that echo the logo's swoosh: decoration on the cover and back cover. */
@@ -400,12 +425,12 @@ function Waves() {
   );
 }
 
-/** White page with the title and target; the report's facts on navy below the waves. */
-function Cover({ vm }: { vm: ReportViewModel }) {
+/** What every cover states: the line under the target, and the labelled facts that have a value. */
+function coverFacts(vm: ReportViewModel): { sub: string; facts: [string, string][] } {
   const e = vm.engagement;
   const D = T.docControl;
   const sub = [e.platformOperator ? fill(T.coverOperator, { operator: e.platformOperator }) : '', e.environment].filter(Boolean).join('  ·  ');
-  const meta: [string, string][] = [
+  const facts: [string, string][] = [
     [D.client, e.clientName],
     [D.version, vm.round.label],
     [D.date, longDate(vm.round.reportDate)],
@@ -413,6 +438,59 @@ function Cover({ vm }: { vm: ReportViewModel }) {
     [T.coverReferenceLabel, e.clientReference ?? ''],
     [D.preparedBy, e.preparedBy ?? ''],
   ];
+  return { sub, facts: facts.filter(([, v]) => v) };
+}
+
+const FactGrid = ({ facts }: { facts: [string, string][] }) => (
+  <div className="cv-grid">{facts.map(([k, v]) => <div key={k}><i>{k}</i><b>{v}</b></div>)}</div>
+);
+
+const CoverFoot = ({ vm }: { vm: ReportViewModel }) => (
+  <div className="cv-foot">
+    <b>{vm.classification.toUpperCase()}</b>
+    <span>{footerOf(vm)}</span>
+  </div>
+);
+
+function ClientMark({ vm }: { vm: ReportViewModel }) {
+  if (!vm.branding?.clientLogo) return null;
+  return (
+    <div className="cv-client">
+      <i>{T.coverPreparedFor}</i>
+      <span><img src={vm.branding.clientLogo} alt={vm.engagement.clientName} /></span>
+    </div>
+  );
+}
+
+/** Cover of the Fine Lines and Halftone templates. A client's accent colour tints the drawing. */
+function ArtCover({ vm, look }: { vm: ReportViewModel; look: ArtLook }) {
+  const e = vm.engagement;
+  const { sub, facts } = coverFacts(vm);
+  const accent = vm.branding?.accent ?? ART_BLUE;
+  const lines = look === 'lines';
+  const size = fitSize(e.targetName, lines ? [[90, 13], [60, 15]] : [[90, 12], [60, 14]], 18);
+  return (
+    <section className="page bleed cover-page" data-page="cover">
+      <div className="cv nc">
+        {lines ? null : <Halftone className="nc-art" from={accent} to="#0a2540" />}
+        <div className="nc-top"><IssuerMark vm={vm} variant="cv" /><ClientMark vm={vm} /></div>
+        <div className="nc-main">
+          <h1>{T.coverTitlePlain.map((l) => <span key={l}>{l}</span>)}</h1>
+          <div className="cv-target" style={{ fontSize: `${size}pt` }}>{e.targetName}</div>
+          {sub ? <div className="cv-sub">{sub}</div> : null}
+        </div>
+        {lines ? <Ribbon className="nc-art" id="art-cover" accent={accent} /> : null}
+        <FactGrid facts={facts} />
+        <CoverFoot vm={vm} />
+      </div>
+    </section>
+  );
+}
+
+/** White page with the title and target; the report's facts on navy below the waves. */
+function Cover({ vm }: { vm: ReportViewModel }) {
+  const e = vm.engagement;
+  const { sub, facts } = coverFacts(vm);
   const b = vm.branding;
   return (
     // A client's accent colour replaces the sky accent on its cover.
@@ -420,12 +498,7 @@ function Cover({ vm }: { vm: ReportViewModel }) {
       <div className="cv">
         <Arcs className="cv-art" stroke="#e6eef8" accent={b?.accent ?? '#8eb8e1'} />
         <IssuerMark vm={vm} variant="cv" />
-        {b?.clientLogo ? (
-          <div className="cv-client">
-            <i>{T.coverPreparedFor}</i>
-            <span><img src={b.clientLogo} alt={e.clientName} /></span>
-          </div>
-        ) : null}
+        <ClientMark vm={vm} />
         <div className="cv-main">
           <div className="cv-eyebrow">{T.coverEyebrow}</div>
           <h1>
@@ -437,13 +510,8 @@ function Cover({ vm }: { vm: ReportViewModel }) {
         </div>
         <Waves />
         <div className="cv-panel">
-          <div className="cv-grid">
-            {meta.filter(([, v]) => v).map(([k, v]) => <div key={k}><i>{k}</i><b>{v}</b></div>)}
-          </div>
-          <div className="cv-foot">
-            <b>{vm.classification.toUpperCase()}</b>
-            <span>{footerOf(vm)}</span>
-          </div>
+          <FactGrid facts={facts} />
+          <CoverFoot vm={vm} />
         </div>
       </div>
     </section>
@@ -463,7 +531,7 @@ function IssuerMark({ vm, variant }: { vm: ReportViewModel; variant: 'cv' | 'bk'
     : <div className="bk-logo"><img src={issuer.logo} alt={issuer.name} /></div>;
 }
 
-function BackCover({ vm }: { vm: ReportViewModel }) {
+function BackCover({ vm, look }: { vm: ReportViewModel; look: ReportTemplateId }) {
   const e = vm.engagement;
   const D = T.docControl;
   const title = /vapt|report/i.test(e.title) ? e.title : fill(D.titleValue, { title: e.title });
@@ -475,9 +543,11 @@ function BackCover({ vm }: { vm: ReportViewModel }) {
   ];
   return (
     <section className="page bleed back-page" data-page="back">
-      <div className="bk">
-        <Arcs className="bk-art" stroke="#16365e" accent="#3d6fa6" />
+      <div className={look === 'swiftant' ? 'bk' : 'bk nb'}>
+        {look === 'swiftant' ? <Arcs className="bk-art" stroke="#16365e" accent="#3d6fa6" /> : null}
+        {look === 'halftone' ? <Halftone className="nc-art" from="#1a6fa3" to="#15395f" /> : null}
         <IssuerMark vm={vm} variant="bk" />
+        {look === 'lines' ? <Ribbon className="nc-art" id="art-back" accent={ART_BLUE} /> : null}
         <div className="bk-main">
           <div className="bk-eyebrow">{T.backEyebrow}</div>
           <div className="bk-title" style={{ fontSize: `${fitSize(title, [[90, 16], [55, 19]], 23)}pt` }}>{title}</div>
@@ -556,7 +626,7 @@ function DocumentControl({ vm, H2 }: Ctx) {
   );
 }
 
-function Executive({ vm, H2, H3, has, plan }: Ctx) {
+function Executive({ vm, H2, H3, has, plan, look }: Ctx) {
   const n = vm.narrative;
   const rating = (n.riskRating ?? '').toUpperCase();
   return (
@@ -588,8 +658,13 @@ function Executive({ vm, H2, H3, has, plan }: Ctx) {
         </>
       ) : null}
       <H3 id="distribution" />
+      {look === 'lines' && liveCounts(vm).count > 0 ? (
+        <div className="sbar">
+          {SEVERITIES.filter((s) => vm.severityTotals[s] > 0).map((s) => <span key={s} className={sevClass(s)} style={{ flexGrow: vm.severityTotals[s] }} />)}
+        </div>
+      ) : null}
       <div className="dist">
-        {SEVERITIES.map((s) => <div key={s} className={sevClass(s)}><b>{vm.severityTotals[s]}</b>{s.toUpperCase()}</div>)}
+        {SEVERITIES.map((s) => <div key={s} className={vm.severityTotals[s] ? sevClass(s) : `${sevClass(s)} zero`}><b>{vm.severityTotals[s]}</b>{s.toUpperCase()}</div>)}
       </div>
       <p>{fill(T.distributionNote, { round: vm.round.label, risk: plan.number.risk })}</p>
       {has('recommendations') ? (
@@ -602,7 +677,7 @@ function Executive({ vm, H2, H3, has, plan }: Ctx) {
   );
 }
 
-function Scope({ vm, H2, H3, has }: Ctx) {
+function Scope({ vm, H2, H3, has, look }: Ctx) {
   const e = vm.engagement;
   const describe = (p: { name: string; description?: string }) =>
     p.description ?? T.phaseDescriptions.find((d) => p.name.toLowerCase().includes(d.match))?.text ?? '';
@@ -613,7 +688,7 @@ function Scope({ vm, H2, H3, has }: Ctx) {
   ].filter(Boolean).join(' ');
   return (
     <>
-      <H2 id="scope" next />
+      <H2 id="scope" next={look === 'swiftant'} />
       {has('targets') ? (
         <>
           <H3 id="targets" />
@@ -653,10 +728,10 @@ function Scope({ vm, H2, H3, has }: Ctx) {
   );
 }
 
-function RiskFramework({ vm, H2, H3 }: Ctx) {
+function RiskFramework({ vm, H2, H3, look }: Ctx) {
   return (
     <>
-      <H2 id="risk" next />
+      <H2 id="risk" next={look === 'swiftant'} />
       <p>{T.riskIntro}</p>
       <H3 id="bands" />
       <Grid head={T.bandHead} widths={['20%', '16%', undefined]}>
@@ -670,11 +745,11 @@ function RiskFramework({ vm, H2, H3 }: Ctx) {
   );
 }
 
-function Summary({ vm, H2 }: Ctx) {
+function Summary({ vm, H2, look }: Ctx) {
   const live = liveCounts(vm);
   return (
     <>
-      <H2 id="summary" next />
+      <H2 id="summary" next={look === 'swiftant'} />
       <p>{fill(live.count ? T.summaryText : T.summaryNoFindings, { ...live, round: vm.round.label })}</p>
       {vm.findings.length ? (
         <>
@@ -706,7 +781,7 @@ function Command({ text }: { text: string }) {
   );
 }
 
-function Finding({ f, vm, figures, H2, first }: Ctx & { f: FindingVM; first?: boolean }) {
+function Finding({ f, vm, figures, H2, first, look }: Ctx & { f: FindingVM; first?: boolean }) {
   const L = T.finding;
   const v = verdict(f.status);
   const headClass = f.status === 'Closed' ? 'k-pass' : sevClass(f.severity);
@@ -717,15 +792,31 @@ function Finding({ f, vm, figures, H2, first }: Ctx & { f: FindingVM; first?: bo
   return (
     <Sheet vm={vm} name="finding">
       {first ? <H2 id="detail" /> : null}
-      <div id={findingId(f.code)} className={`fhead ${headClass}`}>
-        <div className="fbanner"><span className="fid">{f.code}</span><span className="ft">{f.title}</span></div>
-        <div className="fsub">
-          <span className="pill">{f.severity.toUpperCase()}</span>{' '}
-          <b>{score}</b>
-          <span className="vec">{`  ·  ${f.cvssVector}`}</span>
-          {f.owaspTop10 ? `  ·  ${f.owaspTop10}` : ''}
+      {look === 'swiftant' ? (
+        <div id={findingId(f.code)} className={`fhead ${headClass}`}>
+          <div className="fbanner"><span className="fid">{f.code}</span><span className="ft">{f.title}</span></div>
+          <div className="fsub">
+            <span className="pill">{f.severity.toUpperCase()}</span>{' '}
+            <b>{score}</b>
+            <span className="vec">{`  ·  ${f.cvssVector}`}</span>
+            {f.owaspTop10 ? `  ·  ${f.owaspTop10}` : ''}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div id={findingId(f.code)} className={`fx ${headClass}`}>
+          {look === 'halftone' ? <Halftone className="fx-art" from="#175079" to="#10355a" patch /> : null}
+          <div className="fx-main">
+            <span className="fid">{f.code}</span>
+            <span className="ft">{f.title}</span>
+            <div className="fsub">
+              <span className="pill">{f.severity.toUpperCase()}</span>{' '}
+              <span className="vec">{f.cvssVector}</span>
+              {f.owaspTop10 ? `  ·  ${f.owaspTop10}` : ''}
+            </div>
+          </div>
+          <div className="fx-score"><b>{f.cvssScore.toFixed(1)}</b><i>{L.cvss}</i></div>
+        </div>
+      )}
       <KeyValues
         meta
         rows={[
@@ -747,7 +838,10 @@ function Finding({ f, vm, figures, H2, first }: Ctx & { f: FindingVM; first?: bo
           </ol>
         </>
       ) : null}
-      {results.map(([k, x]) => <div key={k} className="card"><b className="head">{k}</b><Rich text={x!} /></div>)}
+      {/* Short results stand side by side in the newer looks; long ones stay full width so they can be read. */}
+      <div className={look !== 'swiftant' && results.length === 2 && results.every(([, x]) => x!.length < 400) ? 'results' : undefined}>
+        {results.map(([k, x]) => <div key={k} className="card"><b className="head">{k}</b><Rich text={x!} /></div>)}
+      </div>
       {history.length > 1 ? (
         <>
           <h3>{L.retest}</h3>

@@ -7,6 +7,7 @@
   "noIssuerShort": "assessor",
   "coverTitle": ["VULNERABILITY ASSESSMENT", "& PENETRATION TESTING"],
   "coverTitleAccent": "REPORT",
+  "coverTitlePlain": ["Vulnerability Assessment", "& Penetration Testing", "Report"],
   "coverSubtitle": "Vulnerability Assessment & Penetration Test",
   "coverOperator": "Platform Operator: {operator}",
   "coverReference": "Client Reference {reference}",

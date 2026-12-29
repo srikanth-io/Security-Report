@@ -55,7 +55,7 @@ export class ReportController {
   @Get('reportTemplates/getTemplatePreview/:template')
   async templatePreview(@Param('template') template: string, @Res() res: Response) {
     if (!isReportTemplate(template)) throw new BadRequestException('REPORT_TEMPLATE_UNKNOWN');
-    const html = await this.svc.renderTemplatePreview();
+    const html = await this.svc.renderTemplatePreview(template);
     setPreviewHeaders(res);
     // The gallery shows pages on a pale backdrop instead of the print preview grey.
     res.send(html.replace('</head>', '<style>body{background:#F6F6F4}</style></head>'));
@@ -65,7 +65,7 @@ export class ReportController {
   @Get('reportTemplates/downloadTemplatePdf/:template')
   async templatePdf(@Param('template') template: string, @Res() res: Response) {
     if (!isReportTemplate(template)) throw new BadRequestException('REPORT_TEMPLATE_UNKNOWN');
-    const pdf = await this.svc.renderTemplatePreviewPdf();
+    const pdf = await this.svc.renderTemplatePreviewPdf(template);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${template}-template.pdf"`);
     res.setHeader('Content-Length', pdf.length);

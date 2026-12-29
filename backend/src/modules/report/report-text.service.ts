@@ -1,9 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { reportText, swiftantReport } from '@vapt/content';
+import { swiftantReport } from '@vapt/content';
 import { REPORT_TEXT_KEYS, REPORT_TEXT_LIMITS, SetReportText, type ReportTextKey } from '@vapt/shared';
 import { currentCompany } from '../../prisma/company-context';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ReportTemplateService } from './report-template.service';
 
 const KEY = 'report.text';
 
@@ -14,10 +13,7 @@ const KEY = 'report.text';
  */
 @Injectable()
 export class ReportTextService {
-  constructor(
-    @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(ReportTemplateService) private readonly templates: ReportTemplateService,
-  ) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   /** Only the texts the company has written; the report prints its built-in wording for the rest. */
   async custom(): Promise<Partial<Record<ReportTextKey, string>>> {
@@ -35,13 +31,12 @@ export class ReportTextService {
   }
 
   async describe() {
-    const swiftant = (await this.templates.current()) === 'swiftant';
     const defaults: Record<ReportTextKey, string> = {
-      distribution: swiftant ? swiftantReport.distribution : reportText.distribution,
-      retention: swiftant ? swiftantReport.retention : reportText.retention,
-      // The SwiftAnt design has no disclaimer of its own; it prints one only when written here.
-      disclaimer: swiftant ? '' : reportText.disclaimer,
-      closure: swiftant ? swiftantReport.closureIntro : reportText.closureCriterion,
+      distribution: swiftantReport.distribution,
+      retention: swiftantReport.retention,
+      // The report has no disclaimer of its own; it prints one only when written here.
+      disclaimer: '',
+      closure: swiftantReport.closureIntro,
     };
     const custom = await this.custom();
     return {

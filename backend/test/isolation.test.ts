@@ -276,6 +276,8 @@ test('roles: members and other companies are kept out of owner and host routes',
 test('a company without a round previews the report templates on made-up data', async () => {
   const info = await call('beta', 'GET', '/reportTemplates/getReportTemplate');
   assert.equal(info.data.hasRound, false);
+  assert.deepEqual(info.data.templates, ['swiftant', 'lines', 'halftone']);
+  for (const id of info.data.templates) assert.equal((await call('beta', 'GET', `/reportTemplates/getTemplatePreview/${id}`)).status, 200, id);
   const preview = await call('beta', 'GET', '/reportTemplates/getTemplatePreview/swiftant');
   assert.equal(preview.status, 200);
   assert.match(preview.text, /Example Company/);

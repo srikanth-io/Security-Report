@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { chromium, type Browser } from 'playwright';
 import type { ReportViewModel } from '@vapt/shared';
-import { flowPrint, renderReportHtml } from '@vapt/report';
+import { flowPrint, renderReportHtml, type ReportTemplateId } from '@vapt/report';
 import { reportFontCss } from './report-fonts';
 import { pdfAnchorPages } from './pdf-anchors';
 
@@ -43,7 +43,7 @@ export class ReportRenderer implements OnModuleDestroy {
     }
   }
 
-  async renderTwoPass(vm: ReportViewModel): Promise<Buffer> {
+  async renderTwoPass(vm: ReportViewModel, template: ReportTemplateId): Promise<Buffer> {
     const browser = await this.browser();
     const context = await browser.newContext({
       javaScriptEnabled: false,
@@ -63,7 +63,7 @@ export class ReportRenderer implements OnModuleDestroy {
       // Pages flow, so page numbers only exist in the printed PDF: print,
       // read where each heading landed, fill the contents page, print again.
       const print = async (tocPages?: Record<string, number>) => {
-        await page.setContent(renderReportHtml(vm, { tocPages, fontCss }), { waitUntil: 'load' });
+        await page.setContent(renderReportHtml(vm, { template, tocPages, fontCss }), { waitUntil: 'load' });
         return page.pdf({ ...flow, printBackground: true });
       };
       return await print(pdfAnchorPages(await print()));
