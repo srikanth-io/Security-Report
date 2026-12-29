@@ -19,7 +19,7 @@ services:
     runtime: docker
     repo: https://github.com/srikanth-io/Security-Report
     branch: backend
-    region: singapore
+    region: frankfurt
     plan: free
     dockerfilePath: ./deploy/render.Dockerfile
     dockerContext: .
