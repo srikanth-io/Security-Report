@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReportViewModel } from '@vapt/shared';
-import { SwiftAntReport, swiftantPageCss } from './components/swiftant/SwiftAntReport';
+import { swiftantPageCss } from './components/common';
+import { FineLinesReport } from './components/looks/FineLines';
+import { SwiftAntReport } from './components/swiftant/SwiftAntReport';
 import { SWIFTANT_CSS } from './components/swiftant/styles';
 import { LOOK_CSS } from './components/looks/styles';
 import { DEFAULT_REPORT_TEMPLATE, type ReportTemplateId } from './templates';
@@ -36,7 +38,9 @@ export function renderReportHtml(vm: ReportViewModel, opts: RenderOptions = {}):
   // React must be in scope: tsx compiles this file with the classic JSX runtime.
   void React;
   const look = opts.template ?? DEFAULT_REPORT_TEMPLATE;
-  const body = renderToStaticMarkup(<SwiftAntReport vm={vm} tocPages={opts.tocPages} look={look} />);
+  const body = renderToStaticMarkup(
+    look === 'lines' ? <FineLinesReport vm={vm} tocPages={opts.tocPages} /> : <SwiftAntReport vm={vm} tocPages={opts.tocPages} look={look} />,
+  );
   return `<!doctype html>
 <html lang="en">
 <head>

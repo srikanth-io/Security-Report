@@ -22,22 +22,77 @@ function ribbonPaths(w: number, h: number, count: number): { d: string; opacity:
     return { d, opacity: (0.35 + 0.6 * Math.abs(0.5 - t) * 2).toFixed(2) };
   });
 }
-const RIBBON = ribbonPaths(816, 270, 46);
-const RIBBON_SMALL = ribbonPaths(300, 60, 18);
+const RIBBON = ribbonPaths(300, 60, 18);
 
-/** `id` keeps the gradient of each drawing apart; `accent` is its middle colour. */
-export function Ribbon({ className, id, accent, small }: { className: string; id: string; accent: string; small?: boolean }) {
-  const [w, h] = small ? [300, 60] : [816, 270];
+/** The ribbon on a chapter opener. `id` keeps the gradient of each drawing apart. */
+export function Ribbon({ className, id, accent }: { className: string; id: string; accent: string }) {
   return (
-    <svg className={className} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" fill="none" strokeWidth={small ? 0.7 : 1.1} aria-hidden="true">
+    <svg className={className} viewBox="0 0 300 60" preserveAspectRatio="none" fill="none" strokeWidth=".7" aria-hidden="true">
       <defs>
-        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={w} y2="0">
-          <stop offset="0" stopColor={small ? '#ffffff' : '#0a3d7a'} />
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="0">
+          <stop offset="0" stopColor="#f3f8fc" />
           <stop offset=".55" stopColor={accent} />
           <stop offset="1" stopColor="#0a2540" />
         </linearGradient>
       </defs>
-      {(small ? RIBBON_SMALL : RIBBON).map((p, i) => <path key={i} d={p.d} stroke={`url(#${id})`} strokeOpacity={p.opacity} />)}
+      {RIBBON.map((p, i) => <path key={i} d={p.d} stroke={`url(#${id})`} strokeOpacity={p.opacity} />)}
+    </svg>
+  );
+}
+
+/** A sheet of silk drawn in lines: it climbs from the lower left to the upper right and turns over twice. */
+const SWEEP = Array.from({ length: 58 }, (_, i) => {
+  const t = i / 57;
+  let d = '';
+  for (let k = 0; k <= 60; k++) {
+    const u = k / 60;
+    const rise = 345 - 235 * u * u * (3 - 2 * u);
+    const y = rise + (t - 0.5) * 175 * Math.sin(u * 4.1 - 0.75) + 24 * Math.sin(u * 5.6 + t * 2.7);
+    d += `${d ? 'L' : 'M'}${n1(u * 612)} ${n1(y)}`;
+  }
+  return { d, opacity: (0.3 + 0.65 * Math.abs(0.5 - t) * 2).toFixed(2) };
+});
+
+/** The drawing on the Fine Lines covers. */
+export function Sweep({ className, id, accent }: { className: string; id: string; accent: string }) {
+  return (
+    <svg className={className} viewBox="0 0 612 450" fill="none" strokeWidth=".8" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="612" y2="0">
+          <stop offset="0" stopColor="#cfe6f3" />
+          <stop offset=".5" stopColor={accent} />
+          <stop offset="1" stopColor="#0a3d7a" />
+        </linearGradient>
+      </defs>
+      {SWEEP.map((p, i) => <path key={i} d={p.d} stroke={`url(#${id})`} strokeOpacity={p.opacity} />)}
+    </svg>
+  );
+}
+
+/** A CVSS score as a dial of 51 ticks, one per 0.2 points, in the current colour. */
+export function Dial({ score }: { score: number }) {
+  return (
+    <svg viewBox="-50 -50 100 100" strokeLinecap="round" aria-hidden="true">
+      {Array.from({ length: 51 }, (_, i) => {
+        const a = ((135 + i * 5.4) * Math.PI) / 180;
+        const on = i <= score * 5 && score > 0;
+        const [c, s, inner] = [Math.cos(a), Math.sin(a), i % 5 ? 41 : 38];
+        return <path key={i} d={`M${n1(c * inner)} ${n1(s * inner)}L${n1(c * 48)} ${n1(s * 48)}`} stroke={on ? 'currentColor' : '#ccd8e4'} strokeWidth={on ? 1.7 : 1} />;
+      })}
+    </svg>
+  );
+}
+
+/** The 0 to 10 CVSS scale as a ruler, each tick in the colour of its severity. */
+export function Ruler({ className }: { className: string }) {
+  const colour = (v: number) => (v >= 9 ? '#b84a4a' : v >= 7 ? '#c4702f' : v >= 4 ? '#a9852c' : v > 0 ? '#3f71b8' : '#348460');
+  return (
+    <svg className={className} viewBox="0 0 504 42" aria-hidden="true">
+      {Array.from({ length: 101 }, (_, i) => {
+        const x = n1(6 + i * 4.92);
+        return <path key={i} d={`M${x} ${i % 10 ? 10 : 2}V26`} stroke={colour(i / 10)} strokeWidth={i % 10 ? 1.3 : 2} />;
+      })}
+      {Array.from({ length: 11 }, (_, i) => <text key={i} x={n1(6 + i * 49.2)} y="38" fontSize="8" textAnchor="middle" fill="#5b6b82">{i}</text>)}
     </svg>
   );
 }

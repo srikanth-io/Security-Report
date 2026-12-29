@@ -154,6 +154,22 @@
     "figure": "Figure",
     "remediation": "Remediation"
   },
+  "fineLines": {
+    "appendix": "Appendix",
+    "stats": { "live": "Live findings", "top": "Highest CVSS score", "assets": "Assets in scope", "cases": "Test cases run" },
+    "output": "Output",
+    "phaseTags": { "before": "Before", "after": "After" },
+    "metrics": {
+      "AV": { "label": "Attack vector", "values": { "N": "Network", "A": "Adjacent", "L": "Local", "P": "Physical" } },
+      "AC": { "label": "Complexity", "values": { "L": "Low", "H": "High" } },
+      "PR": { "label": "Privileges", "values": { "N": "None", "L": "Low", "H": "High" } },
+      "UI": { "label": "Interaction", "values": { "N": "None", "R": "Required" } },
+      "S": { "label": "Scope", "values": { "U": "Unchanged", "C": "Changed" } },
+      "C": { "label": "Confidentiality", "values": { "N": "None", "L": "Low", "H": "High" } },
+      "I": { "label": "Integrity", "values": { "N": "None", "L": "Low", "H": "High" } },
+      "A": { "label": "Availability", "values": { "N": "None", "L": "Low", "H": "High" } }
+    }
+  },
   "priorities": { "immediate": "IMMEDIATE", "short-term": "SHORT-TERM", "long-term": "LONG-TERM", "closure": "CLOSURE TEST" },
   "roadmapIntro": "Remediation is sequenced by risk: the findings with the highest impact come first, then the access-control and data-handling fixes, then configuration hygiene. Each phase is scoped so the development team can work in parallel streams without blocking each other.",
   "bucketTitles": { "P0": "Fix first", "P1": "Fix next", "P2": "Harden" },

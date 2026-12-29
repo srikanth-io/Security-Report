@@ -1,331 +1,30 @@
 import * as React from 'react';
-import type { FindingVM, ReportViewModel, RoadmapBucketVM, Severity, Status } from '@vapt/shared';
+import type { FindingVM, ReportViewModel, Severity, Status } from '@vapt/shared';
 import { labels, reportText, swiftantReport as T } from '@vapt/content';
-import type { ReportTemplateId } from '../../templates';
-import { Halftone, Ribbon } from '../looks/art';
-import { SWIFTANT_LOGO } from './logo';
+import { Halftone } from '../looks/art';
+import {
+  Bullets, ClientMark, CoverFoot, FactGrid, Grid, IssuerMark, KeyValues, LIVE, Paras, Rich, SEVERITIES, SevCell, Sheet, blocks, buckets, coverFacts, fill, findingId, fitSize, footerOf, issuerOf, lines, liveCounts, longDate, numberFigures, outline, rootCauses, say, sevClass, span, verdict,
+  type Figure,
+} from '../common';
 
 /**
  * The SwiftAnt VAPT report: same sections, order and look as the report
  * SwiftAnt issues by hand, filled from the round. Counts, figure numbers,
- * coverage tables and the evidence register are derived here. The other
- * templates (`look`) print the same content in another design.
+ * coverage tables and the evidence register are derived here. `look` prints
+ * the same layout in the Halftone design.
  */
 
-// ------------------------------------------------------------------ helpers
-
-const SEVERITIES: Severity[] = ['Critical', 'High', 'Medium', 'Low', 'Informational'];
-const LIVE: Status[] = ['Potential', 'Confirmed', 'Retest Required', 'Retest Failed'];
-
-function fill(text: string, values: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
-}
-
-function longDate(iso: string): string {
-  const d = new Date(iso);
-  if (!iso || isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-/** An assessment window; one date when it starts and ends on the same day. */
-const span = (from: string, to: string) => (!from ? '' : !to || to === from ? longDate(from) : `${longDate(from)} - ${longDate(to)}`);
-
-function sevClass(s: Severity): string {
-  return s === 'Informational' ? 'k-info' : `k-${s.toLowerCase()}`;
-}
-
-/** Closed is green; statuses that are not a failure are neutral. */
-function verdict(s: Status): { cls: string; mark: string } {
-  if (s === 'Closed') return { cls: 'k-pass', mark: '✔' };
-  if (LIVE.includes(s)) return { cls: 'k-critical', mark: '✘' };
-  return { cls: 'k-na', mark: '–' };
-}
-
-/** Inline markup used in report text: **bold** and `code`. React escapes the rest. */
-function Rich({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g);
-  return (
-    <>
-      {parts.map((p, i) => {
-        if (i % 2 === 0) return p;
-        return p.startsWith('`') ? <code key={i}>{p.slice(1, -1)}</code> : <b key={i}>{p.slice(2, -2)}</b>;
-      })}
-    </>
-  );
-}
-
-const blocks = (text?: string) => (text ?? '').split(/\r?\n\s*\r?\n/).map((s) => s.trim()).filter(Boolean);
-/**
- * One list item per line; a typed bullet or number is dropped, the list draws
- * its own. "1. … 2. … 3. …" typed as one paragraph is split into its items.
- */
-const lines = (text?: string) =>
-  (/^\s*1\. /.test(text ?? '') ? text!.replace(/([.;:)])\s+(?=\d{1,2}\. [A-Z])/g, '$1\n') : text ?? '').split(/\r?\n/).map((s) => s.trim().replace(/^(?:[-*•]|\d+[.)])\s+/, '')).filter(Boolean);
-
-/**
- * Root causes, one card each: a block's first line is its title. "Root Cause 1 -
- * Title. Text… Root Cause 2 - …" typed as one paragraph is split the same way.
- */
-function rootCauses(text?: string): { title?: string; text: string }[] {
-  return blocks((text ?? '').replace(/\s+(?=Root Cause \d+ ?[-–—:] )/g, '\n\n')).map((b) => {
-    const [first, ...rest] = b.split(/\r?\n/);
-    if (rest.length) return { title: first, text: rest.join(' ') };
-    const m = /^(Root Cause \d+ ?[-–—:] .+?)\.\s+(.+)$/.exec(b);
-    return m ? { title: m[1], text: m[2] } : { text: b };
-  });
-}
-
-function Paras({ text }: { text?: string }) {
-  return <>{blocks(text).map((p, i) => <p key={i}><Rich text={p} /></p>)}</>;
-}
-
-function Bullets({ items }: { items: string[] }) {
-  return <ul>{items.map((x, i) => <li key={i}><Rich text={x} /></li>)}</ul>;
-}
-
-function Grid({ head, widths, long, children }: { head: string[]; widths?: (string | undefined)[]; long?: boolean; children: React.ReactNode }) {
-  return (
-    // A table taller than about half a page may break across pages; a short one stays whole.
-    <div className={long || React.Children.count(children) > 10 ? 'tw long' : 'tw'}>
-      <table>
-        <thead>
-          <tr>{head.map((h, i) => <th key={h} scope="col" style={{ width: widths?.[i] }}>{h}</th>)}</tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  );
-}
-
-function KeyValues({ rows, meta }: { rows: [string, React.ReactNode][]; meta?: boolean }) {
-  return (
-    <div className="tw">
-      <table className={meta ? 'kv meta' : 'kv'}>
-        <tbody>{rows.filter(([, v]) => v).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody>
-      </table>
-    </div>
-  );
-}
-
-function SevCell({ severity }: { severity: Severity }) {
-  return <td className={`sev ${sevClass(severity)}`}>{severity.toUpperCase()}</td>;
-}
-
-// ------------------------------------------------- derived report structure
-
-const findingId = (code: string) => `finding-${code}`;
-
-function liveCounts(vm: ReportViewModel) {
-  const count = SEVERITIES.reduce((n, s) => n + vm.severityTotals[s], 0);
-  const breakdown = SEVERITIES.filter((s) => vm.severityTotals[s] > 0)
-    .map((s) => `${vm.severityTotals[s]} ${s}`)
-    .join(', ');
-  return { count, breakdown };
-}
-
-function buckets(vm: ReportViewModel): { key: string; title: string; bucket: RoadmapBucketVM }[] {
-  const std = (['P0', 'P1', 'P2'] as const).map((key) => ({
-    key,
-    title: `${key} - ${vm.roadmap[key].label ?? T.bucketTitles[key]}`,
-    bucket: vm.roadmap[key],
-  }));
-  const extra = (vm.roadmap.extra ?? []).map((b) => ({
-    key: b.priority,
-    title: b.label === b.priority ? b.priority : `${b.priority} - ${b.label}`,
-    bucket: b,
-  }));
-  return [...std, ...extra].filter((b) => b.bucket.items.length > 0);
-}
-
-interface Entry { id: string; level: 1 | 2; title: string }
-
-/** Every heading in order. Empty blocks are left out and later ones renumber. */
-function outline(vm: ReportViewModel): { entries: Entry[]; title: Record<string, string>; number: Record<string, string> } {
-  const S = T.sections;
-  const n = vm.narrative;
-  const entries: Entry[] = [
-    { id: 'docControl', level: 1, title: S.docControl },
-    { id: 'toc', level: 1, title: S.toc },
-  ];
-  const number: Record<string, string> = {};
-  let chapter = 1; // Document Control is section 1
-  const add = (id: keyof typeof S, subs: [keyof typeof S, boolean][] = []) => {
-    chapter += 1;
-    number[id] = String(chapter);
-    entries.push({ id, level: 1, title: `${chapter}. ${S[id]}` });
-    let k = 0;
-    for (const [sub, show] of subs) {
-      if (!show) continue;
-      k += 1;
-      entries.push({ id: sub, level: 2, title: `${chapter}.${k} ${S[sub]}` });
-    }
-  };
-  add('exec', [
-    ['rootCauses', blocks(n.rootCauses).length > 0],
-    ['consequences', lines(n.businessConsequences).length > 0],
-    ['distribution', true],
-    ['recommendations', lines(n.strategicRecommendations).length > 0],
-  ]);
-  add('scope', [
-    ['targets', vm.scope.assets.length > 0],
-    ['approach', true],
-    ['phases', vm.methodology.phases.length > 0],
-    ['exclusions', vm.scope.exclusions.length + vm.scope.constraints.length > 0],
-    ['tools', vm.methodology.tools.length > 0],
-  ]);
-  add('risk', [['bands', true], ['lifecycle', true]]);
-  add('summary');
-  if (vm.findings.length) {
-    add('detail');
-    for (const f of vm.findings) entries.push({ id: findingId(f.code), level: 2, title: `${f.code} ${f.shortTitle || f.title}` });
-  }
-  if (buckets(vm).length) add('roadmap');
-  add('conclusion', [['overall', blocks(n.conclusion).length > 0]]);
-  const plain = (id: keyof typeof S, level: 1 | 2) => entries.push({ id, level, title: S[id] });
-  plain('appendixA', 1);
-  (['accounts', 'handling', 'glossary', 'owasp', 'references'] as const).forEach((id) => plain(id, 2));
-  plain('appendixB', 1);
-  plain('appendixC', 1);
-  plain('appendixD', 1);
-  plain('retests', 2);
-  plain('closure', 2);
-  return { entries, title: Object.fromEntries(entries.map((e) => [e.id, e.title])), number };
-}
-
-interface Figure { code: string; number: string; caption: string; phase: 'before' | 'after'; roundLabel: string; src?: string; text?: string }
-
-/** Figures numbered in report order: B-1, B-2 for before and A-1, A-2 for after. */
-function numberFigures(findings: FindingVM[]): Figure[] {
-  const n = { before: 0, after: 0 };
-  return findings.flatMap((f) =>
-    (['before', 'after'] as const).flatMap((phase) =>
-      f.evidence.filter((e) => e.phase === phase).map((e) => {
-        n[phase] += 1;
-        return { code: f.code, number: `${phase === 'before' ? 'B' : 'A'}-${n[phase]}`, caption: e.caption, phase, roundLabel: e.roundLabel, src: e.src, text: e.text };
-      }),
-    ),
-  );
-}
-
-// ------------------------------------------------- running header and footer
-
-const targetLine = (vm: ReportViewModel) => {
-  const { targetName, environment } = vm.engagement;
-  return targetName.toLowerCase().includes(environment.toLowerCase()) ? targetName : `${targetName} (${environment})`;
-};
-
-/** Who issues the report: its name, header brand and logo; null for no company. */
-type IssuerView = { name: string; brand: string; logo?: string } | null;
-function issuerOf(vm: ReportViewModel): IssuerView {
-  const i = vm.branding?.issuer;
-  if (i === null) return null;
-  if (!i) return { name: T.issuerName, brand: T.brand, logo: SWIFTANT_LOGO };
-  return {
-    name: i.name,
-    brand: i.name === T.issuerName ? T.brand : i.name.toUpperCase(),
-    logo: i.logo === 'builtin' ? SWIFTANT_LOGO : i.logo,
-  };
-}
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Boilerplate names the issuer: with no company, it names "the assessor" instead. */
-function say(vm: ReportViewModel, text: string): string {
-  const i = issuerOf(vm);
-  if (i && i.name === T.issuerName) return text;
-  const full = i ? i.name : T.noIssuerParty;
-  const short = i ? i.name : T.noIssuerShort;
-  return text.replace(new RegExp(escapeRe(T.issuerName), 'g'), full).replace(new RegExp(escapeRe(T.issuerShort), 'g'), short);
-}
-/** The foot-of-page line: the client's own footer, else the built-in notice. */
-const footerOf = (vm: ReportViewModel) => say(vm, vm.reportText?.footer ?? T.footerNotice);
-
-// Inline styles: the PDF header and footer are drawn outside the document CSS.
-const FONT = 'Aptos,"Segoe UI",Calibri,sans-serif';
-const NAVY = '#0a2540';
-const SLATE = '#64748b';
-const bar = (extra: React.CSSProperties): React.CSSProperties => ({
-  display: 'flex', justifyContent: 'space-between', whiteSpace: 'pre', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact', fontFamily: FONT, color: SLATE, lineHeight: '12pt', ...extra,
-});
-const Gap = () => <span>{'   ·   '}</span>;
-
-function HeaderBar({ vm }: { vm: ReportViewModel }) {
-  const issuer = issuerOf(vm);
-  return (
-    <div style={bar({ fontSize: '8.5pt', borderBottom: '.7pt solid #8eb8e1', paddingBottom: '5pt' })}>
-      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-        {issuer ? (
-          <>
-            <b style={{ color: NAVY }}>{issuer.brand}</b>
-            <Gap />
-          </>
-        ) : null}
-        {targetLine(vm)}
-      </span>
-      <b style={{ color: NAVY, paddingLeft: '12pt' }}>{`${vm.round.label}  ·  ${longDate(vm.round.reportDate)}`}</b>
-    </div>
-  );
-}
-
-function FooterBar({ vm, pages }: { vm: ReportViewModel; pages?: React.ReactNode }) {
-  return (
-    <div style={bar({ fontSize: '8pt', borderTop: '.7pt solid #8eb8e1', paddingTop: '4pt' })}>
-      <span>
-        <b style={{ color: '#c96161' }}>{vm.classification.toUpperCase()}</b>
-        <Gap />
-        <i>{footerOf(vm)}</i>
-      </span>
-      {pages}
-    </div>
-  );
-}
-
-/** A CSS string literal: quotes, backslashes and "<" escaped, so text cannot leave the string or the style element. */
-const cssText = (text: string, max = 0) => {
-  const t = text.replace(/[ \t\r\n]+/g, ' ');
-  const cut = max && t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
-  return `"${cut.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/</g, '\\3C ')}"`;
-};
-
-/**
- * The printed page: Letter, with the running header and footer drawn in the
- * page margins. The cover and back cover are full-bleed pages without them.
- */
-export function swiftantPageCss(vm: ReportViewModel): string {
-  const box = `font-family:${FONT};font-size:7pt;line-height:1.2;color:${SLATE};`;
-  const top = `${box}vertical-align:bottom;padding-bottom:7pt;margin-bottom:13pt;border-bottom:.6pt solid #cfdceb;white-space:nowrap;`;
-  const bottom = `${box}vertical-align:top;padding-top:7pt;margin-top:12pt;border-top:.6pt solid #cfdceb;white-space:nowrap;`;
-  const none = '@top-left{content:none}@top-center{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-center{content:none}@bottom-right{content:none}';
-  const issuer = issuerOf(vm);
-  return `@page{size:8.5in 11in;margin:.8in .75in .78in .75in;
-@top-left{content:${issuer ? cssText(issuer.brand) : '""'};${top}font-weight:700;letter-spacing:.9pt;color:${NAVY};width:22%}
-@top-center{content:${cssText(targetLine(vm), 64)};${top}}
-@top-right{content:${cssText(`${vm.round.label}\u00a0\u00a0·\u00a0\u00a0${longDate(vm.round.reportDate)}`)};${top}font-weight:700;color:${NAVY};width:22%}
-@bottom-left{content:${cssText(vm.classification.toUpperCase())};${bottom}font-weight:700;letter-spacing:.9pt;color:#b84a4a;width:22%}
-@bottom-center{content:${cssText(footerOf(vm), 90)};${bottom}font-style:italic}
-@bottom-right{content:${cssText(`${T.page}\u00a0`)} counter(page) ${cssText(`\u00a0${T.of}\u00a0`)} counter(pages);${bottom}color:${NAVY};width:22%}}
-@page :first{margin:0;${none}}
-@page bleed{margin:0;${none}}`;
-}
-
-/** One chapter: starts on a new page in print, one sheet on screen. */
-function Sheet({ vm, name, className, children }: { vm: ReportViewModel; name: string; className?: string; children: React.ReactNode }) {
-  return (
-    <section className={`page ${className ?? ''}`} data-page={name}>
-      <div className="run top"><HeaderBar vm={vm} /></div>
-      {children}
-      <div className="run bottom"><FooterBar vm={vm} /></div>
-    </section>
-  );
-}
+type Look = 'swiftant' | 'halftone';
 
 // ------------------------------------------------------------------- report
 
-export function SwiftAntReport({ vm, tocPages, look = 'swiftant' }: { vm: ReportViewModel; tocPages?: Record<string, number>; look?: ReportTemplateId }) {
+export function SwiftAntReport({ vm, tocPages, look = 'swiftant' }: { vm: ReportViewModel; tocPages?: Record<string, number>; look?: Look }) {
   const plan = outline(vm);
   const figures = numberFigures(vm.findings);
   const H2 = ({ id, next }: { id: string; next?: boolean }) => {
     if (!plan.title[id]) return null;
     if (look === 'swiftant') return <h2 id={id} className={next ? 'next' : undefined}>{plan.title[id]}</h2>;
-    return <h2 id={id} className={next ? 'ch next' : 'ch'}><ChapterTitle text={plan.title[id]} look={look} art={next ? undefined : `art-${id}`} /></h2>;
+    return <h2 id={id} className={next ? 'ch next' : 'ch'}><ChapterTitle text={plan.title[id]} art={!next} /></h2>;
   };
   const H3 = ({ id }: { id: string }) => <h3 id={id} className="sec">{plan.title[id]}</h3>;
   const has = (id: string) => id in plan.title;
@@ -334,7 +33,7 @@ export function SwiftAntReport({ vm, tocPages, look = 'swiftant' }: { vm: Report
 
   return (
     <>
-      {look === 'swiftant' ? <Cover vm={vm} /> : <ArtCover vm={vm} look={look} />}
+      {look === 'swiftant' ? <Cover vm={vm} /> : <ArtCover vm={vm} />}
       <DocumentControl {...ctx} />
       <Sheet vm={vm} name="toc">
         <H2 id="toc" />
@@ -367,14 +66,13 @@ interface Ctx {
   has: (id: string) => boolean;
   plan: ReturnType<typeof outline>;
   figures: Figure[];
-  look: ReportTemplateId;
+  look: Look;
 }
 
-type ArtLook = Exclude<ReportTemplateId, 'swiftant'>;
 const ART_BLUE = '#1b9ad0';
 
 /** "2. Scope" and "Appendix A - Reference" set as a number or label and a title, with the template's drawing. */
-function ChapterTitle({ text, look, art }: { text: string; look: ArtLook; art?: string }) {
+function ChapterTitle({ text, art }: { text: string; art: boolean }) {
   const numbered = /^(\d+)\. (.+)$/.exec(text);
   const appendix = /^(Appendix \w) - (.+)$/.exec(text);
   return (
@@ -382,9 +80,7 @@ function ChapterTitle({ text, look, art }: { text: string; look: ArtLook; art?: 
       {numbered ? <span className="no">{numbered[1]}</span> : null}
       {appendix ? <span className="ap">{appendix[1]}</span> : null}
       {numbered?.[2] ?? appendix?.[2] ?? text}
-      {!art ? null : look === 'lines'
-        ? <Ribbon className="ch-art" id={art} accent={ART_BLUE} small />
-        : <Halftone className="ch-art" from={ART_BLUE} to="#0a2540" patch />}
+      {art ? <Halftone className="ch-art" from={ART_BLUE} to="#0a2540" patch /> : null}
     </>
   );
 }
@@ -402,18 +98,6 @@ function Arcs({ className, stroke, accent }: { className: string; stroke: string
   );
 }
 
-/** Long target names step down in size so the cover never spills onto a second page. */
-const fitSize = (text: string, sizes: [number, number][], base: number) => sizes.find(([len]) => text.length > len)?.[1] ?? base;
-
-/** The window, short: what both dates share is said once ("12 – 23 January 2026"). A line only breaks after the dash. */
-function shortSpan(from: string, to: string): string {
-  const [a, b] = [longDate(from), longDate(to)];
-  const [x, y] = [a.split(' '), b.split(' ')];
-  if (!a || !b || a === b) return span(from, to);
-  const start = x[2] !== y[2] ? x : x[1] !== y[1] ? x.slice(0, 2) : x.slice(0, 1);
-  return `${start.join('\u00a0')}\u00a0– ${y.join('\u00a0')}`;
-}
-
 /** Three waves that lead from the white page into the navy part of the cover; the last one joins it. */
 function Waves() {
   return (
@@ -425,61 +109,22 @@ function Waves() {
   );
 }
 
-/** What every cover states: the line under the target, and the labelled facts that have a value. */
-function coverFacts(vm: ReportViewModel): { sub: string; facts: [string, string][] } {
-  const e = vm.engagement;
-  const D = T.docControl;
-  const sub = [e.platformOperator ? fill(T.coverOperator, { operator: e.platformOperator }) : '', e.environment].filter(Boolean).join('  ·  ');
-  const facts: [string, string][] = [
-    [D.client, e.clientName],
-    [D.version, vm.round.label],
-    [D.date, longDate(vm.round.reportDate)],
-    [D.window, shortSpan(e.windowStart, e.windowEnd)],
-    [T.coverReferenceLabel, e.clientReference ?? ''],
-    [D.preparedBy, e.preparedBy ?? ''],
-  ];
-  return { sub, facts: facts.filter(([, v]) => v) };
-}
-
-const FactGrid = ({ facts }: { facts: [string, string][] }) => (
-  <div className="cv-grid">{facts.map(([k, v]) => <div key={k}><i>{k}</i><b>{v}</b></div>)}</div>
-);
-
-const CoverFoot = ({ vm }: { vm: ReportViewModel }) => (
-  <div className="cv-foot">
-    <b>{vm.classification.toUpperCase()}</b>
-    <span>{footerOf(vm)}</span>
-  </div>
-);
-
-function ClientMark({ vm }: { vm: ReportViewModel }) {
-  if (!vm.branding?.clientLogo) return null;
-  return (
-    <div className="cv-client">
-      <i>{T.coverPreparedFor}</i>
-      <span><img src={vm.branding.clientLogo} alt={vm.engagement.clientName} /></span>
-    </div>
-  );
-}
-
-/** Cover of the Fine Lines and Halftone templates. A client's accent colour tints the drawing. */
-function ArtCover({ vm, look }: { vm: ReportViewModel; look: ArtLook }) {
+/** Cover of the Halftone template. A client's accent colour tints the drawing. */
+function ArtCover({ vm }: { vm: ReportViewModel }) {
   const e = vm.engagement;
   const { sub, facts } = coverFacts(vm);
   const accent = vm.branding?.accent ?? ART_BLUE;
-  const lines = look === 'lines';
-  const size = fitSize(e.targetName, lines ? [[90, 13], [60, 15]] : [[90, 12], [60, 14]], 18);
+  const size = fitSize(e.targetName, [[90, 12], [60, 14]], 18);
   return (
     <section className="page bleed cover-page" data-page="cover">
       <div className="cv nc">
-        {lines ? null : <Halftone className="nc-art" from={accent} to="#0a2540" />}
+        <Halftone className="nc-art" from={accent} to="#0a2540" />
         <div className="nc-top"><IssuerMark vm={vm} variant="cv" /><ClientMark vm={vm} /></div>
         <div className="nc-main">
           <h1>{T.coverTitlePlain.map((l) => <span key={l}>{l}</span>)}</h1>
           <div className="cv-target" style={{ fontSize: `${size}pt` }}>{e.targetName}</div>
           {sub ? <div className="cv-sub">{sub}</div> : null}
         </div>
-        {lines ? <Ribbon className="nc-art" id="art-cover" accent={accent} /> : null}
         <FactGrid facts={facts} />
         <CoverFoot vm={vm} />
       </div>
@@ -518,20 +163,7 @@ function Cover({ vm }: { vm: ReportViewModel }) {
   );
 }
 
-/**
- * The issuer on a cover: its logo, its name when its logo was deleted, or an
- * empty block of the same height when the report carries no company.
- */
-function IssuerMark({ vm, variant }: { vm: ReportViewModel; variant: 'cv' | 'bk' }) {
-  const issuer = issuerOf(vm);
-  if (!issuer) return <div className={`${variant}-logo-none`} />;
-  if (!issuer.logo) return <div className={`${variant}-wordmark`}>{issuer.name}</div>;
-  return variant === 'cv'
-    ? <img className="cv-logo" src={issuer.logo} alt={issuer.name} />
-    : <div className="bk-logo"><img src={issuer.logo} alt={issuer.name} /></div>;
-}
-
-function BackCover({ vm, look }: { vm: ReportViewModel; look: ReportTemplateId }) {
+function BackCover({ vm, look }: { vm: ReportViewModel; look: Look }) {
   const e = vm.engagement;
   const D = T.docControl;
   const title = /vapt|report/i.test(e.title) ? e.title : fill(D.titleValue, { title: e.title });
@@ -547,7 +179,6 @@ function BackCover({ vm, look }: { vm: ReportViewModel; look: ReportTemplateId }
         {look === 'swiftant' ? <Arcs className="bk-art" stroke="#16365e" accent="#3d6fa6" /> : null}
         {look === 'halftone' ? <Halftone className="nc-art" from="#1a6fa3" to="#15395f" /> : null}
         <IssuerMark vm={vm} variant="bk" />
-        {look === 'lines' ? <Ribbon className="nc-art" id="art-back" accent={ART_BLUE} /> : null}
         <div className="bk-main">
           <div className="bk-eyebrow">{T.backEyebrow}</div>
           <div className="bk-title" style={{ fontSize: `${fitSize(title, [[90, 16], [55, 19]], 23)}pt` }}>{title}</div>
@@ -658,11 +289,6 @@ function Executive({ vm, H2, H3, has, plan, look }: Ctx) {
         </>
       ) : null}
       <H3 id="distribution" />
-      {look === 'lines' && liveCounts(vm).count > 0 ? (
-        <div className="sbar">
-          {SEVERITIES.filter((s) => vm.severityTotals[s] > 0).map((s) => <span key={s} className={sevClass(s)} style={{ flexGrow: vm.severityTotals[s] }} />)}
-        </div>
-      ) : null}
       <div className="dist">
         {SEVERITIES.map((s) => <div key={s} className={vm.severityTotals[s] ? sevClass(s) : `${sevClass(s)} zero`}><b>{vm.severityTotals[s]}</b>{s.toUpperCase()}</div>)}
       </div>

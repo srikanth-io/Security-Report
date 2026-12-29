@@ -1,7 +1,6 @@
-/**
- * The Fine Lines and Halftone looks: rules laid over SWIFTANT_CSS, so all three
- * templates print the same sections and data and differ only in design.
- */
+import { FINE_LINES_CSS } from './fine-lines.css';
+
+/** The CSS each template lays over SWIFTANT_CSS. Halftone only restyles the SwiftAnt report; Fine Lines has its own layout. */
 const SHARED = String.raw`
 /* cover and back cover */
 .nc{background:#fff;padding:56pt 57pt 44pt}
@@ -33,57 +32,6 @@ h3{margin-top:12pt}
 .rem li:nth-last-child(2){break-after:avoid}
 .results .card,.results .card+.card{margin:0}
 .fx-score i{display:block;font-style:normal;font-size:7pt;font-weight:700;letter-spacing:1pt}
-`;
-
-const LINES = String.raw`
-body{--hue:#1583b8;--sky:#1b9ad0;--wash:#fff;--line:#dfe6ee}
-.nc h1{margin-top:58pt}
-.nc .cv-target{margin-top:18pt}
-.nc-art{position:relative;flex:0 1 215pt;min-height:90pt;width:612pt;margin:auto -57pt;display:block}
-h2.ch svg{width:140pt;height:42pt}
-h2.ch .no{font-weight:400}h2.ch{min-height:42pt;margin-bottom:13pt}
-/* headings without a bar, tables with hairlines only */
-h3::before{content:none}h3{font-size:12pt}
-h3.sec{font-size:13.5pt;color:#1c5a96}
-.tw{border-radius:0;box-shadow:none;border-top:1.2pt solid var(--navy);border-bottom:.6pt solid var(--line)}
-th{background:none;padding-left:0;font-size:7.5pt;letter-spacing:.8pt;color:var(--mute);border-bottom:.6pt solid #b9c6d6}
-td{padding:7pt 12pt 7pt 0;border-top-color:var(--line)}
-tbody tr:nth-child(even) td{background:none}
-.kv td,.kv.meta td{padding:5.5pt 12pt 5.5pt 0}
-.kv td:first-child{background:none;font-weight:400}.kv td:last-child{color:var(--navy);font-weight:600}
-.risk,.card{background:none;border-left:0;border-radius:0;border-top:.6pt solid var(--line);border-bottom:.6pt solid var(--line);padding:11pt 0;margin:10pt 0 14pt}
-.risk{border-top:1.6pt solid #b84a4a;font-size:11.5pt}
-.card+.card{border-top:0;margin-top:-14pt}.results .card+.card{border-top:.6pt solid var(--line)}.results .card{padding:8pt 0}
-.kv tbody tr td{background:none}
-/* severity: a proportional bar over five plain numbers */
-.sbar{display:flex;gap:2pt;height:7pt;margin:10pt 0 12pt}.sbar span{background:var(--c)}
-.dist{gap:14pt;margin:0 0 12pt}
-.dist div{background:none;text-align:left;border-radius:0;padding:0;font-size:7pt;color:var(--mute)}
-.dist b{font-size:27pt;font-weight:400;line-height:1.1;color:var(--c)}
-/* findings */
-.fx{border-top:2.5pt solid var(--c);padding:11pt 0 2pt}
-.fx .ft{font-size:17pt;line-height:1.2;letter-spacing:-.2pt}
-.fx-score b{font-size:32pt;font-weight:400;color:var(--c);letter-spacing:-1pt}.fx-score i{color:var(--mute)}
-.pill{background:none;color:var(--c);border:.8pt solid var(--c);padding:1.4pt 7pt}
-.code{background:#f6f9fc;color:#14304f;border-radius:0;border-left:2pt solid var(--sky)}
-.dots{border-bottom:0;padding:7pt 12pt 0;color:var(--mute)}.dots i{display:none}.dots span{margin-left:0}
-figure img,figure pre{border-radius:0}
-.tag{border-radius:0;background:none!important;padding-left:0;padding-right:0}.rem li .tag{text-align:left;min-width:70pt}
-.rem li{border-top:.6pt solid var(--line);padding-top:7pt}.rem li:first-child{border-top:0;padding-top:0}
-.bucket{border-radius:0;box-shadow:none;border-bottom:.6pt solid var(--line)}
-.bucket .bh{background:none;border-left:0;border-top:2.5pt solid var(--c);padding:9pt 0 7pt}
-.bucket td{padding:7pt 12pt 7pt 0;border-top:.5pt solid var(--line)!important}
-/* contents */
-a.tr.l1{font-size:10.5pt;margin-top:6pt}.tr .td{border-bottom-style:solid;border-bottom-color:#e6ecf3}.tr .tp{color:var(--hue)}
-/* back cover */
-.nb{background:#fff;color:#334155;padding:0 57pt}
-.nb .bk-logo{padding:0;border-radius:0;margin-top:56pt}
-.nb .bk-wordmark{color:var(--navy);margin-top:56pt}
-.nb .nc-art{flex:0 1 230pt;margin:auto -57pt}
-.nb .bk-main{margin-top:0;max-width:none}
-.nb .bk-eyebrow{color:var(--hue)}.nb .bk-title{color:var(--navy)}.nb .bk-main p{color:var(--mute);max-width:430pt}
-.nb .bk-meta{margin-top:30pt;border-color:var(--line)}.nb .bk-meta i{color:var(--mute)}.nb .bk-meta b{color:var(--navy)}
-.nb .bk-foot{color:var(--mute);padding-bottom:40pt}
 `;
 
 const HALFTONE = String.raw`
@@ -134,4 +82,4 @@ a.tr.l1{margin-top:5pt}.tr .td{border-bottom:1.6pt dotted #b7d3e6}
 .nb .bk-foot{display:block;width:330pt}.nb .bk-foot span{display:block;margin-bottom:3pt}
 `;
 
-export const LOOK_CSS = { swiftant: '', lines: SHARED + LINES, halftone: SHARED + HALFTONE } as const;
+export const LOOK_CSS = { swiftant: '', lines: FINE_LINES_CSS, halftone: SHARED + HALFTONE } as const;
