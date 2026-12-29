@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { useRef, type FocusEvent } from 'react';
 import { useToast } from '../providers/toast.provider';
 import { Copy } from './icons';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
+import { Textarea } from './ui/textarea';
 
-/** A read-only value with a copy button. */
+/** A read-only value with a copy button. Text of several lines gets a text area. */
 export function CopyField({
   id,
   value,
@@ -20,7 +21,8 @@ export function CopyField({
   copied: string;
 }) {
   const toast = useToast();
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const shared = { ref: field, id, readOnly: true, 'aria-label': label, value, onFocus: (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => e.target.select() };
 
   async function copy() {
     try {
@@ -33,8 +35,8 @@ export function CopyField({
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <Input ref={field} id={id} mono readOnly aria-label={label} value={value} onFocus={(e) => e.target.select()} />
+    <div className="flex items-start gap-2">
+      {value.includes('\n') ? <Textarea {...shared} className="font-mono text-xs" /> : <Input {...shared} mono />}
       <Button size="icon" aria-label={copyLabel} onClick={() => void copy()}>
         <Copy aria-hidden="true" />
       </Button>

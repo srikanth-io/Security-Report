@@ -2,7 +2,7 @@ import { ui } from '@vapt/content';
 import { zip } from '../zip';
 import bridge from './bridge.cjs?raw';
 
-const t = ui.settings.claude.extension;
+const t = ui.settings.connect.extension;
 
 /** Where this app's MCP server answers, as seen from this browser. */
 export const mcpAddress = () => `${window.location.origin}/api/mcp`;
@@ -37,7 +37,3 @@ export function claudeExtension(): Blob {
   };
   return zip({ 'manifest.json': JSON.stringify(manifest, null, 2), 'server/bridge.cjs': bridge });
 }
-
-/** Adds the MCP server to Claude Code for every project of this person. */
-export const claudeCodeCommand = (token: string) =>
-  `claude mcp add --transport http --scope user vapt ${mcpAddress()} --header "Authorization: Bearer ${token}"`;

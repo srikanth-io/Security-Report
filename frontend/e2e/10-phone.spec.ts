@@ -89,7 +89,7 @@ test.describe('Phone', () => {
     { path: '/settings/security', button: 'Change password' },
     { path: '/settings/security', button: 'Delete account' },
     { path: '/settings/apiTokens', button: 'Create token' },
-    { path: '/settings/apiTokens', button: 'Connect to Claude' },
+    { path: '/settings/apiTokens', button: 'Connect Claude' },
     { path: '/', button: 'Open command center' },
     { path: '/', button: 'Open profile menu' },
     { tab: 'findings', button: 'Add finding' },

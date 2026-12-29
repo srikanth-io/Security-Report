@@ -55,7 +55,7 @@ test.describe('Settings', () => {
     await page.keyboard.press('Escape');
     await expect(made).toHaveCount(0);
 
-    const row = page.getByRole('row').filter({ hasText: name });
+    const row = page.getByRole('listitem').filter({ hasText: name });
     await expect(row).toContainText('Read only');
     await page.reload();
     await expect(row).toBeVisible();
@@ -70,8 +70,8 @@ test.describe('Settings', () => {
     const name = `Claude ${uid()}`;
     await page.goto('/settings/apiTokens');
     await settle(page);
-    await page.getByRole('button', { name: 'Connect to Claude' }).click();
-    const form = page.getByRole('dialog', { name: 'Connect to Claude' });
+    await page.getByRole('button', { name: 'Connect Claude', exact: true }).click();
+    const form = page.getByRole('dialog', { name: 'Connect Claude' });
     await expect(form.getByLabel('Access')).toContainText('Read and write');
     await form.getByLabel('Name').fill(name);
     await form.getByLabel('Your password').fill(USER.password);
@@ -80,8 +80,7 @@ test.describe('Settings', () => {
     const made = page.getByRole('dialog', { name: 'Add it to Claude' });
     const token = await made.getByLabel('API token').inputValue();
     const address = `${new URL(page.url()).origin}/api/mcp`;
-    await expect(made.getByLabel('Claude Code')).toHaveValue(new RegExp(`--scope user vapt ${address} .*${token}`));
-    const [download] = await Promise.all([page.waitForEvent('download'), made.locator('#claude-extension').click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), made.locator('#connect-extension').click()]);
     expect(download.suggestedFilename()).toBe('vapt-report-manager.mcpb');
 
     // Unpacked and started the way Claude starts it.
@@ -111,12 +110,66 @@ test.describe('Settings', () => {
     expect(run('srm_wrong').find((a) => a.id === 2).error.message).toMatch(/token is wrong/);
 
     await page.keyboard.press('Escape');
-    const row = page.getByRole('row').filter({ hasText: name });
+    const row = page.getByRole('listitem').filter({ hasText: name });
     await expect(row).toContainText('Read and write');
     await row.hover();
     await row.getByRole('button', { name: `Revoke ${name}` }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
     await expect(row).toHaveCount(0);
+  });
+
+  test('other AI apps: each gets its own setup, with a token that works', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto('/settings/apiTokens');
+    await settle(page);
+    const address = `${new URL(page.url()).origin}/api/mcp`;
+    const setups: Record<string, (text: string, link: string) => { url?: string; key?: string }> = {
+      'Claude Code': (x) => ({ url: x.match(/vapt (\S+)/)?.[1], key: x.match(/"Authorization: Bearer (\S+)"/)?.[1] }),
+      'ChatGPT and Codex': (x) => ({ url: x.match(/url = "(.+)"/)?.[1], key: x.match(/"Authorization" = "Bearer (\S+)"/)?.[1] }),
+      OpenCode: (x) => ({ url: x.match(/--url (\S+)/)?.[1], key: x.match(/"Authorization=Bearer (\S+)"/)?.[1] }),
+      'Gemini CLI': (x) => ({ url: x.match(/vapt (\S+)/)?.[1], key: x.match(/"Authorization: Bearer (\S+)"/)?.[1] }),
+      Cursor: (x, link) => {
+        const { url, headers } = JSON.parse(atob(new URL(link).searchParams.get('config')!));
+        expect(JSON.parse(x).mcpServers.vapt).toEqual({ url, headers });
+        return { url, key: headers.Authorization.slice(7) };
+      },
+      'VS Code': (x, link) => {
+        const { name, ...server } = JSON.parse(decodeURIComponent(link.split('?')[1]!));
+        expect(JSON.parse(x).servers[name]).toEqual(server);
+        return { url: server.url, key: server.headers.Authorization.slice(7) };
+      },
+      'Another app': (x) => {
+        const { url, headers } = JSON.parse(x).mcpServers.vapt;
+        return { url, key: headers.Authorization.slice(7) };
+      },
+    };
+    for (const [app, read] of Object.entries(setups)) {
+      const toggle = page.getByRole('radio', { name: app, exact: true });
+      await toggle.click();
+      await expect(toggle).toBeChecked();
+      await page.getByRole('button', { name: `Connect ${app}`, exact: true }).click();
+      const form = page.getByRole('dialog', { name: `Connect ${app}` });
+      await form.getByLabel('Your password').fill(USER.password);
+      await form.getByRole('button', { name: 'Continue' }).click();
+      const made = page.getByRole('dialog', { name: `Add it to ${app}` });
+      const text = await made.locator('#connect-paste').inputValue();
+      const link = made.locator('#connect-link');
+      const { url, key } = read(text, (await link.count()) ? (await link.getAttribute('href'))! : '');
+      expect(url, app).toBe(address);
+      const answer = await page.request.post(url!, {
+        headers: { authorization: `Bearer ${key}`, accept: 'application/json, text/event-stream' },
+        data: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      });
+      expect((await answer.json()).result.tools.length, app).toBeGreaterThan(10);
+      await page.keyboard.press('Escape');
+      await expect(made).toHaveCount(0);
+
+      const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: app, exact: true }) }).first();
+      await row.hover();
+      await row.getByRole('button', { name: `Revoke ${app}` }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    }
   });
 
   test('account: profile changes are saved', async ({ page }) => {
