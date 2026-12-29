@@ -4,6 +4,8 @@ Self-hosted tool that turns a pentest engagement into structured data and genera
 
 See [CLAUDE.md](./CLAUDE.md) for the full product knowledge.
 
+To connect an AI agent (Claude, Cursor, your own) through MCP, see [docs/mcp.md](./docs/mcp.md).
+
 ## Branches
 
 | Branch | Purpose |

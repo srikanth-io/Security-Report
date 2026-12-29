@@ -37,7 +37,9 @@ export class AuditInterceptor implements NestInterceptor {
     const method = req.method.toUpperCase();
 
     // Every API call is recorded (reads included). CORS preflight and HEAD are noise.
-    const skip = method === 'HEAD' || method === 'OPTIONS';
+    // An MCP message is not recorded itself: each tool it runs calls the normal
+    // routes, and those calls are.
+    const skip = method === 'HEAD' || method === 'OPTIONS' || req.route?.path === '/api/mcp';
     if (skip) return next.handle();
 
     const finish = (statusCode: number) => {
@@ -85,7 +87,8 @@ export class AuditInterceptor implements NestInterceptor {
       path: req.path,
       statusCode: extras.statusCode,
       ipAddress: req.ip ?? null,
-      userAgent: (req.headers['user-agent'] as string) ?? null,
+      // Names the API token, so an agent's changes can be told from the person's own.
+      userAgent: [req.session?.apiToken && `[API token: ${req.session.apiToken.name}]`, req.headers['user-agent']].filter(Boolean).join(' ') || null,
       // Writes keep the body; reads keep their query string so filters are visible.
       diff: req.method === 'GET' ? { query: req.query ?? {} } : (req.body ?? {}),
     };

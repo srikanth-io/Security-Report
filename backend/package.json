@@ -7,6 +7,8 @@
     "start": "node dist/main.js",
     "start:dev": "tsx src/main.ts",
     "account:reset-password": "tsx src/cli/reset-password.ts",
+    "account:create-token": "tsx src/cli/create-token.ts",
+    "test:mcp": "tsx --test test/mcp.test.ts",
     "test:isolation": "tsx --test test/isolation.test.ts",
     "backup:extract": "tsx src/cli/extract-backup.ts",
     "db:migrate": "prisma migrate dev --schema prisma/schema.prisma",
@@ -14,6 +16,7 @@
     "db:reset": "prisma migrate reset --schema prisma/schema.prisma --force"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@nestjs/common": "11.2.14",
     "@nestjs/core": "11.2.14",
     "@nestjs/platform-express": "11.2.14",
@@ -36,8 +39,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/express": "^5.0.6",
     "@types/cookie-parser": "1.4.7",
+    "@types/express": "^5.0.6",
     "@types/node": "20.14.12",
     "prisma": "5.22.0",
     "tsx": "4.23.16",

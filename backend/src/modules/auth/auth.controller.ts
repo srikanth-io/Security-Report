@@ -20,6 +20,7 @@ import { OrganizationsService } from '../organizations/organizations.service';
 import { Public } from './session.guard';
 import { sendEnvelope } from '../../common/api-envelope';
 import { AUTH_COOKIE_NAME, SESSION_TTL_MS } from './auth.config';
+import { NewApiTokenSchema } from './api-token';
 import { PasswordSchema } from './auth.password';
 import type { AuthenticatedRequest, ErrCode } from './auth.types';
 
@@ -62,6 +63,7 @@ const DeleteAccountSchema = z.object({
 });
 
 const ConfirmPasswordSchema = z.object({ password: z.string().min(1).max(256) });
+const CreateApiTokenSchema = NewApiTokenSchema.extend(ConfirmPasswordSchema.shape);
 const TotpVerifySchema = z.object({ secret: z.string(), code: z.string().length(6) });
 const TotpCodeSchema = z.object({ code: z.string().length(6) });
 const PasskeyNameSchema = z.object({ name: z.string().min(1).max(64) });
@@ -236,6 +238,28 @@ export class AuthController {
   @HttpCode(200)
   async revokeOtherSessions(@Req() req: AuthenticatedRequest) {
     return { ended: await this.auth.revokeOtherSessions(req.session!.userId, req.session!.sessionId) };
+  }
+
+  // ---------------------------------------------------------- API tokens
+  // For AI agents (MCP). A token cannot reach these routes itself.
+
+  @Get('listApiTokens')
+  listApiTokens(@Req() req: AuthenticatedRequest) {
+    return this.auth.listApiTokens(req.session!.userId);
+  }
+
+  @Post('createApiToken')
+  async createApiToken(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
+    const { password, ...input } = CreateApiTokenSchema.parse(body);
+    await this.auth.confirmPassword(req.session!.userId, password);
+    return this.auth.createApiToken(req.session!.userId, input);
+  }
+
+  @Delete('revokeApiToken/:id')
+  @HttpCode(200)
+  async revokeApiToken(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    await this.auth.revokeApiToken(req.session!.userId, id);
+    return { ok: true };
   }
 
   @Get('getCurrentUser')

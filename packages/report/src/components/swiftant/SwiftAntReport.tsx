@@ -189,7 +189,7 @@ function outline(vm: ReportViewModel): { entries: Entry[]; title: Record<string,
   return { entries, title: Object.fromEntries(entries.map((e) => [e.id, e.title])), number };
 }
 
-interface Figure { code: string; number: string; caption: string; phase: 'before' | 'after'; roundLabel: string; src?: string }
+interface Figure { code: string; number: string; caption: string; phase: 'before' | 'after'; roundLabel: string; src?: string; text?: string }
 
 /** Figures numbered in report order: B-1, B-2 for before and A-1, A-2 for after. */
 function numberFigures(findings: FindingVM[]): Figure[] {
@@ -198,7 +198,7 @@ function numberFigures(findings: FindingVM[]): Figure[] {
     (['before', 'after'] as const).flatMap((phase) =>
       f.evidence.filter((e) => e.phase === phase).map((e) => {
         n[phase] += 1;
-        return { code: f.code, number: `${phase === 'before' ? 'B' : 'A'}-${n[phase]}`, caption: e.caption, phase, roundLabel: e.roundLabel, src: e.src };
+        return { code: f.code, number: `${phase === 'before' ? 'B' : 'A'}-${n[phase]}`, caption: e.caption, phase, roundLabel: e.roundLabel, src: e.src, text: e.text };
       }),
     ),
   );
@@ -748,6 +748,7 @@ function Finding({ f, vm, figures, H2, first }: Ctx & { f: FindingVM; first?: bo
           {own.map((x) => (
             <figure key={x.number}>
               {x.src ? <img src={x.src} alt={x.caption} /> : null}
+              {x.text ? <pre>{x.text}</pre> : null}
               <figcaption>{`${L.figure} ${x.number}: `}<Rich text={x.caption} /></figcaption>
             </figure>
           ))}

@@ -33,6 +33,7 @@ import {
   SESSION_TTL_MS,
 } from './auth.config';
 import type { ErrCode } from './auth.types';
+import { hashApiToken, newApiToken, TOKEN_LIMIT, type NewApiToken, type TokenScope } from './api-token';
 
 function err(code: ErrCode, HttpCtor: typeof UnauthorizedException = UnauthorizedException): never {
   throw new HttpCtor(code);
@@ -209,6 +210,8 @@ export class AuthService {
         data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null },
       }),
       this.prisma.session.deleteMany({ where: { userId } }),
+      // A reset is how an account is taken back, so agents lose access too.
+      this.prisma.apiToken.deleteMany({ where: { userId } }),
     ]);
   }
 
@@ -319,6 +322,51 @@ export class AuthService {
 
   async destroySession(sessionId: string) {
     await this.prisma.session.delete({ where: { id: sessionId } }).catch(() => undefined);
+  }
+
+  // ------------------------------------------------------------ API tokens
+
+  async readApiToken(token: string) {
+    const t = await this.prisma.apiToken.findUnique({
+      where: { tokenHash: hashApiToken(token) },
+      include: {
+        user: { select: { username: true, role: true, organizationId: true, organization: { select: { isHost: true } } } },
+      },
+    });
+    if (!t || t.expiresAt <= new Date()) return null;
+    if (!t.lastUsedAt || Date.now() - t.lastUsedAt.getTime() > SESSION_IDLE_REFRESH_MS) {
+      // updateMany: a token revoked in the meantime is no error.
+      await this.prisma.apiToken.updateMany({ where: { id: t.id }, data: { lastUsedAt: new Date() } });
+    }
+    const { username, role, organizationId, organization } = t.user;
+    return {
+      userId: t.userId,
+      username,
+      role,
+      organizationId,
+      isHost: organization.isHost,
+      apiToken: { name: t.name, scope: t.scope as TokenScope },
+    };
+  }
+
+  async listApiTokens(userId: string) {
+    return this.prisma.apiToken.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, name: true, scope: true, createdAt: true, expiresAt: true, lastUsedAt: true },
+    });
+  }
+
+  /** The token is returned once; only its hash is kept. */
+  async createApiToken(userId: string, input: NewApiToken) {
+    if ((await this.prisma.apiToken.count({ where: { userId } })) >= TOKEN_LIMIT) throw new ConflictException('AUTH_TOKEN_LIMIT' satisfies ErrCode);
+    const { token, data } = newApiToken(input);
+    const row = await this.prisma.apiToken.create({ data: { ...data, userId }, select: { id: true, expiresAt: true } });
+    return { ...row, token };
+  }
+
+  async revokeApiToken(userId: string, id: string) {
+    await this.prisma.apiToken.deleteMany({ where: { id, userId } });
   }
 
   // ----------------------------------------------------- user profile 'me'

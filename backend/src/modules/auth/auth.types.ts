@@ -1,4 +1,5 @@
 import type { Request } from 'express';
+import type { TokenScope } from './api-token';
 
 export interface AuthenticatedRequest extends Request {
   session?: {
@@ -8,6 +9,8 @@ export interface AuthenticatedRequest extends Request {
     role: string;
     organizationId: string;
     isHost: boolean;
+    /** Set when an API token signed this request, not a browser session. */
+    apiToken?: { name: string; scope: TokenScope };
   };
 }
 
@@ -27,4 +30,6 @@ export type ErrCode =
   | 'AUTH_RECOVERY_INVALID'
   | 'AUTH_RESET_REFUSED'
   | 'AUTH_ACCOUNT_TAKEN'
+  | 'AUTH_TOKEN_INVALID'
+  | 'AUTH_TOKEN_LIMIT'
   | 'AUTH_FORBIDDEN';

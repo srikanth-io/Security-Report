@@ -363,8 +363,10 @@ export class ViewModelLoader {
     // Evidence images go into the HTML as data: URLs read from blob storage
     // (the renderer has no file or network access).
     for (const f of findings) {
-      for (const e of f.evidence as { src?: string; blobId?: string | null }[]) {
-        if (e.blobId) e.src = (await this.blobs.dataUrl(e.blobId)) ?? undefined;
+      for (const e of f.evidence as { src?: string; text?: string; blobId?: string | null }[]) {
+        const url = e.blobId ? await this.blobs.dataUrl(e.blobId) : null;
+        if (url?.startsWith('data:text/plain')) e.text = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64').toString('utf8');
+        else e.src = url ?? undefined;
         delete e.blobId;
       }
     }

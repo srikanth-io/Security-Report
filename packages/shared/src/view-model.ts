@@ -157,6 +157,7 @@ export interface EvidenceVM {
   phase: EvidencePhase;
   roundLabel: string;
   src?: string; // data: URL of the image, read from blob storage
+  text?: string; // the content instead, when the evidence is a text file
   figureNumber?: number; // filled at render time
 }
 

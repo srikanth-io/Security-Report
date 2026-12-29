@@ -5,7 +5,7 @@
  *
  *   pnpm --filter @vapt/api account:reset-password
  *
- * Two-factor stays as it is. Every session of the account ends.
+ * Two-factor stays as it is. Every session of the account ends and its API tokens are deleted.
  */
 import * as argon2 from 'argon2';
 import { PrismaClient } from '@prisma/client';
@@ -32,6 +32,7 @@ async function main() {
     await prisma.$transaction([
       prisma.user.update({ where: { id: user.id }, data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null } }),
       prisma.session.deleteMany({ where: { userId: user.id } }),
+      prisma.apiToken.deleteMany({ where: { userId: user.id } }),
     ]);
     console.log(`Password changed for ${user.username}. Sign in with the new password.`);
   } finally {

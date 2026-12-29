@@ -590,6 +590,7 @@ model User {
   passkeys      Passkey[]
   recoveryCodes RecoveryCode[]
   sessions      Session[]
+  apiTokens     ApiToken[]
 
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -610,6 +611,23 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+// Lets an AI agent or script work as this user (MCP server, /api/mcp). Only
+// the hash of the token is stored; which routes it reaches is fixed in
+// src/modules/auth/api-token.ts.
+model ApiToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  tokenHash  String    @unique
+  scope      String // read | write
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  lastUsedAt DateTime?
+
+  @@index([userId])
 }
 
 model Passkey {

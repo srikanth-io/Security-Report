@@ -20,6 +20,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ReconModule } from './modules/recon/recon.module';
 import { ScanImportModule } from './modules/scan-import/scan-import.module';
 import { TransferModule } from './modules/transfer/transfer.module';
+import { McpModule } from './modules/mcp/mcp.module';
 
 @Module({
   // AuthModule installs the global SessionGuard so every route needs @Public()
@@ -48,6 +49,7 @@ import { TransferModule } from './modules/transfer/transfer.module';
     ScanImportModule,
     TransferModule,
     ReportModule,
+    McpModule,
   ],
 })
 export class AppModule {}

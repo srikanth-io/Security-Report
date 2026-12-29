@@ -9,5 +9,9 @@ unset DB_PASSWORD
 if [ "${1:-}" = "reset-password" ]; then
   exec pnpm account:reset-password
 fi
+# `api-start.sh create-token` makes an API token for an AI agent (MCP).
+if [ "${1:-}" = "create-token" ]; then
+  exec pnpm account:create-token
+fi
 pnpm exec prisma migrate deploy --schema prisma/schema.prisma
 exec pnpm exec tsx src/main.ts

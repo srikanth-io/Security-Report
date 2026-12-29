@@ -97,6 +97,7 @@ ol.steps{padding-left:16pt}ol.steps>li{margin:6pt 0 10pt}ol.steps p{margin:0 0 4
 pre{margin:0;padding:8pt 12pt 9pt;font:9.5pt/1.55 Consolas,"Liberation Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 figure{margin:10pt auto 14pt;text-align:center;break-inside:avoid}
 figure img{max-width:100%;max-height:560pt;display:block;margin:0 auto;border-radius:6pt;box-shadow:0 0 0 .6pt #d5dfeb}
+figure pre{text-align:left;border-radius:6pt;box-shadow:0 0 0 .6pt #d5dfeb}
 figcaption{color:var(--mute);font-size:9pt;margin-top:5pt}
 .rem{list-style:none;padding:0;margin:0}.rem li{display:flex;align-items:baseline;gap:10pt;margin:7pt 0;break-inside:avoid}.rem li .tag{flex:none;margin-right:0;min-width:76pt;text-align:center}
 .tag{display:inline-block;font-size:8pt;font-weight:700;letter-spacing:.6pt;padding:2.5pt 7pt;margin-right:7pt;border-radius:10pt}
