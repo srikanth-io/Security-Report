@@ -389,7 +389,18 @@ function shortSpan(from: string, to: string): string {
   return `${start.join('\u00a0')}\u00a0– ${y.join('\u00a0')}`;
 }
 
-/** Navy upper part with the title and target, white lower part with the report's facts. */
+/** Three waves that lead from the white page into the navy part of the cover; the last one joins it. */
+function Waves() {
+  return (
+    <svg className="cv-waves" viewBox="0 0 612 150" preserveAspectRatio="none" aria-hidden="true">
+      <path className="w1" d="M0 78C110 20 210 12 330 56S530 84 612 8V150H0Z" />
+      <path className="w2" d="M0 98C120 44 220 40 340 82S540 108 612 42V150H0Z" />
+      <path className="w3" d="M0 122C130 72 230 72 350 108S550 128 612 78V150H0Z" />
+    </svg>
+  );
+}
+
+/** White page with the title and target; the report's facts on navy below the waves. */
 function Cover({ vm }: { vm: ReportViewModel }) {
   const e = vm.engagement;
   const D = T.docControl;
@@ -404,32 +415,27 @@ function Cover({ vm }: { vm: ReportViewModel }) {
   ];
   const b = vm.branding;
   return (
-    // A client's accent colour draws the band under the navy part, where any colour stays visible.
-    <section className="page bleed cover-page" data-page="cover" style={b?.accent ? ({ '--accent': b.accent } as React.CSSProperties) : undefined}>
+    // A client's accent colour replaces the sky accent on its cover.
+    <section className="page bleed cover-page" data-page="cover" style={b?.accent ? ({ '--sky': b.accent } as React.CSSProperties) : undefined}>
       <div className="cv">
-        <div className="cv-hero">
-          <Arcs className="cv-art" stroke="#16365e" accent="#3d6fa6" />
-          <div className="cv-top">
-            <IssuerMark vm={vm} variant="cv" />
-            {b?.clientLogo ? (
-              <div className="cv-client">
-                <i>{T.coverPreparedFor}</i>
-                <span><img src={b.clientLogo} alt={e.clientName} /></span>
-              </div>
-            ) : null}
+        <Arcs className="cv-art" stroke="#e6eef8" accent={b?.accent ?? '#8eb8e1'} />
+        <IssuerMark vm={vm} variant="cv" />
+        {b?.clientLogo ? (
+          <div className="cv-client">
+            <i>{T.coverPreparedFor}</i>
+            <span><img src={b.clientLogo} alt={e.clientName} /></span>
           </div>
-          <div className="cv-main">
-            <div className="cv-eyebrow">{T.coverEyebrow}</div>
-            <h1>
-              {T.coverTitle.map((l) => <span key={l}>{l}</span>)}
-              <span className="accent">{T.coverTitleAccent}</span>
-            </h1>
-            <div className="cv-target">
-              <b style={{ fontSize: `${fitSize(e.targetName, [[90, 13], [60, 15]], 19)}pt` }}>{e.targetName}</b>
-              {sub ? <span>{sub}</span> : null}
-            </div>
-          </div>
+        ) : null}
+        <div className="cv-main">
+          <div className="cv-eyebrow">{T.coverEyebrow}</div>
+          <h1>
+            {T.coverTitle.map((l) => <span key={l}>{l}</span>)}
+            <span className="accent">{T.coverTitleAccent}</span>
+          </h1>
+          <div className="cv-target" style={{ fontSize: `${fitSize(e.targetName, [[90, 13], [60, 15]], 19)}pt` }}>{e.targetName}</div>
+          {sub ? <div className="cv-sub">{sub}</div> : null}
         </div>
+        <Waves />
         <div className="cv-panel">
           <div className="cv-grid">
             {meta.filter(([, v]) => v).map(([k, v]) => <div key={k}><i>{k}</i><b>{v}</b></div>)}
@@ -452,7 +458,9 @@ function IssuerMark({ vm, variant }: { vm: ReportViewModel; variant: 'cv' | 'bk'
   const issuer = issuerOf(vm);
   if (!issuer) return <div className={`${variant}-logo-none`} />;
   if (!issuer.logo) return <div className={`${variant}-wordmark`}>{issuer.name}</div>;
-  return <div className={`${variant}-logo`}><img src={issuer.logo} alt={issuer.name} /></div>;
+  return variant === 'cv'
+    ? <img className="cv-logo" src={issuer.logo} alt={issuer.name} />
+    : <div className="bk-logo"><img src={issuer.logo} alt={issuer.name} /></div>;
 }
 
 function BackCover({ vm }: { vm: ReportViewModel }) {
