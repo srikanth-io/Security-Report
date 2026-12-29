@@ -15,7 +15,7 @@
 # `postgres` user); the app creates the vapt_app role on first start.
 services:
   - type: web
-    name: vapt-api
+    name: securityreports
     runtime: docker
     repo: https://github.com/srikanth-io/Security-Report
     branch: backend
