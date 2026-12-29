@@ -27,20 +27,20 @@ Keep the token out of Git and out of chats.
 
 **From the app**: Settings → API tokens → Connect an AI app. Pick the app (Claude, Claude Code, ChatGPT and Codex, OpenCode, Cursor, VS Code, Gemini CLI or another), and it makes a token and shows that app's setup, filled in. The same by hand:
 
-**Claude desktop app**: open the downloaded `vapt-report-manager.mcpb`, choose Install, paste the token. The file holds the address of the app it came from, never the token.
+**Claude desktop app**: open the downloaded `security-reports-mcp.mcpb`, choose Install, paste the token. The file holds the address of the app it came from, never the token.
 
 **Claude on the web and phone**: Customize → Connectors → Add custom connector, with the online address and the token as a bearer API key. Claude connects from its own servers, so an address on this PC (127.0.0.1) does not work there.
 
 **Claude Code**
 
 ```
-claude mcp add --transport http --scope user vapt http://127.0.0.1:3001/api/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http --scope user Security-Reports-MCP http://127.0.0.1:3001/api/mcp --header "Authorization: Bearer <token>"
 ```
 
 **ChatGPT desktop app and Codex** (they share `~/.codex/config.toml`; restart after the change)
 
 ```toml
-[mcp_servers.vapt]
+[mcp_servers.Security-Reports-MCP]
 url = "http://127.0.0.1:3001/api/mcp"
 http_headers = { "Authorization" = "Bearer <token>" }
 ```
@@ -48,25 +48,25 @@ http_headers = { "Authorization" = "Bearer <token>" }
 **OpenCode**
 
 ```
-opencode mcp add vapt --url http://127.0.0.1:3001/api/mcp --header "Authorization=Bearer <token>"
+opencode mcp add Security-Reports-MCP --url http://127.0.0.1:3001/api/mcp --header "Authorization=Bearer <token>"
 ```
 
 **Gemini CLI**
 
 ```
-gemini mcp add --scope user --transport http vapt http://127.0.0.1:3001/api/mcp --header "Authorization: Bearer <token>"
+gemini mcp add --scope user --transport http Security-Reports-MCP http://127.0.0.1:3001/api/mcp --header "Authorization: Bearer <token>"
 ```
 
 **Cursor (`~/.cursor/mcp.json`) and other clients with an MCP settings file** (the key names differ a little per client; VS Code uses `servers` instead of `mcpServers`, with `"type": "http"`)
 
 ```json
-{ "mcpServers": { "vapt": { "url": "http://127.0.0.1:3001/api/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
+{ "mcpServers": { "Security-Reports-MCP": { "url": "http://127.0.0.1:3001/api/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
 ```
 
 **Clients that only start local programs** go through the `mcp-remote` bridge:
 
 ```json
-{ "mcpServers": { "vapt": { "command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:3001/api/mcp", "--header", "Authorization:${VAPT_AUTH}"], "env": { "VAPT_AUTH": "Bearer <token>" } } } }
+{ "mcpServers": { "Security-Reports-MCP": { "command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:3001/api/mcp", "--header", "Authorization:${VAPT_AUTH}"], "env": { "VAPT_AUTH": "Bearer <token>" } } } }
 ```
 
 **Your own agent**: any MCP SDK with a Streamable HTTP client; send the `Authorization` header with every request.

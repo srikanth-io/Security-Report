@@ -73,7 +73,7 @@ const text = (value: unknown): CallToolResult => ({ content: [{ type: 'text', te
 const withoutNulls = (row: Row) => Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
 
 export function createMcpServer(api: RestClient, scope: TokenScope): McpServer {
-  const server = new McpServer({ name: 'vapt-report-manager', version: '1.0.0' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'Security-Reports-MCP', version: '1.0.0' }, { instructions: INSTRUCTIONS });
 
   const tool = <S extends z.ZodRawShape>(
     kind: TokenScope,
