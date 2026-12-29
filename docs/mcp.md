@@ -25,6 +25,12 @@ Keep the token out of Git and out of chats.
 
 ## 2. Connect the client
 
+**Claude, from the app**: Settings → API tokens → Connect to Claude makes the token and then offers each way below, filled in.
+
+**Claude desktop app**: open the downloaded `vapt-report-manager.mcpb`, choose Install, paste the token. The file holds the address of the app it came from, never the token.
+
+**Claude on the web and phone**: Customize → Connectors → Add custom connector, with the online address and the token as a bearer API key. Claude connects from its own servers, so an address on this PC (127.0.0.1) does not work there.
+
 **Claude Code**
 
 ```
@@ -37,7 +43,7 @@ claude mcp add --transport http --scope user vapt http://127.0.0.1:3001/api/mcp 
 { "mcpServers": { "vapt": { "url": "http://127.0.0.1:3001/api/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
 ```
 
-**Clients that only start local programs, such as Claude Desktop's settings file** go through the `mcp-remote` bridge:
+**Clients that only start local programs** go through the `mcp-remote` bridge:
 
 ```json
 { "mcpServers": { "vapt": { "command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:3001/api/mcp", "--header", "Authorization:${VAPT_AUTH}"], "env": { "VAPT_AUTH": "Bearer <token>" } } } }
