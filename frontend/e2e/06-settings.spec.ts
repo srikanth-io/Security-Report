@@ -239,6 +239,28 @@ test.describe('Settings', () => {
     }
   });
 
+  test('report templates: another one can be previewed, used and put back', async ({ page }) => {
+    await page.goto('/settings/templates');
+    for (const name of ['SwiftAnt Security Report', 'Fine Lines', 'Halftone']) {
+      await expect(page.getByRole('button', { name: `Preview ${name}`, exact: true })).toBeAttached();
+    }
+    const use = async (name: string) => {
+      await page.getByRole('listitem').filter({ hasText: name }).hover();
+      await page.getByRole('button', { name: `Use ${name}`, exact: true }).click();
+      await expect(page.getByRole('listitem').filter({ hasText: name }).getByText('In use')).toBeVisible();
+    };
+    for (const name of ['Fine Lines', 'Halftone']) {
+      await page.getByRole('listitem').filter({ hasText: name }).hover();
+      await page.getByRole('button', { name: `Preview ${name}`, exact: true }).click();
+      const report = page.getByRole('dialog').frameLocator('iframe');
+      await expect(report.getByRole('heading', { name: 'Document Control' })).toBeAttached();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await use(name);
+    }
+    await use('SwiftAnt Security Report');
+  });
+
   test('audit log lists recent actions', async ({ page }) => {
     await page.goto('/settings/audit');
     await settle(page);

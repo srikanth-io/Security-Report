@@ -383,9 +383,13 @@ export const settings = {
     frame: (name: string) => `Report preview in the ${name} template`,
     names: {
       swiftant: 'SwiftAnt Security Report',
+      lines: 'Fine Lines',
+      halftone: 'Halftone',
     } as Record<string, string>,
     descriptions: {
       swiftant: 'SwiftAnt Security Report',
+      lines: 'White pages, thin rules and a ribbon of fine lines',
+      halftone: 'Navy panels, round counters and a sweep of dots',
     } as Record<string, string>,
   },
   securityPage: {
