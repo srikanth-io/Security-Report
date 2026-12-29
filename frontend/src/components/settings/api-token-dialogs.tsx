@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
+import { claudeCodeCommand, claudeExtension, mcpAddress } from '../../lib/claude-extension';
+import { downloadBlob } from '../../lib/transfer';
 import { errorText, formatDateTime } from '../../pages/settings/util';
 import { CopyField } from '../copy-field';
-import { Check } from '../icons';
+import { Check, Download } from '../icons';
 import { Field, FieldGrid } from '../page';
 import { PasswordInput } from '../password-input';
 import { Alert } from '../ui/alert';
@@ -17,6 +19,7 @@ export type TokenScope = 'read' | 'write';
 export type NewApiToken = { id: string; token: string; expiresAt: string };
 
 const t = ui.settings.apiTokens;
+const c = ui.settings.claude;
 
 const NAME_MAX = 64;
 const EXPIRY_DAYS = [1, 7, 30, 90, 180, 365];
@@ -24,8 +27,19 @@ const DEFAULT_EXPIRY = 90;
 const FORM_ID = 'create-api-token-form';
 
 /** Makes a token; the API asks for the password again (a wrong one counts toward lockout). */
-export function CreateApiTokenDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (made: NewApiToken) => void }) {
-  const f = t.create;
+export function CreateApiTokenDialog({
+  open,
+  claude,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  /** First step of connecting Claude: named for it, and able to record findings. */
+  claude: boolean;
+  onClose: () => void;
+  onCreated: (made: NewApiToken) => void;
+}) {
+  const f = claude ? { ...t.create, ...c.form } : t.create;
   const [name, setName] = useState('');
   const [scope, setScope] = useState<TokenScope>('read');
   const [days, setDays] = useState(DEFAULT_EXPIRY);
@@ -33,14 +47,14 @@ export function CreateApiTokenDialog({ open, onClose, onCreated }: { open: boole
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) {
-      setName('');
-      setScope('read');
+    if (open) {
+      setName(claude ? c.tokenName : '');
+      setScope(claude ? 'write' : 'read');
       setDays(DEFAULT_EXPIRY);
       setPassword('');
       setError(null);
     }
-  }, [open]);
+  }, [open, claude]);
 
   const create = useMutation({
     mutationFn: () => api.post<NewApiToken>('/auth/createApiToken', { name: name.trim(), scope, expiresInDays: days, password }),
@@ -134,8 +148,43 @@ export function ApiTokenDialog({ made, onClose }: { made: NewApiToken | null; on
           <CopyField id="api-token-value" value={made?.token ?? ''} copyLabel={m.copyToken} copied={m.tokenCopied} />
         </Field>
         <Field label={m.address} htmlFor="api-token-address" hint={m.addressHint}>
-          <CopyField id="api-token-address" value={`${window.location.origin}/api/mcp`} copyLabel={m.copyAddress} copied={m.addressCopied} />
+          <CopyField id="api-token-address" value={mcpAddress()} copyLabel={m.copyAddress} copied={m.addressCopied} />
         </Field>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The ways to add this app to Claude with a new token. Like the dialog above, the one time it can be read. */
+export function ConnectClaudeDialog({ made, onClose }: { made: NewApiToken | null; onClose: () => void }) {
+  const m = c.made;
+  const token = made?.token ?? '';
+  // Claude on the web connects from its own servers, so only a public address works there.
+  const online = window.location.protocol === 'https:';
+  return (
+    <Dialog open={!!made} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>{m.title}</DialogTitle>
+          <DialogDescription>{made && m.body(formatDateTime(made.expiresAt))}</DialogDescription>
+        </DialogHeader>
+        <Field label={m.desktop} htmlFor="claude-extension" hint={m.desktopHint}>
+          <Button id="claude-extension" className="self-start" onClick={() => downloadBlob('vapt-report-manager.mcpb', claudeExtension())}>
+            <Download aria-hidden="true" />
+            {m.download}
+          </Button>
+        </Field>
+        <Field label={t.made.token} htmlFor="claude-token">
+          <CopyField id="claude-token" value={token} copyLabel={t.made.copyToken} copied={t.made.tokenCopied} />
+        </Field>
+        <Field label={m.code} htmlFor="claude-code-command" hint={m.codeHint}>
+          <CopyField id="claude-code-command" value={claudeCodeCommand(token)} copyLabel={m.copyCode} copied={m.codeCopied} />
+        </Field>
+        {online && (
+          <Field label={m.web} htmlFor="claude-web-address" hint={m.webHint}>
+            <CopyField id="claude-web-address" value={mcpAddress()} copyLabel={t.made.copyAddress} copied={t.made.addressCopied} />
+          </Field>
+        )}
       </DialogContent>
     </Dialog>
   );

@@ -9,6 +9,8 @@ export default mergeConfig(
   defineConfig({
     server: {
       port: 3100,
+      // Playwright's downloads land there; watching one that is still locked stops Vite on Windows.
+      watch: { ignored: ['**/e2e/.results/**'] },
       proxy: { '/api': { target: 'http://127.0.0.1:3101', changeOrigin: false } },
     },
   }),

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ui } from '@vapt/content';
 import { api } from '../../lib/api';
-import { KeyRound, Plus, Trash2 } from '../../components/icons';
+import { KeyRound, Link2, Plus, Trash2 } from '../../components/icons';
 import { EmptyState, ErrorState, Muted } from '../../components/page';
-import { ApiTokenDialog, CreateApiTokenDialog, type NewApiToken, type TokenScope } from '../../components/settings/api-token-dialogs';
+import { ApiTokenDialog, ConnectClaudeDialog, CreateApiTokenDialog, type NewApiToken, type TokenScope } from '../../components/settings/api-token-dialogs';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
@@ -25,6 +25,8 @@ export function ApiTokensSection() {
   const qc = useQueryClient();
   const toast = useToast();
   const [creating, setCreating] = useState(false);
+  // The new token is for Claude, so the dialogs show how to connect it.
+  const [claude, setClaude] = useState(false);
   const [made, setMade] = useState<NewApiToken | null>(null);
   const [revoking, setRevoking] = useState<ApiToken | null>(null);
 
@@ -39,13 +41,25 @@ export function ApiTokensSection() {
     onSettled: () => setRevoking(null),
   });
 
+  function create(forClaude: boolean) {
+    setClaude(forClaude);
+    setCreating(true);
+  }
+
   return (
     <>
+      <SectionCard title={ui.settings.claude.title} description={ui.settings.claude.description}>
+        <Button onClick={() => create(true)}>
+          <Link2 aria-hidden="true" />
+          {ui.settings.claude.connect}
+        </Button>
+      </SectionCard>
+
       <SectionCard
         title={t.title}
         description={t.description}
         action={
-          <Button size="icon-sm" aria-label={t.create.open} onClick={() => setCreating(true)}>
+          <Button size="icon-sm" aria-label={t.create.open} onClick={() => create(false)}>
             <Plus aria-hidden="true" />
           </Button>
         }
@@ -104,6 +118,7 @@ export function ApiTokensSection() {
 
       <CreateApiTokenDialog
         open={creating}
+        claude={claude}
         onClose={() => setCreating(false)}
         onCreated={(token) => {
           setCreating(false);
@@ -111,7 +126,8 @@ export function ApiTokensSection() {
           void qc.invalidateQueries({ queryKey: KEY });
         }}
       />
-      <ApiTokenDialog made={made} onClose={() => setMade(null)} />
+      <ConnectClaudeDialog made={claude ? made : null} onClose={() => setMade(null)} />
+      <ApiTokenDialog made={claude ? null : made} onClose={() => setMade(null)} />
       <ConfirmDialog
         open={!!revoking}
         onOpenChange={(open) => !open && !revoke.isPending && setRevoking(null)}

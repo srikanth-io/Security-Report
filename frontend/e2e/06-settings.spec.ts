@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
@@ -11,6 +12,18 @@ async function openPhotoPicker(page: Page) {
     await page.getByRole('dialog').getByRole('button', { name: 'Upload photo' }).click();
   } else {
     await page.getByRole('button', { name: 'Upload photo' }).click();
+  }
+}
+
+/** Unpacks a zip whose files are stored without compression, as the Claude extension's are. */
+function unpack(zip: Buffer, dir: string) {
+  for (let at = 0; zip.readUInt32LE(at) === 0x04034b50; ) {
+    const size = zip.readUInt32LE(at + 18);
+    const start = at + 30 + zip.readUInt16LE(at + 26);
+    const file = path.join(dir, zip.toString('utf8', at + 30, start));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, zip.subarray(start, start + size));
+    at = start + size;
   }
 }
 
@@ -47,6 +60,59 @@ test.describe('Settings', () => {
     await page.reload();
     await expect(row).toBeVisible();
     expect(await page.content()).not.toContain(token);
+    await row.hover();
+    await row.getByRole('button', { name: `Revoke ${name}` }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+    await expect(row).toHaveCount(0);
+  });
+
+  test('Claude: connecting makes a write token and an extension that works', async ({ page }) => {
+    const name = `Claude ${uid()}`;
+    await page.goto('/settings/apiTokens');
+    await settle(page);
+    await page.getByRole('button', { name: 'Connect to Claude' }).click();
+    const form = page.getByRole('dialog', { name: 'Connect to Claude' });
+    await expect(form.getByLabel('Access')).toContainText('Read and write');
+    await form.getByLabel('Name').fill(name);
+    await form.getByLabel('Your password').fill(USER.password);
+    await form.getByRole('button', { name: 'Continue' }).click();
+
+    const made = page.getByRole('dialog', { name: 'Add it to Claude' });
+    const token = await made.getByLabel('API token').inputValue();
+    const address = `${new URL(page.url()).origin}/api/mcp`;
+    await expect(made.getByLabel('Claude Code')).toHaveValue(new RegExp(`--scope user vapt ${address} .*${token}`));
+    const [download] = await Promise.all([page.waitForEvent('download'), made.locator('#claude-extension').click()]);
+    expect(download.suggestedFilename()).toBe('vapt-report-manager.mcpb');
+
+    // Unpacked and started the way Claude starts it.
+    const dir = test.info().outputPath('extension');
+    const file = await download.path();
+    unpack(fs.readFileSync(file), dir);
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+    expect(manifest.user_config.url.default).toBe(address);
+    expect(fs.readFileSync(file, 'utf8')).not.toContain(token);
+    const messages = [
+      { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } } },
+      { jsonrpc: '2.0', method: 'notifications/initialized' },
+      { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+    ];
+    const run = (key: string) =>
+      execFileSync(process.execPath, [path.join(dir, manifest.server.entry_point)], {
+        input: messages.map((m) => JSON.stringify(m) + '\n').join(''),
+        env: { ...process.env, VAPT_URL: address, VAPT_TOKEN: key },
+        encoding: 'utf8',
+        stdio: ['pipe', 'pipe', 'ignore'],
+      })
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line));
+    const tools = run(token).find((a) => a.id === 2).result.tools.map((x: { name: string }) => x.name);
+    expect(tools).toContain('create_finding');
+    expect(run('srm_wrong').find((a) => a.id === 2).error.message).toMatch(/token is wrong/);
+
+    await page.keyboard.press('Escape');
+    const row = page.getByRole('row').filter({ hasText: name });
+    await expect(row).toContainText('Read and write');
     await row.hover();
     await row.getByRole('button', { name: `Revoke ${name}` }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();

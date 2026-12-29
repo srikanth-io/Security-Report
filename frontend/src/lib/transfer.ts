@@ -1,8 +1,11 @@
 // CSV and file helpers for coverage / findings import-export.
 
-/** Saves text as a file through a temporary object URL. */
-export function downloadText(filename: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+/** Saves text as a file. */
+export const downloadText = (filename: string, text: string, type: string) => downloadBlob(filename, new Blob([text], { type }));
+
+/** Saves a file through a temporary object URL. */
+export function downloadBlob(filename: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
