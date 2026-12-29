@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
 import { IssuerCard } from '../../components/settings/issuer-card';
 import { TableSkeleton } from '../../components/ui/misc';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
@@ -41,6 +42,8 @@ export function PeopleSection() {
   const qc = useQueryClient();
   const toast = useToast();
   const [link, setLink] = useState<NewInvite | null>(null);
+  // Optional: when filled, the backend also emails the join link to this address.
+  const [email, setEmail] = useState('');
   const [removing, setRemoving] = useState<Member | null>(null);
 
   const people = useQuery({ queryKey: KEY, queryFn: () => api.get<People>('/organization/listMembers') });
@@ -49,9 +52,10 @@ export function PeopleSection() {
     onError: (e: unknown) => void toast.error(t.failed, errorText(e)),
   };
   const invite = useMutation({
-    mutationFn: (role: Role) => api.post<NewInvite>('/organization/inviteMember', { role }),
+    mutationFn: (role: Role) => api.post<NewInvite>('/organization/inviteMember', { role, email: email.trim() || undefined }),
     onSuccess: (made) => {
       setLink(made);
+      setEmail('');
       after.onSuccess();
     },
     onError: after.onError,
@@ -89,7 +93,17 @@ export function PeopleSection() {
         title={t.title}
         description={t.description}
         action={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              className="h-9 w-56"
+              aria-label={t.emailLabel}
+              placeholder={t.emailPlaceholder}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
             <Button size="sm" loading={invite.isPending} disabled={!people.data /* a list still loading would miss it */} onClick={() => invite.mutate('member')}>{t.inviteMember}</Button>
             <Button size="sm" variant="outline" disabled={invite.isPending || !people.data} onClick={() => invite.mutate('owner')}>{t.inviteOwner}</Button>
           </div>

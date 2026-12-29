@@ -19,6 +19,8 @@ export const settings = {
     description: 'Everyone here can open and edit all of your company’s reports. Owners can also manage people and read the audit log.',
     inviteMember: 'Invite member',
     inviteOwner: 'Invite owner',
+    emailLabel: 'Invitee email',
+    emailPlaceholder: 'Email the link (optional)',
     loading: 'Loading people',
     columns: { person: 'Person', role: 'Role', twoFactor: 'Two-factor', lastSignIn: 'Last sign-in', actions: 'Actions' },
     roles: { owner: 'Owner', member: 'Member' },
