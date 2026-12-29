@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
-import { test, expect, settle, uid } from './fixtures';
+import { test, expect, settle, uid, USER } from './fixtures';
 
 /** With a photo set, the picker is behind the photo viewer. */
 async function openPhotoPicker(page: Page) {
@@ -22,6 +22,35 @@ test.describe('Settings', () => {
       await expect(page).toHaveURL(/\/settings/);
       await expect(page.getByRole('tab', { name: s })).toHaveAttribute('aria-selected', 'true');
     }
+  });
+
+  test('API tokens: created with the password, shown once, revoked', async ({ page }) => {
+    const name = `Agent ${uid()}`;
+    await page.goto('/settings/apiTokens');
+    await settle(page);
+    await page.getByRole('button', { name: 'Create token' }).click();
+    const form = page.getByRole('dialog', { name: 'Create API token' });
+    await expect(form.getByText(/sent to its AI provider/)).toBeVisible();
+    await form.getByLabel('Name').fill(name);
+    await form.getByLabel('Your password').fill(USER.password);
+    await form.getByRole('button', { name: 'Create token' }).click();
+
+    const made = page.getByRole('dialog', { name: 'Token created' });
+    const token = await made.getByLabel('API token').inputValue();
+    expect(token).toMatch(/^srm_/);
+    await expect(made.getByLabel('MCP address')).toHaveValue(`${new URL(page.url()).origin}/api/mcp`);
+    await page.keyboard.press('Escape');
+    await expect(made).toHaveCount(0);
+
+    const row = page.getByRole('row').filter({ hasText: name });
+    await expect(row).toContainText('Read only');
+    await page.reload();
+    await expect(row).toBeVisible();
+    expect(await page.content()).not.toContain(token);
+    await row.hover();
+    await row.getByRole('button', { name: `Revoke ${name}` }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click();
+    await expect(row).toHaveCount(0);
   });
 
   test('account: profile changes are saved', async ({ page }) => {

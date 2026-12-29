@@ -422,6 +422,7 @@ export const common = {
       references: 'Settings · References',
       account: 'Settings · Account',
       security: 'Settings · Security',
+      apiTokens: 'Settings · API tokens',
       people: 'Settings · People',
       backup: 'Settings · Backup',
       audit: 'Settings · Audit log',

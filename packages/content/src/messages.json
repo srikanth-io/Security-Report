@@ -50,6 +50,8 @@
     "AUTH_RESET_REFUSED": "The password was not changed. Check the username and the code. After five failed attempts, wait 15 minutes.",
     "AUTH_ACCOUNT_TAKEN": "That username or email is already used. Choose another.",
     "AUTH_FORBIDDEN": "Your role does not allow this.",
+    "AUTH_TOKEN_INVALID": "This API token is wrong, was revoked or has expired. Create a new one.",
+    "AUTH_TOKEN_LIMIT": "You have the most API tokens allowed, expired ones included. Revoke one first.",
     "INVITE_INVALID": "This invitation was already used, was cancelled or has expired.",
     "INVITE_NOT_FOUND": "That invitation no longer exists.",
     "MEMBER_NOT_FOUND": "That person is no longer in your company.",

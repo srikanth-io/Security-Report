@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { BookOpen, BookText, DatabaseBackup, FileText, History, Link2, ShieldCheck, UserPlus, UserRound } from '../components/icons';
+import { BookOpen, BookText, DatabaseBackup, FileText, History, KeyRound, Link2, ShieldCheck, UserPlus, UserRound } from '../components/icons';
 import { ui } from '@vapt/content';
 import { Page, PageHeader } from '../components/page';
 import { GlossarySection } from './settings/glossary';
@@ -8,6 +8,7 @@ import { ReferencesSection } from './settings/references';
 import { AccountSection } from './settings/account';
 import { AuditSection } from './settings/audit';
 import { SecuritySection } from './settings/security';
+import { ApiTokensSection } from './settings/api-tokens';
 import { TemplatesSection } from './settings/templates';
 import { ReportTextSection } from './settings/report-text';
 import { PeopleSection } from './settings/people';
@@ -37,6 +38,7 @@ const SECTIONS: Array<{
   { id: 'references', icon: Link2, view: ReferencesSection },
   { id: 'account', icon: UserRound, view: AccountSection },
   { id: 'security', icon: ShieldCheck, view: SecuritySection },
+  { id: 'apiTokens', icon: KeyRound, view: ApiTokensSection },
   { id: 'people', icon: UserPlus, view: PeopleSection, allowed: isOwner },
   { id: 'templates', icon: FileText, view: TemplatesSection },
   { id: 'reportText', icon: BookText, view: ReportTextSection },
