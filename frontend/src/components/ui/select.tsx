@@ -235,7 +235,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           </span>
           <ChevronDown
             aria-hidden="true"
-            className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-[var(--ease-fluid)]', open && 'rotate-180')}
+            className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-fluid', open && 'rotate-180')}
           />
         </button>
 

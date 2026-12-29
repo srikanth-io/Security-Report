@@ -64,7 +64,7 @@ export function AppShell() {
         <div data-page-top className="sticky top-0 z-40">
           <TopNav />
         </div>
-        <main data-page className="mx-auto w-full max-w-page flex-1 px-[var(--page-gutter)] pb-[clamp(24px,4vw,48px)]">
+        <main data-page={location.pathname} className="mx-auto w-full max-w-page flex-1 px-[var(--page-gutter)] pb-[clamp(24px,4vw,48px)]">
           {/* Keyed by path: every page starts fresh. Its transition is lib/page-transition.tsx;
               `page-enter` is the entry for browsers without view transitions. */}
           <div key={location.pathname} className="page-enter">

@@ -1,16 +1,13 @@
-import { Eye } from '../components/icons';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ui } from '@vapt/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import type { Engagement, Round } from '../lib/types';
-import { Button } from '../components/ui/button';
 import {
   ENGAGEMENT_TABS,
   EngagementHeader,
-  engagementTabHref,
   type EngagementTab,
 } from '../components/engagement-header';
 import { DeleteEngagementButton } from './engagement/delete-engagement';
@@ -115,17 +112,7 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
   const locked = activeRound?.status === 'issued';
 
   // Round screens need a round; the engagement screens do not.
-  const needsRound = (
-    <EmptyState
-      title={t.noRoundTitle}
-      body={t.noRoundBody}
-      actions={
-        <Button size="icon" aria-label={t.openOverview} asChild variant="outline">
-          <Link to={engagementTabHref(engagementId, 'overview')}><Eye aria-hidden="true" /></Link>
-        </Button>
-      }
-    />
-  );
+  const needsRound = <EmptyState title={t.noRoundTitle} body={t.noRoundBody} />;
 
   let content: React.ReactNode;
   switch (tab) {

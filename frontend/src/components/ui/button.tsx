@@ -76,7 +76,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const classes = reveal
       ? cn(buttonVariants({ variant, size }), REVEAL_SIZE[size as string], REVEAL_GROUP, 'gap-0 disabled:pointer-events-auto disabled:cursor-not-allowed', className)
       : cn(buttonVariants({ variant, size, className }));
-    const mark = reveal ? { 'data-reveal': '' } : {};
+    // `data-btn`: turns towards the pointer (lib/tilt.ts). A text link stays flat.
+    const mark = { ...(reveal && { 'data-reveal': '' }), ...(variant !== 'link' && { 'data-btn': '' }) };
 
     return asChild ? (
       // asChild forwards styles to an arbitrary element (usually a Link or <a>).

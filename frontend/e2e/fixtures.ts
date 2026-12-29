@@ -20,7 +20,7 @@ function e2ePassword(): string {
 }
 
 export const USER = {
-  username: 'e2etester',
+  username: 'endtoend-tester',
   password: e2ePassword(),
   email: 'e2e@example.test',
 };
@@ -56,6 +56,11 @@ export { expect };
 
 /** Wait for the global loader and any route skeletons to settle. */
 export async function settle(page: Page) {
+  // The address changes first; the old page stays until the new one can be drawn.
+  await page.waitForFunction(() => {
+    const shown = document.querySelector('[data-page]')?.getAttribute('data-page');
+    return (!shown || shown === location.pathname) && !document.documentElement.classList.contains('m-page-switching');
+  });
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0, { timeout: 15_000 });
 }

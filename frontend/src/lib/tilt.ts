@@ -1,12 +1,12 @@
 /**
- * 3D tilt: cards marked `data-tilt` and every button turn towards the pointer,
+ * 3D tilt: cards marked `data-tilt` and every `Button` turn towards the pointer,
  * lit from where it is, and ease back when it leaves. One document-level
  * controller drives them all: a card only adds the attribute (its value is the
  * strongest angle in degrees, 6 by default), a button needs nothing. A child
  * with the class `tilt-pop` floats above its card (motion.css).
  *
  * Buttons also sink while pressed. The smaller the button, the further it
- * turns; fields that open a list, tabs, menu rows and switches stay flat.
+ * turns; fields that open a list, tabs, rows and switches stay flat.
  *
  * Only `transform` and custom properties are written, once per frame, and the
  * loop stops when everything is at rest. Mouse and pen only; off under
@@ -30,7 +30,9 @@ type State = {
 };
 type Kind = 'card' | 'button';
 
-const BUTTON = 'button, [role="button"], a[data-reveal]';
+/** Set by the shared `Button`. A plain <button> around a row, a picture or a
+ *  word is content, not a button to look at: it stays flat. */
+const BUTTON = '[data-btn]';
 const FLAT =
   ':disabled, [aria-disabled="true"], [role="switch"], [role="radio"], [role="checkbox"], [role="tab"], [role="option"], [role^="menuitem"], [aria-haspopup="listbox"], .border-input[aria-haspopup="dialog"], [data-tilt], [data-flat]';
 

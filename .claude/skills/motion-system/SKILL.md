@@ -50,7 +50,7 @@ write one-off `@keyframes` inside a component.
 |---|---|
 | Route change | `PageTransition` (`lib/page-transition.tsx`, View Transitions cross-fade); the old page stays until the new screen's file is loaded |
 | Page blocks | `<Page>` content has `.m-stagger` — each block rises in turn |
-| Button / link hover & press | every button turns towards the pointer, is lit from it and sinks when pressed (`lib/tilt.ts`, `data-flat` opts out); a ripple from the click point (`lib/press.ts`); colours ease over `--dur-hover`. No lift |
+| Button / link hover & press | every shared `Button` turns towards the pointer, is lit from it and sinks when pressed (`lib/tilt.ts`, `data-flat` opts out); a ripple from the click point (`lib/press.ts`); colours ease over `--dur-hover`. No lift |
 | Icon inside a button | Icons are animated Hugeicons from `components/icons` (never an icon package directly): each plays its own animation when its button / link / tab / menu item is hovered or keyboard-focused. Missing icon: add it from the `@hugeicons-animated` registry into `components/icons/animated` and export it from `components/icons/index.tsx` |
 | Clickable card | `a.surface`, `.surface[role=button]` or add `.m-lift` → lifts 2px + deeper shadow |
 | Navbar link, tabs, toggle group | one `[data-slide]` highlight glides to the active item (`useSlidingIndicator`); `[role=tabpanel]` rises in |

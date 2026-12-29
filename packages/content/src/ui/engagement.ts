@@ -17,7 +17,6 @@ export const engagement = {
     },
     noRoundTitle: 'No round yet',
     noRoundBody: 'Create the first round on the Overview tab to start recording findings.',
-    openOverview: 'Open overview',
   },
 
   // Shared editable list (components/inline-list.tsx).

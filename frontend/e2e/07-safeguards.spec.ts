@@ -86,11 +86,11 @@ test('new recovery codes need the current password', async ({ request }) => {
 test('a password reset without a code is refused, whether or not the account exists', async ({ request }) => {
   const reset = (identifier: string, extra = {}) =>
     request.post('/api/auth/resetPassword', { data: { identifier, password: `Reset-${uid()}-9!`, ...extra } });
-  const known = await reset('e2etester', { totp: '000000' });
+  const known = await reset('endtoend-tester', { totp: '000000' });
   const unknown = await reset(`nobody-${uid()}`, { totp: '000000' });
   expect([known.status(), unknown.status()]).toEqual([401, 401]);
   expect((await known.json()).rMsg).toEqual((await unknown.json()).rMsg);
-  expect((await reset('e2etester')).status()).toBe(401);
+  expect((await reset('endtoend-tester')).status()).toBe(401);
 });
 
 test('an unknown address shows Page not found', async ({ page }) => {

@@ -37,6 +37,7 @@ test.describe('App shell and navigation', () => {
 
   test('theme toggle switches and persists across reloads', async ({ page }) => {
     await page.goto('/');
+    await settle(page); // the account's own theme arrives with it
     const html = page.locator('html');
     // The class list also carries a marker while the switch animates.
     const theme = async () => ((await html.getAttribute('class')) ?? '').split(/\s+/).filter((c) => c === 'dark').join('');
@@ -92,7 +93,7 @@ test.describe('App shell and navigation', () => {
   });
 
   test('cards share one inner padding', async ({ page }) => {
-    await page.goto('/library');
+    await page.goto('/settings/security');
     await settle(page);
     const pads = await page.locator('main .surface').evaluateAll((els) =>
       els.filter((e) => e.closest('nav') === null && e.tagName !== 'HEADER').map((e) => getComputedStyle(e).paddingTop),

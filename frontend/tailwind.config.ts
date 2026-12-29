@@ -68,7 +68,7 @@ export default {
       maxWidth: { page: '1200px' },
       // Every hover change eases at one pace (motion.css).
       transitionDuration: { DEFAULT: 'var(--dur-hover)' },
-      transitionTimingFunction: { DEFAULT: 'var(--ease-smooth)' },
+      transitionTimingFunction: { DEFAULT: 'var(--ease-smooth)', fluid: 'var(--ease-fluid)' },
     },
   },
   plugins: [animate],
