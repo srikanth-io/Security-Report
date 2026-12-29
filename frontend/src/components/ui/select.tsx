@@ -19,6 +19,8 @@ export type SelectProps = Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'o
   placeholder?: string;
   /** What the closed field shows for the chosen value; the option's label when left out. */
   display?: (value: string) => React.ReactNode;
+  /** Opens the list above the field when there is no room below it. */
+  mayOpenUp?: boolean;
   onChange?: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   onBlur?: (e: React.FocusEvent<HTMLButtonElement>) => void;
 };
@@ -78,7 +80,7 @@ function readOptions(children: React.ReactNode, out: Opt[] = []): Opt[] {
 
 export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
   (
-    { className, children, value, defaultValue, onChange, name, disabled, id, placeholder, onBlur, display, ...props },
+    { className, children, value, defaultValue, onChange, name, disabled, id, placeholder, onBlur, display, mayOpenUp, ...props },
     ref,
   ) => {
     const options = React.useMemo(() => readOptions(children), [children]);
@@ -95,7 +97,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
     const btnRef = React.useRef<HTMLButtonElement | null>(null);
     const listRef = React.useRef<HTMLUListElement>(null);
     // The room the list needs: its rows (about 36px each), at most 256px.
-    const listStyle = useFloating(btnRef, open, Math.min(256, options.length * 36 + 8));
+    const listStyle = useFloating(btnRef, open, Math.min(256, options.length * 36 + 8), mayOpenUp);
     const { visibility, maxHeight } = listStyle;
     const layer = usePresence(open, 150);
 

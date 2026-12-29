@@ -67,6 +67,18 @@ for (const [device, viewport] of [['desktop', { width: 1440, height: 700 }], ['p
       expect(opened).toBeGreaterThan(10);
     });
 
+    test('rows per page: every size is on screen at the end of the page', async ({ page }) => {
+      await page.goto('/settings/audit');
+      await settle(page);
+      const size = page.getByRole('combobox', { name: 'Rows per page' }).or(page.getByRole('button', { name: 'Rows per page' }));
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await press(page, size);
+      await page.waitForTimeout(600); // the opening motion
+      for (const n of ['10', '20', '50', '100']) await expect(page.getByRole('option', { name: n, exact: true })).toBeInViewport({ ratio: 1 });
+      await page.getByRole('option', { name: '20', exact: true }).click();
+      await expect(size).toHaveText('20');
+    });
+
     test('a long list shows the chosen option and scrolls on its own', async ({ page }) => {
       await page.goto('/library?template=new');
       await settle(page);

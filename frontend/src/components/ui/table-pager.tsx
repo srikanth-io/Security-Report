@@ -63,7 +63,7 @@ export function TablePager({ page, pageSize, total, onPage, onPageSize, classNam
         <>
         <span>{t.rowsPerPage}</span>
         <div className="w-[84px]">
-          <Select aria-label={t.rowsPerPage} value={String(pageSize)} onChange={(e) => onPageSize(Number(e.target.value))}>
+          <Select mayOpenUp aria-label={t.rowsPerPage} value={String(pageSize)} onChange={(e) => onPageSize(Number(e.target.value))}>
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>
                 {n}

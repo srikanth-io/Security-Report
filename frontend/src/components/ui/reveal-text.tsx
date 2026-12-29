@@ -61,6 +61,8 @@ function room(el: HTMLElement) {
 /** The fill the control stands on: the covered text fades into it. */
 function ground(el: HTMLElement): string {
   for (let p = el.parentElement; p; p = p.parentElement) {
+    // On a picture there is no one colour to fade into: the pill stands alone.
+    if (p.hasAttribute('data-rv-picture')) return 'transparent';
     // Named by token where possible: a fill still easing (hover, theme switch)
     // would be read half-way.
     if (p.matches('.tile:not(.surface):hover, .stack-table tbody tr:hover')) return 'rgb(var(--tint))';

@@ -91,7 +91,7 @@ export function TemplatesSection() {
                   key={id}
                   className={cn(
                     'group/tpl flex flex-col overflow-hidden tile rounded-xl',
-                    inUse && 'border-foreground bg-raised',
+                    inUse && 'bg-raised',
                   )}
                 >
                   <div className="relative bg-[rgb(var(--bg))]">
@@ -109,7 +109,7 @@ export function TemplatesSection() {
                     {/* Options and the description appear over the page on hover or
                         keyboard focus (on touch screens: a bar along the bottom, so the page stays visible); the pale veil and its
                         light blur fade in together. */}
-                    <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-black/0 p-4 opacity-0 backdrop-blur-0 transition-[opacity,backdrop-filter,background-color] duration-300 ease-out group-focus-within/tpl:bg-black/55 group-focus-within/tpl:opacity-100 group-focus-within/tpl:backdrop-blur-[1px] group-hover/tpl:bg-black/55 group-hover/tpl:opacity-100 group-hover/tpl:backdrop-blur-[1px] [@media(hover:none)]:top-auto [@media(hover:none)]:items-start [@media(hover:none)]:!bg-card/90 [@media(hover:none)]:p-3 [@media(hover:none)]:opacity-100">
+                    <div data-rv-picture="" className="absolute inset-0 z-[2] flex flex-col items-center justify-center gap-3 bg-black/0 p-4 opacity-0 backdrop-blur-0 transition-[opacity,backdrop-filter,background-color] duration-300 ease-out group-focus-within/tpl:bg-black/55 group-focus-within/tpl:opacity-100 group-focus-within/tpl:backdrop-blur-[1px] group-hover/tpl:bg-black/55 group-hover/tpl:opacity-100 group-hover/tpl:backdrop-blur-[1px] [@media(hover:none)]:top-auto [@media(hover:none)]:items-start [@media(hover:none)]:!bg-card/90 [@media(hover:none)]:p-3 [@media(hover:none)]:opacity-100">
                       <div className="flex items-center gap-2">
                       <Button aria-label={t.view(nameOf(id))} label={t.viewShort} variant="outline" size="icon" onClick={() => setViewing(id)}>
                         <Eye aria-hidden="true" />
@@ -133,7 +133,7 @@ export function TemplatesSection() {
               );
             })}
           </ul>
-          {sample ? <Muted className="mt-3 text-[13px]">{t.sample}</Muted> : null}
+          {sample ? <Muted className="mt-3 block text-[13px]">{t.sample}</Muted> : null}
         </>
       )}
 
