@@ -2,6 +2,7 @@
 // target: run a tool against a scope asset (built-in checks or installed
 // tools), import tool output, or add items by hand. Results feed the
 // checklist builder ("Build coverage checklist from these results").
+import { AuthorizationAlert } from './engagement/authorization';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -97,6 +98,7 @@ export function EnumerationTab({ engagementId }: { engagementId: string }) {
 
   return (
     <Stack>
+      <AuthorizationAlert engagementId={engagementId} linkToWorkspace />
 
       {/* Two stacked columns stretched to one height, so no card leaves a
           hole: left Run a tool + Import, right Runs + Add manually. Runs grows

@@ -258,8 +258,8 @@ function DocumentControl({
         targetName: form.targetName.trim(),
         platformOperator: form.platformOperator.trim() || undefined,
         environment: form.environment,
-        windowStart: form.windowStart,
-        windowEnd: form.windowEnd,
+        windowStart: form.windowStart || undefined,
+        windowEnd: form.windowEnd || undefined,
         classification: form.classification,
         approach: form.approach,
         frameworks: form.frameworks
@@ -279,8 +279,12 @@ function DocumentControl({
 
   function submit() {
     const next: Partial<Record<keyof DocForm, string>> = {};
-    for (const key of ['title', 'preparedBy', 'targetName', 'windowStart', 'windowEnd'] as const) {
+    for (const key of ['title', 'preparedBy', 'targetName'] as const) {
       if (!form[key].trim()) next[key] = t.required;
+    }
+    // The dates may arrive later; once set they can change but not go away.
+    for (const key of ['windowStart', 'windowEnd'] as const) {
+      if (engagement[key] && !form[key]) next[key] = t.required;
     }
     if (form.windowStart && form.windowEnd && form.windowEnd < form.windowStart) next.windowEnd = t.windowOrder;
     setErrors(next);

@@ -35,6 +35,12 @@ export type FieldSpec<T extends Row> = {
     onChange: (v: unknown) => void,
     row: T | null,
   ) => ReactNode;
+  /** Sent when the field was emptied on an edit; without it an emptied field keeps its stored value. */
+  emptyAs?: '' | null;
+  /** The stored value is a date-time: edit and send its YYYY-MM-DD part. */
+  date?: boolean;
+  /** Only in the edit form, not a table column. */
+  hideColumn?: boolean;
   /** Default value for a new row. */
   initial?: unknown;
 };
@@ -196,13 +202,27 @@ export function InlineList<T extends Row>({
 
   function startEdit(row: T) {
     setEditing(row.id);
-    setDraft({ ...row });
+    const next: Record<string, unknown> = { ...row };
+    for (const f of fields) {
+      if (f.date && typeof next[f.key] === 'string') next[f.key] = (next[f.key] as string).slice(0, 10);
+    }
+    setDraft(next as Partial<T>);
     setAdding(false);
     if (editMode === 'sheet') setSheetOpen(true);
   }
 
   const rows = (q.data ?? []).filter((r) => (listFilter ? listFilter(r) : true));
   const { pageRows, pager } = usePaged(rows);
+
+  const columns = fields.filter((f) => !f.hideColumn);
+  /** An edit sends the filled fields, and says which ones were emptied. */
+  const editPayload = () => {
+    const out: Record<string, unknown> = stripEmpty(draft);
+    for (const f of fields) {
+      if (f.emptyAs !== undefined && !(f.key in out)) out[f.key] = f.emptyAs;
+    }
+    return out as Partial<T>;
+  };
 
   const plainList = fields.length === 1 && !extraColumns?.length;
   const showTable = (adding && editMode === 'inline') || rows.length > 0;
@@ -265,7 +285,7 @@ export function InlineList<T extends Row>({
           <Table style={{ minWidth: plainList ? 0 : 640 }}>
             <TableHeader className={cn(plainList && 'sr-only')}>
               <TableRow>
-                {fields.map((f) => (
+                {columns.map((f) => (
                   <TableHead key={f.key} scope="col" className={f.width}>
                     {f.label}
                   </TableHead>
@@ -283,7 +303,7 @@ export function InlineList<T extends Row>({
             <TableBody>
               {adding && editMode === 'inline' && (
                 <TableRow>
-                  {fields.map((f, i) =>
+                  {columns.map((f, i) =>
                     cell(
                       f.key,
                       i === 0,
@@ -308,7 +328,7 @@ export function InlineList<T extends Row>({
                 const isEditing = editMode === 'inline' && editing === row.id;
                 return (
                   <TableRow key={row.id}>
-                    {fields.map((f, i) =>
+                    {columns.map((f, i) =>
                       cell(
                         f.key,
                         i === 0,
@@ -333,7 +353,7 @@ export function InlineList<T extends Row>({
                     <TableCell className={cn('whitespace-nowrap text-right', isEditing ? 'align-top' : 'row-actions')}>
                       {isEditing
                         ? editActions(
-                            () => guard(draft, () => update.mutate({ id: row.id, input: stripEmpty(draft) })),
+                            () => guard(draft, () => update.mutate({ id: row.id, input: editPayload() })),
                             update.isPending,
                           )
                         : !disabled && (
@@ -389,7 +409,7 @@ export function InlineList<T extends Row>({
                   guard(draft, () =>
                     adding
                       ? create.mutate(stripEmpty(draft))
-                      : editing && update.mutate({ id: editing, input: stripEmpty(draft) }),
+                      : editing && update.mutate({ id: editing, input: editPayload() }),
                   )
                 }
               >

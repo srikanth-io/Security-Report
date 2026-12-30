@@ -20,6 +20,7 @@ import { Select } from '../components/ui/select';
 import { Checkbox } from '../components/ui/checkbox';
 import { Skeleton } from '../components/ui/misc';
 import { ErrorState, Field, FieldGrid, KeyValueList, Page, PageHeader, Stack } from '../components/page';
+import { engagementTabHref } from '../components/engagement-header';
 import { Stepper } from '../components/stepper';
 import { ClientFormDialog } from '../components/home/client-form-dialog';
 import { formatDate, optionLabel } from '../components/home/format';
@@ -79,7 +80,6 @@ export function NewEngagementPage() {
       client: clientId ? null : t.target.clientRequired,
       title: title.trim().length >= 3 ? null : t.target.engagementTitleRequired,
       targetName: targetName.trim().length >= 3 ? null : t.target.targetNameRequired,
-      operator: platformOperator.trim().length >= 2 ? null : t.target.operatorRequired,
       assets: assets.some((a) => {
         const name = a.name.trim();
         const url = a.url.trim();
@@ -89,8 +89,7 @@ export function NewEngagementPage() {
         : null,
     },
     {
-      start: windowStart ? null : t.window.startRequired,
-      end: !windowEnd ? t.window.endRequired : windowStart && windowStart > windowEnd ? t.window.order : null,
+      end: windowStart && windowEnd && windowStart > windowEnd ? t.window.order : null,
       preparedBy: preparedBy.trim().length >= 2 ? null : t.window.preparedByRequired,
     },
     { frameworks: frameworks.length > 0 ? null : t.frameworks.required },
@@ -107,15 +106,15 @@ export function NewEngagementPage() {
         clientId,
         title,
         clientReference: clientReference || undefined,
-        platformOperator,
+        platformOperator: platformOperator.trim() || undefined,
         preparedBy,
         targetName,
         environment,
         approach,
         frameworks,
         classification,
-        windowStart,
-        windowEnd,
+        windowStart: windowStart || undefined,
+        windowEnd: windowEnd || undefined,
       });
       let failedAssets = 0;
       for (const asset of filledAssets) {
@@ -135,7 +134,7 @@ export function NewEngagementPage() {
       qc.invalidateQueries({ queryKey: ['clients'] });
       toast.success(t.created, title);
       if (failedAssets > 0) toast.warning(t.assetsFailed, t.assetsFailedBody(failedAssets));
-      navigate(`/engagements/${id}`);
+      navigate(engagementTabHref(id, 'workspace'));
     },
     onError: (e) => {
       toast.error(t.failed, codeToText(e instanceof ApiError ? e.code : null, t.failedBody));
@@ -245,13 +244,12 @@ export function NewEngagementPage() {
                     label={t.target.operator}
                     htmlFor="ne-operator"
                     hint={t.target.operatorHint}
-                    error={show(0) && e0.operator}
+                   
                   >
                     <Input
                       id="ne-operator"
                       value={platformOperator}
                       onChange={(e) => setPlatformOperator(e.target.value)}
-                      aria-invalid={show(0) && !!e0.operator}
                     />
                   </Field>
                 </FieldGrid>
@@ -314,12 +312,11 @@ export function NewEngagementPage() {
           <SectionCard pad="lg" title={t.window.title} description={t.window.description} action={footer}>
             <div className="flex min-w-0 flex-col gap-4">
               <FieldGrid className="max-sm:grid-cols-1">
-                <Field label={t.window.start} htmlFor="ne-start" error={show(1) && e1.start}>
+                <Field label={t.window.start} htmlFor="ne-start" hint={t.window.datesHint}>
                   <DateInput
                     id="ne-start"
                     value={windowStart}
                     onChange={(e) => setWindowStart(e.target.value)}
-                    aria-invalid={show(1) && !!e1.start}
                   />
                 </Field>
                 <Field label={t.window.end} htmlFor="ne-end" error={show(1) && e1.end}>
@@ -430,7 +427,7 @@ export function NewEngagementPage() {
                 { label: t.review.approach, value: optionLabel('approach', approach) },
                 {
                   label: t.review.window,
-                  value: t.review.windowValue(formatDate(windowStart), formatDate(windowEnd)),
+                  value: [windowStart, windowEnd].filter(Boolean).map(formatDate).join(' – '),
                 },
                 { label: t.review.clientReference, value: clientReference, mono: true },
                 { label: t.review.preparedBy, value: preparedBy },

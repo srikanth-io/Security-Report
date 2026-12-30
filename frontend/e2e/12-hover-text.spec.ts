@@ -83,7 +83,7 @@ test.describe('Hover text on icon buttons', () => {
 
   test('engagement screens and the finding editor', async ({ page }) => {
     let n = 0;
-    for (const tab of ['overview', 'scope', 'enumeration', 'coverage', 'findings', 'narrative', 'roadmap', 'matrix', 'compare', 'preview']) {
+    for (const tab of ['overview', 'workspace', 'scope', 'enumeration', 'coverage', 'findings', 'narrative', 'roadmap', 'matrix', 'compare', 'preview']) {
       await page.goto(`/engagements/${s.engagementId}?tab=${tab}&round=${s.roundId}`);
       await settle(page);
       n += await everyIconSpeaks(page, tab, 'main');

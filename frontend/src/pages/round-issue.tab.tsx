@@ -336,6 +336,9 @@ export function IssueTab({
     } else if (item.code === 'FAILED_TEST_CASE_NO_FINDING') {
       to = engagementTabHref(engagementId, 'coverage', roundId);
       label = t.openCoverage;
+    } else if (item.code === 'PHASES_PENDING') {
+      to = `${engagementTabHref(engagementId, 'scope', roundId)}&section=phases`;
+      label = t.openPhases;
     }
     if (!to) return null;
     return (

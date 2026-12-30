@@ -388,6 +388,7 @@ export const finding = {
     openRoadmap: 'Open roadmap',
     openOverview: 'Open overview',
     openCoverage: 'Open coverage',
+    openPhases: 'Open phases',
     coverFields: {
       title: 'Title',
       clientReference: 'Client reference',

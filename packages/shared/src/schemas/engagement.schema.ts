@@ -15,8 +15,9 @@ export const CreateEngagement = z.object({
   approach: z.string().min(1).max(400),
   frameworks: FrameworkList.default([]),
   classification: z.string().max(64).default('Confidential'),
-  windowStart: IsoDate,
-  windowEnd: IsoDate,
+  /** Needed before the report is issued, not to start: the dates often arrive later. */
+  windowStart: IsoDate.optional(),
+  windowEnd: IsoDate.optional(),
 });
 export type CreateEngagement = z.infer<typeof CreateEngagement>;
 

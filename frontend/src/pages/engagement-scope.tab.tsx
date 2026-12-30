@@ -201,6 +201,7 @@ export function ScopeTab({ engagementId, section }: { engagementId: string; sect
       key: 'date',
       required: true,
       label: t.incidents.date,
+      date: true,
       width: 'w-40',
       renderCell: (r) => <span className="whitespace-nowrap">{formatDate(r.date)}</span>,
       renderEditor: (v, onChange) => (

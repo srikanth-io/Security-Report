@@ -60,6 +60,85 @@ test.describe.serial('Engagement lifecycle', () => {
     expect(base).toMatch(/\/engagements\/[a-z0-9]+$/);
   });
 
+  test('workspace: intake, authorization, contacts, documents and stage', async ({ page }) => {
+    await page.goto(`${base}?tab=workspace`);
+    await expect(page.getByText('No authorization recorded').first()).toBeVisible();
+
+    await page.getByLabel('Status of Application links and environments').click();
+    await page.getByRole('option', { name: 'Received' }).click();
+    await page.reload();
+    await expect(page.getByLabel('Status of Application links and environments')).toContainText('Received');
+
+    await page.getByTestId('document-input').setInputFiles({ name: 'approval é.eml', mimeType: 'message/rfc822', buffer: Buffer.from('Subject: Approved\n\nPlease go ahead.') });
+    await expect(page.getByRole('rowheader', { name: 'approval é.eml' })).toBeVisible();
+    await page.getByTestId('document-input').setInputFiles({ name: 'tool.exe', mimeType: 'application/pdf', buffer: Buffer.from('MZ') });
+    await expect(page.getByText('tool.exe is not an accepted file type.')).toBeVisible();
+    // The API looks at the bytes, not only the name.
+    const fake = await page.request.post(`/api/engagements/${base.split('/').pop()}/uploadDocument`, {
+      multipart: { kind: 'other', file: { name: 'fake.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') } },
+    });
+    expect(fake.status()).toBe(400);
+
+    const card = (name: string) => page.locator('.surface').filter({ has: page.getByRole('heading', { name, exact: true }) });
+    await card('Authorization').getByRole('button', { name: 'Add', exact: true }).click();
+    let d = page.getByRole('dialog');
+    await d.getByLabel('Approved by').fill('Pat Manager');
+    await d.getByLabel('What it covers').fill('UAT portal');
+    for (const n of ['Approved on', 'Valid until']) {
+      await d.getByRole('button', { name: n, exact: true }).click();
+      await page.getByRole('button', { name: /^today$/i }).click();
+    }
+    await d.getByLabel('Document').click();
+    await page.getByRole('option', { name: 'approval é.eml' }).click();
+    await d.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('rowheader', { name: /Pat Manager/ })).toBeVisible();
+    await expect(page.getByText('No authorization recorded')).toHaveCount(0);
+    const download = page.waitForEvent('download');
+    await card('Authorization').getByRole('button', { name: 'approval é.eml' }).click();
+    expect((await download).suggestedFilename()).toBe('approval é.eml');
+
+    // Editing keeps the stored dates and can empty an optional field.
+    await card('Contacts').getByRole('button', { name: 'Add', exact: true }).click();
+    d = page.getByRole('dialog');
+    await d.getByLabel('Name', { exact: true }).fill('Sam Oncall');
+    await d.getByLabel('Phone').fill('12345');
+    await d.getByRole('checkbox').check();
+    await d.getByRole('button', { name: 'Save', exact: true }).click();
+    const row = page.getByRole('row', { name: /Sam Oncall/ });
+    await expect(row).toContainText('12345');
+    await row.hover();
+    await row.getByRole('button').click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    await d.getByLabel('Phone').fill('');
+    await d.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(row).not.toContainText('12345');
+    await expect(row).toContainText('Emergency');
+
+    await page.getByRole('button', { name: 'Stage', exact: true }).click();
+    await page.getByRole('option', { name: 'Testing' }).click();
+    await page.reload();
+    await expect(page.getByText('Work through the checklist and record evidence for every finding.')).toBeVisible();
+  });
+
+  test('workspace: an engagement can start without dates or an operator', async ({ page }) => {
+    await page.goto('/engagements/new');
+    await page.getByRole('button', { name: 'Client', exact: true }).click();
+    await page.getByRole('option', { name: new RegExp(clientName) }).click();
+    await page.getByLabel('Engagement title').fill(`Early ${id}`);
+    await page.getByLabel('Target name').fill('Early target');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Prepared by').fill('E2E Tester');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Create engagement' }).click();
+    await expect(page).toHaveURL(/tab=workspace/);
+    await page.getByRole('tab', { name: 'Overview', exact: true }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    await page.getByLabel('Prepared by').fill('E2E Tester 2');
+    await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+    await expect(page.getByText('E2E Tester 2').or(page.locator('input[value="E2E Tester 2"]')).first()).toBeVisible();
+  });
+
   test('engagement appears in the engagements list and its search', async ({ page }) => {
     await page.goto('/engagements');
     const search = page.getByRole('searchbox').first();
@@ -70,7 +149,7 @@ test.describe.serial('Engagement lifecycle', () => {
 
   test('every engagement tab opens', async ({ page }) => {
     await page.goto(base);
-    for (const tab of ['Scope', 'Enumeration', 'Coverage', 'Findings', 'Narrative', 'Roadmap', 'Matrix', 'Compare', 'Preview', 'Overview']) {
+    for (const tab of ['Workspace', 'Scope', 'Enumeration', 'Coverage', 'Findings', 'Narrative', 'Roadmap', 'Matrix', 'Compare', 'Preview', 'Overview']) {
       await page.getByRole('tab', { name: tab, exact: true }).click();
       await expect(page.getByRole('tab', { name: tab, exact: true })).toHaveAttribute('aria-selected', 'true');
       await expect(page.getByRole('alert').filter({ hasText: /could not|went wrong/i })).toHaveCount(0);

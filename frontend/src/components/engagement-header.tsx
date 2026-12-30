@@ -16,6 +16,7 @@ import { ClientLogo } from './client-logo';
 //   /engagements/:id?tab=<key>&round=<roundId>
 export const ENGAGEMENT_TABS = [
   'overview',
+  'workspace',
   'scope',
   'enumeration',
   'coverage',
@@ -106,7 +107,7 @@ export function EngagementHeader({
             )}
           </RevealReserve>
       </div>
-      {/* Ten tabs do not fit a phone: there they are one list. */}
+      {/* Eleven tabs do not fit a phone: there they are one list. */}
       <div className="sm:hidden">
         <Select
           aria-label={t.engagementTabs.nav}

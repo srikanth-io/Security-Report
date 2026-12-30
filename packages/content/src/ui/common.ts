@@ -377,6 +377,7 @@ export const common = {
   engagementTabs: {
     nav: 'Engagement sections',
     overview: 'Overview',
+    workspace: 'Workspace',
     scope: 'Scope',
     enumeration: 'Enumeration',
     coverage: 'Coverage',

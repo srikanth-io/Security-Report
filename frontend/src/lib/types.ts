@@ -1,3 +1,4 @@
+import type { EngagementStage } from '@vapt/shared';
 // Response shapes the web app reads from the API. These mirror what the
 // Nest controllers return via the Prisma selects, named so the components
 // don't need to know the underlying DB fields.
@@ -34,18 +35,17 @@ export type EngagementListItem = {
   client: { id: string; name: string; shortCode: string };
   _count: { rounds: number; findings: number };
   /** ISO dates of the assessment window (the list endpoint includes them). */
-  windowStart?: string;
-  windowEnd?: string;
+  windowStart?: string | null;
+  windowEnd?: string | null;
+  stage: EngagementStage;
 };
 
 export type Engagement = EngagementListItem & {
   clientReference: string | null;
-  platformOperator: string;
+  platformOperator: string | null;
   preparedBy: string;
   approach: string;
   frameworks: string[];
-  windowStart: string;
-  windowEnd: string;
   nextFindingSeq: number;
   /** getEngagement returns the whole client row; logoBlobId says whether it has a logo. */
   client: { id: string; name: string; shortCode: string; logoBlobId?: string | null; updatedAt?: string };
@@ -55,15 +55,15 @@ export type NewEngagementInput = {
   clientId: string;
   title: string;
   clientReference?: string;
-  platformOperator: string;
+  platformOperator?: string;
   preparedBy: string;
   targetName: string;
   environment: string;
   approach: string;
   frameworks: string[];
   classification: string;
-  windowStart: string;
-  windowEnd: string;
+  windowStart?: string;
+  windowEnd?: string;
 };
 
 // Values match the Zod enums on the server side (packages/shared).

@@ -19,6 +19,7 @@ import { RoadmapTab } from './round-roadmap.tab';
 import { IssueTab } from './round-issue.tab';
 import { MatrixTab } from './engagement-matrix.tab';
 import { CompareTab } from './engagement-compare.tab';
+import { WorkspaceTab } from './engagement-workspace.tab';
 import { ScopeTab, SCOPE_SECTIONS, isScopeSection } from './engagement-scope.tab';
 import { Select } from '../components/ui/select';
 import { CoverageTab } from './engagement-coverage.tab';
@@ -132,6 +133,9 @@ function EngagementDetail({ engagementId }: { engagementId: string }) {
           onRoundCreated={selectRound}
         />
       );
+      break;
+    case 'workspace':
+      content = <WorkspaceTab engagement={eng} />;
       break;
     case 'scope':
       content = <ScopeTab engagementId={engagementId} section={scopeSection} />;

@@ -133,7 +133,7 @@ export function DateInput({ id, value = '', onChange, min, max, disabled, classN
             aria-hidden={open ? undefined : true}
             aria-label={aria['aria-label']}
             style={{ ...style, width: style.minWidth, pointerEvents: open ? 'auto' : 'none' }}
-            className="surface floating rounded-xl p-3 shadow-lg"
+            className="surface floating overflow-y-auto rounded-xl p-3 shadow-lg"
           >
             <div className="mb-2 flex items-center justify-between">
               <Button variant="ghost" size="icon-sm" aria-label={t.previousMonth} onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))} className="size-8"><ChevronLeft aria-hidden="true" className="h-4 w-4" /></Button>

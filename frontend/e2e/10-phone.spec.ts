@@ -59,7 +59,7 @@ test.describe('Phone', () => {
 
   test('engagement tabs fit and are reachable from the list', async ({ page }) => {
     test.setTimeout(90_000);
-    for (const tab of ['overview', 'scope', 'enumeration', 'coverage', 'findings', 'narrative', 'roadmap', 'matrix', 'compare', 'preview']) {
+    for (const tab of ['overview', 'workspace', 'scope', 'enumeration', 'coverage', 'findings', 'narrative', 'roadmap', 'matrix', 'compare', 'preview']) {
       await page.goto(`/engagements/${s.engagementId}?tab=${tab}&round=${s.roundId}`);
       await settle(page);
       await fits(page, tab);
