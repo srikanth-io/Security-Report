@@ -41,6 +41,34 @@ test.describe.serial('Checklists', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('#cl-name')).toHaveValue(name);
   });
+  test('import a checklist from a CSV', async ({ page }) => {
+    const imported = `E2E import ${uid()}`;
+    const csv = [
+      'Code,Test case,Phase,OWASP,Result,Group',
+      'I-01,"Object IDs, other users",Authorization,A01:2025,fail,IDOR',
+      'i-01,Same code again,,,,',
+      ',No code,,,,',
+      'I-02,Login rate limit,Authentication,A07:2025,,',
+    ].join('\r\n');
+    await page.goto('/checklists');
+    await page.getByRole('button', { name: 'Import checklist' }).click();
+    const dialog = page.getByRole('dialog');
+    const input = dialog.locator('input[type=file]');
+    await input.setInputFiles({ name: 'wrong.csv', mimeType: 'text/csv', buffer: Buffer.from('A,B\n1,2') });
+    await expect(dialog.getByText('Missing column: Code, Test case.', { exact: false })).toBeVisible();
+    await input.setInputFiles({ name: 'web.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await expect(dialog.getByText('2 test cases read from web.csv')).toBeVisible();
+    await expect(dialog.getByText('1 row with a repeated code will be skipped.')).toBeVisible();
+    await expect(dialog.getByText('1 row without a code or name will be skipped.')).toBeVisible();
+    await dialog.getByLabel('Name', { exact: true }).fill(imported);
+    await dialog.getByLabel('Framework', { exact: true }).fill('Custom');
+    await dialog.getByRole('button', { name: 'Import 2 test cases' }).click();
+    await expect(page.locator('#cl-name')).toHaveValue(imported);
+    await expect(page.locator('#cl-title-0')).toHaveValue('Object IDs, other users');
+    await expect(page.locator('#cl-phase-0')).toHaveValue('Authorization');
+    await expect(page.locator('#cl-cat-0')).toHaveValue('IDOR');
+    await expect(page.locator('#cl-code-1')).toHaveValue('I-02');
+  });
   test('duplicate a checklist', async ({ page }) => {
     await page.goto('/checklists');
     const before = await page.getByRole('button', { name: 'Duplicate' }).count();

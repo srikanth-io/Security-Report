@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2, Check, Eye } from '../components/icons';
+import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2, Check, Eye, Upload } from '../components/icons';
 import { ui } from '@vapt/content';
 import { ApiError, api } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
@@ -22,6 +22,7 @@ import { startDragPreview } from '../lib/drag-preview';
 import { ConfirmDialog } from '../components/ui/alert-dialog';
 import { EmptyState, ErrorState, Field, Muted, Page, PageHeader, Stack } from '../components/page';
 import { PageLoader } from '../components/math-loader';
+import { ImportChecklistDialog } from './checklists/import-checklist-dialog';
 
 const t = ui.recon.checklists;
 const e = t.editor;
@@ -41,6 +42,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
   const toast = useToast();
   const listQ = useQuery({ queryKey: ['checklists'], queryFn: reconApi.checklists });
   const [removing, setRemoving] = useState<ChecklistSummary | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const duplicate = useMutation({
     mutationFn: (c: ChecklistSummary) =>
@@ -62,16 +64,21 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
     onError: (err) => toast.error(errText(err)),
   });
 
-  const create = (
-    <Button size="icon" aria-label={t.create} onClick={() => onOpen('new')}>
-      <Plus aria-hidden="true" />
-    </Button>
+  const actions = (
+    <div className="flex items-center gap-2">
+      <Button size="icon" variant="outline" aria-label={t.import.action} onClick={() => setImportOpen(true)}>
+        <Upload aria-hidden="true" />
+      </Button>
+      <Button size="icon" aria-label={t.create} onClick={() => onOpen('new')}>
+        <Plus aria-hidden="true" />
+      </Button>
+    </div>
   );
 
   return (
     <Page crumbs={[ui.common.crumbs.home, ui.common.crumbs.checklists]}>
       <Stack>
-        <PageHeader title={t.title} subtitle={t.subtitle} actions={create} />
+        <PageHeader title={t.title} subtitle={t.subtitle} actions={actions} />
         {listQ.isLoading ? (
           <div role="status" aria-label={t.loading} className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-[var(--section-gap)]">
             {Array.from({ length: 3 }, (_, i) => (
@@ -116,6 +123,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
           </div>
         )}
       </Stack>
+      <ImportChecklistDialog open={importOpen} onOpenChange={setImportOpen} onImported={onOpen} />
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}

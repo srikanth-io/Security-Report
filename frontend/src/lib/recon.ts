@@ -1,5 +1,6 @@
 // Types and query helpers for enumeration and checklists (API: recon module).
 import { api } from './api';
+import { parseCsv, unguard } from './transfer';
 
 export const ENUM_KINDS = ['subdomain', 'host', 'port', 'endpoint', 'tech', 'auth', 'dns', 'header', 'lead', 'other'] as const;
 export type EnumKind = (typeof ENUM_KINDS)[number];
@@ -88,4 +89,66 @@ export function cleanItem(it: ChecklistItem) {
     howTo: opt(it.howTo),
     appliesTo: it.appliesTo || undefined,
   };
+}
+
+/** Which column of an imported sheet fills which field. */
+const COLUMNS = {
+  code: /^(code|id|test ?id|tc ?id|case ?id|ref)$/i,
+  title: /^(test ?case|title|name|description|test|check)$/i,
+  phase: /^(phase|section|area)$/i,
+  category: /^(category|group|sub ?category)$/i,
+  owaspRef: /^(owasp|owasp ?ref|owasp ?category|mapping)$/i,
+  howTo: /^(how ?to|how to test|procedure|method)$/i,
+};
+type Column = keyof typeof COLUMNS;
+
+/** The API's limits (`ChecklistItemInput` in packages/shared). */
+const MAX_LENGTH: Record<Column, number> = { code: 32, title: 200, phase: 80, category: 120, owaspRef: 64, howTo: 4000 };
+export const CHECKLIST_MAX_ITEMS = 500;
+
+export type ChecklistCsv = {
+  items: ChecklistItem[];
+  /** Required columns the sheet does not have. */
+  missing: Array<'code' | 'title'>;
+  /** Rows without a code or a title. */
+  bad: number;
+  /** Rows whose code was already used higher up. */
+  repeated: number;
+  /** Rows with a value longer than the API accepts, shortened to fit. */
+  shortened: number;
+};
+
+/** Reads a CSV into checklist items. Results are ignored: a checklist has none. */
+export function readChecklistCsv(text: string): ChecklistCsv {
+  const [head = [], ...rows] = parseCsv(text);
+  const names = head.map((h) => h.trim());
+  const keys = Object.keys(COLUMNS) as Column[];
+  const at = Object.fromEntries(keys.map((k) => [k, names.findIndex((h) => COLUMNS[k].test(h))])) as Record<Column, number>;
+  const out: ChecklistCsv = { items: [], missing: (['code', 'title'] as const).filter((k) => at[k] < 0), bad: 0, repeated: 0, shortened: 0 };
+  if (out.missing.length) return out;
+
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (row.every((v) => !v.trim())) continue;
+    let short = false;
+    const get = (k: Column) => {
+      const v = at[k] < 0 ? '' : unguard((row[at[k]] ?? '').trim());
+      if (v.length > MAX_LENGTH[k]) short = true;
+      return v.slice(0, MAX_LENGTH[k]);
+    };
+    const item: ChecklistItem = { code: get('code'), title: get('title'), phase: get('phase'), category: get('category'), owaspRef: get('owaspRef'), howTo: get('howTo') };
+    if (!item.code || !item.title) {
+      out.bad++;
+      continue;
+    }
+    const key = item.code.toLowerCase();
+    if (seen.has(key)) {
+      out.repeated++;
+      continue;
+    }
+    seen.add(key);
+    if (short) out.shortened++;
+    out.items.push(item);
+  }
+  return out;
 }
