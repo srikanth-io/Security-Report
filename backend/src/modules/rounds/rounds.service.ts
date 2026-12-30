@@ -150,6 +150,7 @@ export class RoundsService {
 
       if (input.kind === 'retest') {
         await this.carryForwardSnapshots(tx, engagementId, newRound.id, 'retest', existingRounds);
+        await tx.engagement.update({ where: { id: engagementId }, data: { stage: 'retest' } });
       } else if (input.kind === 'correction') {
         await this.carryForwardSnapshots(tx, engagementId, newRound.id, 'correction', existingRounds);
         // Narrative + roadmap are the two text surfaces a correction most

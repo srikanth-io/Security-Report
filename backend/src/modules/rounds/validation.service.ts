@@ -34,6 +34,7 @@ export type ValidationCode =
   | 'SECRET_LIKE_IN_FINDING'
   | 'UNKNOWN_FINDING_REFERENCE'
   | 'FAILED_TEST_CASE_NO_FINDING'
+  | 'PHASES_PENDING'
   | 'UNKNOWN_COUNT_TOKEN'
   | 'CLOSED_FINDING_NO_AFTER_EVIDENCE';
 
@@ -102,6 +103,7 @@ export class ValidationService {
         engagement: {
           include: {
             findings: { select: { id: true, code: true } },
+            phases: { where: { status: 'pending' }, select: { name: true }, orderBy: { order: 'asc' } },
             testCases: { where: { result: 'fail', findingId: null }, select: { id: true, code: true } },
           },
         },
@@ -135,6 +137,14 @@ export class ValidationService {
       this.checkEvidenceFiles(round.snapshots, badBlobs, blocking);
       for (const t of round.engagement.testCases) {
         warnings.push({ code: 'FAILED_TEST_CASE_NO_FINDING', entity: 'testCase', entityId: t.id, label: t.code });
+      }
+      if (round.engagement.phases.length) {
+        warnings.push({
+          code: 'PHASES_PENDING',
+          entity: 'engagement',
+          entityId: round.engagement.id,
+          label: round.engagement.phases.map((p) => p.name).join(', '),
+        });
       }
       results.set(round.id, { blocking, warnings });
     }

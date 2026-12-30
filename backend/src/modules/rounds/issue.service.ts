@@ -73,6 +73,7 @@ export class IssueService {
         return tx.round.update({
           where: { id: roundId },
           data: {
+            engagement: { update: { stage: 'issued' } },
             status: 'issued',
             issuedAt: new Date(),
             pdfBlobId: blob.id,

@@ -45,6 +45,10 @@ model Organization {
   testCaseRows          TestCase[]
   testAccountRows       TestAccount[]
   incidentLogRows       IncidentLog[]
+  intakeItems IntakeItem[]
+  authorizations Authorization[]
+  engagementContacts EngagementContact[]
+  engagementDocuments EngagementDocument[]
   roundRows             Round[]
   roundNarrativeRows    RoundNarrative[]
   roadmapBucketRows     RoadmapBucket[]
@@ -128,8 +132,11 @@ model Engagement {
   approach          String
   frameworks        String // JSON string array
   classification    String
-  windowStart       DateTime
-  windowEnd         DateTime
+  // Empty until the client agrees the dates; required before a round is issued.
+  windowStart       DateTime?
+  windowEnd         DateTime?
+  // intake | understand | plan | approved | testing | review | issued | retest | closed
+  stage             String   @default("intake")
   testCasesExecuted Int      @default(0)
   nextFindingSeq    Int      @default(1)
 
@@ -140,6 +147,10 @@ model Engagement {
   testCases    TestCase[]
   testAccounts TestAccount[]
   incidents    IncidentLog[]
+  intakeItems    IntakeItem[]
+  authorizations Authorization[]
+  contacts       EngagementContact[]
+  documents      EngagementDocument[]
   rounds       Round[]
   findings     Finding[]
   enumItems    EnumItem[]
@@ -262,6 +273,82 @@ model IncidentLog {
   date          DateTime
   description   String
   cleanupStatus String
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
+}
+
+/// What the tester asked the project manager for, and whether it has arrived.
+model IntakeItem {
+  id           String     @id @default(cuid())
+  engagementId String
+  engagement   Engagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  order        Int
+  label        String
+  status       String     @default("waiting") // waiting | received | not-needed
+  note         String?
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
+}
+
+/// Written permission to test. Several can exist: a wider scope needs a new one.
+model Authorization {
+  id           String     @id @default(cuid())
+  engagementId String
+  engagement   Engagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  approvedBy   String
+  approverRole String?
+  approvedOn   DateTime
+  scope        String
+  validFrom    DateTime?
+  validUntil   DateTime?
+  documentId   String?
+  document     EngagementDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
+}
+
+model EngagementContact {
+  id           String     @id @default(cuid())
+  engagementId String
+  engagement   Engagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  name         String
+  role         String?
+  email        String?
+  phone        String?
+  emergency    Boolean    @default(false)
+
+  organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([engagementId])
+  @@index([organizationId])
+}
+
+/// A file received for the engagement. Never printed in the report.
+model EngagementDocument {
+  id           String     @id @default(cuid())
+  engagementId String
+  engagement   Engagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  name         String
+  kind         String // authorization | product | api | plan | other
+  blobId       String     @unique
+  mime         String
+  size         Int
+  createdAt    DateTime   @default(now())
+
+  authorizations Authorization[]
 
   organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

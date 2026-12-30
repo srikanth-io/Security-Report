@@ -15,7 +15,7 @@ import { PrismaService, SystemPrisma } from '../../prisma/prisma.service';
  * At startup, files left in <repo-root>/data by earlier versions are moved in
  * and the originals are overwritten and deleted.
  */
-export type BlobKind = 'evidence' | 'avatar' | 'report-pdf' | 'logo';
+export type BlobKind = 'evidence' | 'avatar' | 'report-pdf' | 'logo' | 'document';
 
 export interface StoredBlob {
   id: string;

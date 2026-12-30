@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { CreateEngagement, UpdateEngagement } from '@vapt/shared';
+import { STANDARD_INTAKE, STANDARD_PHASES, type CreateEngagement, type UpdateEngagement } from '@vapt/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';
 
@@ -25,6 +25,7 @@ export class EngagementsService {
         targetName: true,
         environment: true,
         classification: true,
+        stage: true,
         windowStart: true,
         windowEnd: true,
         client: { select: { id: true, name: true, shortCode: true } },
@@ -69,9 +70,11 @@ export class EngagementsService {
       data: {
         ...rest,
         clientId,
-        windowStart: isoToDate(windowStart),
-        windowEnd: isoToDate(windowEnd),
+        windowStart: windowStart ? isoToDate(windowStart) : null,
+        windowEnd: windowEnd ? isoToDate(windowEnd) : null,
         frameworks: JSON.stringify(frameworks ?? []),
+        intakeItems: { create: STANDARD_INTAKE.map((label, order) => ({ label, order })) },
+        phases: { create: STANDARD_PHASES.map(([name, description], i) => ({ order: i + 1, name, description, status: 'pending' })) },
       },
       include: { client: true },
     });
@@ -86,7 +89,7 @@ export class EngagementsService {
     // blobs (evidence images, issued PDFs) are deleted after the rows go.
     const eng = await this.prisma.engagement.findUnique({
       where: { id },
-      select: { id: true, rounds: { select: { pdfBlobId: true } } },
+      select: { id: true, rounds: { select: { pdfBlobId: true } }, documents: { select: { blobId: true } } },
     });
     if (!eng) throw new NotFoundException('ENGAGEMENT_NOT_FOUND');
     const evidence = await this.prisma.evidence.findMany({
@@ -101,7 +104,7 @@ export class EngagementsService {
       await tx.engagement.delete({ where: { id } });
     });
 
-    await this.blobs.remove([...evidence.map((e) => e.blobId), ...eng.rounds.map((r) => r.pdfBlobId)]);
+    await this.blobs.remove([...evidence.map((e) => e.blobId), ...eng.rounds.map((r) => r.pdfBlobId), ...eng.documents.map((d) => d.blobId)]);
     return { ok: true };
   }
 

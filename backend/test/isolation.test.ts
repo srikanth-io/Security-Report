@@ -82,6 +82,12 @@ async function seedAlpha() {
     TestCase: await db.testCase.create({ data: { engagementId, code: 'T1', title: SECRET, result: 'fail', phaseId: phase.id, findingId: finding.id } }),
     TestAccount: await db.testAccount.create({ data: { engagementId, role: 'x', maskedIdentifier: SECRET } }),
     IncidentLog: await db.incidentLog.create({ data: { engagementId, date: new Date(), description: SECRET, cleanupStatus: 'x' } }),
+    IntakeItem: await db.intakeItem.create({ data: { engagementId, order: 0, label: SECRET } }),
+    Authorization: await db.authorization.create({ data: { engagementId, approvedBy: SECRET, approvedOn: new Date(), scope: 'x' } }),
+    EngagementContact: await db.engagementContact.create({ data: { engagementId, name: SECRET } }),
+    EngagementDocument: await db.engagementDocument.create({
+      data: { engagementId, name: SECRET, kind: 'other', blobId: (await db.fileBlob.create({ data: { kind: 'document', mime: 'text/plain', size: 1, sha256: 'x', data: 'AA==' } })).id, mime: 'text/plain', size: 1 },
+    }),
     RoundNarrative: await db.roundNarrative.create({ data: { roundId: round.id, ...text } }),
     RoadmapItem: await db.roadmapItem.create({ data: { bucketId: bucket.id, findingIds: '[]', actionText: SECRET, order: 0 } }),
     Step: await db.step.create({ data: { snapshotId: snapshot.id, order: 0, text: SECRET } }),
