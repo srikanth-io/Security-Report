@@ -54,27 +54,6 @@ export async function createApp() {
   );
   app.use(cookieParser());
 
-  // Trusted client-IP header, for a deploy with no Caddy in front (e.g. Render).
-  // The Vercel middleware sends the visitor's address in X-Vapt-Client-Ip, signed
-  // with the shared VAPT_PROXY_KEY in X-Vapt-Proxy-Key. When the key matches we
-  // rewrite X-Forwarded-For to that address, exactly as the Caddyfile does, so
-  // req.ip (rate limits, lockout, audit) is the visitor and not Vercel's edge.
-  // The two custom headers are always stripped so they never reach a handler.
-  // When a Caddy/tunnel sits in front it already strips them, so this never fires.
-  const proxyKey = process.env.VAPT_PROXY_KEY?.trim();
-  app.use((req: any, _res: unknown, next: () => void) => {
-    if (proxyKey && proxyKey.length >= 32) {
-      const sent = req.headers['x-vapt-proxy-key'];
-      const ip = req.headers['x-vapt-client-ip'];
-      if (typeof sent === 'string' && sent === proxyKey && typeof ip === 'string' && ip) {
-        req.headers['x-forwarded-for'] = ip;
-      }
-    }
-    delete req.headers['x-vapt-proxy-key'];
-    delete req.headers['x-vapt-client-ip'];
-    next();
-  });
-
   // Request id for every request: sent as X-Request-Id and echoed as req_id
   // in the response envelope.
   app.use((req: any, res: any, next: () => void) => {
@@ -98,8 +77,7 @@ export async function createApp() {
   app.use((_req: unknown, _res: unknown, next: () => void) => openCompanyContext(next));
 
   app.setGlobalPrefix('api');
-  // Behind one proxy hop (Caddy, or Render's edge), trust it so req.ip is the
-  // real client. The client-IP header handler above runs first when set.
+  // Behind Caddy, trust exactly one proxy hop so req.ip is the real client.
   if (process.env.TRUST_PROXY === '1') (app as any).set('trust proxy', 1);
   return app;
 }
