@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download, Filter, History, X } from '../../components/icons';
+import { Download, Filter, X } from '../../components/icons';
 import { ui } from '@security-report/content';
 import { cn } from '../../lib/utils';
 import { api } from '../../lib/api';
@@ -190,7 +190,7 @@ export function AuditSection() {
       ) : q.isError ? (
         <ErrorState message={errorText(q.error)} onRetry={() => void q.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState icon={<History aria-hidden="true" />} title={t.empty} />
+        <EmptyState title={t.empty} />
       ) : (
         <DataTable columns={auditColumns(t)} data={rows} empty={t.empty} />
       )}

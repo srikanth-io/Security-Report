@@ -1,6 +1,6 @@
 // Colours stay CSS variables, so a chart follows the theme by itself.
 //
-// Charts use the severity fills (--chart-*, palettes.css), the same as the
+// Charts use the severity fills (--chart-*, palette.css), the same as the
 // badges. Every chart keeps its legend with names and
 // counts, and slices are separated by a gap.
 export const SEVERITY_TOKENS = {

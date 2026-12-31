@@ -11,7 +11,7 @@ export function NotFoundPage() {
   return (
     <Page crumbs={[ui.common.crumbs.home, t.crumb]}>
       <EmptyState
-        size="lg"
+        art="notFound"
         title={t.title}
         body={t.body}
         actions={

@@ -180,8 +180,8 @@ function IssuerLogo({ issuer, logo }: { issuer: Issuer; logo: LogoState }) {
       <img src={src} alt={t.logoAlt(issuer.name)} className={cn('max-w-full object-contain', big ? 'max-h-40' : 'max-h-24')} />
     ) : (
       <span className="flex flex-col items-center gap-1.5 text-center">
-        <span className={cn('font-extrabold tracking-tight text-[#262C3A]', big ? 'text-3xl' : 'text-2xl')}>{issuer.name}</span>
-        <span className="text-xs text-[#535C71]">{t.noLogo}</span>
+        <span className={cn('font-extrabold tracking-tight text-[rgb(var(--paper-ink))]', big ? 'text-3xl' : 'text-2xl')}>{issuer.name}</span>
+        <span className="text-xs text-[rgb(var(--paper-ink))]">{t.noLogo}</span>
       </span>
     );
 

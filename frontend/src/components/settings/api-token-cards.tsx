@@ -1,5 +1,5 @@
 import { ui } from '@security-report/content';
-import { AI_APPS } from '../../lib/ai-apps';
+import { appOf } from '../../lib/ai-apps';
 import { formatDate, formatDateTime } from '../../pages/settings/util';
 import { KeyRound, Trash2 } from '../icons';
 import { Badge } from '../ui/badge';
@@ -10,12 +10,6 @@ import type { TokenScope } from './api-token-dialogs';
 export type ApiToken = { id: string; name: string; scope: TokenScope; createdAt: string; expiresAt: string; lastUsedAt: string | null };
 
 const t = ui.settings.apiTokens;
-
-/** The app a token was most likely made for: tokens are named after it unless the person renames them. */
-const appOf = (name: string) =>
-  AI_APPS.filter((id) => id !== 'other' && name.startsWith(ui.settings.connect.apps[id].name)).sort(
-    (a, b) => ui.settings.connect.apps[b].name.length - ui.settings.connect.apps[a].name.length,
-  )[0];
 
 /** One card per token: whose it is, what it may do, and how much of its life is left. */
 export function ApiTokenCards({ tokens, onRevoke }: { tokens: readonly ApiToken[]; onRevoke: (token: ApiToken) => void }) {

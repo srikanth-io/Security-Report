@@ -5,7 +5,7 @@ import { useKeptDraft } from '../lib/kept-draft';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2, Check, Eye, Upload } from '../components/icons';
+import { ArrowDown, ArrowUp, Copy, Plus, Trash2, Check, Eye, Upload } from '../components/icons';
 import { ui } from '@security-report/content';
 import { ApiError, api } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
@@ -89,7 +89,7 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
         ) : listQ.isError ? (
           <ErrorState onRetry={() => listQ.refetch()} />
         ) : !listQ.data?.length ? (
-          <EmptyState size="lg" icon={<ListChecks aria-hidden="true" />} title={t.empty} body={t.emptyBody} />
+          <EmptyState art="checklistsEmpty" title={t.empty} body={t.emptyBody} />
         ) : (
           <div className="m-stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-[var(--section-gap)]">
             {listQ.data.map((c) => (

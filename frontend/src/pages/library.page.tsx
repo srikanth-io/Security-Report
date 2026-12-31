@@ -6,7 +6,7 @@ import { useKeptDraft } from '../lib/kept-draft';
 import { useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { BookOpen, Plus, Trash2, Check, Pencil, Send, X } from '../components/icons';
+import { Plus, Trash2, Check, Pencil, Send, X } from '../components/icons';
 import { scoreVector, severityFromScore } from '@security-report/shared';
 import { ui } from '@security-report/content';
 import { api, ApiError } from '../lib/api';
@@ -164,8 +164,7 @@ function LibraryGrid({
           <ErrorState onRetry={onRetry} />
         ) : rows.length === 0 ? (
           <EmptyState
-            size="lg"
-            icon={<BookOpen aria-hidden="true" />}
+            art="libraryEmpty"
             title={t.empty.title}
             body={t.empty.body}
           />
@@ -435,7 +434,7 @@ function TemplateEditor({
   if (!row) {
     return (
       <Page back={back} crumbs={crumbs}>
-        <EmptyState size="lg" icon={<BookOpen aria-hidden="true" />} title={e.notFoundTitle} body={e.notFoundBody} />
+        <EmptyState art="libraryMissing" title={e.notFoundTitle} body={e.notFoundBody} />
       </Page>
     );
   }

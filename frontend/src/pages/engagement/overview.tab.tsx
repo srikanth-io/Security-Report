@@ -77,7 +77,7 @@ export function OverviewTab({
   );
 }
 
-/** The round's open findings on the 3D globe; left out while there are none. */
+/** The round's open findings around the 3D cell; left out while there are none. */
 function FindingsMap({ engagementId, round }: { engagementId: string; round: Round }) {
   const m = ui.home.securityMap;
   const { data } = useQuery({
@@ -105,6 +105,7 @@ function FindingsMap({ engagementId, round }: { engagementId: string; round: Rou
   if (!top) return null;
   return (
     <SecurityMap
+      scene="cell"
       eyebrow={m.findings.eyebrow(round.label)}
       headline={m.headline(entries.filter((e) => e.severity === top).length, top)}
       body={m.findings.body}

@@ -360,7 +360,7 @@ export function ClientFormDialog({
                   type="color"
                   aria-label={t.brandColorPick}
                   className="h-9 w-11 shrink-0 cursor-pointer rounded-md border-0 bg-field p-1"
-                  value={COLOUR.test(profile.brandColor.trim()) ? profile.brandColor.trim().toLowerCase() : '#373F51'}
+                  value={COLOUR.test(profile.brandColor.trim()) ? profile.brandColor.trim().toLowerCase() : '#3D4A2F'}
                   onChange={set('brandColor')}
                 />
                 <Input
@@ -368,7 +368,7 @@ export function ClientFormDialog({
                   mono
                   className="max-w-[9rem]"
                   maxLength={7}
-                  placeholder="#373F51"
+                  placeholder="#3D4A2F"
                   value={profile.brandColor}
                   onChange={set('brandColor')}
                   aria-invalid={submitted && !!colourError}

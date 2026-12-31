@@ -6,7 +6,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, TriangleAlert } from '../components/icons';
+import { ChartPie, ChevronRight, Plus, TrendingUp, TriangleAlert } from '../components/icons';
 import { ui } from '@security-report/content';
 import { api } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -62,6 +62,7 @@ export function DashboardPage() {
         ) : (
           <>
             <EngagementsMap
+              scene="globe"
               rows={rows}
               loading={isLoading}
               action={
@@ -94,7 +95,6 @@ export function DashboardPage() {
                 <TableSkeleton label={ui.home.engagementTable.loading} />
               ) : empty ? (
                 <EmptyState
-                  icon={<FolderOpen aria-hidden="true" />}
                   title={t.empty.title}
                   body={t.empty.body}
                 />

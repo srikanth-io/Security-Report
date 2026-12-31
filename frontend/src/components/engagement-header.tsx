@@ -71,7 +71,7 @@ export function EngagementHeader({
   const enumQ = useQuery({ queryKey: ['enum-items', engagementId], queryFn: () => reconApi.items(engagementId), enabled: !!engagementId });
   const enumCount = enumQ.data?.length ?? 0;
   return (
-    <div data-selectable className="surface rounded-3xl p-card">
+    <div className="surface rounded-3xl p-card">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
           {client && <ClientLogo client={{ ...client, hasLogo: !!client.logoBlobId }} size="lg" className="max-sm:hidden" />}

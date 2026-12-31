@@ -24,7 +24,7 @@ export function CrashScreen({ error, onRetry }: { error?: Error | null; onRetry:
         </h1>
         <p className="m-0 text-sm text-muted-foreground">{t.body}</p>
         {error?.message && (
-          <p data-selectable className="m-0 mt-1 max-w-full truncate rounded-md bg-muted px-2.5 py-1 font-mono text-xs text-muted-foreground">
+          <p className="m-0 mt-1 max-w-full truncate rounded-md bg-muted px-2.5 py-1 font-mono text-xs text-muted-foreground">
             {t.detail}: {error.message}
           </p>
         )}

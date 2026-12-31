@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, FileText, Lock, RefreshCw, ArrowLeft, ArrowRight } from './icons';
+import { ChevronLeft, Lock, RefreshCw, ArrowLeft, ArrowRight } from './icons';
 import { ui } from '@security-report/content';
 import { cn } from '../lib/utils';
+import { Illustration, type DrawingName } from './art/illustration';
 import { Card } from './ui/card';
 import { CardSlotCtx } from './ui/action-slot';
 import { Alert } from './ui/alert';
@@ -134,7 +135,7 @@ export function Stack({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 /** Stat card (LC28): label, big Space Grotesk number, small note. */
 export function StatCard({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <Card className="stat-tile p-card">
+    <Card className="p-card">
       <div className="text-[13px] text-muted-foreground">{label}</div>
       <div className="break-words font-display text-[length:var(--fs-stat)] font-bold leading-[1.2]">
         {typeof value === 'number' ? <CountUp value={value} /> : value}
@@ -144,31 +145,23 @@ export function StatCard({ label, value, note }: { label: string; value: React.R
   );
 }
 
-/** Empty state (LC26): icon, what is missing, one or two actions. */
+/** Empty state (LC26): what is missing, one or two actions; a whole page of it also has a drawing. */
 export function EmptyState({
-  icon,
+  art,
   title,
   body,
   actions,
-  size = 'md',
 }: {
-  icon?: React.ReactNode;
+  /** Only for a message that fills the page: a name from components/art/drawings.ts that no other uses. */
+  art?: DrawingName;
   title: string;
   body?: string;
   actions?: React.ReactNode;
-  size?: 'md' | 'lg';
 }) {
   return (
-    <div
-      data-icon-trigger
-      className={cn(
-        'group/empty flex flex-col items-center gap-3 rounded-2xl border border-border bg-card text-center',
-        // Hovering anywhere on the empty state plays the icon's own animation.
-        size === 'lg' ? 'px-8 py-14' : 'p-8',
-      )}
-    >
-      <span className={cn('text-muted-foreground', size === 'lg' ? '[&_svg]:size-9' : '[&_svg]:size-7')}>{icon ?? <FileText aria-hidden="true" />}</span>
-      <div className={size === 'lg' ? 'font-display text-lg font-semibold' : 'font-medium'}>{title}</div>
+    <div data-icon-trigger className={cn('group/empty flex flex-col items-center gap-3 rounded-2xl border border-border bg-card text-center', art ? 'px-8 py-12' : 'p-6')}>
+      {art && <Illustration name={art} />}
+      <div className={art ? 'font-display text-lg font-semibold' : 'font-medium'}>{title}</div>
       {body && <div className="max-w-[380px] text-sm text-muted-foreground">{body}</div>}
       {actions && <div className="flex flex-wrap items-center justify-center gap-3">{actions}</div>}
     </div>

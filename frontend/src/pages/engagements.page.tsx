@@ -2,7 +2,7 @@
 // dashboard's Engagements card, with a search field.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FolderOpen, Plus } from '../components/icons';
+import { Plus } from '../components/icons';
 import { ui } from '@security-report/content';
 import { Button } from '../components/ui/button';
 import { SectionCard } from '../components/ui/card';
@@ -47,8 +47,7 @@ export function EngagementsPage() {
           </SectionCard>
         ) : rows.length === 0 ? (
           <EmptyState
-            size="lg"
-            icon={<FolderOpen aria-hidden="true" />}
+            art="engagementsEmpty"
             title={t.emptyTitle}
             body={t.emptyBody}
           />

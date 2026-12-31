@@ -120,7 +120,7 @@ export function EvidenceTile({
   }
 
   return (
-    <div data-selectable className="surface flex min-w-0 flex-col gap-2 rounded-2xl p-card">
+    <div className="surface flex min-w-0 flex-col gap-2 rounded-2xl p-card">
       {thumb}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PhaseBadge phase={phase} round={roundLabel} />

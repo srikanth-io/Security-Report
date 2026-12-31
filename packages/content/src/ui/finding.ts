@@ -34,6 +34,14 @@ export const finding = {
       summary: 'Fix the marked fields, then save again.',
     },
   },
+  deleteFinding: {
+    action: 'Delete finding',
+    confirmTitle: (code: string) => `Delete ${code}?`,
+    confirmBody: (title: string, children: number) =>
+      `"${title}" and its steps, evidence and remediation will be removed.${children ? ` Its ${plural(children, 'sub-finding stays', 'sub-findings stay')} as separate findings.` : ''} This cannot be undone.`,
+    deleted: (code: string) => `${code} deleted`,
+    failed: 'Could not delete the finding',
+  },
   links: {
     title: 'Linked findings',
     description: 'Sub-findings print right after this one. Related findings are named in its details.',

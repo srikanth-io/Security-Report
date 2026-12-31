@@ -5,9 +5,10 @@ import { api } from '../../lib/api';
 import { aiAppSetup, type AiApp } from '../../lib/ai-apps';
 import { claudeExtension, mcpAddress } from '../../lib/claude-extension';
 import { downloadBlob } from '../../lib/transfer';
-import { errorText, formatDateTime } from '../../pages/settings/util';
+import { errorText, formatDate, formatDateTime } from '../../pages/settings/util';
+import type { ApiToken } from './api-token-cards';
 import { CopyField } from '../copy-field';
-import { Check, Download, ExternalLink } from '../icons';
+import { Check, Download, ExternalLink, Trash2 } from '../icons';
 import { Field, FieldGrid } from '../page';
 import { PasswordInput } from '../password-input';
 import { Alert } from '../ui/alert';
@@ -157,7 +158,20 @@ export function ApiTokenDialog({ made, onClose }: { made: NewApiToken | null; on
 }
 
 /** How to add this app to one AI app with a new token. Like the dialog above, the one time it can be read. */
-export function ConnectAppDialog({ app, made, onClose }: { app: AiApp; made: NewApiToken | null; onClose: () => void }) {
+export function ConnectAppDialog({
+  app,
+  made,
+  older,
+  onRevoke,
+  onClose,
+}: {
+  app: AiApp;
+  made: NewApiToken | null;
+  /** Tokens made for this app before; they work until deleted. */
+  older: readonly ApiToken[];
+  onRevoke: (token: ApiToken) => void;
+  onClose: () => void;
+}) {
   const m = c.made;
   const { name, paste, hint } = c.apps[app];
   const token = made?.token ?? '';
@@ -203,6 +217,27 @@ export function ConnectAppDialog({ app, made, onClose }: { app: AiApp; made: New
           <Field label={m.online} htmlFor="connect-online" hint={m.onlineHint}>
             <CopyField id="connect-online" value={mcpAddress()} copyLabel={t.made.copyAddress} copied={t.made.addressCopied} />
           </Field>
+        )}
+        {older.length > 0 && (
+          <section aria-labelledby="connect-older" className="flex flex-col gap-2">
+            <h3 id="connect-older" className="text-[13px] font-medium text-muted-foreground">
+              {m.older(name)}
+            </h3>
+            <ul className="card-scroll flex flex-col gap-2">
+              {older.map((k) => (
+                <li key={k.id} className="tile flex items-center gap-3 rounded-lg px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="break-words text-sm font-medium">{k.name}</div>
+                    <div className="text-xs text-muted-foreground">{m.olderDetail(formatDate(k.createdAt), k.lastUsedAt && formatDateTime(k.lastUsedAt))}</div>
+                  </div>
+                  <Button variant="destructive" size="icon-sm" aria-label={m.olderDelete(k.name, formatDate(k.createdAt))} label={t.revoke} onClick={() => onRevoke(k)}>
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">{m.olderHint}</p>
+          </section>
         )}
       </DialogContent>
     </Dialog>

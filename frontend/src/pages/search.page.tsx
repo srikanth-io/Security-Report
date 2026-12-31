@@ -4,7 +4,6 @@
 import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search } from '../components/icons';
 import { ui } from '@security-report/content';
 import { api } from '../lib/api';
 import type { Client } from '../lib/types';
@@ -57,7 +56,7 @@ export function SearchPage() {
       <Page back={back} crumbs={crumbs}>
         <Stack>
           <PageHeader title={t.titleEmpty} />
-          <EmptyState size="lg" icon={<Search aria-hidden="true" />} title={t.promptTitle} body={t.promptBody} />
+          <EmptyState art="searchPrompt" title={t.promptTitle} body={t.promptBody} />
         </Stack>
       </Page>
     );
@@ -134,7 +133,7 @@ export function SearchPage() {
               </Alert>
             )}
             {total === 0 && !findings.isError && (
-              <EmptyState size="lg" icon={<Search aria-hidden="true" />} title={t.noneTitle} body={t.noneBody(term)} />
+              <EmptyState art="searchNone" title={t.noneTitle} body={t.noneBody(term)} />
             )}
 
             {findingHits.length > 0 && (

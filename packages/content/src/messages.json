@@ -9,6 +9,7 @@
     "CLIENT_NOT_FOUND": "The client could not be found.",
     "CLIENT_SHORTCODE_TAKEN": "That client short code is already in use.",
     "FINDING_NOT_FOUND": "The finding could not be found.",
+    "FINDING_IN_ISSUED_ROUND": "This finding is in an issued report and cannot be deleted.",
     "FINDING_CODE_TAKEN": "That finding code is already in use.",
     "FINDING_PARENT_INVALID": "The parent must be a main finding of the same engagement.",
     "FINDING_STATUS_TRANSITION_NOT_ALLOWED": "That status change is not allowed from the current state.",

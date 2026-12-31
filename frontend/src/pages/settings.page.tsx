@@ -71,8 +71,8 @@ export function SettingsPage() {
         <PageHeader size="lg" title={t.title} />
         <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
           {/* The section list stays put below the navbar; only the section scrolls. */}
-          {/* The negative margin and padding leave room for the card shadow (30px blur, 10px drop), which a scrolling box would clip to a square; the card itself stays put. */}
-          <div className="w-full shrink-0 sm:sticky sm:top-14 sm:z-10 sm:-mx-8 sm:-mb-12 sm:-mt-6 sm:max-h-[calc(100dvh-3.5rem)] sm:w-[calc(210px+4rem)] sm:pointer-events-none sm:overflow-y-auto sm:px-8 sm:pb-12 sm:pt-6 [&>*]:pointer-events-auto">
+          {/* The negative margin and padding leave room for the card shadow (30px blur, 10px drop), which a scrolling box would clip to a square; the card itself stays put. Its scrollbar is hidden: that box reaches 32px over the section, so the bar would be drawn on top of it. */}
+          <div className="scrollbar-hide w-full shrink-0 sm:sticky sm:top-14 sm:z-10 sm:-mx-8 sm:-mb-12 sm:-mt-6 sm:max-h-[calc(100dvh-3.5rem)] sm:w-[calc(210px+4rem)] sm:pointer-events-none sm:overflow-y-auto sm:px-8 sm:pb-12 sm:pt-6 [&>*]:pointer-events-auto">
             {/* Phones: one list, so the section itself is on the first screen. */}
             <div className="sm:hidden">
               <Select aria-label={t.navLabel} value={active.id} onChange={(e) => navigate(sectionHref(e.target.value as SectionId))}>

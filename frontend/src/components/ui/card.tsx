@@ -8,7 +8,7 @@ import { RevealReserve } from './reveal-text';
 // older screens compose the same way.
 export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} data-selectable className={cn('surface min-w-0 rounded-2xl', className)} {...props} />
+    <div ref={ref} className={cn('surface min-w-0 rounded-2xl', className)} {...props} />
   ),
 );
 Card.displayName = 'Card';

@@ -25,6 +25,7 @@ import { LinkedFindingsCard } from '../components/finding/linked-findings-card';
 import { HistoryStrip, type HistoryEntry } from '../components/history-strip';
 import { formatDayMonth, formatTime } from '../components/finding/format';
 import { useToast } from '../providers/toast.provider';
+import { DeleteFindingButton } from './finding/delete-finding';
 import { DetailsTab } from './finding/details-tab';
 import { StepsTab } from './finding/steps-tab';
 import { EvidenceTab } from './finding/evidence-tab';
@@ -253,6 +254,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
   const evidence = snapQ.data.evidence ?? [];
   const currentSeq = historyQ.data?.find((h) => h.round.id === roundId)?.round.seq ?? round.seq;
   const earlierRounds = (historyQ.data ?? []).filter((h) => h.round.seq < currentSeq);
+  const inIssuedRound = (historyQ.data ?? []).some((h) => h.round.status === 'issued');
   const tabProps = { draft, set, locked, errors };
   const errorList = Object.values(errors);
 
@@ -292,6 +294,14 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
                 <Button aria-label={t.editor.previewInReport} asChild variant="outline" size="icon-sm">
                   <Link to={engagementTabHref(engagementId, 'preview', roundId)}><Eye aria-hidden="true" /></Link>
                 </Button>
+                {historyQ.data && !locked && !inIssuedRound && (
+                  <DeleteFindingButton
+                    finding={findingQ.data}
+                    engagementId={engagementId}
+                    backTo={findingsHref}
+                    onDeleted={() => kept.saved(draft)}
+                  />
+                )}
                 {!locked && (
                   <Button size="icon-sm" aria-label={t.editor.save} loading={save.isPending} onClick={onSave}>
                     <Check aria-hidden="true" />

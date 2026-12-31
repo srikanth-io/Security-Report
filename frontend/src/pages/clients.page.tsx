@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { MoreHorizontal, Pencil, Plus, Trash2, Users } from '../components/icons';
+import { MoreHorizontal, Pencil, Plus, Trash2 } from '../components/icons';
 import { ui } from '@security-report/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
@@ -100,8 +100,7 @@ export function ClientsPage() {
           <ErrorState onRetry={() => q.refetch()} />
         ) : all.length === 0 ? (
           <EmptyState
-            size="lg"
-            icon={<Users aria-hidden="true" />}
+            art="clientsEmpty"
             title={t.empty.title}
             body={t.empty.body}
           />

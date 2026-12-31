@@ -2,11 +2,6 @@
    prefixed "au-" so it cannot clash with app styles. All motion stops under
    prefers-reduced-motion. */
 
-.au-card {
-  background-image: radial-gradient(rgb(var(--hi) / 0.16) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-}
-
 .au-live { animation: au-live 2s ease-in-out infinite; }
 @keyframes au-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 

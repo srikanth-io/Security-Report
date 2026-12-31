@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
-import type { GlobeItem } from './globe-canvas';
+import type { SceneProps } from './scene-canvas';
 
-const GlobeCanvas = React.lazy(() => import('./globe-canvas'));
+const SceneCanvas = React.lazy(() => import('./scene-canvas'));
 
 let supported: boolean | undefined;
-/** Checked once with a throwaway canvas, so a machine without WebGL just shows no globe. */
+/** Checked once with a throwaway canvas, so a machine without WebGL just shows no scene. */
 export function hasWebGL(): boolean {
   if (supported === undefined) {
     try {
@@ -19,7 +19,7 @@ export function hasWebGL(): boolean {
   return supported;
 }
 
-/** A globe that fails (lost driver, blocked download) must not take the page with it. */
+/** A scene that fails (lost driver, blocked download) must not take the page with it. */
 class Quiet extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -31,17 +31,18 @@ class Quiet extends React.Component<{ children: React.ReactNode }, { failed: boo
 }
 
 /**
- * Interactive 3D globe. It is a picture of data that is also on the page as
- * text and links, so it is hidden from screen readers and the keyboard.
- * three.js is downloaded only when the first globe is shown.
+ * An interactive 3D scene. It is a picture of data that is also on the page as
+ * text and links, so it is hidden from screen readers and the keyboard. Every
+ * `kind` is used on one screen only. three.js is downloaded only when the
+ * first scene is shown.
  */
-export function Globe({ className, ...props }: { className?: string; items: GlobeItem[]; focus?: string | null; dark?: boolean; onSelect?: (id: string) => void }) {
+export function Scene3D({ className, ...props }: SceneProps & { className?: string }) {
   return (
     <div aria-hidden="true" className={cn('relative overflow-hidden', className)}>
       {hasWebGL() && (
         <Quiet>
           <React.Suspense fallback={null}>
-            <GlobeCanvas {...props} />
+            <SceneCanvas {...props} />
           </React.Suspense>
         </Quiet>
       )}

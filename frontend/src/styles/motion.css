@@ -78,7 +78,7 @@
 
 /* The security map (components/home/security-map.tsx). */
 .security-map { background-image: radial-gradient(60% 95% at 76% 50%, rgb(var(--fg) / 0.055), transparent 72%); }
-.globe-label {
+.scene-label {
   position: absolute;
   left: 0;
   top: 0;
@@ -93,7 +93,7 @@
   opacity: 0;
   transition: opacity 180ms var(--ease-out);
 }
-.globe-label[data-on] { opacity: 1; }
+.scene-label[data-on] { opacity: 1; }
 
 /* ---------- Form controls ---------- */
 input:not([type='checkbox']):not([type='radio']),

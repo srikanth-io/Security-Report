@@ -1,0 +1,12 @@
+/* The drawing of an empty page (components/art). Colours come from the art-*
+   tokens in palette.css. Still, on purpose: nothing in it moves. */
+
+.art { display: block; overflow: visible; }
+.art-ground { fill: rgb(var(--art-mist)); }
+.art-drawing { stroke: rgb(var(--art-ink)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.art-drawing .i { fill: rgb(var(--art-ink)); }
+.art-drawing .l { fill: rgb(var(--art-leaf)); }
+.art-drawing .p { fill: rgb(var(--art-peach)); }
+.art-drawing .c { fill: rgb(var(--art-cream)); }
+.art-drawing .e { fill: rgb(var(--art-earth)); }
+.art-drawing .z { stroke-dasharray: 5 6; }

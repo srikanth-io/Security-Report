@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { FolderOpen, Plus, Pencil } from '../components/icons';
+import { Plus, Pencil } from '../components/icons';
 import { ui } from '@security-report/content';
 import { api } from '../lib/api';
 import type { Client } from '../lib/types';
@@ -135,7 +135,7 @@ export function ClientDetailPage() {
   if (!client) {
     return (
       <Page back={back} crumbs={crumbs}>
-        <EmptyState size="lg" title={t.notFoundTitle} body={t.notFoundBody} />
+        <EmptyState art="clientMissing" title={t.notFoundTitle} body={t.notFoundBody} />
       </Page>
     );
   }
@@ -191,7 +191,7 @@ export function ClientDetailPage() {
               </div>
             )}
 
-            {rows.length > 0 && <EngagementsMap rows={rows} loading={false} eyebrow={client.name} />}
+            {rows.length > 0 && <EngagementsMap scene="garden" rows={rows} loading={false} eyebrow={client.name} />}
             <CompanyProfile client={client} />
             <ClientDetails client={client} />
 
@@ -201,7 +201,6 @@ export function ClientDetailPage() {
               </SectionCard>
             ) : rows.length === 0 ? (
               <EmptyState
-                icon={<FolderOpen aria-hidden="true" />}
                 title={t.engagements.emptyTitle}
                 body={t.engagements.emptyBody}
               />

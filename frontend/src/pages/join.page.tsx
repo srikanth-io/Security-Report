@@ -32,7 +32,7 @@ export function JoinPage() {
 
   if (signedIn) {
     return (
-      <AuthLayout variant="side" title={t.signedInTitle} subtitle={t.signedInBody(state.me.username)}>
+      <AuthLayout variant="side" art="switch" title={t.signedInTitle} subtitle={t.signedInBody(state.me.username)}>
         <Button onClick={() => void logout()}>{t.signOut}</Button>
         <Link to="/" className="text-xs">{t.stay}</Link>
       </AuthLayout>
@@ -42,7 +42,7 @@ export function JoinPage() {
   const invalid = !token || (invite.error instanceof ApiError && invite.error.status === 404);
   if (invalid) {
     return (
-      <AuthLayout variant="side" title={t.invalidTitle} subtitle={t.invalidBody}>
+      <AuthLayout variant="side" art="broken" title={t.invalidTitle} subtitle={t.invalidBody}>
         <Button onClick={() => navigate('/login')}>{ui.common.auth.firstRun.signIn}</Button>
       </AuthLayout>
     );
@@ -50,7 +50,7 @@ export function JoinPage() {
   if (invite.isError) return <ErrorState onRetry={() => void invite.refetch()} />;
   if (!invite.data) {
     return (
-      <AuthLayout variant="side" title={t.loading}>
+      <AuthLayout variant="side" art="invite" title={t.loading}>
         <Skeleton className="h-[320px] rounded-xl" />
       </AuthLayout>
     );
@@ -58,7 +58,7 @@ export function JoinPage() {
 
   const { company } = invite.data;
   return (
-    <AuthLayout variant="side" title={t.title(company)} subtitle={t.existingCompany}>
+    <AuthLayout variant="side" art="invite" title={t.title(company)} subtitle={t.existingCompany}>
       <SignUpForm
         submit={async (input) => {
           await acceptInvite({ token, ...input });

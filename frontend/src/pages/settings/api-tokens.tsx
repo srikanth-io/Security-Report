@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ui } from '@security-report/content';
-import type { AiApp } from '../../lib/ai-apps';
+import { appOf, type AiApp } from '../../lib/ai-apps';
 import { api } from '../../lib/api';
-import { KeyRound, Plus } from '../../components/icons';
+import { Plus } from '../../components/icons';
 import { EmptyState, ErrorState } from '../../components/page';
 import { ApiTokenDialog, ConnectAppDialog, CreateApiTokenDialog, type NewApiToken } from '../../components/settings/api-token-dialogs';
 import { ConnectAppsCard } from '../../components/settings/connect-apps-card';
@@ -63,7 +63,7 @@ export function ApiTokensSection() {
         ) : !tokens.data ? (
           <TableSkeleton rows={2} label={t.loading} />
         ) : tokens.data.length === 0 ? (
-          <EmptyState icon={<KeyRound aria-hidden="true" />} title={t.empty} />
+          <EmptyState title={t.empty} />
         ) : (
           <PagedRows rows={tokens.data}>{(rows) => <ApiTokenCards tokens={rows} onRevoke={setRevoking} />}</PagedRows>
         )}
@@ -79,7 +79,15 @@ export function ApiTokensSection() {
           void qc.invalidateQueries({ queryKey: KEY });
         }}
       />
-      {app && <ConnectAppDialog app={app} made={made} onClose={() => setMade(null)} />}
+      {app && (
+        <ConnectAppDialog
+          app={app}
+          made={made}
+          older={(tokens.data ?? []).filter((k) => k.id !== made?.id && appOf(k.name) === app)}
+          onRevoke={setRevoking}
+          onClose={() => setMade(null)}
+        />
+      )}
       <ApiTokenDialog made={app ? null : made} onClose={() => setMade(null)} />
       <ConfirmDialog
         open={!!revoking}

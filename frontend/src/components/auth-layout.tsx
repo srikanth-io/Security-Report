@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { ui } from '@security-report/content';
 import { cn } from '../lib/utils';
 import { Wordmark } from './page';
-import { Globe, hasWebGL } from './three/globe';
+import { Scene3D, hasWebGL } from './three/scene';
 import { AuthArt, type ArtKind } from './auth-art';
 
 // Sign-in shells, one per screen pattern. The form (title, subtitle, top
@@ -37,12 +37,15 @@ export function AuthLayout({
   subtitle,
   top,
   variant = 'split',
+  art = ART_FOR[variant],
   children,
 }: {
   title: string;
   subtitle?: string;
   top?: React.ReactNode;
   variant?: AuthVariant;
+  /** Pages that share a shell each pass their own drawing: none is shown on two screens. */
+  art?: ArtKind;
   children: React.ReactNode;
 }) {
   const { pathname } = useLocation();
@@ -55,15 +58,17 @@ export function AuthLayout({
     </Form>
   );
 
-  if (variant === 'full') return <FullShell form={form} />;
-  if (variant === 'side') return <SideShell form={form} />;
-  if (variant === 'sheet') return <SheetShell form={form} />;
-  if (variant === 'stacked') return <StackedShell form={form} />;
-  if (variant === 'immersive') return <SplitShell form={form} art="fingerprint" hero={false} flip topBar={top} />;
-  if (variant === 'mail') return <MailShell form={form} />;
-  if (variant === 'document') return <DocumentShell form={form} />;
+  if (variant === 'full') return <FullShell form={form} art={art} />;
+  if (variant === 'side') return <SideShell form={form} art={art} />;
+  if (variant === 'sheet') return <SheetShell form={form} art={art} />;
+  if (variant === 'stacked') return <StackedShell form={form} art={art} />;
+  if (variant === 'immersive') return <SplitShell form={form} art={art} hero={false} flip topBar={top} />;
+  if (variant === 'mail') return <MailShell form={form} art={art} />;
+  if (variant === 'document') return <DocumentShell form={form} art={art} />;
   return <SplitShell form={form} />;
 }
+
+type ShellProps = { form: React.ReactNode; art: ArtKind };
 
 /** The form block shared by every shell. */
 function Form({
@@ -111,17 +116,9 @@ function DarkLogo({ size = 16 }: { size?: number }) {
   return <Wordmark size={size} tone="light" />;
 }
 
-/** Neutral beacons: nobody is signed in yet, so there is nothing to tell. */
-const SIGN_IN_BEACONS = Array.from({ length: 9 }, (_, i) => ({
-  id: String(i),
-  title: '',
-  token: '--auth-beacon',
-  weight: 0.2 + ((i * 5) % 9) / 12,
-  group: String(i % 3),
-}));
-
-function SignInGlobe() {
-  return hasWebGL() ? <Globe dark items={SIGN_IN_BEACONS} className="h-[clamp(260px,46vh,480px)] w-full" /> : <AuthArt kind="vault" className="w-full max-w-[540px]" />;
+/** The sign-in panel's own 3D scene; without WebGL the drawn vault stands in. */
+function SignInScene() {
+  return hasWebGL() ? <Scene3D kind="slabs" className="h-[clamp(260px,46vh,480px)] w-full" /> : <AuthArt kind="vault" className="w-full max-w-[540px]" />;
 }
 
 function SplitShell({
@@ -146,8 +143,7 @@ function SplitShell({
             <Chip />
           </div>
           <div className="flex flex-1 items-center justify-center py-6">
-            {/* The sign-in panel shows the globe over the drawn vault; without WebGL the drawing stays. */}
-            {hero ? <SignInGlobe /> : <AuthArt kind={art} className="w-full max-w-[540px]" />}
+            {hero ? <SignInScene /> : <AuthArt kind={art} className="w-full max-w-[540px]" />}
           </div>
           {hero && (
 <>
@@ -169,9 +165,9 @@ function SplitShell({
   );
 }
 
-function FullShell({ form }: { form: React.ReactNode }) {
+function FullShell({ form, art }: ShellProps) {
   return (
-    <main className="flex min-h-screen flex-col bg-card text-foreground">
+    <main className="relative isolate flex min-h-screen flex-col bg-card text-foreground">
       <header className="flex items-center justify-between gap-4 px-6 py-6 md:px-10">
         <Wordmark size={18} />
         <span className="inline-flex h-[30px] items-center gap-2 rounded-md bg-muted px-3 font-mono text-[11px] tracking-[0.06em] text-muted-foreground">
@@ -181,7 +177,7 @@ function FullShell({ form }: { form: React.ReactNode }) {
       </header>
       <div className="flex flex-1 items-center justify-center px-6 pb-10">
         <div className="flex w-full max-w-[420px] flex-col items-center gap-6 text-center">
-          <AuthArt kind={ART_FOR.full} className="w-full max-w-[300px]" />
+          <AuthArt kind={art} className="w-full max-w-[300px]" />
           <div className="w-full text-left">{form}</div>
         </div>
       </div>
@@ -189,7 +185,7 @@ function FullShell({ form }: { form: React.ReactNode }) {
   );
 }
 
-function SideShell({ form }: { form: React.ReactNode }) {
+function SideShell({ form, art }: ShellProps) {
   return (
     <main className="grid min-h-screen grid-cols-1 bg-card text-foreground lg:grid-cols-2">
       <section className="au-card relative flex flex-col justify-between overflow-hidden bg-panel p-8 text-panel-foreground md:p-12 lg:h-screen">
@@ -198,7 +194,7 @@ function SideShell({ form }: { form: React.ReactNode }) {
           <Chip />
         </div>
         <div className="flex flex-1 items-center justify-center py-8">
-          <AuthArt kind={ART_FOR.side} className="w-full max-w-[520px]" />
+          <AuthArt kind={art} className="w-full max-w-[520px]" />
         </div>
         <div className="flex max-w-[520px] flex-col gap-3">
           <div className="font-mono text-[11px] tracking-[0.1em] opacity-40">{t.heroes.firstRun.eyebrow}</div>
@@ -215,15 +211,15 @@ function SideShell({ form }: { form: React.ReactNode }) {
   );
 }
 
-function SheetShell({ form }: { form: React.ReactNode }) {
+function SheetShell({ form, art }: ShellProps) {
   return (
-    <main className="au-card dark flex min-h-screen flex-col bg-background text-foreground">
+    <main className="au-card dark relative flex min-h-screen flex-col bg-background text-foreground">
       <header className="flex items-center justify-between gap-4 px-6 pt-6 md:px-10">
         <DarkLogo />
         <Chip />
       </header>
       <div className="flex flex-1 flex-wrap items-center justify-center gap-10 px-6 py-8">
-        <AuthArt kind={ART_FOR.sheet} className="w-full max-w-[300px]" />
+        <AuthArt kind={art} className="w-full max-w-[300px]" />
         <div className="flex w-full max-w-[360px] flex-col gap-3">
           <div className="font-mono text-[11px] tracking-[0.1em] opacity-40">{t.heroes.twoFactor.eyebrow}</div>
           <h2 className="m-0 font-display text-[30px] font-bold leading-[1.08] tracking-[-0.03em]">
@@ -240,20 +236,20 @@ function SheetShell({ form }: { form: React.ReactNode }) {
   );
 }
 
-function StackedShell({ form }: { form: React.ReactNode }) {
+function StackedShell({ form, art }: ShellProps) {
   return (
-    <main className="flex min-h-screen flex-col bg-background text-foreground">
+    <main className="relative isolate flex min-h-screen flex-col bg-background text-foreground">
       <header className="flex items-center justify-between gap-4 px-6 py-6 md:px-10">
         <Wordmark size={18} />
       </header>
       <div className="flex flex-1 items-center justify-center px-6 pb-10">
         <div className="w-full max-w-[500px] overflow-hidden rounded-[28px] bg-card shadow-card">
-          <div className="au-card flex flex-col gap-4 bg-panel p-6 text-panel-foreground">
+          <div className="au-card relative flex flex-col gap-4 overflow-hidden bg-panel p-6 text-panel-foreground">
             <div className="flex items-center justify-between gap-3">
               <DarkLogo size={14} />
               <Chip />
             </div>
-            <AuthArt kind={ART_FOR.stacked} className="mx-auto w-full max-w-[330px]" />
+            <AuthArt kind={art} className="mx-auto w-full max-w-[330px]" />
           </div>
           <div className="p-7 md:p-8">{form}</div>
         </div>
@@ -262,7 +258,7 @@ function StackedShell({ form }: { form: React.ReactNode }) {
   );
 }
 
-function MailShell({ form }: { form: React.ReactNode }) {
+function MailShell({ form, art }: ShellProps) {
   return (
     <main className="flex min-h-screen flex-col bg-card text-foreground">
       <section className="au-card relative flex min-h-[44vh] flex-col items-center justify-between gap-6 overflow-hidden rounded-b-[32px] bg-panel px-6 pb-10 pt-6 text-panel-foreground">
@@ -270,7 +266,7 @@ function MailShell({ form }: { form: React.ReactNode }) {
           <DarkLogo />
           <Chip />
         </div>
-        <AuthArt kind={ART_FOR.mail} className="w-full max-w-[380px]" />
+        <AuthArt kind={art} className="w-full max-w-[380px]" />
       </section>
       <div className="flex flex-1 justify-center px-6 py-10">
         <div className="w-full max-w-[420px]">{form}</div>
@@ -279,7 +275,7 @@ function MailShell({ form }: { form: React.ReactNode }) {
   );
 }
 
-function DocumentShell({ form }: { form: React.ReactNode }) {
+function DocumentShell({ form, art }: ShellProps) {
   return (
     <main className="grid min-h-screen grid-cols-1 bg-card text-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,38%)]">
       <div className="flex min-h-0 flex-col overflow-y-auto px-8 py-10 md:px-14 lg:h-screen">
@@ -291,7 +287,7 @@ function DocumentShell({ form }: { form: React.ReactNode }) {
           <DarkLogo />
           <Chip />
         </div>
-        <AuthArt kind={ART_FOR.document} className="w-full max-w-[400px] self-center" />
+        <AuthArt kind={art} className="w-full max-w-[400px] self-center" />
         <div className="font-mono text-[11px] tracking-[0.1em] opacity-40">{t.heroes.legal.eyebrow}</div>
       </aside>
     </main>

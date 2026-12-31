@@ -7,7 +7,7 @@ import { AuthorizationAlert } from './engagement/authorization';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Copy, ListChecks, Play, Plus, Radar, RefreshCw, Square, Trash2, ArrowRight } from '../components/icons';
+import { Copy, ListChecks, Play, Plus, RefreshCw, Square, Trash2, ArrowRight } from '../components/icons';
 import { ui } from '@security-report/content';
 import { ApiError, api } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
@@ -588,7 +588,7 @@ function ResultsPanel({
       {loading ? (
         <Skeleton className="h-[200px] rounded-xl" />
       ) : items.length === 0 ? (
-        <EmptyState icon={<Radar aria-hidden="true" />} title={t.results.empty} />
+        <EmptyState title={t.results.empty} />
       ) : (
         <div className="flex flex-col gap-4">
           {shown.length === 0 ? (

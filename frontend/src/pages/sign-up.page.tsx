@@ -14,13 +14,13 @@ export function SignUpPage() {
   const [sent, setSent] = useState(false);
   if (sent) {
     return (
-      <AuthLayout variant="side" title={t.doneTitle} subtitle={t.doneBody}>
+      <AuthLayout variant="side" art="pending" title={t.doneTitle} subtitle={t.doneBody}>
         <Button asChild><Link to="/login">{t.back}</Link></Button>
       </AuthLayout>
     );
   }
   return (
-    <AuthLayout variant="side" title={t.title} subtitle={t.subtitle}>
+    <AuthLayout variant="side" art="signup" title={t.title} subtitle={t.subtitle}>
       <SignUpForm
         submit={async (input) => {
           await api.post('/auth/requestAccount', input);

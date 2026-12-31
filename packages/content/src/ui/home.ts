@@ -42,16 +42,19 @@ export const home = {
     loading: 'Loading engagements',
   },
   newEngagementAction: 'New engagement',
-  // The 3D map at the top of the dashboard and of a client (components/home/security-map.tsx).
+  // The 3D scenes at the top of the dashboard, a client and an engagement (components/home/security-map.tsx).
   securityMap: {
     eyebrow: 'Security map',
     loading: 'Loading the security map',
     headline: (n: number, severity: string) => `${n} ${severity.toLowerCase()} ${n === 1 ? 'finding is' : 'findings are'} still open`,
-    body: (n: number) => `Spread over ${plural(n, 'engagement', 'engagements')}. Point at one to find it on the map, or drag the globe to look around.`,
+    body: {
+      globe: (n: number) => `Spread over ${plural(n, 'engagement', 'engagements')}. Point at one to find it on the globe, or drag the globe to look around.`,
+      garden: (n: number) => `Spread over ${plural(n, 'engagement', 'engagements')}. Each tree is an engagement: more open findings, a taller tree. Drag the garden to look around.`,
+    },
     detail: (client: string, live: number) => `${client} · ${live === 0 ? 'nothing open' : `${live} live`}`,
     findings: {
       eyebrow: (round: string) => `Findings map · ${round}`,
-      body: 'Findings in the same OWASP category are joined. Point at one to find it on the map, or drag the globe to look around.',
+      body: 'Each drop is an open finding: the higher its score, the larger and closer it sits. Point at one to find it, or drag to look around.',
       detail: (code: string, score: string) => `${code} · CVSS ${score}`,
     },
     clear: { title: 'Nothing open right now', body: 'No current round has a live Low, Medium, High or Critical finding.' },
@@ -297,7 +300,7 @@ export const home = {
       brandingHint: 'Used on this client’s reports instead of the defaults.',
       brandColor: 'Accent colour',
       brandColorHint: 'Colours the cover accents. Leave empty for the default blue.',
-      brandColorInvalid: 'Use a colour like #373F51.',
+      brandColorInvalid: 'Use a colour like #3D4A2F.',
       brandColorPick: 'Pick accent colour',
       brandColorClear: 'Use the default colour',
       disclaimer: 'Disclaimer',

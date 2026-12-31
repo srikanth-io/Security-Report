@@ -91,7 +91,11 @@ export const settings = {
       openHint: 'The app opens with everything filled in. Confirm the install there.',
       download: 'Download the Claude extension',
       downloadLabel: 'Extension',
-      downloadHint: 'Open the downloaded file, choose Install in Claude, then paste the token below.',
+      downloadHint: 'Already in Claude? Remove Security-Reports-MCP there first (Settings, Extensions): that deletes the token Claude saved. Then open the downloaded file, choose Install and paste the token below.',
+      older: (app: string) => `Older tokens for ${app}`,
+      olderDetail: (created: string, used: string | null) => `Created ${created} · ${used ? `last used ${used}` : 'never used'}`,
+      olderDelete: (name: string, created: string) => `Revoke ${name}, created ${created}`,
+      olderHint: 'They still work. Revoke the ones you no longer use.',
       copy: 'Copy',
       copied: 'Copied.',
       online: 'On the web and phone',
@@ -111,7 +115,7 @@ export const settings = {
         kind: 'Terminal',
         steps: ['Create a token with your password.', 'Run the command once in a terminal.', 'Start a new session in any project.'],
         paste: 'Terminal command',
-        hint: 'Run it once; it works in every project. If it is already there, remove the old entry first.',
+        hint: 'Run it once; it works in every project. It first removes the old entry with its saved token, so “not found” the first time is fine.',
       },
       chatGpt: {
         name: 'ChatGPT and Codex',
@@ -146,7 +150,7 @@ export const settings = {
         kind: 'Terminal',
         steps: ['Create a token with your password.', 'Run the command once in a terminal.', 'Start Gemini in a trusted folder.'],
         paste: 'Terminal command',
-        hint: 'Run it once; it works in every trusted folder.',
+        hint: 'Run it once; it works in every trusted folder. It first removes the old entry with its saved token, so “not found” the first time is fine.',
       },
       other: {
         name: 'Another app',
@@ -263,11 +267,6 @@ export const settings = {
     },
   },
   account: {
-    palette: {
-      title: 'Colours',
-      description: 'Used across the app, in light and dark. Kept in this browser. Reports keep their own colours.',
-      names: { rose: 'Blue, Teal and Rose', sage: 'Sage Green', cream: 'Navy, Teal and Cream', sky: 'Sky Blue and Peach', ocean: 'Deep Navy', stone: 'Warm Stone', lagoon: 'Lagoon Blue', mist: 'Soft Mist', slate: 'Cool Grey', mono: 'Silver and Black' },
-    },
     profile: {
       title: 'Profile',
       description: 'User profile details',

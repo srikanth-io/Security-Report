@@ -16,6 +16,7 @@ function LegalPage({ kind }: { kind: Kind }) {
   return (
     <AuthLayout
       variant="document"
+      art={kind === 'tos' ? 'document' : 'privacy'}
       title={t.title}
       subtitle={t.subtitle}
       top={

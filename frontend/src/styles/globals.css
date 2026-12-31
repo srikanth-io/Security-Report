@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Colours live in palettes.css. Here: shadows, sizes and shared rules. */
+/* Colours live in palette.css. Here: shadows, sizes and shared rules. */
 @layer base {
   :root {
     /* No shadow at rest anywhere; one soft shadow on hover (user decision
@@ -10,8 +10,8 @@
     --shadow: 0 0 #0000;
     --shadow-btn: 0 0 #0000;
     --shadow-float: 0 0 #0000;
-    --shadow-hover: 0 2px 8px rgba(20, 24, 36, 0.12);
-    --shadow-lift: 0 1px 4px rgba(20, 24, 36, 0.14); /* a hovered button, tile, row or tab */
+    --shadow-hover: 0 2px 8px rgba(42, 51, 31, 0.12);
+    --shadow-lift: 0 1px 4px rgba(42, 51, 31, 0.14); /* a hovered button, tile, row or tab */
     --float-border: rgb(var(--bd));
   }
 
@@ -112,11 +112,6 @@
   .chip { background-color: rgb(var(--chip)); color: rgb(var(--chip-fg)); }
   .note { background-color: rgb(var(--note)); }
   .note-ok { background-color: rgb(var(--ok-bg)); }
-  /* Stat tiles take the palette's colours in turn. */
-  .stat-tile { --card: var(--s1); --fg: var(--s1-fg); --mfg: var(--s1-fg); border-color: transparent; }
-  .stat-tile:nth-child(4n + 2) { --card: var(--s2); --fg: var(--s2-fg); --mfg: var(--s2-fg); }
-  .stat-tile:nth-child(4n + 3) { --card: var(--s3); --fg: var(--s3-fg); --mfg: var(--s3-fg); }
-  .stat-tile:nth-child(4n + 4) { --card: var(--s4); --fg: var(--s4-fg); --mfg: var(--s4-fg); }
   /* The header bar wears its own palette colour; what is in it follows. */
   .app-header {
     --card: var(--hd);
@@ -129,9 +124,9 @@
     --hover: var(--hd-hover);
     --muted: var(--hd-btn);
   }
-  /* These have a dark header in the light theme too: light logo. */
-  :is([data-palette='cream'], [data-palette='ocean'], [data-palette='lagoon'], [data-palette='mono']) .app-header img[src$='report-logo.svg'] { display: none; }
-  :is([data-palette='cream'], [data-palette='ocean'], [data-palette='lagoon'], [data-palette='mono']) .app-header img[src$='logo-light.svg'] { display: block; }
+  /* The header is dark in the light theme too: light logo. */
+  .app-header img[src$='report-logo.svg'] { display: none; }
+  .app-header img[src$='logo-light.svg'] { display: block; }
 
   /* Scrollable region with no visible scrollbar — still scrollable by
      wheel, touch, keyboard. Used on the auth-screen form pane so the
@@ -432,44 +427,17 @@
   }
 }
 
-/* Text selection is opt-in. The app chrome (headers, breadcrumbs, page titles,
-   empty states, menus) never starts a selection; only content meant to be
-   copied does: table cells, card details ([data-selectable], set by Card),
-   inputs and code. Inside that content, controls, labels and card headings
-   stay unselectable. */
+/* No text in the app can be selected (user decision 2026-12-31), tables, cards
+   and code included. Only fields can, since typing needs it; what people need
+   to copy has a copy button. */
 @layer base {
   body {
     -webkit-user-select: none;
     user-select: none;
   }
-  td,
-  [data-selectable],
-  pre,
-  code {
-    -webkit-user-select: text;
-    user-select: text;
-  }
-  [data-card-head],
   button,
-  [role='button'],
-  [role='tab'],
-  [role='tablist'],
-  [role='menuitem'],
-  [role='menuitemradio'],
-  [role='menuitemcheckbox'],
-  [role='option'],
-  [role='switch'],
-  [role='checkbox'],
-  [role='radio'],
-  [role='slider'],
-  [data-radix-select-trigger],
-  nav a,
-  nav[aria-label] a,
-  label,
-  kbd,
-  thead th {
-    -webkit-user-select: none;
-    user-select: none;
+  a,
+  label {
     -webkit-touch-callout: none;
   }
   input,

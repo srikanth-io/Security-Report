@@ -1,0 +1,166 @@
+/* The app's one palette, given by the user (2026-12-31); do not add another or
+   a picker.
+
+     #3D4A2F olive   #7C8A5B sage   #FFD8BF peach   #FFF4E9 cream
+     #6A4C3B earth   #E1EDD5 mist
+
+   Used quietly (user decision 2026-12-31: professional and luxurious, not
+   fancy): the page, cards, chips and table heads are pale neutrals, deep olive
+   is the header, the main action and the dark panels, and earth and peach only
+   mark severity and warnings. So most values are softened steps of the six.
+   Every text and fill pair is at least 4.5:1 (e2e/16-art.spec.ts). This is the
+   only place colours are set: components use the token names, never a code.
+   Values are RGB channels, so Tailwind's opacity modifiers work.
+
+     pri      links, selected border                btn*   main button, active tab
+     hi       lines and progress                    bg     page
+     card     cards, dialogs, menus                 fill   neutral badges, tracks
+     mfg      quieter text                          ter    faint marks, never text
+     chip*    icon, initials and step boxes         note   warning and error alerts
+     c-*      severity and state as text            chart-*, on-*  severity as a fill, and its text
+     hd*      the header bar                        panel* the sign-in panel
+     art-*    illustrations and 3D scenes           slab-* the sign-in scene
+
+   The security map is a dark panel in both themes: it wears the dark tokens on
+   a card colour of its own. */
+
+:root {
+  --pri: 61 74 47;
+  --btn: 61 74 47;
+  --btn-h: 80 95 63;
+  --btn-fg: 255 250 243;
+  --hi: 106 119 80;
+  --mfg: 92 96 82;
+  --ter: 142 148 126;
+  --acc: 106 76 59;
+  --bg: 250 247 242;
+  --card: 255 254 252;
+  --bd: 231 225 215;
+  --bd2: 207 201 187;
+  --fg: 36 42 29;
+  --muted: 245 241 234;
+  --hover: 243 238 229;
+  --raised: 255 254 252;
+  --pill: 255 254 252;
+  --raised-hover: 243 238 229;
+  --field: 250 247 242;
+  --fill: 238 239 230;
+  --focus: 255 255 255;
+  --th: 246 242 235;
+  --pfg: 255 250 243;
+  --ring: 61 74 47;
+  --dest: 125 74 54;
+  --panel: 41 49 33;
+  --panel-fg: 250 244 235;
+  --auth-beacon: 226 203 182;
+  --c-crit: 112 68 49;
+  --c-high: 122 82 58;
+  --c-med: 86 96 62;
+  --c-low: 88 95 76;
+  --c-ok: 61 74 47;
+  --c-pur: 106 76 59;
+  --chart-crit: 106 76 59;
+  --chart-high: 214 184 161;
+  --chart-med: 156 165 131;
+  --chart-low: 221 226 209;
+  --on-crit: 255 247 238;
+  --on-high: 58 40 30;
+  --on-med: 24 29 16;
+  --on-low: 42 51 31;
+  --ok-bg: 232 236 222;
+  --pur-bg: 241 230 220;
+  --tint: 249 245 238;
+  --hd: 41 49 33;
+  --hd-fg: 250 244 235;
+  --hd-mfg: 207 207 190;
+  --hd-bd: 41 49 33;
+  --hd-btn: 55 64 45;
+  --hd-hover: 70 80 58;
+  --hd-pri: 250 244 235;
+  --note: 246 236 227;
+  --chip: 241 236 227;
+  --chip-fg: 74 82 58;
+  --paper-ink: 61 74 47;
+  --slab-1: 58 68 47;
+  --slab-2: 83 95 66;
+  --slab-3: 122 133 99;
+  --slab-4: 172 178 152;
+  --slab-5: 232 220 205;
+  --art-ink: 92 104 73;
+  --art-leaf: 209 215 193;
+  --art-peach: 238 223 209;
+  --art-cream: 255 254 252;
+  --art-earth: 205 188 172;
+  --art-mist: 244 242 234;
+}
+
+.dark,
+.security-map {
+  --pri: 222 214 198;
+  --btn: 150 160 126;
+  --btn-h: 168 177 145;
+  --btn-fg: 20 24 13;
+  --hi: 168 177 145;
+  --mfg: 176 178 164;
+  --ter: 126 131 111;
+  --acc: 222 203 184;
+  --bg: 18 20 16;
+  --card: 26 29 23;
+  --bd: 47 51 42;
+  --bd2: 76 82 67;
+  --fg: 241 236 227;
+  --muted: 22 24 19;
+  --hover: 39 43 34;
+  --raised: 34 38 30;
+  --pill: 52 58 45;
+  --raised-hover: 47 52 41;
+  --field: 22 24 19;
+  --fill: 46 51 40;
+  --focus: 34 38 30;
+  --th: 33 36 29;
+  --pfg: 30 34 25;
+  --ring: 222 214 198;
+  --dest: 224 186 163;
+  --panel: 26 29 23;
+  --panel-fg: 241 236 227;
+  --auth-beacon: 222 203 184;
+  --c-crit: 228 200 178;
+  --c-high: 212 180 157;
+  --c-med: 187 196 163;
+  --c-low: 205 210 194;
+  --c-ok: 205 212 190;
+  --c-pur: 222 203 184;
+  --chart-crit: 224 196 174;
+  --chart-high: 160 124 102;
+  --chart-med: 128 139 103;
+  --chart-low: 196 203 184;
+  --on-crit: 48 34 26;
+  --on-high: 20 14 10;
+  --on-med: 16 19 10;
+  --on-low: 36 42 29;
+  --ok-bg: 46 53 38;
+  --pur-bg: 62 49 40;
+  --tint: 33 37 29;
+  --hd: 26 29 23;
+  --hd-fg: 241 236 227;
+  --hd-mfg: 186 187 173;
+  --hd-bd: 47 51 42;
+  --hd-btn: 38 42 33;
+  --hd-hover: 52 58 45;
+  --hd-pri: 241 236 227;
+  --note: 52 43 36;
+  --chip: 42 46 37;
+  --chip-fg: 212 208 194;
+  --art-ink: 172 180 152;
+  --art-leaf: 62 70 52;
+  --art-peach: 74 61 51;
+  --art-cream: 26 29 23;
+  --art-earth: 98 82 70;
+  --art-mist: 34 38 30;
+}
+.security-map { --card: 41 49 33; --muted: 55 64 45; --bd: 55 64 45; --mfg: 207 209 193; --ter: 142 148 126; --tint: 55 64 45; --art-leaf: 122 133 99; --art-peach: 206 184 163; --art-earth: 140 114 95; --art-mist: 90 102 74; }
+.dark .security-map { --card: 29 33 25; --muted: 42 47 36; --bd: 47 51 42; }
+
+/* The header is dark in both themes. */
+.app-header { --hi: 222 203 184; --chip: 55 64 45; --chip-fg: 250 244 235; --btn: 226 218 203; --btn-h: 241 236 227; --btn-fg: 36 42 29; }
+.dark .app-header { --chip: 38 42 33; }

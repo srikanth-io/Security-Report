@@ -9,7 +9,6 @@ import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
 import { RevealText } from '../../components/ui/reveal-text';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
-import { PaletteCard } from '../../components/settings/palette-card';
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
@@ -29,12 +28,7 @@ import { currentZoneName, timeZoneOptions } from '../../lib/time-zones';
 const t = ui.settings.account;
 
 export function AccountSection() {
-  return (
-    <>
-      <ProfileCard />
-      <PaletteCard />
-    </>
-  );
+  return <ProfileCard />;
 }
 
 // -------------------------------------------------------------- Profile

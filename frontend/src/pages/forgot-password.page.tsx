@@ -86,7 +86,7 @@ export function ForgotPasswordPage() {
 
   if (step === 'done') {
     return (
-      <AuthLayout variant="mail" title={t.doneTitle} subtitle={t.doneBody} top={back}>
+      <AuthLayout variant="mail" art="unlocked" title={t.doneTitle} subtitle={t.doneBody} top={back}>
         <div className="flex flex-col items-start gap-4">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-raised text-state-ok">
             <Check aria-hidden="true" className="h-6 w-6" />
