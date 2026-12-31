@@ -99,7 +99,7 @@ const fieldFaults = (page: Page) =>
     return [...new Set(out)];
   });
 
-for (const width of [1440, 1024, 912, 768, 390]) {
+for (const width of [1440, 1024, 1000, 912, 768, 390]) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } });
 

@@ -582,9 +582,11 @@
 }
 
 /* Tables on phones and tablets, where columns would be squeezed: every row is
-   a block, every cell a "label  value" line, two to a line on a tablet. The
+   a block, every cell a "label  value" line, two to a line where the table is
+   wide enough (its own width counts: Settings has a menu beside it). The
    label comes from the column header (use-stack-labels.ts). */
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
+  .stack-table { container-type: inline-size; }
   .stack-table table,
   .stack-table tbody,
   .stack-table tbody tr { display: block; min-width: 0 !important; }
@@ -607,9 +609,10 @@
   }
   .stack-table tbody tr > td > * { max-width: 100%; }
   .stack-table tbody tr > td:empty { display: none !important; }
-  @media (min-width: 640px) {
+  @container (min-width: 560px) {
     .stack-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
     .stack-table tbody tr > :first-child { grid-column: 1 / -1; }
+    .stack-table tbody tr > td[data-label]:not([data-label='']) { grid-template-columns: 84px minmax(0, 1fr); }
   }
   /* The row's menu or buttons sit at its top right, beside the first line. */
   .stack-table tbody tr:has(> .row-actions) > :first-child { padding-right: 40px; }
