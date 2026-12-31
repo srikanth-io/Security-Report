@@ -98,7 +98,7 @@ export function PeopleSection() {
               type="email"
               inputMode="email"
               autoComplete="off"
-              className="h-9 w-56"
+              className="h-[34px] w-56 max-sm:w-full"
               aria-label={t.emailLabel}
               placeholder={t.emailPlaceholder}
               value={email}

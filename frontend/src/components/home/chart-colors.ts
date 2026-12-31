@@ -1,8 +1,8 @@
 // Colours stay CSS variables, so a chart follows the theme by itself.
 //
-// Charts use one ordered grey ramp (--chart-*, globals.css), strongest for
-// Critical in both themes. Low sits close to the card, so every chart keeps
-// its legend with names and counts, and slices are separated by a gap.
+// Charts use the severity fills (--chart-*, palettes.css), the same as the
+// badges. Every chart keeps its legend with names and
+// counts, and slices are separated by a gap.
 export const SEVERITY_TOKENS = {
   Critical: '--chart-crit',
   High: '--chart-high',

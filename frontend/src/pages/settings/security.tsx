@@ -449,7 +449,7 @@ function MethodRow({
         onOpen && '-mx-2 cursor-pointer rounded-lg px-2 transition-colors hover:bg-muted/60',
       )}
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted [&_svg]:size-[18px]">{icon}</span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg chip [&_svg]:size-[18px]">{icon}</span>
       {/* The action floats right: the detail uses the full width below it. */}
       <div className="flow-root min-w-[160px] flex-1">
         {action && <RevealReserve className="float-right mb-1 ml-3 gap-2">{action}</RevealReserve>}

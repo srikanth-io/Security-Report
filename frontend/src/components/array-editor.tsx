@@ -1,12 +1,16 @@
+import { useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { Plus, Trash2 } from './icons';
 import { ui } from '@vapt/content';
+import { CardSlotCtx } from './ui/action-slot';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 
 /**
  * Editor for a string[] field (description, impact). Each entry becomes a
  * paragraph in the printed report. Add / remove / edit only; the order is
- * add-order and matches the PDF.
+ * add-order and matches the PDF. Add sits at the right end of the title row
+ * of the card or group the editor is in, like every other list.
  */
 export function ArrayEditor({
   value,
@@ -22,6 +26,7 @@ export function ArrayEditor({
   minRows?: number;
 }) {
   const t = ui.finding.arrayEditor;
+  const slot = useContext(CardSlotCtx);
   const rows = value.length ? value : [''];
   function update(i: number, next: string) {
     const list = [...rows];
@@ -35,6 +40,12 @@ export function ArrayEditor({
     const list = rows.filter((_, j) => j !== i);
     onChange(list.length ? list : ['']);
   }
+
+  const addButton = (
+    <Button aria-label={t.add} variant="outline" size="icon-sm" onClick={add}>
+      <Plus aria-hidden="true" />
+    </Button>
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -55,13 +66,7 @@ export function ArrayEditor({
           )}
         </div>
       ))}
-      {!disabled && (
-        <div>
-          <Button aria-label={t.add} variant="outline" size="icon-sm" onClick={add}>
-            <Plus aria-hidden="true" />
-          </Button>
-        </div>
-      )}
+      {!disabled && (slot === undefined ? <div className="flex justify-end">{addButton}</div> : slot && createPortal(addButton, slot))}
     </div>
   );
 }

@@ -2,8 +2,8 @@ import { Check } from './icons';
 import { cn } from '../lib/utils';
 
 /**
- * Stepper (LC31). Done steps show a check on the primary colour, the current
- * step shows its number on the primary colour with a medium-weight label,
+ * Stepper (LC31). Done steps show a check on the chip colour, the current
+ * step shows its number on it with a medium-weight label,
  * later steps are outlined and muted.
  */
 export function Stepper({ steps, current, label }: { steps: readonly string[]; current: number; label: string }) {
@@ -23,7 +23,7 @@ export function Stepper({ steps, current, label }: { steps: readonly string[]; c
                 className={cn(
                   'flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold',
                   done || active
-                    ? 'border-tertiary bg-muted text-foreground'
+                    ? 'chip border-transparent'
                     : 'border-border text-muted-foreground',
                 )}
               >

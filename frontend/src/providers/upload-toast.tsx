@@ -83,7 +83,7 @@ function UploadCard({ id, store }: { id: string | number; store: Store }) {
     >
       {sending && <Busy />}
       <div className="flex items-center gap-3">
-        <span key={s.phase} className={cn('m-pop grid size-9 shrink-0 place-items-center rounded-lg [&_svg]:size-4', s.phase === 'done' ? 'bg-foreground text-background' : 'bg-muted', sending && 'upload-rise')}>
+        <span key={s.phase} className={cn('m-pop grid size-9 shrink-0 place-items-center rounded-lg [&_svg]:size-4', s.phase === 'done' ? 'tone-ok' : 'bg-muted', sending && 'upload-rise')}>
           {sending ? <Upload aria-hidden="true" /> : s.phase === 'done' ? <CircleCheck aria-hidden="true" /> : <CircleX aria-hidden="true" />}
         </span>
         <div className="min-w-0 flex-1">

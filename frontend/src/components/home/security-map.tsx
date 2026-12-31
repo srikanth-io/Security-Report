@@ -105,7 +105,7 @@ export function EngagementsMap({ rows, loading, eyebrow = t.eyebrow, action }: {
           to: `/engagements/${r.engagement.id}`,
           title: r.engagement.title,
           detail: t.detail(r.engagement.client.name, r.live),
-          token: severity ? SEVERITY_TOKENS[severity] : '--c-ok',
+          token: severity ? SEVERITY_TOKENS[severity] : '--ter',
           weight: Math.sqrt(r.live / most),
           group: r.engagement.client.id,
           severity,

@@ -189,7 +189,7 @@ export function FindingsTab({
         action={
             total > 0 && (
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <div className="w-full sm:w-[220px]">
+              <div className="w-full sm:w-[260px]">
                 <SearchInput
                   aria-label={t.search}
                   placeholder={t.searchPlaceholder}

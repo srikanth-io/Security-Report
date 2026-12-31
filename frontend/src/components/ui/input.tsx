@@ -7,7 +7,7 @@ import { RevealText } from './reveal-text';
 // Shared control surface: a filled box with a thin light border, no ring and no
 // shadow (user decision 2026-12-29). The border darkens on focus and when aria-invalid.
 export const controlClass =
-  'w-full rounded-lg border border-border bg-field px-3.5 text-sm text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-foreground';
+  'w-full rounded-lg border border-border bg-field px-3.5 text-sm text-foreground placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-sev-critical';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   mono?: boolean;

@@ -131,7 +131,7 @@ button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms v
   height: 14px;
   margin-right: 6px;
   border-radius: 50%;
-  background: rgb(var(--fg));
+  background: rgb(var(--pri));
   color: rgb(var(--card));
   font-size: 10px;
   font-weight: 700;
@@ -149,20 +149,19 @@ button[role='radio'] [data-state='checked'] > span { animation: m-pop-in 220ms v
   opacity: 0;
   pointer-events: none;
   border-radius: calc(10px * var(--sq));
-  /* Selected: the button shade with the shared thin border. */
-  border: 1px solid rgb(var(--bd));
-  background: rgb(var(--pill));
-
+  /* Selected: the main button colour. */
+  background: rgb(var(--btn));
   transition: transform 560ms var(--ease-fluid), width 560ms var(--ease-fluid), height 560ms var(--ease-fluid), opacity var(--dur) var(--ease-out);
 }
+[data-slide]:not([data-slide='line']) ~ :is([data-state='active'], [data-state='on']) { color: rgb(var(--btn-fg)); }
 [data-slide='line'] { z-index: 0; background: none; border: 0; box-shadow: none; }
 [data-slide='line']::after {
   content: '';
   position: absolute;
   inset: auto 12px 0;
-  height: 2px;
-  border-radius: 2px;
-  background: rgb(var(--fg));
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(var(--hi));
 }
 
 /* Tab panels fade up when switched. */
@@ -254,12 +253,12 @@ tbody > tr { transition: background-color 260ms var(--ease-smooth); }
 .upload-bar {
   height: 100%;
   border-radius: inherit;
-  background: rgb(var(--fg));
+  background: rgb(var(--hi));
   transform-origin: left;
   transition: transform 420ms var(--ease-smooth);
 }
 /* All bytes are sent and the server is still saving: light runs along the bar. */
-.upload-bar[data-waiting] { background: linear-gradient(90deg, rgb(var(--fg)) 35%, rgb(var(--fg) / 0.35) 50%, rgb(var(--fg)) 65%) 0 0 / 300% 100%; animation: upload-wait 1.3s linear infinite; }
+.upload-bar[data-waiting] { background: linear-gradient(90deg, rgb(var(--hi)) 35%, rgb(var(--hi) / 0.35) 50%, rgb(var(--hi)) 65%) 0 0 / 300% 100%; animation: upload-wait 1.3s linear infinite; }
 @keyframes upload-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .upload-rise > * { animation: upload-rise 1.5s var(--ease-smooth) infinite; }
 @keyframes upload-rise { 0% { opacity: 0; transform: translateY(7px); } 35%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-7px); } }

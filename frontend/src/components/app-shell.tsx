@@ -85,7 +85,7 @@ function TopNav() {
   const { pathname } = useLocation();
   const slide = useSlidingIndicator<HTMLElement>(':scope > a[aria-current="page"]');
   return (
-    <header className="surface flex w-full flex-wrap items-center gap-2 rounded-none border-x-0 border-t-0 px-[var(--page-gutter)] py-2.5 shadow-sm max-sm:justify-between max-sm:pb-0 sm:flex-nowrap sm:gap-4">
+    <header className="app-header surface flex w-full flex-wrap items-center gap-2 rounded-none border-x-0 border-t-0 px-[var(--page-gutter)] py-2.5 shadow-sm max-sm:justify-between max-sm:pb-0 sm:flex-nowrap sm:gap-4">
       <div className="flex min-w-max flex-none items-center">
         <Link to="/" aria-label={t.brand.home} className="no-underline">
           <Wordmark />
@@ -110,7 +110,7 @@ function TopNav() {
                 REVEAL_GROUP,
                 'relative flex h-full flex-none items-center gap-2 whitespace-nowrap px-1 sm:max-lg:gap-0 text-sm no-underline transition-colors max-sm:h-11 max-sm:flex-1 max-sm:justify-center max-sm:text-[13px] sm:px-3.5',
                 match.test(pathname)
-                  ? 'font-semibold text-foreground'
+                  ? 'font-semibold text-primary'
                   : 'font-medium text-muted-foreground hover:text-foreground',
               )}
           >
@@ -240,7 +240,7 @@ function ProfileMenu() {
         >
           <Avatar className="size-[38px]">
             {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}
-            <AvatarFallback className="bg-muted text-xs font-bold text-foreground">{initials}</AvatarFallback>
+            <AvatarFallback className="text-xs font-bold">{initials}</AvatarFallback>
           </Avatar>
           <RevealText><span className="pl-2.5">{t.nav.openProfile}</span></RevealText>
         </button>
@@ -249,7 +249,7 @@ function ProfileMenu() {
         <div className="flex items-center gap-3 p-2.5">
           <Avatar className="size-[42px]">
             {avatarSrc && <AvatarImage src={avatarSrc} alt="" className="object-cover" />}
-            <AvatarFallback className="bg-muted text-sm font-bold text-foreground">{initials}</AvatarFallback>
+            <AvatarFallback className="text-sm font-bold">{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{name}</div>

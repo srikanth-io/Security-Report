@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 import animate from 'tailwindcss-animate';
 
-// Tokens mirror security-report-ui.html (v2, matte black). The shadcn colour
+// Tokens mirror security-report-ui.html (v2). The shadcn colour
 // names are kept so primitives stay conventional; each maps onto one of the
 // reference tokens declared in src/styles/globals.css. The PDF renderer in
 // The report package (backend repo) keeps its own print palette.

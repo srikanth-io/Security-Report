@@ -14,6 +14,7 @@ import { ClientLogo } from './client-logo';
 // editor. Name, "[Client] · reference · environment", the round selector
 // with its status badge, then the tab row. Tab state lives in the URL:
 //   /engagements/:id?tab=<key>&round=<roundId>
+// In the order of the work: prepare, test, report, then compare the rounds.
 export const ENGAGEMENT_TABS = [
   'overview',
   'workspace',
@@ -23,9 +24,9 @@ export const ENGAGEMENT_TABS = [
   'findings',
   'narrative',
   'roadmap',
+  'preview',
   'matrix',
   'compare',
-  'preview',
 ] as const;
 export type EngagementTab = (typeof ENGAGEMENT_TABS)[number];
 
@@ -128,7 +129,7 @@ export function EngagementHeader({
               key={key}
               value={key}
               asChild
-              className="h-[34px] flex-1 rounded-md px-3.5 text-[13px] font-semibold text-muted-foreground after:hidden hover:text-foreground data-[state=active]:text-foreground"
+              className="h-[34px] flex-1 rounded-md px-3.5 max-xl:px-2 text-[13px] font-semibold text-muted-foreground after:hidden hover:text-foreground data-[state=active]:text-primary"
             >
               <Link to={engagementTabHref(engagementId, key, roundId || undefined)} className="no-underline">
                 {t.engagementTabs[key]}

@@ -39,7 +39,7 @@ export function ApiLoadingOverlay() {
       data-motion="progress"
       className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[2px]"
     >
-      <div className="h-full w-full rounded-r-full bg-foreground" />
+      <div className="h-full w-full rounded-r-full bg-primary" />
     </div>
   );
 }

@@ -37,9 +37,10 @@ function auditColumns(t: typeof ui.settings.audit): ColumnDef<AuditEntry, unknow
     {
       accessorKey: 'path',
       header: t.columns.request,
-      meta: { className: 'max-w-[420px]' },
+      // Takes the width the other columns leave; a long path wraps.
+      meta: { className: 'sm:w-full sm:min-w-[220px]' },
       cell: ({ row }) => (
-        <Mono className="block truncate">
+        <Mono className="break-all">
           {row.original.path}
         </Mono>
       ),
@@ -47,7 +48,7 @@ function auditColumns(t: typeof ui.settings.audit): ColumnDef<AuditEntry, unknow
     {
       accessorKey: 'actorUsername',
       header: t.columns.actor,
-      cell: ({ row }) => <span className="truncate text-muted-foreground">{row.original.actorUsername ?? '—'}</span>,
+      cell: ({ row }) => <span className="whitespace-nowrap text-muted-foreground">{row.original.actorUsername ?? '—'}</span>,
     },
     {
       accessorKey: 'statusCode',

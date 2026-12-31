@@ -1,4 +1,5 @@
 import { Check, X } from '../components/icons';
+import type * as React from 'react';
 import { ReactNode, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from './icons';
@@ -27,6 +28,8 @@ export type FieldSpec<T extends Row> = {
   required?: boolean;
   /** How wide the cell is (Tailwind width class, e.g. "w-40"). */
   width?: string;
+  /** Least width in px while editing, for a list whose choices are longer than its column. */
+  editWidth?: number;
   /** Render function for a single row's cell when it is not in edit mode. */
   renderCell?: (row: T) => ReactNode;
   /** Render function for a single row's cell when it is in edit mode. */
@@ -238,8 +241,54 @@ export function InlineList<T extends Row>({
       </TableCell>
     );
 
+  /**
+   * A row being added or edited is one cell across the table: each field has
+   * its name above it and room for its text, whatever the columns' widths, and
+   * the fields wrap. A field without a column width gets the most room.
+   */
+  const editRow = (
+    key: string,
+    row: T | null,
+    values: Partial<T>,
+    setValues: React.Dispatch<React.SetStateAction<Partial<T>>>,
+    onSave: () => void,
+    saving: boolean,
+  ) => (
+    <TableRow key={key}>
+      <TableCell colSpan={columns.length + (extraColumns?.length ?? 0) + 1} data-edit-row="">
+        <div className="flex items-start gap-3 max-sm:flex-col-reverse max-sm:items-stretch">
+          <div className="flex min-w-0 flex-1 flex-wrap gap-3">
+            {columns.map((f) => (
+              <div
+                key={f.key}
+                role="group"
+                aria-label={f.label}
+                aria-invalid={missing.includes(f.key) || undefined}
+                className="min-w-0"
+                style={{ flex: `${f.width ? 1 : 3} 1 min(100%, ${editBasis(f, row)}px)` }}
+              >
+                {!plainList && (
+                  <div aria-hidden="true" className="mb-1.5 text-xs font-semibold text-muted-foreground">
+                    {f.label}
+                  </div>
+                )}
+                {f.renderEditor(
+                  (values as Record<string, unknown>)[f.key],
+                  (v) => setValues((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
+                  row,
+                )}
+                {fieldError(f)}
+              </div>
+            ))}
+          </div>
+          {editActions(onSave, saving)}
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+
   const editActions = (onSave: () => void, saving: boolean) => (
-    <div className="flex items-center justify-end gap-2">
+    <div className={cn('flex flex-none items-center justify-end gap-2', !plainList && 'sm:pt-[22px]')}>
       <Button size="icon-sm" aria-label={t.save} onClick={onSave} loading={saving}>
         <Check aria-hidden="true" />
       </Button>
@@ -301,79 +350,36 @@ export function InlineList<T extends Row>({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {adding && editMode === 'inline' && (
-                <TableRow>
-                  {columns.map((f, i) =>
-                    cell(
-                      f.key,
-                      i === 0,
-                      <div role="group" aria-label={f.label} aria-invalid={missing.includes(f.key) || undefined}>
-                        {f.renderEditor(
-                          (addDraft as Record<string, unknown>)[f.key],
-                          (v) => setAddDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
-                          null,
-                        )}
-                        {fieldError(f)}
-                      </div>,
-                      'align-top',
-                    ),
-                  )}
-                  {extraColumns?.map((c) => <TableCell key={c.label} />)}
-                  <TableCell className="whitespace-nowrap align-top">
-                    {editActions(() => guard(addDraft, () => create.mutate(stripEmpty(addDraft))), create.isPending)}
-                  </TableCell>
-                </TableRow>
-              )}
+              {adding &&
+                editMode === 'inline' &&
+                editRow('new', null, addDraft, setAddDraft, () => guard(addDraft, () => create.mutate(stripEmpty(addDraft))), create.isPending)}
               {pageRows.map((row) => {
-                const isEditing = editMode === 'inline' && editing === row.id;
+                if (editMode === 'inline' && editing === row.id) {
+                  return editRow(row.id, row, draft, setDraft, () => guard(draft, () => update.mutate({ id: row.id, input: editPayload() })), update.isPending);
+                }
                 return (
                   <TableRow key={row.id}>
-                    {columns.map((f, i) =>
-                      cell(
-                        f.key,
-                        i === 0,
-                        isEditing ? (
-                          <div role="group" aria-label={f.label}>
-                            {f.renderEditor(
-                              (draft as Record<string, unknown>)[f.key],
-                              (v) => setDraft((prev) => ({ ...prev, [f.key]: v } as Partial<T>)),
-                              row,
-                            )}
-                            {fieldError(f)}
-                          </div>
-                        ) : f.renderCell ? (
-                          f.renderCell(row)
-                        ) : (
-                          renderDefault(row[f.key])
-                        ),
-                        isEditing ? 'align-top' : undefined,
-                      ),
-                    )}
+                    {columns.map((f, i) => cell(f.key, i === 0, f.renderCell ? f.renderCell(row) : renderDefault(row[f.key])))}
                     {extraColumns?.map((c) => <TableCell key={c.label}>{c.render(row)}</TableCell>)}
-                    <TableCell className={cn('whitespace-nowrap text-right', isEditing ? 'align-top' : 'row-actions')}>
-                      {isEditing
-                        ? editActions(
-                            () => guard(draft, () => update.mutate({ id: row.id, input: editPayload() })),
-                            update.isPending,
-                          )
-                        : !disabled && (
-                            <RowMenu
-                              label={ui.common.actions.rowActions}
-                              items={[
-                                {
-                                  label: t.edit,
-                                  icon: <Pencil aria-hidden="true" />,
-                                  onSelect: () => startEdit(row),
-                                },
-                                {
-                                  label: t.delete,
-                                  icon: <Trash2 aria-hidden="true" />,
-                                  destructive: true,
-                                  onSelect: () => setPendingDelete(row),
-                                },
-                              ]}
-                            />
-                          )}
+                    <TableCell className="row-actions whitespace-nowrap text-right">
+                      {!disabled && (
+                        <RowMenu
+                          label={ui.common.actions.rowActions}
+                          items={[
+                            {
+                              label: t.edit,
+                              icon: <Pencil aria-hidden="true" />,
+                              onSelect: () => startEdit(row),
+                            },
+                            {
+                              label: t.delete,
+                              icon: <Trash2 aria-hidden="true" />,
+                              destructive: true,
+                              onSelect: () => setPendingDelete(row),
+                            },
+                          ]}
+                        />
+                      )}
                     </TableCell>
                   </TableRow>
                 );
@@ -434,6 +440,14 @@ export function InlineList<T extends Row>({
       />
     </SectionCard>
   );
+}
+
+/** Room for the text a field already holds, so opening a row for editing never cuts it off. */
+function editBasis<T extends Row>(f: FieldSpec<T>, row: T | null): number {
+  if (f.editWidth) return f.editWidth;
+  const stored = row?.[f.key];
+  const text = typeof stored === 'string' ? stored.length * 8 + 34 : 0;
+  return Math.max(f.width ? 200 : 320, text);
 }
 
 // Empty values render nothing: no dash, no placeholder.

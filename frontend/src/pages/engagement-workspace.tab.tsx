@@ -129,14 +129,7 @@ function IntakeList({ engagementId }: { engagementId: string }) {
         <Input aria-label={t.intake.label} value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.intake.labelPlaceholder} />
       ),
     },
-    {
-      key: 'note',
-      label: t.intake.note,
-      emptyAs: '',
-      renderEditor: (v, onChange) => (
-        <Textarea aria-label={t.intake.note} rows={2} value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.intake.notePlaceholder} />
-      ),
-    },
+    // Before the note: the row menu opens over the last column and would cover the control.
     {
       key: 'status',
       label: t.intake.status,
@@ -153,9 +146,17 @@ function IntakeList({ engagementId }: { engagementId: string }) {
         </Select>
       ),
       renderEditor: (v, onChange) => (
-        <Select mayOpenUp aria-label={t.intake.status} value={text(v) || 'waiting'} onChange={(e) => onChange(e.target.value)}>
+        <Select aria-label={t.intake.status} value={text(v) || 'waiting'} onChange={(e) => onChange(e.target.value)}>
           {statusOptions}
         </Select>
+      ),
+    },
+    {
+      key: 'note',
+      label: t.intake.note,
+      emptyAs: '',
+      renderEditor: (v, onChange) => (
+        <Textarea aria-label={t.intake.note} rows={2} value={text(v)} onChange={(e) => onChange(e.target.value)} placeholder={t.intake.notePlaceholder} />
       ),
     },
   ];
@@ -190,7 +191,7 @@ function Authorizations({ engagementId }: { engagementId: string }) {
     key,
     label,
     date: true,
-    width: 'w-32',
+    width: 'w-28',
     renderCell: (r) => <span className="whitespace-nowrap">{formatDate(r[key])}</span>,
     renderEditor: (v, onChange) => <DateInput aria-label={label} value={text(v)} onChange={(e) => onChange(e.target.value)} />,
   });
@@ -199,6 +200,7 @@ function Authorizations({ engagementId }: { engagementId: string }) {
     {
       key: 'approvedBy',
       required: true,
+      width: 'w-48',
       label: a.approvedBy,
       renderCell: (r) => (
         <span className="flex flex-col">

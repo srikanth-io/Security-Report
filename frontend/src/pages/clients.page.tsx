@@ -111,7 +111,7 @@ export function ClientsPage() {
             description={t.listDescription(filtered.length, all.length)}
             action={
             <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-              <div className="w-full sm:w-[240px]">
+              <div className="w-full sm:w-[280px]">
                 <SearchInput
                   aria-label={t.searchLabel}
                   placeholder={t.searchPlaceholder}

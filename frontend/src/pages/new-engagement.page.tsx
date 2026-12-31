@@ -254,7 +254,12 @@ export function NewEngagementPage() {
                   </Field>
                 </FieldGrid>
 
-                <div className="text-[13px] font-medium">{t.target.assets}</div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="text-[13px] font-medium">{t.target.assets}</div>
+                  <Button size="icon" aria-label={t.target.addAsset} variant="outline" onClick={() => setAssets((list) => [...list, { name: '', url: '' }])}>
+                    <Plus aria-hidden="true" />
+                  </Button>
+                </div>
                 {assets.map((asset, i) => {
                   const name = asset.name.trim();
                   const url = asset.url.trim();
@@ -298,11 +303,6 @@ export function NewEngagementPage() {
                     </div>
                   );
                 })}
-                <div>
-                  <Button size="icon" aria-label={t.target.addAsset} variant="outline" onClick={() => setAssets((list) => [...list, { name: '', url: '' }])}>
-                    <Plus aria-hidden="true" />
-                  </Button>
-                </div>
               </div>
             )}
           </SectionCard>

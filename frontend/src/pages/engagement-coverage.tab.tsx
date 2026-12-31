@@ -98,8 +98,13 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
       key: 'code',
       required: true,
       label: t.code,
-      width: 'w-28',
-      renderCell: (r) => <Mono>{r.code}</Mono>,
+      width: 'w-36',
+      // One line: a code breaks at its hyphens otherwise.
+      renderCell: (r) => (
+        <span className="whitespace-nowrap">
+          <Mono>{r.code}</Mono>
+        </span>
+      ),
       renderEditor: (v, onChange) => (
         <Input mono value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={t.codePlaceholder} />
       ),
@@ -115,7 +120,10 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
     {
       key: 'phaseId',
       label: t.phase,
-      width: 'w-52',
+      width: 'w-48',
+      editWidth: 320,
+      // No phases in this engagement: the column would only be empty.
+      hideColumn: phasesQ.data?.length === 0,
       renderCell: (r) => {
         const p = r.phaseId ? phaseById.get(r.phaseId) : undefined;
         return p ? <span className="text-[13px]">{t.phaseOption(p.order, p.name)}</span> : null;
@@ -134,7 +142,7 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
     {
       key: 'owaspRef',
       label: t.owasp,
-      width: 'w-28',
+      width: 'w-24',
       renderCell: (r) => (r.owaspRef ? <Mono>{owaspShort(r.owaspRef)}</Mono> : null),
       renderEditor: (v, onChange) => (
         <Input mono value={(v as string) ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={t.owaspPlaceholder} />
@@ -143,7 +151,7 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
     {
       key: 'result',
       label: t.result,
-      width: 'w-36',
+      width: 'w-28',
       initial: 'not-tested',
       renderCell: (r) => <ResultBadge result={resultKey(r.result)} />,
       renderEditor: (v, onChange) => (
@@ -159,7 +167,8 @@ export function CoverageTab({ engagementId, roundId }: { engagementId: string; r
     {
       key: 'findingId',
       label: t.finding,
-      width: 'w-44',
+      width: 'w-24',
+      editWidth: 440,
       renderCell: (r) => {
         const f = r.findingId ? findingById.get(r.findingId) : undefined;
         if (!f) return null;

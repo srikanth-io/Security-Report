@@ -133,24 +133,25 @@ export function CvssCalculator({
           );
         })}
 
-        {parsed ? (
-          <div className="break-all font-mono text-xs text-muted-foreground">{value}</div>
-        ) : (
-          <div role={error ? 'alert' : undefined} className={cn('text-xs', error ? 'text-sev-critical' : 'text-muted-foreground')}>
-            {error ?? t.incomplete}
-          </div>
-        )}
-
-        {!disabled && (
-          <div className="flex flex-col gap-2 pt-2">
-            <Collapsible open={editing} onOpenChange={setEditing} className="flex flex-col gap-2">
+        <Collapsible open={editing} onOpenChange={setEditing} className="flex flex-col gap-2 pt-1">
+          <div className="flex items-center justify-between gap-3">
+            {parsed ? (
+              <div className="min-w-0 break-all font-mono text-xs text-muted-foreground">{value}</div>
+            ) : (
+              <div role={error ? 'alert' : undefined} className={cn('text-xs', error ? 'text-sev-critical' : 'text-muted-foreground')}>
+                {error ?? t.incomplete}
+              </div>
+            )}
+            {!disabled && (
               <CollapsibleTrigger asChild>
-                <Button aria-label={editing ? t.hideVector : t.editVector} variant="outline" size="icon-sm" className="self-start">
+                <Button aria-label={editing ? t.hideVector : t.editVector} variant="outline" size="icon-sm" className="shrink-0">
                   <Pencil aria-hidden="true" />
                 </Button>
               </CollapsibleTrigger>
-              <CollapsibleContent className="flex flex-col gap-2">
-            {editing && (
+            )}
+          </div>
+          <CollapsibleContent className="flex flex-col gap-2">
+            {editing && !disabled && (
               <>
                 <Input
                   mono
@@ -168,10 +169,8 @@ export function CvssCalculator({
                 )}
               </>
             )}
-              </CollapsibleContent>
-            </Collapsible>
-          </div>
-        )}
+          </CollapsibleContent>
+        </Collapsible>
       </div>
     </SectionCard>
   );

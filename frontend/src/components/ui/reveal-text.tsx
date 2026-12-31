@@ -31,6 +31,9 @@ import { cn } from '../../lib/utils';
  * controller below, not CSS :hover, so only real pointer movement opens or
  * closes it.
  *
+ * The whole open pill is clickable, a click closes it, and a disabled control
+ * never opens (user decisions 2026-12-30).
+ *
  * The control's accessible name stays on its `aria-label`; this text is
  * visual only.
  */
@@ -82,6 +85,8 @@ function ground(el: HTMLElement): string {
  * all, so nothing in it moves.
  */
 function prepare(el: HTMLElement): boolean {
+  // A disabled control stays a plain icon (user decision 2026-12-30).
+  if (el.matches(DISABLED)) return false;
   const pill = el.querySelector<HTMLElement>(':scope > [data-rv-pill="face"], :scope > [data-rv-pill="below"]');
   if (!pill || !pill.getClientRects().length) return false;
   const r = el.getBoundingClientRect();
@@ -117,6 +122,8 @@ function prepare(el: HTMLElement): boolean {
   return true;
 }
 
+const DISABLED = ':disabled, [aria-disabled="true"]';
+
 /** The closing time in globals.css. */
 const CLOSE_MS = 430;
 /** While the page glides, controls pass under a still pointer: wait for it to settle. */
@@ -126,6 +133,8 @@ let settle = 0;
 const pointer = { x: -1, y: -1 };
 
 let open: HTMLElement | null = null;
+/** The control just clicked: its name stays closed until the pointer leaves it, so it does not cover its neighbours. */
+let clicked: HTMLElement | null = null;
 function setOpen(el: HTMLElement | null) {
   if (el && !prepare(el)) el = null;
   if (el === open) return;
@@ -156,14 +165,16 @@ function install() {
       pointer.y = e.clientY;
       // Browsers send a move without movement after a layout shift: ignore it.
       if (!e.movementX && !e.movementY) return;
-      // Hit-tested, not e.target: a disabled button still names itself (it says
-      // what it would do), and browsers may not send it pointer events.
+      // The open name is part of its control: it takes the pointer and the
+      // click, so moving onto it keeps it open (user decision 2026-12-30).
       const hit = document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element | null);
       const target = hit?.closest<HTMLElement>('[data-reveal]') ?? null;
+      if (target !== clicked) clicked = null;
+      else if (clicked) return;
+      if (open?.matches(DISABLED)) return setOpen(null);
       if (target === open) return;
       if (target && performance.now() - scrolledAt < SETTLE_MS) return;
-      // Still over the open control: keep it. The pill itself does not count
-      // (pointer-events: none), so moving onto covered content closes it.
+      // Still over the open control: keep it.
       if (open && open.isConnected && inside(open, e.clientX, e.clientY)) return;
       setOpen(target);
     },
@@ -176,6 +187,15 @@ function install() {
   document.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') setOpen(null);
   });
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!open || !e.detail || !open.contains(e.target as Node)) return; // detail 0: pressed with the keyboard
+      clicked = open;
+      setOpen(null);
+    },
+    { capture: true },
+  );
   document.addEventListener('focusin', (e) => {
     const el = e.target as HTMLElement;
     if (el.matches?.('[data-reveal]:focus-visible')) setOpen(el);

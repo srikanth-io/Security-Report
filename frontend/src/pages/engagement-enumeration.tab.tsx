@@ -187,7 +187,7 @@ function RunPanel({ engagementId, onStarted }: { engagementId: string; onStarted
       {targetsQ.isLoading ? (
         <Skeleton className="h-[120px] rounded-xl" />
       ) : assets.length === 0 ? (
-        <div className="flex flex-col items-start gap-3">
+        <div className="flex items-center justify-between gap-3">
           <Muted>{t.run.noTargets}</Muted>
           <Button aria-label={ui.common.engagementTabs.scope} asChild variant="outline" size="icon-sm">
             <Link to={engagementTabHref(engagementId, 'scope')} className="no-underline">
@@ -196,7 +196,7 @@ function RunPanel({ engagementId, onStarted }: { engagementId: string; onStarted
           </Button>
         </div>
       ) : (
-        <div className="grid items-start gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] items-start gap-3">
           <Field label={t.run.tool} htmlFor="enum-tool">
             <Select id="enum-tool" value={tool} onChange={(e) => setTool(e.target.value as EnumTool)}>
               {ENUM_TOOLS.map((x) => (

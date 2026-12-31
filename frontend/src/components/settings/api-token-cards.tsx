@@ -42,7 +42,7 @@ export function ApiTokenCards({ tokens, onRevoke }: { tokens: readonly ApiToken[
               </Button>
             </div>
             <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-foreground" style={{ width: `${left * 100}%` }} />
+              <div className="h-full rounded-full bg-primary" style={{ width: `${left * 100}%` }} />
             </div>
             <dl className="grid grid-cols-3 gap-3 text-[13px]">
               {[

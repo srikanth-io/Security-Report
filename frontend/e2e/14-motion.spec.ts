@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, settle, seedEngagement, uid } from './fixtures';
 
 // Motion that carries meaning: page changes, upload progress, hover names, and
-// the monochrome, ring-free look (user decisions 2026-12-28).
+// the palettes and the ring-free look (user decision 2026-12-30).
 
 test('changing page crossfades, and the new page is ready at once', async ({ page }) => {
   await page.goto('/clients');
@@ -65,18 +65,24 @@ test('keyboard focus is shown without a ring', async ({ page }) => {
 
 // Set on the page, not with the switch: that saves the theme on the account,
 // which other tests share.
-async function wear(page: Page, scheme: 'light' | 'dark') {
-  await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), scheme === 'dark');
+async function wear(page: Page, scheme: 'light' | 'dark', palette = 'rose') {
+  await page.evaluate(
+    ([dark, p]) => {
+      document.documentElement.classList.toggle('dark', dark as boolean);
+      document.documentElement.dataset.palette = p as string;
+    },
+    [scheme === 'dark', palette],
+  );
   await page.waitForTimeout(700); // colours ease to the new theme
 }
 
-for (const scheme of ['light', 'dark'] as const) {
-  test(`${scheme}: text is readable and everything is grey`, async ({ page, request }) => {
+for (const palette of ['rose', 'sage', 'cream', 'sky', 'ocean', 'stone', 'lagoon', 'mist', 'slate', 'mono']) for (const scheme of ['light', 'dark'] as const) {
+  test(`${palette} ${scheme}: text is readable on every colour`, async ({ page, request }) => {
     const s = await seedEngagement(request, `Mono ${uid()}`, ['One', 'Two']);
     for (const path of ['/', '/clients', '/library', '/settings/security', `/engagements/${s.engagementId}?tab=findings&round=${s.roundId}`]) {
       await page.goto(path);
       await settle(page);
-      await wear(page, scheme);
+      await wear(page, scheme, palette);
       await page.waitForTimeout(900); // entries finished
       const bad = await page.evaluate(() => {
         const rgba = (v: string) => {
@@ -94,13 +100,18 @@ for (const scheme of ['light', 'dark'] as const) {
           if (!text || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest('[aria-hidden="true"], :disabled, [aria-disabled="true"], .sr-only')) continue;
           const c = getComputedStyle(el);
           const fg = rgba(c.color);
-          if (Math.max(...fg.slice(0, 3)) - Math.min(...fg.slice(0, 3)) > 3) out.push(`colour ${c.color}: ${el.textContent!.slice(0, 30)}`);
           // The fill behind the text: its ancestors' colours, laid over each other.
           const layers: number[][] = [];
           for (let p: HTMLElement | null = el; p; p = p.parentElement) {
             const b = rgba(getComputedStyle(p).backgroundColor);
             const a = b[3] ?? 1;
             if (a) layers.push([b[0], b[1], b[2], a]);
+            // A selected tab or toggle has no fill: the pill gliding behind it does.
+            const pill = p.matches('[data-state="active"], [data-state="on"]') && p.parentElement?.querySelector(':scope > [data-slide]:not([data-slide="line"])');
+            if (pill) {
+              layers.push([...rgba(getComputedStyle(pill).backgroundColor).slice(0, 3), 1]);
+              break;
+            }
             if (a === 1) break;
           }
           let bg = [255, 255, 255];
@@ -125,7 +136,7 @@ for (const scheme of ['light', 'dark'] as const) {
       const bad = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('main button:not([role="checkbox"]):not([role="radio"]):not(.bg-field):not([aria-current]), main .tile, main .surface')].flatMap((e) => {
           const c = getComputedStyle(e);
-          const bd = `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--bd').trim().split(/\s+/).join(', ')})`;
+          const bd = `rgb(${c.getPropertyValue('--bd').trim().split(/\s+/).join(', ')})`;
           const edge = (['Top', 'Right', 'Bottom', 'Left'] as const).some((s) => parseFloat(c[`border${s}Width`]) > 0 && !/, 0\)$/.test(c[`border${s}Color`]) && c[`border${s}Color`] !== bd);
           const ring = /\b0px 0px 0px [1-9]\d*px/.test(c.boxShadow);
           return edge || ring ? [`${e.tagName} ${e.className.slice(0, 80)}`] : [];
@@ -142,14 +153,14 @@ for (const scheme of ['light', 'dark'] as const) {
       return [...document.querySelectorAll('body *')].filter((e) => !e.matches(':hover') && drop(getComputedStyle(e).boxShadow)).map((e) => `${e.tagName} ${e.className}`.slice(0, 90));
     });
     expect.soft(shadows).toEqual([]);
-    const card = page.locator('main div.surface').first();
+    const card = page.locator('main div.surface:not(.security-map):not(.stat-tile)').first();
     await card.hover();
     await expect.soft(card).toHaveCSS('box-shadow', /8px/);
     // The card keeps its fill; a tile in it turns off-white.
-    await expect.soft(card).toHaveCSS('background-color', scheme === 'dark' ? 'rgb(23, 23, 23)' : 'rgb(255, 255, 255)');
+    await expect.soft(card).toHaveCSS('background-color', scheme === 'dark' ? 'rgb(28, 33, 44)' : 'rgb(255, 255, 255)');
     const tile = page.locator('main .tile').first();
     await tile.hover();
-    await expect.soft(tile).toHaveCSS('background-color', scheme === 'dark' ? 'rgb(33, 33, 33)' : 'rgb(245, 245, 245)');
+    await expect.soft(tile).toHaveCSS('background-color', scheme === 'dark' ? 'rgb(36, 42, 55)' : 'rgb(237, 243, 246)');
     // Nor does navigation: header, breadcrumb, tab lists.
     await page.goto('/settings/account');
     await settle(page);
@@ -178,3 +189,16 @@ for (const scheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test('the palette picked in Settings is used at once and kept after a reload', async ({ page }) => {
+  await page.goto('/settings/account');
+  await settle(page);
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-palette', 'rose');
+  await page.getByRole('radio', { name: 'Navy, Teal and Cream' }).click();
+  await expect(root).toHaveAttribute('data-palette', 'cream');
+  await expect(page.locator('header').first()).toHaveCSS('background-color', 'rgb(22, 15, 41)');
+  await expect(page.locator('header img[src$="logo-light.svg"]')).toBeVisible();
+  await page.reload();
+  await expect(root).toHaveAttribute('data-palette', 'cream');
+});

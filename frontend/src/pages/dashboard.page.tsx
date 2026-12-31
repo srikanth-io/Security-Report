@@ -374,7 +374,7 @@ function NeedsAttention({ rows, loading }: { rows: EngagementRow[]; loading: boo
                   to={x.to}
                   className="m-lift flex gap-3 tile rounded-xl p-3 text-foreground no-underline"
                 >
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sev-high">
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg chip">
                     <TriangleAlert className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">

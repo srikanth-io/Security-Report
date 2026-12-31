@@ -3,7 +3,7 @@ import { useStackLabels } from './use-stack-labels';
 import { cn } from '../../lib/utils';
 
 // Table (shadcn layout): a styled <table> with header, body, row and cell parts.
-// On phones each row becomes a block of "label  value" lines (`.stack-table`
+// On phones and tablets each row becomes a block of "label  value" lines (`.stack-table`
 // in globals.css), so nothing is cut off or needs sideways scrolling.
 export const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => {
@@ -44,7 +44,7 @@ export const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttr
         className={cn(
           'px-3 py-2.5 text-left align-middle text-xs font-semibold tracking-wide text-muted-foreground',
           // Column headers get the header band; row headers are body cells and stay plain.
-          isRowHeader ? 'font-medium normal-case text-sm text-foreground' : 'bg-th uppercase first:rounded-tl-lg last:rounded-tr-lg',
+          isRowHeader ? 'font-medium normal-case text-sm text-foreground' : 'whitespace-nowrap bg-th uppercase first:rounded-tl-lg last:rounded-tr-lg',
           className,
         )}
         {...props}

@@ -100,7 +100,7 @@ function Form({
 function Chip() {
   return (
     <span className="inline-flex h-[30px] items-center gap-2 whitespace-nowrap rounded-md bg-white/10 px-3 font-mono text-[11px] tracking-[0.06em]">
-      <span className="au-live size-[7px] rounded-full bg-[#F5F5F5]" aria-hidden="true" />
+      <span className="au-live size-[7px] rounded-full bg-[rgb(var(--auth-beacon))]" aria-hidden="true" />
       {window.location.host}
     </span>
   );

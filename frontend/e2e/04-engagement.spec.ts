@@ -1,6 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { test, expect, settle, uid } from './fixtures';
+import { test, expect, seedEngagement, settle, uid } from './fixtures';
 
 // One engagement walked end to end: client → wizard → scope → coverage →
 // enumeration → round → finding editor → evidence → narrative → roadmap →
@@ -346,3 +346,35 @@ test.describe.serial('Engagement lifecycle', () => {
     await expect(page.getByText(title)).toHaveCount(0);
   });
 });
+
+for (const width of [1440, 768, 390]) {
+  test(`a test case is edited in fields wide enough to read, at ${width}px`, async ({ page, request }) => {
+    const s = await seedEngagement(request, `Edit ${uid()}`, ['Session Token Not Invalidated on Password Change']);
+    const title = 'Anti-clickjacking headers on every page';
+    const made = await request.post(`/api/engagements/${s.engagementId}/createTestCase`, { data: { code: 'WEB-SESS-014', title, owaspRef: 'A05:2021', result: 'fail' } });
+    expect(made.ok()).toBe(true);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/engagements/${s.engagementId}?tab=coverage&round=${s.roundId}`);
+    await settle(page);
+    const row = page.getByRole('row', { name: /WEB-SESS-014/ });
+    // The code stays on one line.
+    expect(await page.getByText('WEB-SESS-014', { exact: true }).evaluate((e) => e.getClientRects().length)).toBe(1);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/view-${width}.png` });
+    await row.hover();
+    await row.getByRole('button').last().click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    const form = page.locator('[data-edit-row]');
+    await expect(form).toBeVisible();
+    const cut = await form.evaluate((f) => {
+      const box = f.closest('.stack-table')!.getBoundingClientRect();
+      return [...f.querySelectorAll<HTMLElement>('input, button')]
+        .filter((e) => e.getBoundingClientRect().right > box.right || (e instanceof HTMLInputElement && e.scrollWidth > e.clientWidth + 1))
+        .map((e) => (e as HTMLInputElement).value || e.getAttribute('aria-label') || e.textContent);
+    });
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/edit-${width}.png` });
+    expect(cut).toEqual([]);
+    await form.getByRole('group', { name: 'Test case' }).getByRole('textbox').fill(`${title} (checked)`);
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText(`${title} (checked)`)).toBeVisible();
+  });
+}

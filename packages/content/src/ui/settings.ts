@@ -257,6 +257,11 @@ export const settings = {
     },
   },
   account: {
+    palette: {
+      title: 'Colours',
+      description: 'Used across the app, in light and dark. Kept in this browser. Reports keep their own colours.',
+      names: { rose: 'Blue, Teal and Rose', sage: 'Sage Green', cream: 'Navy, Teal and Cream', sky: 'Sky Blue and Peach', ocean: 'Deep Navy', stone: 'Warm Stone', lagoon: 'Lagoon Blue', mist: 'Soft Mist', slate: 'Cool Grey', mono: 'Silver and Black' },
+    },
     profile: {
       title: 'Profile',
       description: 'User profile details',

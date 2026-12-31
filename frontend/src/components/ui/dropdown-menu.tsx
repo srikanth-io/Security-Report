@@ -42,7 +42,7 @@ export const DropdownMenuItem = React.forwardRef<
     className={cn(
       'flex cursor-default select-none items-center gap-2 rounded-md px-2.5 py-2 text-sm outline-none focus:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4',
       'text-foreground',
-      destructive && 'focus:bg-foreground focus:text-card',
+      destructive && 'text-sev-critical focus:bg-sev-critical focus:text-card',
       className,
     )}
     {...props}

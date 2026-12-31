@@ -66,7 +66,7 @@ export function StepsTab({
               <li key={i} className="flex items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className="mt-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold"
+                  className="mt-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full chip text-xs font-semibold"
                 >
                   {i + 1}
                 </span>

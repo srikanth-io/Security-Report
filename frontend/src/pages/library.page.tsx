@@ -30,6 +30,7 @@ import { PagedRows } from '../components/ui/table-pager';
 import { EmptyState, ErrorState, Field, Mono, Muted, Page, PageHeader, Stack, type Crumb } from '../components/page';
 import { PageLoader } from '../components/math-loader';
 import { SeverityBadge } from '../components/severity-badge';
+import { CardSlotCtx } from '../components/ui/action-slot';
 import { ArrayEditor } from '../components/array-editor';
 import { CvssInput } from '../components/cvss-input';
 import { optionLabel } from '../components/home/format';
@@ -174,7 +175,7 @@ function LibraryGrid({
             description={t.listDescription(filtered.length, rows.length)}
             action={
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                <div className="w-full sm:w-[240px]">
+                <div className="w-full sm:w-[280px]">
                   <SearchInput aria-label={t.searchLabel} placeholder={t.searchPlaceholder} value={search} onSearch={setSearch} />
                 </div>
                 <div className="w-full sm:w-[220px]">
@@ -580,7 +581,20 @@ function TemplateForm({
                 <ArrayEditor value={impact} onChange={setImpact} placeholder={e.impactPlaceholder} />
               </Group>
 
-              <Group label={e.remediation} error={submitted && errors.remediation}>
+              <Group
+                label={e.remediation}
+                error={submitted && errors.remediation}
+                action={
+                  <Button
+                    aria-label={e.addRemediation}
+                    variant="outline"
+                    size="icon-sm"
+                    onClick={() => setRemediation((list) => [...list, { priority: 'short-term', text: '' }])}
+                  >
+                    <Plus aria-hidden="true" />
+                  </Button>
+                }
+              >
                 <div className="flex flex-col gap-2">
                   {remediation.map((r, i) => (
                     <div key={i} className="flex flex-wrap items-start gap-2">
@@ -623,21 +637,12 @@ function TemplateForm({
                       )}
                     </div>
                   ))}
-                  <div>
-                    <Button aria-label={e.addRemediation}
-                      variant="outline"
-                      size="icon-sm"
-                      onClick={() => setRemediation((list) => [...list, { priority: 'short-term', text: '' }])}
-                    >
-                      <Plus aria-hidden="true" />
-                    </Button>
-                  </div>
                 </div>
               </Group>
             </div>
           </Card>
 
-          <Card className="min-w-0 flex-[1_1_280px] p-card">
+          <Card className="min-w-0 flex-[1_1_390px] p-card">
             <div className="flex flex-col gap-3">
               <Field label={e.owaspTop10} htmlFor="tpl-owasp">
                 <Select id="tpl-owasp" value={owaspTop10} onChange={(ev) => setOwaspTop10(ev.target.value)}>
@@ -694,19 +699,28 @@ function TemplateForm({
 function Group({
   label,
   error,
+  action,
   children,
 }: {
   label: string;
   error?: React.ReactNode;
+  /** Button at the right end of the label row; an ArrayEditor inside puts its Add there by itself. */
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const id = useId();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <div role="group" aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5">
-      <div id={id} className="text-xs font-semibold tracking-[0.02em] text-muted-foreground">
-        {label}
+      <div className="flex items-end justify-between gap-3">
+        <div id={id} className="text-xs font-semibold tracking-[0.02em] text-muted-foreground">
+          {label}
+        </div>
+        <div ref={setSlot} className="flex-none empty:hidden">
+          {action}
+        </div>
       </div>
-      {children}
+      <CardSlotCtx.Provider value={slot}>{children}</CardSlotCtx.Provider>
       {error && (
         <div role="alert" className="text-xs text-sev-critical">
           {error}

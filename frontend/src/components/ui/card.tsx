@@ -81,17 +81,19 @@ export function SectionCard({
         // description wrap beside them, and the description uses the full
         // width once below them (user decision 2026-12-28: no empty column
         // under an icon). Room for the widest hover name is kept, so opening
-        // one never re-wraps the title. On phones a full-width action (a
-        // search box) goes under the text instead.
-        <div data-card-head className="mb-3 flow-root max-sm:has-[.w-full]:flex max-sm:has-[.w-full]:flex-col">
+        // one never re-wraps the title. A toolbar with fields sits beside
+        // the text while both fit, and goes under it when they do not.
+        <div data-card-head className="group/head mb-3 flow-root has-[:is(.w-full,input)]:flex has-[:is(.w-full,input)]:flex-wrap has-[:is(.w-full,input)]:items-start has-[:is(.w-full,input)]:gap-3">
           {(action || title) && (
-            <RevealReserve className="float-right mb-1 ml-3 gap-3 max-sm:has-[.w-full]:order-last max-sm:has-[.w-full]:float-none max-sm:has-[.w-full]:ml-0 max-sm:has-[.w-full]:mt-3 max-sm:has-[.w-full]:w-full empty:hidden">
+            <RevealReserve className="float-right mb-1 ml-3 gap-3 has-[:is(.w-full,input)]:order-last has-[:is(.w-full,input)]:float-none has-[:is(.w-full,input)]:mb-0 has-[:is(.w-full,input)]:ml-auto has-[:is(.w-full,input)]:max-w-full max-sm:has-[:is(.w-full,input)]:w-full empty:hidden">
               {title && <div ref={setSlot} className="flex-none empty:hidden" />}
               {action}
             </RevealReserve>
           )}
-          {title && <CardTitle>{title}</CardTitle>}
-          {description && <CardDescription>{description}</CardDescription>}
+          <div className="contents group-has-[:is(.w-full,input)]/head:block group-has-[:is(.w-full,input)]/head:min-w-0 group-has-[:is(.w-full,input)]/head:flex-[1_1_220px]">
+            {title && <CardTitle>{title}</CardTitle>}
+            {description && <CardDescription>{description}</CardDescription>}
+          </div>
         </div>
       )}
       <CardSlotCtx.Provider value={title ? slot : undefined}>{children}</CardSlotCtx.Provider>

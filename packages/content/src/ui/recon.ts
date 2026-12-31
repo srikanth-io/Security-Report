@@ -97,7 +97,7 @@ export const recon = {
       description: 'a subdomain, endpoint, technology, credential.',
       kind: 'Type',
       value: 'Value',
-      valuePlaceholder: 'api.example.com, https://app/api/v1/users, nginx 1.25, Keycloak SSO…',
+      valuePlaceholder: 'Host, URL or product',
       detail: 'Notes',
       detailPlaceholder: 'Optional',
       submit: 'Add',

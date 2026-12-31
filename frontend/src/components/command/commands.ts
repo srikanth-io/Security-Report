@@ -61,7 +61,7 @@ export const COMMANDS: Command[] = [
   { id: 'go-library', group: 'navigate', label: c.pages.library, icon: BookOpen, keys: ['G', 'L'], keywords: 'templates', run: go('/library') },
   { id: 'go-search', group: 'navigate', label: c.pages.search, icon: Search, run: go('/search') },
   { id: 'go-settings', group: 'navigate', label: c.pages.settings, icon: Settings, keys: ['G', 'S'], keywords: 'preferences', run: go('/settings') },
-  { id: 'go-glossary', group: 'navigate', label: c.pages.glossary, icon: BookText, keywords: 'terms', run: go('/settings') },
+  { id: 'go-glossary', group: 'navigate', label: c.pages.glossary, icon: BookText, keywords: 'terms', run: go('/settings/glossary') },
   { id: 'go-references', group: 'navigate', label: c.pages.references, icon: Link2, keywords: 'links', run: go('/settings/references') },
   { id: 'go-account', group: 'navigate', label: c.pages.account, icon: UserRound, keywords: 'profile photo name signature', run: go('/settings/account') },
   { id: 'go-security', group: 'navigate', label: c.pages.security, icon: ShieldCheck, keywords: 'password 2fa two-factor passkey totp recovery sessions sign-in', run: go('/settings/security') },

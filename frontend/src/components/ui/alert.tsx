@@ -9,19 +9,19 @@ type Variant = 'info' | 'success' | 'warning' | 'caution' | 'error';
 
 const styles: Record<Variant, string> = {
   info: 'bg-card text-foreground shadow-card',
-  success: 'bg-muted text-state-ok',
-  warning: 'bg-muted text-sev-medium',
-  caution: 'bg-muted text-sev-high',
-  error: 'bg-muted text-sev-critical',
+  success: 'note-ok text-state-ok',
+  warning: 'note text-sev-medium',
+  caution: 'note text-sev-high',
+  error: 'note text-sev-critical',
 };
 
 // Icon sits in a small tinted chip so the alert reads at a glance.
 const chips: Record<Variant, string> = {
-  info: 'bg-muted text-foreground',
-  success: 'bg-raised',
-  warning: 'bg-raised',
-  caution: 'bg-raised',
-  error: 'bg-raised',
+  info: 'chip',
+  success: 'chip',
+  warning: 'chip',
+  caution: 'chip',
+  error: 'chip',
 };
 
 const icons: Record<Variant, React.ComponentType<{ className?: string }>> = {

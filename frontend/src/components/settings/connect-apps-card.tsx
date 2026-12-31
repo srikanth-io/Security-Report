@@ -28,7 +28,7 @@ export function ConnectAppsCard({ onConnect }: { onConnect: (app: AiApp) => void
             <ToggleGroupItem
               key={id}
               value={id}
-              className="group h-28 flex-col gap-3 whitespace-normal border border-border px-2 text-center leading-tight hover:bg-hover data-[state=on]:border-foreground data-[state=on]:hover:bg-transparent"
+              className="group h-28 flex-col gap-3 whitespace-normal border border-border px-2 text-center leading-tight hover:bg-hover data-[state=on]:border-primary data-[state=on]:hover:bg-transparent"
             >
               <AiAppLogo app={id} className="size-7" />
               {t.apps[id].name}

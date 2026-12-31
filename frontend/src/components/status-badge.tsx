@@ -24,7 +24,7 @@ export function StatusBadge({
 
 /** Round state: Draft, Issued, or the locked "Issued · read-only" marker. */
 export function RoundBadge({ status, locked }: { status: 'draft' | 'issued'; locked?: boolean }) {
-  if (status === 'draft') return <Badge tone="med">{ui.common.round.draft}</Badge>;
+  if (status === 'draft') return <Badge tone="neutral">{ui.common.round.draft}</Badge>;
   if (locked) {
     return (
       <Badge tone="ok" icon={<Lock aria-hidden="true" />}>

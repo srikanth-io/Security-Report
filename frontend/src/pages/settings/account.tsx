@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
 import { RevealText } from '../../components/ui/reveal-text';
 import { Avatar, AvatarFallback, AvatarImage } from '../../components/ui/avatar';
+import { PaletteCard } from '../../components/settings/palette-card';
 import { SectionCard } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
@@ -29,6 +30,7 @@ export function AccountSection() {
   return (
     <>
       <ProfileCard />
+      <PaletteCard />
     </>
   );
 }
@@ -218,7 +220,7 @@ function ProfileCard() {
                   {profile.hasAvatar && (
                     <AvatarImage src={`/api/profile/getAvatar?v=${avatarVersion}`} alt={p.photoAlt} />
                   )}
-                  <AvatarFallback className="bg-muted">
+                  <AvatarFallback>
                     <UserRound aria-hidden="true" className="h-7 w-7" />
                   </AvatarFallback>
                 </Avatar>

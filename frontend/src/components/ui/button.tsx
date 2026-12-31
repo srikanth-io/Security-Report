@@ -12,17 +12,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Midway between white and off-white (dark: page and card), with the same thin light border
-        // as cards and inputs (user decision 2026-12-29). Flat, no ring.
-        default: 'border-border bg-raised text-foreground hover:bg-raised-hover',
+        // The main action: a solid fill (globals.css .btn-primary). The others are
+        // card-coloured with the same thin border as cards and inputs. Flat, no ring.
+        default: 'btn-primary border-transparent',
         secondary: 'border-border bg-raised text-foreground hover:bg-raised-hover',
         outline: 'border-border bg-raised text-foreground hover:bg-raised-hover',
         ghost: 'border-transparent bg-transparent text-foreground hover:bg-hover',
-        // Delete: the same off-white hover as every button (user decision 2026-12-29).
-        destructive: 'border-transparent bg-transparent text-foreground hover:bg-raised-hover',
+        destructive: 'border-transparent bg-transparent text-sev-critical hover:bg-raised-hover',
         // Inside an input field only (show password): the field is the box.
         bare: 'border-transparent bg-transparent text-muted-foreground hover:bg-hover hover:text-foreground',
-        link: 'h-auto min-h-6 border-transparent p-0 text-[13px] font-medium text-foreground underline underline-offset-4',
+        link: 'h-auto min-h-6 border-transparent p-0 text-[13px] font-medium text-primary underline underline-offset-4',
       },
       size: {
         default: 'h-10 px-[18px] text-sm',

@@ -126,7 +126,7 @@ export function DocumentsCard({ engagementId }: { engagementId: string }) {
               e.target.value = '';
             }}
           />
-          <Button variant="outline" size="icon-sm" aria-label={t.upload} loading={upload.isPending} onClick={() => input.current?.click()}>
+          <Button variant="outline" size="icon" aria-label={t.upload} loading={upload.isPending} onClick={() => input.current?.click()}>
             <Upload aria-hidden="true" />
           </Button>
         </div>

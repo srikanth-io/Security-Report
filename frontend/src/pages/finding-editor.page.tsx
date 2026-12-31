@@ -268,26 +268,6 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
       <div className="flex flex-wrap items-start gap-[var(--section-gap)]">
         {/* Left: title, tabs, tab body */}
         <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-[var(--section-gap)]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="m-0 text-base font-semibold">
-              <Mono>{code}</Mono>
-            </h2>
-            <div className="flex flex-wrap items-center gap-3">
-              {!locked && dirty && <span className="text-xs text-muted-foreground">{t.editor.unsaved}</span>}
-              {!locked && !dirty && savedAt && (
-                <span className="text-xs text-muted-foreground">{t.editor.saved(formatTime(savedAt))}</span>
-              )}
-              <Button aria-label={t.editor.previewInReport} asChild variant="outline" size="icon-sm">
-                <Link to={engagementTabHref(engagementId, 'preview', roundId)}><Eye aria-hidden="true" /></Link>
-              </Button>
-              {!locked && (
-                <Button size="icon-sm" aria-label={t.editor.save} loading={save.isPending} onClick={onSave}>
-                  <Check aria-hidden="true" />
-                </Button>
-              )}
-            </div>
-          </div>
-
           {errorList.length > 0 && (
             <Alert variant="error" title={t.editor.validation.summary}>
               <ul className="m-0 list-disc pl-4">
@@ -298,45 +278,65 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
             </Alert>
           )}
 
-          <Card className="flex flex-col gap-4 p-card">
-            <Field label={t.identity.title} htmlFor="finding-title" error={errors.title}>
-              <Input
-                id="finding-title"
-                maxLength={200}
-                disabled={locked}
-                value={draft.title}
-                aria-invalid={!!errors.title}
-                onChange={(e) => set({ title: e.target.value })}
-              />
-            </Field>
-            {(!locked || !!draft.shortTitle || !!draft.affectedAsset) && (
-              <FieldGrid>
-                {(!locked || !!draft.shortTitle) && (
-                  <Field label={t.identity.shortTitle} htmlFor="finding-short-title">
-                    <Input
-                      id="finding-short-title"
-                      maxLength={80}
-                      disabled={locked}
-                      value={draft.shortTitle}
-                      onChange={(e) => set({ shortTitle: e.target.value })}
-                    />
-                  </Field>
+          <SectionCard
+            title={<Mono>{code}</Mono>}
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                {!locked && dirty && <span className="text-xs text-muted-foreground">{t.editor.unsaved}</span>}
+                {!locked && !dirty && savedAt && (
+                  <span className="text-xs text-muted-foreground">{t.editor.saved(formatTime(savedAt))}</span>
                 )}
-                {(!locked || !!draft.affectedAsset) && (
-                  <Field label={t.identity.affectedAsset} htmlFor="finding-asset">
-                    <Input
-                      id="finding-asset"
-                      maxLength={400}
-                      disabled={locked}
-                      placeholder={t.identity.affectedAssetPlaceholder}
-                      value={draft.affectedAsset}
-                      onChange={(e) => set({ affectedAsset: e.target.value })}
-                    />
-                  </Field>
+                <Button aria-label={t.editor.previewInReport} asChild variant="outline" size="icon-sm">
+                  <Link to={engagementTabHref(engagementId, 'preview', roundId)}><Eye aria-hidden="true" /></Link>
+                </Button>
+                {!locked && (
+                  <Button size="icon-sm" aria-label={t.editor.save} loading={save.isPending} onClick={onSave}>
+                    <Check aria-hidden="true" />
+                  </Button>
                 )}
-              </FieldGrid>
-            )}
-          </Card>
+              </div>
+            }
+          >
+            <div className="flex flex-col gap-4">
+              <Field label={t.identity.title} htmlFor="finding-title" error={errors.title}>
+                <Input
+                  id="finding-title"
+                  maxLength={200}
+                  disabled={locked}
+                  value={draft.title}
+                  aria-invalid={!!errors.title}
+                  onChange={(e) => set({ title: e.target.value })}
+                />
+              </Field>
+              {(!locked || !!draft.shortTitle || !!draft.affectedAsset) && (
+                <FieldGrid>
+                  {(!locked || !!draft.shortTitle) && (
+                    <Field label={t.identity.shortTitle} htmlFor="finding-short-title">
+                      <Input
+                        id="finding-short-title"
+                        maxLength={80}
+                        disabled={locked}
+                        value={draft.shortTitle}
+                        onChange={(e) => set({ shortTitle: e.target.value })}
+                      />
+                    </Field>
+                  )}
+                  {(!locked || !!draft.affectedAsset) && (
+                    <Field label={t.identity.affectedAsset} htmlFor="finding-asset">
+                      <Input
+                        id="finding-asset"
+                        maxLength={400}
+                        disabled={locked}
+                        placeholder={t.identity.affectedAssetPlaceholder}
+                        value={draft.affectedAsset}
+                        onChange={(e) => set({ affectedAsset: e.target.value })}
+                      />
+                    </Field>
+                  )}
+                </FieldGrid>
+              )}
+            </div>
+          </SectionCard>
 
           <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="flex min-w-0 flex-col">
             <div>

@@ -56,7 +56,7 @@ export function IssuerCard() {
 
   const value = org.data?.reportIssuer ?? DEFAULT_ISSUER_ID;
   const tile =
-    'group/tile relative flex cursor-pointer flex-col gap-3 tile rounded-2xl p-4 text-sm font-normal has-[[data-state=checked]]:border-foreground has-[[data-state=checked]]:bg-raised';
+    'group/tile relative flex cursor-pointer flex-col gap-3 tile rounded-2xl p-4 text-sm font-normal has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-raised';
 
   return (
     <SectionCard title={t.title} description={t.description}>
@@ -180,8 +180,8 @@ function IssuerLogo({ issuer, logo }: { issuer: Issuer; logo: LogoState }) {
       <img src={src} alt={t.logoAlt(issuer.name)} className={cn('max-w-full object-contain', big ? 'max-h-40' : 'max-h-24')} />
     ) : (
       <span className="flex flex-col items-center gap-1.5 text-center">
-        <span className={cn('font-extrabold tracking-tight text-[#171717]', big ? 'text-3xl' : 'text-2xl')}>{issuer.name}</span>
-        <span className="text-xs text-[#737373]">{t.noLogo}</span>
+        <span className={cn('font-extrabold tracking-tight text-[#262C3A]', big ? 'text-3xl' : 'text-2xl')}>{issuer.name}</span>
+        <span className="text-xs text-[#535C71]">{t.noLogo}</span>
       </span>
     );
 

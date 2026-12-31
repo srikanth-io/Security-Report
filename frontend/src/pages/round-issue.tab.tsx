@@ -123,18 +123,17 @@ function ReportPreview({
 
   return (
     <div className={`flex min-h-0 flex-col ${fill ? 'h-full' : ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {title && <h3 className="m-0 mr-auto font-display text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>}
-        <div className={`flex flex-wrap items-center gap-2 ${title ? '' : 'ml-auto'}`}>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="mr-auto min-w-0">
+          {title && <h3 className="m-0 font-display text-[17px] font-semibold tracking-[-0.01em]">{title}</h3>}
           {/* The template the preview is drawn in (Settings → Report templates). */}
           {templateQ.data && (
-            <Link
-              to="/settings/templates"
-              className="mr-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground no-underline transition-colors hover:bg-muted hover:text-foreground"
-            >
+            <Link to="/settings/templates" className="text-[13px] text-muted-foreground no-underline transition-colors hover:text-foreground hover:underline">
               {ui.settings.templates.chip(ui.settings.templates.names[templateQ.data.template] ?? templateQ.data.template)}
             </Link>
           )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="icon-sm" aria-label={t.refresh} onClick={onRefresh}>
             <RefreshCcw aria-hidden="true" />
           </Button>
@@ -147,15 +146,14 @@ function ReportPreview({
           <Button variant="outline" size="icon-sm" aria-label={t.zoomOut} onClick={zoomOut}>
             <ZoomOut aria-hidden="true" />
           </Button>
-          <span className="min-w-[3rem] text-center text-sm tabular-nums text-muted-foreground">{t.zoomLabel(pct)}</span>
+          <span className="min-w-[2.5rem] text-center text-sm tabular-nums text-muted-foreground">{t.zoomLabel(pct)}</span>
           <Button variant="outline" size="icon-sm" aria-label={t.zoomIn} onClick={zoomIn}>
             <ZoomIn aria-hidden="true" />
           </Button>
-          <span className="min-w-[6.5rem] text-center text-sm tabular-nums text-muted-foreground">{t.pageOf(currentPage, pageCount)}</span>
-          <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
+          <span className="min-w-[5.5rem] text-center text-sm tabular-nums text-muted-foreground">{t.pageOf(currentPage, pageCount)}</span>
           <Button
             variant={zoom === 'fitWidth' ? 'secondary' : 'outline'}
-            className={zoom === 'fitWidth' ? 'border-foreground hover:bg-raised' : undefined}
+            className={zoom === 'fitWidth' ? 'border-primary text-primary hover:bg-raised' : undefined}
             size="icon-sm"
             aria-label={t.fitWidth}
             onClick={() => setZoom('fitWidth')}
@@ -163,12 +161,9 @@ function ReportPreview({
             <MoveHorizontal aria-hidden="true" />
           </Button>
           {onExpand && (
-            <>
-              <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-              <Button variant="outline" size="icon-sm" aria-label={t.expand} onClick={onExpand}>
-                <Maximize2 aria-hidden="true" />
-              </Button>
-            </>
+            <Button variant="outline" size="icon-sm" aria-label={t.expand} onClick={onExpand}>
+              <Maximize2 aria-hidden="true" />
+            </Button>
           )}
         </div>
       </div>
@@ -373,8 +368,15 @@ export function IssueTab({
       <div className="flex min-w-0 flex-col gap-[var(--section-gap)]">
         <div className="flex justify-center">
           <Card className="flex w-full max-w-[620px] flex-col gap-[18px] p-card">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-raised text-state-ok">
-              <Check aria-hidden="true" className="h-5 w-5" />
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-raised text-state-ok">
+                <Check aria-hidden="true" className="h-5 w-5" />
+              </div>
+              <Button size="icon" aria-label={t.downloadPdf} asChild>
+                <a href={pdfUrl} target="_blank" rel="noreferrer">
+                  <Download aria-hidden="true" />
+                </a>
+              </Button>
             </div>
             <div>
               <h2 className="m-0 font-display text-[22px] font-semibold">{t.issuedTitle(roundLabel)}</h2>
@@ -394,14 +396,6 @@ export function IssueTab({
                 { label: t.issuedAt, value: formatDateTime(round.data?.issuedAt) },
               ]}
             />
-            <div className="flex flex-wrap items-center gap-3">
-              <Button size="icon" aria-label={t.downloadPdf} asChild>
-                <a href={pdfUrl} target="_blank" rel="noreferrer">
-                  <Download aria-hidden="true" />
-                  
-                </a>
-              </Button>
-            </div>
           </Card>
         </div>
         {preview}

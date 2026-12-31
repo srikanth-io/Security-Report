@@ -1,28 +1,28 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 
-// Badge (LC02, LC03), monochrome: the stronger the fill, the more it matters.
-// Critical is solid ink, then lighter and lighter fills. No outlines.
-// The name is always written out, so meaning never rests on the shade.
+// Badge (LC02, LC03): severity in the palette's own colours, strongest for
+// Critical (tone-* in globals.css). The name is always written out, so meaning never rests on
+// the colour.
 export type Tone = 'crit' | 'high' | 'med' | 'low' | 'ok' | 'pur' | 'neutral';
 
 const toneClass: Record<Tone, string> = {
-  crit: 'bg-primary text-primary-foreground',
-  high: 'bg-accent text-accent-foreground',
-  med: 'bg-input text-foreground',
-  low: 'bg-muted text-foreground',
-  ok: 'bg-muted text-muted-foreground',
-  pur: 'bg-input text-foreground underline decoration-dotted underline-offset-2',
+  crit: 'tone-crit',
+  high: 'tone-high',
+  med: 'tone-med',
+  low: 'tone-low',
+  ok: 'tone-ok',
+  pur: 'tone-pur underline decoration-dotted underline-offset-2',
   neutral: 'bg-input text-foreground',
 };
 
 const dotClass: Record<Tone, string> = {
-  crit: 'bg-primary-foreground',
-  high: 'bg-accent-foreground',
-  med: 'bg-foreground',
-  low: 'shadow-[inset_0_0_0_1.5px_rgb(var(--mfg))]',
-  ok: 'bg-tertiary',
-  pur: 'bg-foreground',
+  crit: 'bg-current',
+  high: 'bg-current',
+  med: 'bg-current',
+  low: 'bg-current',
+  ok: 'bg-current',
+  pur: 'bg-current',
   neutral: 'bg-muted-foreground',
 };
 

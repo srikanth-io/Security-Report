@@ -122,7 +122,7 @@ export function ScopeTab({ engagementId, section }: { engagementId: string; sect
       // The order is assigned by the API when the phase is created.
       renderCell: (r) => (
         <span className="flex items-baseline gap-2.5">
-          <Mono className="text-muted-foreground">{r.order}</Mono>
+          <Mono className="w-5 shrink-0 text-right text-muted-foreground">{r.order}</Mono>
           {r.name}
         </span>
       ),

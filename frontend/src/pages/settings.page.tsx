@@ -19,7 +19,7 @@ import { Tabs, TabsList, TabsTrigger, tabsVerticalTriggerClass } from '../compon
 
 // Settings frame (L06, LC47): page title, section navigation on the left,
 // the active section on the right. The section lives in the URL
-// (/settings/:section); glossary is the default.
+// (/settings/:section); account is the default. Order: you, your company, the reports, the system.
 const t = ui.settings;
 
 type SectionId = keyof typeof t.nav;
@@ -34,19 +34,19 @@ const SECTIONS: Array<{
   /** Hidden from people the API would refuse anyway. */
   allowed?: (me: Me) => boolean;
 }> = [
-  { id: 'glossary', icon: BookOpen, view: GlossarySection },
-  { id: 'references', icon: Link2, view: ReferencesSection },
   { id: 'account', icon: UserRound, view: AccountSection },
   { id: 'security', icon: ShieldCheck, view: SecuritySection },
   { id: 'apiTokens', icon: KeyRound, view: ApiTokensSection },
   { id: 'people', icon: UserPlus, view: PeopleSection, allowed: isOwner },
   { id: 'templates', icon: FileText, view: TemplatesSection },
   { id: 'reportText', icon: BookText, view: ReportTextSection },
+  { id: 'glossary', icon: BookOpen, view: GlossarySection },
+  { id: 'references', icon: Link2, view: ReferencesSection },
   { id: 'backup', icon: DatabaseBackup, view: BackupSection, allowed: isHostOwner },
   { id: 'audit', icon: History, view: AuditSection, allowed: isOwner },
 ];
 
-const DEFAULT_SECTION: SectionId = 'glossary';
+const DEFAULT_SECTION: SectionId = 'account';
 
 const sectionHref = (id: SectionId) => (id === DEFAULT_SECTION ? '/settings' : `/settings/${id}`);
 

@@ -38,7 +38,7 @@ export function ClientLogo({
   return (
     <span
       aria-hidden="true"
-      className={cn('inline-flex shrink-0 items-center justify-center bg-muted font-mono font-semibold text-muted-foreground', SIZE[size], className)}
+      className={cn('inline-flex shrink-0 items-center justify-center chip font-mono font-semibold', SIZE[size], className)}
     >
       {client.shortCode.slice(0, 3)}
     </span>

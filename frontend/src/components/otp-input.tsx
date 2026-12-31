@@ -65,7 +65,7 @@ export function OtpInput({
           }}
           className={cn(
             'h-14 w-12 min-w-0 rounded-xl max-sm:w-full max-sm:flex-1 border border-border bg-field text-center font-mono text-[22px] font-semibold text-foreground outline-none',
-            invalid && 'border-foreground',
+            invalid && 'border-sev-critical',
           )}
         />
       ))}

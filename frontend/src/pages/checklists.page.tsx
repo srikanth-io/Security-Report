@@ -107,14 +107,14 @@ function ChecklistList({ onOpen }: { onOpen: (id: string) => void }) {
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <span className="text-[13px] font-medium">{t.items(c.itemCount)}</span>
                   <div className="flex gap-1">
+                    <Button aria-label={t.edit} variant="outline" size="icon-sm" onClick={() => onOpen(c.id)}>
+                      <Eye aria-hidden="true" />
+                    </Button>
                     <Button variant="ghost" size="icon-sm" aria-label={t.duplicate} onClick={() => duplicate.mutate(c)} disabled={duplicate.isPending}>
                       <Copy aria-hidden="true" />
                     </Button>
                     <Button variant="ghost" size="icon-sm" aria-label={t.remove} onClick={() => setRemoving(c)}>
                       <Trash2 aria-hidden="true" />
-                    </Button>
-                    <Button aria-label={t.edit} variant="outline" size="icon-sm" onClick={() => onOpen(c.id)}>
-                      <Eye aria-hidden="true" />
                     </Button>
                   </div>
                 </div>

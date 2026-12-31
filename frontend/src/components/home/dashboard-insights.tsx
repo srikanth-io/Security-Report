@@ -251,9 +251,8 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
           const name = full.replace(/^A\d\d:\d{4}\s*/, '');
           const n = hits.get(code)?.length ?? 0;
           const active = current === code;
-          // Neutral two-band scale (no hue). Low counts are a light grey with
-          // dark text; high counts a dark grey with light text, so the text
-          // never sits on a mid grey it cannot be read against.
+          // Two bands: low counts on a light tint with dark text, high counts on
+          // the primary, so the text never sits on a mid tone it cannot be read against.
           const ratio = n / max;
           const dark = ratio > 0.5;
           return (
@@ -265,7 +264,7 @@ export function OwaspHeatmapCard({ rows, loading }: { rows: EngagementRow[]; loa
                 aria-label={h.cell(code, name, n)}
                 onClick={() => setSelected(code)}
                 className={`m-press flex h-full min-h-[78px] w-full flex-col justify-between gap-1 rounded-xl p-2.5 text-left relative overflow-hidden transition-transform disabled:cursor-default ${active ? 'after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-tertiary' : ''} ${n === 0 ? 'tile' : 'cursor-pointer hover:opacity-85'} ${dark ? 'text-primary-foreground' : 'text-foreground'}`}
-                style={n ? { backgroundColor: dark ? 'rgb(var(--pri))' : 'rgb(var(--chart-low))' } : undefined}
+                style={n ? { backgroundColor: dark ? 'rgb(var(--pri))' : 'rgb(var(--fill))' } : undefined}
               >
                 <span className="flex w-full items-baseline justify-between gap-2">
                   <Mono className="text-xs font-semibold">{code}</Mono>

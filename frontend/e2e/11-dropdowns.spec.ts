@@ -32,7 +32,8 @@ for (const [device, viewport] of [['desktop', { width: 1440, height: 700 }], ['p
         // Long enough to scroll, so a jump shows.
         await page.addStyleTag({ content: 'body { padding: 0 0 1200px; }' });
         await settle(page);
-        const triggers = page.locator('main button[aria-haspopup]:visible:not(:disabled)');
+        // Rows per page may open upwards, and has a test of its own.
+        const triggers = page.locator('main button[aria-haspopup]:visible:not(:disabled):not([aria-label="Rows per page"])');
         const n = Math.min(await triggers.count(), 6);
         for (let i = 0; i < n; i++) {
           const trigger = triggers.nth(i);

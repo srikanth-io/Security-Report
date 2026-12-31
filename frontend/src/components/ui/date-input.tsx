@@ -161,7 +161,7 @@ export function DateInput({ id, value = '', onChange, min, max, disabled, classN
                     aria-pressed={isSel}
                     className={cn(
                       'h-8 rounded-md text-[13px] tabular-nums transition-colors',
-                      isSel ? 'border border-foreground bg-raised font-semibold text-foreground' : 'hover:bg-muted',
+                      isSel ? 'bg-primary font-semibold text-primary-foreground' : 'hover:bg-muted',
                       isToday && !isSel && 'font-bold underline underline-offset-4',
                       off && 'cursor-not-allowed opacity-35 hover:bg-transparent',
                     )}

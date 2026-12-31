@@ -20,7 +20,7 @@ const iconOnly = (page: Page, scope: string) =>
       .filter((e) => {
         const b = e.getBoundingClientRect();
         // Not the logo (the link to /): it is a picture of its own words.
-        return b.width > 0 && b.height > 0 && e.checkVisibility({ visibilityProperty: true }) && !readable(e) && e.getAttribute('href') !== '/' && !['switch', 'checkbox', 'radio', 'slider'].includes(e.getAttribute('role') ?? '');
+        return b.width > 0 && b.height > 0 && e.checkVisibility({ visibilityProperty: true }) && !readable(e) && e.getAttribute('href') !== '/' && !e.matches(':disabled, [aria-disabled="true"]') && !['switch', 'checkbox', 'radio', 'slider'].includes(e.getAttribute('role') ?? '');
       })
       .map((e, i) => {
         e.setAttribute('data-icon-only', String(i));
@@ -112,6 +112,41 @@ test.describe('Hover text on icon buttons', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.waitForTimeout(400);
     expect(await everyIconSpeaks(page, 'dialog', '[role="dialog"]')).toBeGreaterThan(1);
+  });
+
+  test('the whole name is clickable, and closes once clicked', async ({ page }) => {
+    await page.goto('/clients');
+    await settle(page);
+    const add = page.getByRole('button', { name: 'Add client' }).first();
+    const b = (await add.boundingBox())!;
+    await page.mouse.move(b.x + 4, b.y + 4);
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    const face = add.locator('[data-rv-pill="face"]');
+    await expect.poll(() => face.evaluate((e) => e.getBoundingClientRect().width)).toBeGreaterThan(b.width + 40);
+    await page.waitForTimeout(450);
+    const f = (await face.boundingBox())!;
+    // Along the name, away from the icon's own box.
+    for (const x of [f.x + 6, f.x + f.width / 3]) {
+      await page.mouse.move(x, b.y + b.height / 2);
+      await page.waitForTimeout(80);
+      await expect(add).toHaveAttribute('data-rv-open', '');
+    }
+    expect(f.x + 6).toBeLessThan(b.x);
+    await page.mouse.click(f.x + 6, b.y + b.height / 2);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    // The dialog hides the page from roles, so not through `add`.
+    await expect(page.locator('main [data-rv-open]')).toHaveCount(0);
+  });
+
+  test('a disabled button stays a plain icon', async ({ page }) => {
+    await page.goto(`/engagements/${s.engagementId}?tab=enumeration&round=${s.roundId}`);
+    await settle(page);
+    const off = page.locator('main button[data-reveal]:disabled').first();
+    const b = (await off.boundingBox())!;
+    await page.mouse.move(b.x + 4, b.y + 4);
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.waitForTimeout(500);
+    expect(await off.locator('[data-rv-track]').first().evaluate((e) => e.getBoundingClientRect().width)).toBeLessThan(1);
   });
 
   test('the text opens over the content, and its neighbour stays put', async ({ page }) => {

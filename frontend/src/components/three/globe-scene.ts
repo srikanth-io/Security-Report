@@ -153,14 +153,15 @@ export class GlobeScene {
   }
 
   private token(name: string): Color {
-    const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/).map(Number);
+    // From the canvas: a panel can wear other tokens than the page.
+    const raw = getComputedStyle(this.canvas).getPropertyValue(name).trim().split(/\s+/).map(Number);
     const [r = 128, g = 128, b = 128] = raw.length === 3 && raw.every(Number.isFinite) ? raw : [];
     return new Color().setRGB(r / 255, g / 255, b / 255, SRGBColorSpace);
   }
 
   private recolor() {
-    const ink = this.opts.dark ? new Color('#F5F5F5') : this.token('--fg');
-    const card = this.opts.dark ? new Color('#171717') : this.token('--card');
+    const ink = this.token(this.opts.dark ? '--panel-fg' : '--fg');
+    const card = this.token(this.opts.dark ? '--panel' : '--card');
     this.dots.material.color.copy(ink);
     this.core.material.color.copy(card);
     for (const r of this.rings) {
@@ -206,7 +207,7 @@ export class GlobeScene {
         if (mid.length() < 0.2) mid.set(0, 1, 0);
         const curve = new QuadraticBezierCurve3(a, mid.setLength(R * (1.25 + a.distanceTo(c) * 0.3)), c);
         const arc = new Line(new BufferGeometry().setFromPoints(curve.getPoints(48)), new LineBasicMaterial({ transparent: true, opacity: 0.28 }));
-        (arc.material as LineBasicMaterial).color.set('#737373');
+        (arc.material as LineBasicMaterial).color.copy(this.token('--ter'));
         arc.renderOrder = 2;
         const dot = new Mesh(this.ball, new MeshBasicMaterial());
         dot.scale.setScalar(0.022);
@@ -382,7 +383,7 @@ export class GlobeScene {
     });
     seen.observe(c);
     const theme = new MutationObserver(() => this.recolor());
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-palette'] });
     const tab = () => this.run();
     document.addEventListener('visibilitychange', tab);
     this.cleanup.push(

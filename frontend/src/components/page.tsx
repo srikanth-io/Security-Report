@@ -134,7 +134,7 @@ export function Stack({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 /** Stat card (LC28): label, big Space Grotesk number, small note. */
 export function StatCard({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <Card className="p-card">
+    <Card className="stat-tile p-card">
       <div className="text-[13px] text-muted-foreground">{label}</div>
       <div className="break-words font-display text-[length:var(--fs-stat)] font-bold leading-[1.2]">
         {typeof value === 'number' ? <CountUp value={value} /> : value}
@@ -287,7 +287,8 @@ export function Field({
 
 /** Two-column field grid used inside form cards; one column on phones. */
 export function FieldGrid({ cols = 2, className, ...props }: React.HTMLAttributes<HTMLDivElement> & { cols?: 2 | 3 | 4 }) {
-  const c = { 2: 'grid-cols-1 sm:grid-cols-2', 3: 'grid-cols-2 sm:grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4' }[cols];
+  // Two columns while each has room for its fields, whatever the screen; one when the card is narrow.
+  const c = { 2: 'grid-cols-[repeat(auto-fill,minmax(max(min(100%,240px),calc(50%-8px)),1fr))]', 3: 'grid-cols-2 sm:grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4' }[cols];
   return <div className={cn('grid gap-4', c, className)} {...props} />;
 }
 

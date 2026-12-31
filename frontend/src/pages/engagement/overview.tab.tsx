@@ -480,7 +480,20 @@ function RoundsCard({
   }
 
   return (
-    <SectionCard title={t.title} description={t.description}>
+    <SectionCard
+      title={t.title}
+      description={t.description}
+      action={
+        <div className="flex items-center gap-2">
+          <Button size="icon-sm" aria-label={t.startRetest} onClick={onStartRetest} disabled={blocked}>
+            <RefreshCw aria-hidden="true" />
+          </Button>
+          <Button size="icon-sm" aria-label={t.startCorrection} variant="outline" onClick={onStartCorrection} disabled={blocked}>
+            <Plus aria-hidden="true" />
+          </Button>
+        </div>
+      }
+    >
       <ol className="m-0 list-none p-0">
         {sorted.map((r) => {
           const index = matrix?.rounds.findIndex((m) => m.id === r.id) ?? -1;
@@ -516,16 +529,8 @@ function RoundsCard({
           );
         })}
       </ol>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button size="icon" aria-label={t.startRetest} onClick={onStartRetest} disabled={blocked}>
-          <RefreshCw aria-hidden="true" />
-        </Button>
-        <Button size="icon" aria-label={t.startCorrection} variant="outline" onClick={onStartCorrection} disabled={blocked}>
-          <Plus aria-hidden="true" />
-        </Button>
-      </div>
       {blocked && (
-        <div className="mt-2 text-xs text-muted-foreground">{draft ? t.draftHint(draft.label) : t.notIssuedHint}</div>
+        <div className="text-xs text-muted-foreground">{draft ? t.draftHint(draft.label) : t.notIssuedHint}</div>
       )}
     </SectionCard>
   );

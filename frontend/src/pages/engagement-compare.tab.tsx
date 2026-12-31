@@ -204,7 +204,7 @@ export function CompareTab({ engagementId }: { engagementId: string }) {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="w-full sm:w-[220px]">
+            <div className="w-full sm:w-[260px]">
               <SearchInput aria-label={t.search} placeholder={t.search} value={search} onSearch={setSearch} />
             </div>
           </div>
