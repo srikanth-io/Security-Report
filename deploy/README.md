@@ -29,7 +29,7 @@ One Docker stack on the server PC builds and hosts the rest: Postgres (`db`), th
 - `docker compose --profile prod up -d --build` runs the whole stack by hand from a folder holding both checkouts as `backend/` and `frontend/`, using a `.env` file (see `env.example`).
 
 ## Backups
-Settings > Backup writes an encrypted archive of the whole database, every company included, to `DATA_DIR/backups` on the deploy PC. Copy archives to another machine: a backup on the same disk does not survive the disk. Automatic backups need Windows and do not run in the container, so take them by hand.
+Settings > Backup writes an encrypted archive of the whole database and every stored file, all companies included, to `DATA_DIR/backups` on the deploy PC. Copy archives to another machine: a backup on the same disk does not survive the disk. Automatic backups need Windows and do not run in the container, so take them by hand.
 
 Take one before every deploy that contains a new folder in `backend/prisma/migrations`. A deploy applies migrations by itself.
 
@@ -40,15 +40,17 @@ This replaces everything in the database.
    ```bash
    pnpm --filter @security-report/api backup:extract "D:/path/security-report-backup-....tar.gz.enc" "D:/restore"
    ```
-2. Stop the API and load the dump into an empty schema:
+2. Stop the API and load the dump. The dump creates the schema itself:
    ```bash
-   docker stop security-report-api
-   docker exec security-report-db psql -U security_report -d security_report -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-   docker exec -i security-report-db psql -U security_report -d security_report -v ON_ERROR_STOP=1 -1 -q < "D:/restore/db/security-report.sql"
-   docker start security-report-api
+   docker exec Database psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -c "GRANT CREATE ON DATABASE postgres TO security_report" -c "DROP SCHEMA public CASCADE"
+   docker exec -i -e PGOPTIONS="-c role=security_report" Database psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -1 -q < "D:/restore/db/security-report.sql"
    ```
-   The start applies newer migrations and sets up the database role.
-3. Delete the decrypted folder.
+3. Put the files back into Storage. They are encrypted again with this machine's `FILE_ENCRYPTION_KEY`:
+   ```bash
+   pnpm --filter @security-report/api backup:restore-files "D:/restore"
+   ```
+4. Start the API: it applies newer migrations and sets up the database role.
+5. Delete the decrypted folder. It holds readable client data and the file key.
 
 ## Companies
 The first account owns the host company. Its owners invite other companies in Settings > Companies; every owner invites colleagues in Settings > People. Invitation links are shown once and are sent by you: the app sends no email.

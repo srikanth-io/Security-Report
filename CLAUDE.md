@@ -72,7 +72,7 @@ security-report/
     shared/     zod schemas, types, CVSS 3.1 scoring, status rules
     ui/         reusable components (shadcn re-exports + SeverityBadge, StatusBadge, CvssCalculator, HistoryStrip, EvidenceTile)
     report/     report sections as React components + the print CSS from Security-report-template.html
-  data/         backups only — git-ignored. Every stored file (evidence images, profile photos, issued PDFs) is base64 in the `FileBlob` table, never a plain file on disk (user decision 2026-12-22, `modules/files/file-blob.service.ts`); files older versions left in data/ are moved in at startup and wiped.
+  data/         backups only — git-ignored. Every stored file (evidence images, profile photos, issued PDFs) is in the private Supabase Storage bucket `files`, encrypted by the API with `FILE_ENCRYPTION_KEY` before upload; the `FileBlob` row names it. Never a plain file on disk (user decisions 2026-12-22 and 2026-12-31, `modules/files/file-blob.service.ts`); files older versions left in data/ are moved in at startup and wiped.
 ```
 
 `packages/shared` is imported by both apps so a field's type and validation rule exist once.

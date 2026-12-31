@@ -164,10 +164,15 @@ export class OrganizationsService {
 
   /** Removes one account. What the person wrote stays with the company. */
   async removeMember(organizationId: string, userId: string) {
+    let photo: string | null = null;
     await this.changingOwners(organizationId, userId, async (tx) => {
       const { avatarBlobId } = await tx.user.delete({ where: { id: userId }, select: { avatarBlobId: true } });
-      if (avatarBlobId) await tx.fileBlob.deleteMany({ where: { id: avatarBlobId, organizationId } });
+      if (!avatarBlobId) return;
+      const where = { id: avatarBlobId, organizationId };
+      photo = (await tx.fileBlob.findFirst({ where, select: { storagePath: true } }))?.storagePath ?? null;
+      await tx.fileBlob.deleteMany({ where });
     }, true);
+    if (photo) await this.blobs.removeObjects([photo]);
     return { ok: true };
   }
 

@@ -6,6 +6,7 @@
  *   DATABASE_URL=postgresql://… pnpm --filter @security-report/api test:mcp
  * It refuses to run on a database that already has accounts.
  */
+import './no-supabase';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { writeFileSync } from 'node:fs';

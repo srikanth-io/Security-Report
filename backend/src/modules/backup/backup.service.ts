@@ -5,15 +5,17 @@ import * as crypto from 'node:crypto';
 import * as zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import { spawn } from 'node:child_process';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DATA_DIR } from '../../common/paths';
-import { deriveKey, MAGIC, VERSION } from './backup-archive';
+import { SystemPrisma } from '../../prisma/prisma.service';
+import { FileBlobService } from '../files/file-blob.service';
+import { deriveKey, MAGIC, STORED_DIR, STORED_KEY, VERSION } from './backup-archive';
 
-// Name of the Postgres container started by Backend/docker-compose.yml.
+// Name of the Postgres container: Database in the Supabase group, or the one in Backend/docker-compose.yml.
 const DB_CONTAINER = process.env.SECURITY_REPORT_DB_CONTAINER ?? 'security-report-db';
 
 /**
- * Backup: produce a gzipped tar of a PostgreSQL dump + evidence + issued PDFs, encrypt
+ * Backup: produce a gzipped tar of a PostgreSQL dump + every stored file, encrypt
  * it with AES-256-GCM, write to `data/backups/`, return the filename and
  * SHA-256 of the ciphertext. The key is derived from a passphrase the caller
  * supplies in the request body (never stored). Decrypting without the same
@@ -22,9 +24,20 @@ const DB_CONTAINER = process.env.SECURITY_REPORT_DB_CONTAINER ?? 'security-repor
  * CLAUDE.md §14: "Backups are an encrypted archive of SQLite + evidence +
  * issued PDFs." The passphrase model keeps the key out of the DB and off
  * the disk - the tester remembers it or writes it in a password manager.
+ *
+ * Files kept in Supabase Storage go in as they are stored, encrypted, together
+ * with the key that opens them, so the archive and its passphrase are enough
+ * to restore everything (cli/restore-files.ts).
  */
 @Injectable()
 export class BackupService {
+  private readonly log = new Logger('Backup');
+
+  constructor(
+    @Inject(SystemPrisma) private readonly system: SystemPrisma,
+    @Inject(FileBlobService) private readonly blobs: FileBlobService,
+  ) {}
+
   /** Default folder for archives: the user's Downloads folder on a PC, the data volume in the container. */
   defaultDir(): string {
     const downloads = path.join(os.homedir(), 'Downloads');
@@ -48,7 +61,7 @@ export class BackupService {
     // Build a tar deterministically from a manifest so we don't shell out to
     // the host's tar (not everywhere on Windows) and so empty subdirs don't
     // fail the archive.
-    const files: { abs: string; rel: string }[] = [];
+    const files: ArchiveFile[] = [];
     // The database lives in Postgres, so take a logical dump from inside the
     // container. The dump is a temp file that is removed after archiving.
     const dumpPath = path.join(backupsDir, `${basename}.sql`);
@@ -58,6 +71,7 @@ export class BackupService {
       await collectDir(path.join(dataDir, 'evidence'), 'evidence', files);
       await collectDir(path.join(dataDir, 'pdfs'), 'pdfs', files);
       await collectDir(path.join(dataDir, 'avatars'), 'avatars', files);
+      await this.collectStored(files);
 
       await writeUstarArchive(tarPath, files);
       try {
@@ -68,6 +82,27 @@ export class BackupService {
       }
     } finally {
       await fs.unlink(dumpPath).catch(() => {});
+    }
+  }
+
+  /** Read after the dump, so every file the dump names that still exists is included. */
+  private async collectStored(files: ArchiveFile[]) {
+    const { storage } = this.blobs;
+    if (!storage) return;
+    const rows = await this.system.fileBlob.findMany({ where: { storagePath: { not: null } }, select: { storagePath: true } });
+    if (!rows.length) return;
+    files.push({ rel: STORED_KEY, load: async () => Buffer.from(storage.fileKey.toString('hex')) });
+    for (const row of rows) {
+      const rel = `${STORED_DIR}/${row.storagePath}`;
+      files.push({
+        rel,
+        load: async () => {
+          const sealed = await storage.getSealed(row.storagePath!);
+          // One lost file must not stop every backup of the rest.
+          if (!sealed) this.log.error(`${rel} is missing from Storage and is not in this backup`);
+          return sealed;
+        },
+      });
     }
   }
 
@@ -114,6 +149,9 @@ export class BackupService {
 
 }
 
+/** One archive entry: a file on disk, or bytes fetched when its turn comes (null leaves it out). */
+type ArchiveFile = { rel: string } & ({ abs: string } | { load: () => Promise<Buffer | null> });
+
 /**
  * Runs pg_dump and writes the SQL to outPath. In the container the client is
  * installed next to the API (PG_DUMP names it) and connects over the network;
@@ -121,13 +159,15 @@ export class BackupService {
  * password never appears on a command line or in a log.
  */
 function dumpDatabase(outPath: string): Promise<void> {
-  const options = '--no-owner --no-privileges --clean --if-exists';
+  // Only the app's tables: Supabase keeps its own schemas in the same database.
+  // Loads into a database without a public schema (deploy/README.md): --clean fails there on row-level policies.
+  const options = '--schema=public --no-owner --no-privileges';
   return new Promise<void>((resolve, reject) => {
     const out = createWriteStream(outPath, { mode: 0o600 });
     const direct = process.env.PG_DUMP;
     const child = direct
       ? spawn(direct, options.split(' '), { env: { ...process.env, ...connectionEnv() } })
-      : spawn('docker', ['exec', DB_CONTAINER, 'sh', '-c', `pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" ${options}`], {
+      : spawn('docker', ['exec', '-e', `DUMP_DB=${connectionEnv().PGDATABASE}`, DB_CONTAINER, 'sh', '-c', `pg_dump -U "$POSTGRES_USER" -d "$DUMP_DB" ${options}`], {
           windowsHide: true,
         });
     let stderr = '';
@@ -158,7 +198,7 @@ function connectionEnv() {
   };
 }
 
-async function collectDir(absDir: string, relPrefix: string, out: { abs: string; rel: string }[]) {
+async function collectDir(absDir: string, relPrefix: string, out: ArchiveFile[]) {
   try {
     const entries = await fs.readdir(absDir, { withFileTypes: true });
     for (const e of entries) {
@@ -178,17 +218,15 @@ async function collectDir(absDir: string, relPrefix: string, out: { abs: string;
  * backup use case; we never need to read these back with the browser's tar
  * reader.
  */
-async function writeUstarArchive(outPath: string, files: { abs: string; rel: string }[]) {
+async function writeUstarArchive(outPath: string, files: ArchiveFile[]) {
   const sink = createWriteStream(outPath);
-  const write = (buf: Buffer) =>
-    new Promise<void>((res, rej) => {
-      if (sink.write(buf)) res();
-      else sink.once('drain', res);
-      sink.once('error', rej);
-    });
+  const write = (buf: Buffer) => new Promise<void>((res, rej) => sink.write(buf, (err) => (err ? rej(err) : res())));
+  sink.on('error', () => undefined); // every write already reports it
 
   for (const f of files) {
-    const st = await fs.stat(f.abs);
+    const bytes = 'load' in f ? await f.load() : null;
+    if ('load' in f && !bytes) continue;
+    const st = 'abs' in f ? await fs.stat(f.abs) : { size: bytes!.length, mtimeMs: Date.now() };
     const header = Buffer.alloc(512);
     writeString(header, 0, f.rel.slice(-100), 100);
     writeOctal(header, 100, 0o600, 8);
@@ -206,7 +244,7 @@ async function writeUstarArchive(outPath: string, files: { abs: string; rel: str
     await write(header);
 
     let written = 0;
-    for await (const chunk of createReadStream(f.abs)) {
+    for await (const chunk of 'abs' in f ? createReadStream(f.abs) : [bytes!]) {
       await write(chunk as Buffer);
       written += (chunk as Buffer).length;
     }

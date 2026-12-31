@@ -10,7 +10,9 @@
     "account:create-token": "tsx src/cli/create-token.ts",
     "test:mcp": "tsx --test test/mcp.test.ts",
     "test:isolation": "tsx --test test/isolation.test.ts",
+    "test:files": "tsx --test test/files.test.ts",
     "backup:extract": "tsx src/cli/extract-backup.ts",
+    "backup:restore-files": "tsx src/cli/restore-files.ts",
     "db:migrate": "prisma migrate dev --schema prisma/schema.prisma",
     "db:generate": "prisma generate --schema prisma/schema.prisma",
     "db:reset": "prisma migrate reset --schema prisma/schema.prisma --force"

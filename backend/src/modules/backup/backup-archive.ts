@@ -9,6 +9,9 @@ import { isInside } from '../../common/paths';
 // gzipped tar, then the 16-byte GCM tag.
 export const MAGIC = Buffer.from('VPTB', 'ascii');
 export const VERSION = 1;
+/** Where the files of Supabase Storage are in the archive, and the key they are encrypted with. */
+export const STORED_DIR = 'files';
+export const STORED_KEY = 'files.key';
 const HEADER = 33;
 const TAG = 16;
 

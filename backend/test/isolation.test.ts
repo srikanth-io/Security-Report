@@ -5,6 +5,7 @@
  *   DATABASE_URL=postgresql://… pnpm --filter @security-report/api test:isolation
  * It refuses to run on a database that already has accounts.
  */
+import './no-supabase';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
@@ -163,6 +164,7 @@ test('only the listed services may see every company', () => {
     'modules/auth/passkey.service.ts',
     'modules/auth/totp.service.ts',
     'modules/backup/backup-schedule.service.ts',
+    'modules/backup/backup.service.ts',
     'modules/files/file-blob.service.ts',
     'modules/organizations/organizations.service.ts',
     'modules/profile/profile.service.ts',

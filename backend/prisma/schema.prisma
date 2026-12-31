@@ -865,7 +865,9 @@ model FileBlob {
   mime      String
   size      Int
   sha256    String
-  data      String // base64
+  // Where the encrypted bytes are in Supabase Storage. Without it they are in data.
+  storagePath String?
+  data        String? // base64; only when Storage is not configured
   createdAt DateTime @default(now())
 
   organizationId String       @default(dbgenerated("current_setting('app.org'::text, true)"))

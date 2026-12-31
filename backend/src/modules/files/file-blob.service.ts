@@ -1,19 +1,22 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { createHash, randomBytes } from 'node:crypto';
-import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { Inject, Injectable, Logger, OnApplicationBootstrap, ServiceUnavailableException } from '@nestjs/common';
 import { DATA_DIR } from '../../common/paths';
-import { runAsCompany } from '../../prisma/company-context';
+import { currentCompany, runAsCompany } from '../../prisma/company-context';
 import { PrismaService, SystemPrisma } from '../../prisma/prisma.service';
+import { FileStorage, FileStorageError } from './file-storage';
 
 /**
  * Blob storage for every file the app keeps: evidence images, profile photos,
- * company logos and issued report PDFs. The bytes are stored base64-encoded in the
- * FileBlob table and are never written to disk as a plain file (user
- * decision 2026-12-22). Uploads arrive in memory (multer memory storage).
+ * company logos and issued report PDFs. FileBlob holds what the file is; the
+ * bytes are in Supabase Storage, encrypted before they leave the API, so they
+ * are never on a disk as a plain file (user decisions 2026-12-22 and
+ * 2026-12-31). Without Storage they stay in the FileBlob row, base64-encoded.
+ * Uploads arrive in memory (multer memory storage).
  *
- * At startup, files left in <repo-root>/data by earlier versions are moved in
- * and the originals are overwritten and deleted.
+ * At startup, files left in <repo-root>/data or in the FileBlob rows by earlier
+ * versions are moved to where they belong and the originals are removed.
  */
 export type BlobKind = 'evidence' | 'avatar' | 'report-pdf' | 'logo' | 'document';
 
@@ -40,6 +43,7 @@ export const sha256Of = (buf: Buffer) => createHash('sha256').update(buf).digest
 @Injectable()
 export class FileBlobService implements OnApplicationBootstrap {
   private readonly log = new Logger('FileBlob');
+  readonly storage = FileStorage.fromEnv();
 
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
@@ -50,6 +54,18 @@ export class FileBlobService implements OnApplicationBootstrap {
   async put(kind: BlobKind, mime: string, buffer: Buffer) {
     const db = this.prisma;
     const sha256 = sha256Of(buffer);
+    if (this.storage) {
+      const id = randomUUID();
+      const storagePath = `${currentCompany().organizationId}/${id}`;
+      await available(this.storage.put(storagePath, buffer));
+      try {
+        await db.fileBlob.create({ data: { id, kind, mime, size: buffer.length, sha256, storagePath }, select: { id: true } });
+      } catch (err) {
+        await this.removeObjects([storagePath]);
+        throw err;
+      }
+      return { id, sha256, size: buffer.length };
+    }
     const data = buffer.toString('base64');
     // Round-trip check: what we read back must be exactly what came in.
     if (Buffer.from(data, 'base64').length !== buffer.length) throw new Error('BLOB_ENCODE_FAILED');
@@ -63,13 +79,19 @@ export class FileBlobService implements OnApplicationBootstrap {
   async get(id: string): Promise<StoredBlob | null> {
     const row = await this.prisma.fileBlob.findUnique({ where: { id } });
     if (!row) return null;
-    return { id: row.id, mime: row.mime, size: row.size, sha256: row.sha256, buffer: Buffer.from(row.data, 'base64') };
+    const buffer = row.storagePath ? await this.read(row.storagePath) : Buffer.from(row.data!, 'base64');
+    return buffer && { id: row.id, mime: row.mime, size: row.size, sha256: row.sha256, buffer };
   }
 
   /** data: URL for the report renderer (images inline, no file access). */
   async dataUrl(id: string): Promise<string | null> {
-    const row = await this.prisma.fileBlob.findUnique({ where: { id }, select: { mime: true, data: true } });
-    return row ? `data:${row.mime};base64,${row.data}` : null;
+    const blob = await this.get(id);
+    return blob ? `data:${blob.mime};base64,${blob.buffer.toString('base64')}` : null;
+  }
+
+  private async read(storagePath: string) {
+    if (!this.storage) throw new ServiceUnavailableException('FILES_UNAVAILABLE');
+    return available(this.storage.get(storagePath));
   }
 
   /** Ids among `ids` whose blob is gone or whose bytes no longer match the hash. */
@@ -91,7 +113,20 @@ export class FileBlobService implements OnApplicationBootstrap {
 
   async remove(ids: (string | null | undefined)[]) {
     const list = ids.filter((x): x is string => !!x);
-    if (list.length) await this.prisma.fileBlob.deleteMany({ where: { id: { in: list } } });
+    if (!list.length) return;
+    const where = { id: { in: list } };
+    const stored = await this.prisma.fileBlob.findMany({ where: { ...where, storagePath: { not: null } }, select: { storagePath: true } });
+    await this.prisma.fileBlob.deleteMany({ where });
+    await this.removeObjects(stored.map((b) => b.storagePath!));
+  }
+
+  /** The rows are already gone, so an object left behind is unreachable and only worth a warning. */
+  async removeObjects(paths: string[]) {
+    try {
+      await this.storage?.remove(paths);
+    } catch (err) {
+      this.log.warn(`${paths.length} stored file(s) not deleted: ${(err as Error).message}`);
+    }
   }
 
   async onApplicationBootstrap() {
@@ -104,6 +139,34 @@ export class FileBlobService implements OnApplicationBootstrap {
     } catch (err) {
       this.log.warn(`Moving legacy files failed: ${(err as Error).message}`);
     }
+    try {
+      const moved = await this.moveToStorage();
+      if (moved) this.log.log(`Moved ${moved} file(s) from the database into Storage`);
+    } catch (err) {
+      this.log.warn(`Moving files into Storage failed, they stay in the database: ${(err as Error).message}`);
+    }
+  }
+
+  /** Move the bytes still kept in FileBlob rows into Storage. A row is changed only after its copy reads back intact. */
+  async moveToStorage(): Promise<number> {
+    if (!this.storage) return 0;
+    const rows = await this.system.fileBlob.findMany({ where: { storagePath: null }, select: { id: true } });
+    let moved = 0;
+    for (const { id } of rows) {
+      const row = await this.system.fileBlob.findUnique({ where: { id } });
+      if (!row?.data || row.storagePath) continue;
+      const bytes = Buffer.from(row.data, 'base64');
+      // Damaged before the move: leave it as it is, validation reports it.
+      if (sha256Of(bytes) !== row.sha256) continue;
+      const storagePath = `${row.organizationId}/${randomUUID()}`;
+      await this.storage.put(storagePath, bytes);
+      const copy = await this.storage.get(storagePath);
+      if (!copy || sha256Of(copy) !== row.sha256) throw new Error(`file ${id} did not read back intact`);
+      const { count } = await this.system.fileBlob.updateMany({ where: { id, storagePath: null }, data: { storagePath, data: null } });
+      if (count) moved++;
+      else await this.removeObjects([storagePath]); // deleted meanwhile
+    }
+    return moved;
   }
 
   /** Move every file an earlier version left on disk into FileBlob. Idempotent. */
@@ -160,6 +223,19 @@ export class FileBlobService implements OnApplicationBootstrap {
       moved++;
     }
     return moved;
+  }
+}
+
+/** A Storage outage is a 503 for the caller, never "file not found". */
+async function available<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (err) {
+    if (err instanceof FileStorageError) {
+      new Logger('FileBlob').error(err.message);
+      throw new ServiceUnavailableException('FILES_UNAVAILABLE');
+    }
+    throw err;
   }
 }
 
