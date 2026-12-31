@@ -1,3 +1,4 @@
+import { KeptInput } from './kept-input';
 import { EyeOff, FileText, Trash2, Eye } from './icons';
 import { ui } from '@security-report/content';
 import type { EvidenceRow } from '../lib/types';
@@ -5,7 +6,6 @@ import { cn } from '../lib/utils';
 import { Button } from './ui/button';
 import { REVEAL_GROUP, RevealText } from './ui/reveal-text';
 import { Badge } from './ui/badge';
-import { Input } from './ui/input';
 import { Select } from './ui/select';
 import { PhaseBadge } from './status-badge';
 import { baseName, isImagePath, shortHash } from './finding/format';
@@ -129,22 +129,14 @@ export function EvidenceTile({
           <span className="text-xs text-muted-foreground">{t.figOrder(evidence.order)}</span>
         </span>
       </div>
-      <Input
-        // Uncontrolled: the caption is written on blur. Re-keyed so a server
-        // change replaces what is shown.
-        key={evidence.caption}
+      <KeptInput
+        name={`caption:${evidence.id}`}
+        value={evidence.caption}
+        onSave={(next) => onCaption?.(next)}
+        required
         aria-label={t.caption}
-        defaultValue={evidence.caption}
         disabled={!editable}
         maxLength={400}
-        onBlur={(e) => {
-          const next = e.target.value.trim();
-          if (!next) {
-            e.target.value = evidence.caption;
-            return;
-          }
-          if (next !== evidence.caption) onCaption?.(next);
-        }}
       />
       {evidence.sha256 && (
           <div className="font-mono text-xs text-muted-foreground">{t.sha(shortHash(evidence.sha256))}</div>

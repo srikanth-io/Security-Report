@@ -1,6 +1,7 @@
 // Correction rounds: what this version changed against the round it corrects.
 // The list is derived by the API on every read; the tester adds a one-line
 // note per finding, which prints in the report's "Changes in this version".
+import { KeptInput } from '../../components/kept-input';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ui } from '@security-report/content';
@@ -9,7 +10,6 @@ import { codeToText } from '../../lib/utils';
 import type { Round } from '../../lib/types';
 import { useToast } from '../../providers/toast.provider';
 import { SectionCard } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
 import { Skeleton } from '../../components/ui/misc';
 import { Mono, Muted } from '../../components/page';
 
@@ -66,17 +66,14 @@ export function CorrectionChangesCard({ engagementId, round }: { engagementId: s
                 <span className="font-medium">{f.title}</span>
               </div>
               <Muted className="text-[13px]">{f.fields.length ? t.changed(names(f.fields)) : t.noTextChange}</Muted>
-              <Input
-                key={f.changeNote ?? ''}
+              <KeptInput
+                name={`change-note:${round.id}:${f.findingId}`}
+                value={f.changeNote ?? ''}
+                onSave={(next) => void save(f.findingId, next)}
                 aria-label={t.noteLabel(f.code)}
                 placeholder={t.notePlaceholder}
-                defaultValue={f.changeNote ?? ''}
                 disabled={locked}
                 maxLength={400}
-                onBlur={(e) => {
-                  const v = e.target.value.trim();
-                  if (v !== (f.changeNote ?? '')) void save(f.findingId, v);
-                }}
               />
             </li>
           ))}

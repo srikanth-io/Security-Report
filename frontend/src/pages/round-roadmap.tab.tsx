@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../lib/kept-draft';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, X, Check, RefreshCw, Grid3x3 } from '../components/icons';
@@ -175,6 +176,8 @@ export function RoadmapTab({
     setShowErrors(false);
   }, [round.data, roundId]);
 
+  const kept = useKeptDraft({ key: `roadmap:${roundId}`, ready: !!round.data && !locked, value: buckets, restore: setBuckets });
+
   const findingById = useMemo(() => {
     const m = new Map<string, FindingListItem>();
     for (const f of findings.data ?? []) m.set(f.id, f);
@@ -201,7 +204,7 @@ export function RoadmapTab({
             order: i + 1,
           })),
         })),
-      }),
+      }).then(() => kept.saved(buckets)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['round', roundId] });
       setShowErrors(false);

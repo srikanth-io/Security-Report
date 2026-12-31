@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../../lib/kept-draft';
 import { Check, Plus, Trash2, Upload, X } from '../icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -94,6 +95,20 @@ export function ClientFormDialog({
     // Filled when the dialog opens; a refetch while it is open must not replace typed text.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initial?.id]);
+
+  // The logo is a file, so it has to be picked again.
+  useKeptDraft({
+    key: `client:${initial?.id ?? 'new'}`,
+    open,
+    value: { name, shortCode, contacts, notes, profile },
+    restore: (v) => {
+      setName(v.name);
+      setShortCode(v.shortCode);
+      setContacts(v.contacts);
+      setNotes(v.notes);
+      setProfile(v.profile);
+    },
+  });
 
   const nameError = name.trim().length < 2 ? t.nameRequired : null;
   const codeError = SHORT_CODE.test(shortCode) ? null : t.shortCodeInvalid;

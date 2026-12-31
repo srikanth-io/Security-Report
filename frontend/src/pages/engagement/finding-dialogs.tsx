@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../../lib/kept-draft';
 import { Check } from '../../components/icons';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -66,6 +67,19 @@ export function AddFindingDialog({
       setErr(null);
     }
   }, [open, parent?.id]);
+
+  useKeptDraft({
+    key: `new-finding:${engagementId}:${parent?.id ?? ''}`,
+    open,
+    value: { title, shortTitle, owaspTop10, affectedAsset, parentId },
+    restore: (v) => {
+      setTitle(v.title);
+      setShortTitle(v.shortTitle);
+      setOwaspTop10(v.owaspTop10);
+      setAffectedAsset(v.affectedAsset);
+      setParentId(v.parentId);
+    },
+  });
 
   const findings = useQuery({
     queryKey: ['findings', engagementId],

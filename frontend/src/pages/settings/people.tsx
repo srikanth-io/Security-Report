@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../../lib/kept-draft';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ui } from '@security-report/content';
@@ -45,6 +46,7 @@ export function PeopleSection() {
   const [link, setLink] = useState<NewInvite | null>(null);
   // Optional: when filled, the backend also emails the join link to this address.
   const [email, setEmail] = useState('');
+  useKeptDraft({ key: 'invite', value: email, restore: setEmail });
   const [removing, setRemoving] = useState<Member | null>(null);
 
   const people = useQuery({ queryKey: KEY, queryFn: () => api.get<People>('/organization/listMembers') });

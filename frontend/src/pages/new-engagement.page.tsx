@@ -3,6 +3,7 @@
 // The form is one local object. Nothing is saved until the last step, so a
 // half-filled wizard leaves no rows. Assets are added to the new engagement
 // through the scope endpoint right after it is created.
+import { useKeptDraft } from '../lib/kept-draft';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -69,6 +70,28 @@ export function NewEngagementPage() {
   const [windowEnd, setWindowEnd] = useState('');
   const [assets, setAssets] = useState<Asset[]>([{ name: '', url: '' }]);
 
+  const values = { step, clientId, title, clientReference, targetName, platformOperator, preparedBy, environment, approach, classification, frameworks, windowStart, windowEnd, assets };
+  const kept = useKeptDraft({
+    key: `new-engagement:${params.get('clientId') ?? ''}`,
+    value: values,
+    restore: (v) => {
+      setStep(v.step);
+      setClientId(v.clientId);
+      setTitle(v.title);
+      setClientReference(v.clientReference);
+      setTargetName(v.targetName);
+      setPlatformOperator(v.platformOperator);
+      setPreparedBy(v.preparedBy);
+      setEnvironment(v.environment);
+      setApproach(v.approach);
+      setClassification(v.classification);
+      setFrameworks(v.frameworks);
+      setWindowStart(v.windowStart);
+      setWindowEnd(v.windowEnd);
+      setAssets(v.assets);
+    },
+  });
+
   const selectedClient = clients.data?.find((c) => c.id === clientId);
   const filledAssets = assets
     .map((a) => ({ name: a.name.trim(), url: a.url.trim() }))
@@ -132,6 +155,7 @@ export function NewEngagementPage() {
     onSuccess: ({ id, failedAssets }) => {
       qc.invalidateQueries({ queryKey: ['engagements'] });
       qc.invalidateQueries({ queryKey: ['clients'] });
+      kept.saved(values);
       toast.success(t.created, title);
       if (failedAssets > 0) toast.warning(t.assetsFailed, t.assetsFailedBody(failedAssets));
       navigate(engagementTabHref(id, 'workspace'));

@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../lib/kept-draft';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useParams } from 'react-router-dom';
@@ -107,6 +108,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
   const [tab, setTab] = useState<TabKey>('details');
   const [errors, setErrors] = useState<DraftErrors>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const kept = useKeptDraft({ key: `finding:${roundId}:${findingId}`, ready: !!draft && !!round && !locked, value: draft, restore: setDraft });
   const dirty = !!draft && JSON.stringify(draft) !== baseline.current;
 
   function set(patch: Partial<Draft>) {
@@ -167,6 +169,7 @@ function FindingEditor({ engagementId, roundId, findingId }: { engagementId: str
     },
     onSuccess: (d) => {
       baseline.current = JSON.stringify(d);
+      kept.saved(d);
       setSavedAt(new Date());
       refreshSnapshot();
       qc.invalidateQueries({ queryKey: ['findings', engagementId] });

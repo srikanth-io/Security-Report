@@ -3,6 +3,7 @@ import { startAuthentication } from '@simplewebauthn/browser';
 import { useQueryClient } from '@tanstack/react-query';
 import { messages } from '@security-report/content';
 import { api, ApiError, onSessionEnded } from '../lib/api';
+import { forgetDrafts, setDraftOwner } from '../lib/kept-draft';
 import { useLiveUpdates } from '../lib/live-updates';
 import { useToast } from './toast.provider';
 
@@ -60,6 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const me = await api.get<Me>('/auth/getCurrentUser');
+      setDraftOwner(me.id);
       setState({ status: 'authed', me });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'AUTH_SETUP_REQUIRED') {
@@ -124,6 +126,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await api.post('/auth/logout');
+    forgetDrafts();
     leave();
   }, [leave]);
 

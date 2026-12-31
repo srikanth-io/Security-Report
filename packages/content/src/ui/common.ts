@@ -12,6 +12,7 @@ export const common = {
     switchTheme: 'Switch theme',
     openProfile: 'Open profile menu',
   },
+  keptDraft: { restored: 'Your unsaved text is back.', discard: 'Discard' },
   profile: {
     menu: 'Profile',
     device: 'This device',

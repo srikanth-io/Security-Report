@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../../lib/kept-draft';
 import { Check } from '../../components/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -75,6 +76,16 @@ export function StartCorrectionDialog({
       setErr(null);
     }
   }, [open]);
+
+  useKeptDraft({
+    key: `new-correction:${engagementId}`,
+    open,
+    value: { reportDate, notes },
+    restore: (v) => {
+      setReportDate(v.reportDate);
+      setNotes(v.notes);
+    },
+  });
 
   const source = correctionSource(rounds);
   const draft = rounds.find((r) => r.status === 'draft');
@@ -178,6 +189,17 @@ export function StartRetestDialog({
       setErr(null);
     }
   }, [open]);
+
+  useKeptDraft({
+    key: `new-retest:${engagementId}`,
+    open,
+    value: { testedAppVersion, reportDate, notes },
+    restore: (v) => {
+      setTestedAppVersion(v.testedAppVersion);
+      setReportDate(v.reportDate);
+      setNotes(v.notes);
+    },
+  });
 
   const latest = useMemo(() => [...rounds].sort((a, b) => b.seq - a.seq)[0] ?? null, [rounds]);
   const draft = useMemo(() => rounds.find((r) => r.status === 'draft') ?? null, [rounds]);

@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../../lib/kept-draft';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Upload, UserRound, Check, Trash2, Eye } from '../../components/icons';
@@ -73,12 +74,28 @@ function ProfileCard() {
     queryFn: () => api.get<Profile>('/profile/getProfile'),
   });
 
+  const kept = useKeptDraft({
+    key: 'profile',
+    ready: !!q.data,
+    value: { draft, phone },
+    restore: (v) => {
+      setDraft(v.draft);
+      setPhone(v.phone);
+    },
+  });
+
   useEffect(() => {
     if (!q.data) return;
     // Only hydrate editable fields; the server owns the rest.
     const { id: _id, username: _username, hasAvatar: _hasAvatar, ...editable } = q.data;
-    setDraft({ ...editable, timeZone: editable.timeZone ? currentZoneName(editable.timeZone) : editable.timeZone });
-    setPhone(splitPhone(editable.phone));
+    const stored = {
+      draft: { ...editable, timeZone: editable.timeZone ? currentZoneName(editable.timeZone) : editable.timeZone },
+      phone: splitPhone(editable.phone),
+    };
+    setDraft(stored.draft);
+    setPhone(stored.phone);
+    kept.saved(stored);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q.data]);
 
   const save = useMutation({

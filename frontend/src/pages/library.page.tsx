@@ -2,6 +2,7 @@
 // `?template=<id>` (or `?template=new`) opens the template editor as a
 // sub-page of the library. A template is copied into an engagement's draft
 // round through POST /engagements/:id/createFindingFromLibrary/:libraryId.
+import { useKeptDraft } from '../lib/kept-draft';
 import { useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -467,6 +468,21 @@ function TemplateForm({
   const [owaspApi, setOwaspApi] = useState(initial?.owaspApi ?? '');
   const [cwe, setCwe] = useState((initial?.cweIds ?? []).join(', '));
   const [vector, setVector] = useState(initial?.defaultVector ?? '');
+  const values = { title, description, impact, remediation, owaspTop10, owaspApi, cwe, vector };
+  const kept = useKeptDraft({
+    key: `library:${initial?.id ?? 'new'}`,
+    value: values,
+    restore: (v) => {
+      setTitle(v.title);
+      setDescription(v.description);
+      setImpact(v.impact);
+      setRemediation(v.remediation);
+      setOwaspTop10(v.owaspTop10);
+      setOwaspApi(v.owaspApi);
+      setCwe(v.cwe);
+      setVector(v.vector);
+    },
+  });
   const [submitted, setSubmitted] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -504,6 +520,7 @@ function TemplateForm({
     },
     onSuccess: (data) => {
       qc.invalidateQueries({ queryKey: ['library'] });
+      kept.saved(values);
       toast.success(e.saved, data.title);
       navigate('/library');
     },
@@ -516,6 +533,7 @@ function TemplateForm({
     mutationFn: () => api.del(`/library/deleteLibraryFinding/${initial!.id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['library'] });
+      kept.saved(values);
       toast.success(e.removed, initial?.title);
       navigate('/library');
     },

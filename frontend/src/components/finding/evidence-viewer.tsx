@@ -1,9 +1,9 @@
+import { KeptInput } from '../kept-input';
 import { ExternalLink, Trash2, X, ArrowLeft, ArrowRight } from '../icons';
 import { ui } from '@security-report/content';
 import type { EvidenceRow } from '../../lib/types';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';
-import { Input } from '../ui/input';
 import { Field, KeyValueList, Mono } from '../page';
 import { PhaseBadge } from '../status-badge';
 import { EvidenceThumb, evidenceFileUrl } from '../evidence-tile';
@@ -84,20 +84,14 @@ export function EvidenceViewer({
               <PhaseBadge phase={item.phase} round={item.roundLabel} />
             </div>
             <Field label={t.caption} htmlFor={inputId}>
-              <Input
+              <KeptInput
                 id={inputId}
-                key={`${item.evidence.id}:${item.evidence.caption}`}
-                defaultValue={item.evidence.caption}
+                name={`caption:${item.evidence.id}`}
+                value={item.evidence.caption}
+                onSave={(next) => onCaption(item.evidence.id, next)}
+                required
                 disabled={!item.editable}
                 maxLength={400}
-                onBlur={(e) => {
-                  const next = e.target.value.trim();
-                  if (!next) {
-                    e.target.value = item.evidence.caption;
-                    return;
-                  }
-                  if (next !== item.evidence.caption) onCaption(item.evidence.id, next);
-                }}
               />
             </Field>
             <KeyValueList

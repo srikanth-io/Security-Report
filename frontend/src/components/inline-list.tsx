@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../lib/kept-draft';
 import { Check, X } from '../components/icons';
 import type * as React from 'react';
 import { ReactNode, useState } from 'react';
@@ -118,6 +119,21 @@ export function InlineList<T extends Row>({
   const [addDraft, setAddDraft] = useState<Partial<T>>({});
   const [pendingDelete, setPendingDelete] = useState<T | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  // The row being added or edited opens again after a refresh.
+  useKeptDraft<{ editing: string | null; adding: boolean; draft: Partial<T>; addDraft: Partial<T> }>({
+    key: `list:${listQueryKey.join(':')}:${title}`,
+    ready: q.isSuccess && !disabled,
+    value: { editing, adding, draft, addDraft },
+    restore: (v) => {
+      if (v.editing && !q.data?.some((r) => r.id === v.editing)) return reset(); // deleted meanwhile
+      setEditing(v.editing);
+      setAdding(v.adding);
+      setDraft(v.draft);
+      setAddDraft(v.addDraft);
+      setSheetOpen(editMode === 'sheet' && (v.adding || !!v.editing));
+    },
+  });
 
   // Required fields left empty on the last save attempt.
   const [missing, setMissing] = useState<string[]>([]);

@@ -1,6 +1,7 @@
 // Checklist builder: the company's own checklists. `?checklist=<id>` (or
 // `?checklist=new`) opens the editor as a sub-page. There are no built-in
 // checklists (removed 2026-12-23).
+import { useKeptDraft } from '../lib/kept-draft';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -156,12 +157,26 @@ function ChecklistEditor({ id }: { id: string | null }) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
 
+  const kept = useKeptDraft({
+    key: `checklist:${id ?? 'new'}`,
+    ready: !id || !!q.data,
+    value: { name, framework, description, items },
+    restore: (v) => {
+      setName(v.name);
+      setFramework(v.framework);
+      setDescription(v.description);
+      setItems(v.items);
+    },
+  });
   useEffect(() => {
     if (!q.data) return;
-    setName(q.data.name);
-    setFramework(q.data.framework);
-    setDescription(q.data.description ?? '');
-    setItems(q.data.items);
+    const stored = { name: q.data.name, framework: q.data.framework, description: q.data.description ?? '', items: q.data.items };
+    setName(stored.name);
+    setFramework(stored.framework);
+    setDescription(stored.description);
+    setItems(stored.items);
+    kept.saved(stored);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q.data]);
 
   const valid = name.trim() && framework.trim() && items.length > 0 && items.every((it) => it.code.trim() && it.title.trim());
@@ -172,6 +187,7 @@ function ChecklistEditor({ id }: { id: string | null }) {
       return id ? api.put<Checklist>(`/checklists/updateChecklist/${id}`, body) : api.post<Checklist>('/checklists/createChecklist', body);
     },
     onSuccess: (c) => {
+      kept.saved({ name, framework, description, items });
       toast.success(e.saved, c.name);
       qc.invalidateQueries({ queryKey: ['checklists'] });
       qc.setQueryData(['checklist', c.id], c);

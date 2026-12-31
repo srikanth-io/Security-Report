@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../lib/kept-draft';
 import { Check, Copy } from '../components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -137,8 +138,10 @@ export function NarrativeTab({ roundId, locked }: { roundId: string; locked: boo
     setActive('executiveSummary');
   }, [q.data, roundId]);
 
+  const kept = useKeptDraft({ key: `narrative:${roundId}`, ready: !!q.data && !locked, value: draft, restore: setDraft });
+
   const save = useMutation({
-    mutationFn: () => api.put(`/rounds/${roundId}/updateNarrative`, draft),
+    mutationFn: () => api.put(`/rounds/${roundId}/updateNarrative`, draft).then(() => kept.saved(draft)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['round', roundId] });
       setSavedAt(new Date());

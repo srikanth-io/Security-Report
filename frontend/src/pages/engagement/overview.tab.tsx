@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../../lib/kept-draft';
 import { CorrectionChangesCard } from './correction-changes.card';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -243,6 +244,15 @@ function DocumentControl({
   useEffect(() => {
     if (!editing) setForm(toForm(engagement));
   }, [engagement, editing]);
+
+  useKeptDraft<DocForm | null>({
+    key: `engagement:${engagement.id}`,
+    value: editing ? form : null,
+    restore: (v) => {
+      setEditing(!!v);
+      setForm(v ?? toForm(engagement));
+    },
+  });
 
   const set = (key: keyof DocForm) => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));

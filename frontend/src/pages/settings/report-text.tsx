@@ -1,3 +1,4 @@
+import { useKeptDraft } from '../../lib/kept-draft';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { REPORT_TEXT_KEYS, type ReportTextKey } from '@security-report/shared';
@@ -29,11 +30,14 @@ export function ReportTextSection() {
     if (q.data) setDraft((d) => d ?? q.data.text);
   }, [q.data]);
 
+  const kept = useKeptDraft({ key: 'report-text', ready: !!draft, value: draft, restore: setDraft });
+
   const save = useMutation({
     mutationFn: (text: Texts) => api.put<ReportText>('/reportText/updateReportText', text),
     onSuccess: (saved) => {
       qc.setQueryData(['reportText'], saved);
       setDraft(saved.text);
+      kept.saved(saved.text);
       toast.success(t.saved, t.savedBody);
     },
     onError: (e) => toast.error(t.failed, codeToText(e instanceof ApiError ? e.code : null, ui.common.state.genericError)),

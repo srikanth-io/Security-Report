@@ -2,6 +2,7 @@
 // target: run a tool against a scope asset (built-in checks or installed
 // tools), import tool output, or add items by hand. Results feed the
 // checklist builder ("Build coverage checklist from these results").
+import { useKeptDraft } from '../lib/kept-draft';
 import { AuthorizationAlert } from './engagement/authorization';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -435,6 +436,14 @@ function AddPanel({ engagementId, onDone }: { engagementId: string; onDone: () =
   const [kind, setKind] = useState<EnumKind>('endpoint');
   const [value, setValue] = useState('');
   const [detail, setDetail] = useState('');
+  useKeptDraft({
+    key: `enum-item:${engagementId}`,
+    value: { value, detail },
+    restore: (v) => {
+      setValue(v.value);
+      setDetail(v.detail);
+    },
+  });
   const add = useMutation({
     mutationFn: () =>
       api.post(`/engagements/${engagementId}/createEnumItem`, { kind, value: value.trim(), detail: detail.trim() || undefined }),
