@@ -192,7 +192,7 @@ function ProfileCard() {
 
   const profile = q.data;
   // Needed to sign in, so it can be changed but not cleared.
-  const emailMsg = emailError(draft.email ?? '');
+  const emailMsg = draft.email === undefined ? undefined : emailError(draft.email ?? '');
 
   return (
     <>
