@@ -10,7 +10,7 @@ import { DATA_DIR } from '../../common/paths';
 import { deriveKey, MAGIC, VERSION } from './backup-archive';
 
 // Name of the Postgres container started by Backend/docker-compose.yml.
-const DB_CONTAINER = process.env.VAPT_DB_CONTAINER ?? 'supabase-db';
+const DB_CONTAINER = process.env.VAPT_DB_CONTAINER ?? 'vapt-db';
 
 /**
  * Backup: produce a gzipped tar of a PostgreSQL dump + evidence + issued PDFs, encrypt

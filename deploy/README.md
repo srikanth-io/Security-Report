@@ -43,8 +43,8 @@ This replaces everything in the database.
 2. Stop the API and load the dump into an empty schema:
    ```bash
    docker stop vapt-api
-   docker exec supabase-db psql -U vapt -d vapt -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-   docker exec -i supabase-db psql -U vapt -d vapt -v ON_ERROR_STOP=1 -1 -q < "D:/restore/db/vapt.sql"
+   docker exec vapt-db psql -U vapt -d vapt -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+   docker exec -i vapt-db psql -U vapt -d vapt -v ON_ERROR_STOP=1 -1 -q < "D:/restore/db/vapt.sql"
    docker start vapt-api
    ```
    The start applies newer migrations and sets up the database role.

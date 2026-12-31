@@ -4,12 +4,12 @@
 #   add --profile cloudflare                     also start the Cloudflare Tunnel (needs a domain)
 #   docker compose down                          stop (data is kept in the named volume)
 #   docker compose down -v                       stop AND delete all data (irreversible)
-name: supabase
+name: vapt
 
 services:
   db:
     image: postgres:16-alpine
-    container_name: supabase-db
+    container_name: vapt-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: vapt
