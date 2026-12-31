@@ -347,6 +347,7 @@ The database holds unpatched client vulnerabilities, so the tool is treated as a
 
 ### Sign-in methods
 - **Password** (argon2id hash, lockout after 5 fails)
+- **Supabase Auth** (user decision 2026-12-31, backend `modules/identity/`, `SUPABASE_AUTH=on`) checks passwords and keeps passkeys. Only the API talks to it, and it signs people in by email, so every account has one. `User.passwordHash` is always current and is the fallback for an outage, a restored backup or an account not linked yet (`User.authId` empty). Lockout, two-factor codes, recovery codes and sessions stay in this app. Its open sign-up stays off (`DISABLE_SIGNUP=true`). `test:auth` needs an empty database and a throwaway Supabase Auth, never the real one.
 - **TOTP** (authenticator app, 6-digit, 30s window, secret encrypted at rest)
 - **Recovery codes** (10 single-use, hashes only stored)
 - **Passkey / WebAuthn** (fingerprint / face / security key; works on localhost; stores public key + credentialId)

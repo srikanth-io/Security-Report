@@ -55,6 +55,8 @@
     "AUTH_RECOVERY_INVALID": "That recovery code is not valid or has already been used.",
     "AUTH_RESET_REFUSED": "The password was not changed. Check the username and the code. After five failed attempts, wait 15 minutes.",
     "AUTH_ACCOUNT_TAKEN": "That username or email is already used. Choose another.",
+    "AUTH_UNAVAILABLE": "Supabase Auth does not answer, so nothing was changed. Check that Supabase is running, then try again.",
+    "AUTH_EMAIL_REQUIRED": "Add an email to your profile first.",
     "AUTH_APPROVAL_PENDING": "Your account is waiting for approval. You can sign in once an owner approves it.",
     "ACCOUNT_REQUEST_NOT_FOUND": "That request was already answered or has expired.",
     "ACCOUNT_REQUESTS_FULL": "Too many requests are waiting for approval. Ask an owner for an invitation link.",

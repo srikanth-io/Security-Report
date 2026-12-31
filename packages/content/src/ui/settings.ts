@@ -308,7 +308,6 @@ export const settings = {
       usernameHint: 'Used to sign in.',
       email: 'Email',
       emailPlaceholder: 'name@example.com',
-      emailHint: 'For report contact details only. Nothing is sent.',
       jobTitle: 'Job title',
       jobTitlePlaceholder: 'Security Analyst',
       organisation: 'Organisation',

@@ -13,6 +13,8 @@ export const USERNAME_RE = /^[a-z.-]+$/;
 /** What may be typed in a username field: capitals become lowercase, anything else is dropped. */
 export const cleanUsername = (raw: string): string => raw.toLowerCase().replace(/[^a-z.-]/g, '');
 export const PASSWORD_MIN = 12;
+/** In bytes, as the server counts: Supabase Auth keeps no more. */
+export const PASSWORD_MAX = 72;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
@@ -50,7 +52,7 @@ export function passwordClassCount(pw: string): number {
 /** Live checklist for a new password. Each rule is true or false right now. */
 export function passwordChecks(pw: string) {
   return {
-    length: pw.length >= PASSWORD_MIN,
+    length: pw.length >= PASSWORD_MIN && new TextEncoder().encode(pw).length <= PASSWORD_MAX,
     classes: passwordClassCount(pw) >= 3,
   };
 }

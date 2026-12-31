@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Upload, UserRound, Check, Trash2, Eye } from '../../components/icons';
 import { ui } from '@security-report/content';
+import { emailError } from '../../lib/auth-form';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
@@ -190,6 +191,8 @@ function ProfileCard() {
   }
 
   const profile = q.data;
+  // Needed to sign in, so it can be changed but not cleared.
+  const emailMsg = emailError(draft.email ?? '');
 
   return (
     <>
@@ -197,7 +200,7 @@ function ProfileCard() {
         title={p.title}
         description={p.description}
         action={
-          <Button size="icon-sm" aria-label={p.save} loading={save.isPending} onClick={() => save.mutate()}>
+          <Button size="icon-sm" aria-label={p.save} loading={save.isPending} disabled={!!emailMsg} onClick={() => save.mutate()}>
             <Check aria-hidden="true" />
           </Button>
         }
@@ -278,10 +281,11 @@ function ProfileCard() {
             <Field label={p.username} htmlFor="profile-username">
               <Input id="profile-username" value={profile.username} disabled readOnly />
             </Field>
-            <Field label={p.email} htmlFor="profile-email" >
+            <Field label={p.email} htmlFor="profile-email" error={emailMsg}>
               <Input
                 id="profile-email"
                 type="email"
+                aria-invalid={!!emailMsg || undefined}
                 value={draft.email ?? ''}
                 placeholder={p.emailPlaceholder}
                 onChange={(e) => set('email', e.target.value)}

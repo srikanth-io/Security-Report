@@ -270,7 +270,7 @@ export const common = {
       passwordPlaceholder: 'Create a password',
       rules: {
         heading: 'Your password must have:',
-        length: 'At least 12 characters',
+        length: '12 to 72 characters',
         classes: 'Three of: upper case, lower case, digit, symbol',
       },
       firstName: 'First name',
