@@ -94,6 +94,7 @@
     "BACKUP_AUTO_UNSUPPORTED": "Automatic backups need Windows.",
     "BACKUP_SECRET_FAILED": "Windows could not protect the passphrase.",
     "BACKUP_IN_PROGRESS": "A backup is already running.",
+    "FILES_UNAVAILABLE": "The file store does not answer. Check that Supabase is running, then try again.",
     "BACKUP_DB_DUMP_FAILED": "The database could not be dumped. Is the database container running?",
     "BACKUP_WEAK_PASSPHRASE": "Use a passphrase of at least 12 characters.",
     "REPORT_TEMPLATE_UNKNOWN": "That report template does not exist.",

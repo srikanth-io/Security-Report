@@ -312,7 +312,7 @@ The OWASP API Top 10 mapping moves onto each finding so the coverage table canno
 
 ### Blocking checks (round cannot be issued while any fails)
 - Every live finding has: description, impact, ≥1 step, ≥1 remediation item, valid CVSS vector.
-- Every `Confirmed`, `Closed`, `Retest Failed` snapshot has ≥1 evidence file, and each file is in blob storage (base64 `FileBlob`, never a plain file on disk) with bytes matching its hash.
+- Every `Confirmed`, `Closed`, `Retest Failed` snapshot has ≥1 evidence file, and each file is in blob storage (encrypted, never a plain file on disk) with bytes matching its hash.
 - Every finding retested in this round has status other than `Retest Required`.
 - Executive summary, risk posture and conclusion are written.
 - Every live finding sits in exactly one roadmap bucket.
