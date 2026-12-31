@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { reconApi } from '../lib/recon';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import type { Round } from '../lib/types';
 import { Select } from './ui/select';
 import { RoundBadge } from './status-badge';

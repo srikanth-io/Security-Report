@@ -4,7 +4,7 @@
 // inputs are trimmed on blur and on submit.
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { useSession } from '../providers/session.provider';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';

@@ -3,9 +3,9 @@
 // API wipes the unredacted file. Black boxes are the default: pixelation of
 // text can be partly reversed, so it uses large blocks and is a second choice.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EVIDENCE_MAX_BYTES } from '@vapt/shared';
+import { EVIDENCE_MAX_BYTES } from '@security-report/shared';
 import { Eraser, Grid3x3, RectangleHorizontal, Undo2, Check } from '../icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { ApiError, api } from '../../lib/api';
 import { cn, codeToText } from '../../lib/utils';
 import { useToast } from '../../providers/toast.provider';

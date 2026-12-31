@@ -1,4 +1,4 @@
-# VAPT Report Manager
+# Security Report Manager
 
 Self-hosted tool that turns a pentest engagement into structured data and generates the initial report and every retest report from it.
 
@@ -34,7 +34,7 @@ pnpm lint                # fails on literal user-facing strings in report compon
 ## Layout
 
 ```
-vapt-suite/
+security-report/
   backend/       NestJS: modules per resource, Prisma + SQLite, Playwright renderer
   frontend/      React + Vite SPA (one page per screen, shadcn-styled)
   packages/

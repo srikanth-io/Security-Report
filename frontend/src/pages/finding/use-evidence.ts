@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { EVIDENCE_ALLOWED_MIME, EVIDENCE_MAX_BYTES } from '@vapt/shared';
-import { ui } from '@vapt/content';
+import { EVIDENCE_ALLOWED_MIME, EVIDENCE_MAX_BYTES } from '@security-report/shared';
+import { ui } from '@security-report/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
 import { useToast } from '../../providers/toast.provider';

@@ -1,4 +1,4 @@
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { Input } from '../../components/ui/input';
 import { InlineList, type FieldSpec } from '../../components/inline-list';
 

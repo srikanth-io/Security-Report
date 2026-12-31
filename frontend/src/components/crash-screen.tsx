@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { Home, RefreshCcw, RefreshCw } from './icons';
 import { Button } from './ui/button';
 import { RevealReserve } from './ui/reveal-text';

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { StatusBadge } from './status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { PagedRows } from './ui/table-pager';

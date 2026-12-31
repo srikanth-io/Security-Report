@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Ellipsis } from '../icons';
 import { Button } from '../ui/button';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import {
   DropdownMenu,
   DropdownMenuContent,

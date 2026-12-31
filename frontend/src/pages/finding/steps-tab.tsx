@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from '../../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import type { EvidenceRow, Step } from '../../lib/types';
 import { SectionCard } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';

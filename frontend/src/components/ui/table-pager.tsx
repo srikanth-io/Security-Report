@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { cn } from '../../lib/utils';
 import { Pagination } from './pagination';
 import { Select } from './select';

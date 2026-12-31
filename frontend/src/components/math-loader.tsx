@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { useLoaderPresence } from '../lib/loader-presence';
 import { cn } from '../lib/utils';
 

@@ -4,11 +4,11 @@
 //      authenticator or recovery code. Validation runs on every keystroke.
 // The API gives one answer for an unknown account, an account without
 // two-factor and a wrong code, so this page cannot be used to find accounts.
-// Passwords are stored as an argon2id hash. All copy comes from @vapt/content.
+// Passwords are stored as an argon2id hash. All copy comes from @security-report/content.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import { codeError, newPasswordValid, requiredError, trim } from '../lib/auth-form';

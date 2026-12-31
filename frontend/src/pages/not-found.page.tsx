@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { Home } from '../components/icons';
 import { EmptyState, Page } from '../components/page';
 import { Button } from '../components/ui/button';

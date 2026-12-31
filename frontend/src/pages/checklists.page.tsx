@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Copy, ListChecks, Plus, Trash2, Check, Eye, Upload } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { ApiError, api } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
 import { ENUM_KINDS, cleanItem, reconApi, type Checklist, type ChecklistItem, type ChecklistSummary, type EnumKind } from '../lib/recon';

@@ -1,7 +1,7 @@
 import { Pencil } from './icons';
 import { useEffect, useId, useState } from 'react';
-import { formatVector, parseVector, scoreVector, severityFromScore, type CvssMetrics } from '@vapt/shared';
-import { ui } from '@vapt/content';
+import { formatVector, parseVector, scoreVector, severityFromScore, type CvssMetrics } from '@security-report/shared';
+import { ui } from '@security-report/content';
 import { cn } from '../lib/utils';
 import { RevealText } from './ui/reveal-text';
 import { SectionCard } from './ui/card';

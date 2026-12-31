@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarDays, ChevronLeft, ChevronRight } from '../icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { cn } from '../../lib/utils';
 import { controlClass } from './input';
 import { FLOATING_ATTR, useFloating } from './floating';

@@ -4,7 +4,7 @@
 // nothing, so the dashboard's wrapping row closes the gap.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { isLive } from '../../lib/status';
 import { OWASP_TOP_10_2025, owaspTop10Label } from '../../lib/types';
 import { SectionCard } from '../ui/card';

@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Trash2 } from './icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { CardSlotCtx } from './ui/action-slot';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';

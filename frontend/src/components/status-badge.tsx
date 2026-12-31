@@ -1,5 +1,5 @@
 import { Lock } from './icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { Badge } from './ui/badge';
 import { statusLabel, statusTone, testResultTone } from '../lib/status';
 

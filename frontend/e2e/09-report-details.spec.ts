@@ -148,7 +148,7 @@ test.describe.serial('Report details', () => {
 
     // Another browser with nothing stored on the device.
     const other = await browser.newContext({ baseURL, storageState: 'e2e/.auth/user.json' });
-    await other.addInitScript(() => sessionStorage.getItem('seen') ?? (localStorage.removeItem('vapt-theme'), sessionStorage.setItem('seen', '1')));
+    await other.addInitScript(() => sessionStorage.getItem('seen') ?? (localStorage.removeItem('security-report-theme'), sessionStorage.setItem('seen', '1')));
     const p = await other.newPage();
     await p.goto('/');
     await expect.poll(() => p.locator('html').evaluate((e) => e.classList.contains('dark'))).toBe(!before);

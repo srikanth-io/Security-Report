@@ -6,7 +6,7 @@
 import * as React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CornerDownLeft, FileText, Folder, Layers, Search, Shield, Building2, ArrowUp, ArrowDown } from '../icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../../lib/api';
 import type { Client } from '../../lib/types';
 import { cn } from '../../lib/utils';

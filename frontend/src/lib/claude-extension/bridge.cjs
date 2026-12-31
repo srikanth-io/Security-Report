@@ -3,14 +3,14 @@
 // The address and token are the settings the person entered in Claude.
 const { createInterface } = require('node:readline');
 
-const url = process.env.VAPT_URL;
-const token = (process.env.VAPT_TOKEN || '').trim();
+const url = process.env.SECURITY_REPORT_URL;
+const token = (process.env.SECURITY_REPORT_TOKEN || '').trim();
 let protocolVersion;
 
 const HELP = {
-  401: 'The API token is wrong, was revoked or has expired. Create a new one in VAPT Report Manager (Settings, API tokens) and enter it in this extension’s settings in Claude.',
+  401: 'The API token is wrong, was revoked or has expired. Create a new one in Security Report Manager (Settings, API tokens) and enter it in this extension’s settings in Claude.',
   404: 'No MCP server at this address. Check the address in this extension’s settings in Claude.',
-  502: 'VAPT Report Manager is not running.',
+  502: 'Security Report Manager is not running.',
 };
 
 async function forward(message) {
@@ -24,10 +24,10 @@ async function forward(message) {
     },
     body: JSON.stringify(message),
   }).catch(() => {
-    throw new Error(`VAPT Report Manager does not answer at ${url}. Is it running?`);
+    throw new Error(`Security Report Manager does not answer at ${url}. Is it running?`);
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(HELP[res.status] || `VAPT Report Manager answered ${res.status}.`);
+  if (!res.ok) throw new Error(HELP[res.status] || `Security Report Manager answered ${res.status}.`);
   if (!text) return; // a notification has no answer
   const answer = JSON.parse(text);
   if (message.method === 'initialize' && answer.result) protocolVersion = answer.result.protocolVersion;

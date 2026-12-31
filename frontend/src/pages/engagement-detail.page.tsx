@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import type { Engagement, Round } from '../lib/types';

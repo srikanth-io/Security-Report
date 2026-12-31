@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { AuthLayout } from '../components/auth-layout';
 import { ErrorState } from '../components/page';
 import { Button } from '../components/ui/button';

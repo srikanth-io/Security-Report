@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../../lib/api';
 import { Alert } from '../../components/ui/alert';
 import { Button } from '../../components/ui/button';

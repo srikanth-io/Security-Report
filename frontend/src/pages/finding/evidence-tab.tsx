@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../../lib/api';
 import type { EvidenceRow } from '../../lib/types';
 import { SectionCard } from '../../components/ui/card';

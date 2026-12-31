@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { AI_APPS, type AiApp } from '../../lib/ai-apps';
 import { Link2 } from '../icons';
 import { Button } from '../ui/button';

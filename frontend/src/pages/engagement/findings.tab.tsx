@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, Download, Plus, ScanSearch, Upload, X } from '../../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api, ApiError } from '../../lib/api';
 import { cn, codeToText } from '../../lib/utils';
 import { SEVERITY_ORDER, statusLabel } from '../../lib/status';

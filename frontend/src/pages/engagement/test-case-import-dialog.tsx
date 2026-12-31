@@ -5,7 +5,7 @@ import { Check } from '../../components/icons';
 // both load. Nothing is written until Import.
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { ApiError, api } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
 import { parseCsv, unguard } from '../../lib/transfer';

@@ -9,7 +9,7 @@ import { PageLoader } from './math-loader';
 import { flushSync } from 'react-dom';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, ListChecks, Home, LogOut, Moon, Search, Settings, Sun, Users } from './icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { useSession } from '../providers/session.provider';
 import { useTheme } from '../providers/theme.provider';
 import { cn } from '../lib/utils';

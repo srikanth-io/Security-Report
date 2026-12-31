@@ -1,7 +1,7 @@
 // App-wide UI strings: shell, sign-in screens, shared components, status and
 // severity names. Screen-specific strings live in the sibling files.
 export const common = {
-  brand: { first: 'Security', second: 'Report', home: 'Security Report home', product: 'VAPT REPORT MANAGER' },
+  brand: { first: 'Security', second: 'Report', home: 'Security Report home', product: 'SECURITY REPORT MANAGER' },
   nav: {
     main: 'Main',
     dashboard: 'Dashboard',
@@ -312,7 +312,7 @@ export const common = {
       newPasswordPlaceholder: 'Create a new password',
       code: 'Authenticator code',
       codeHint: 'Enter the 6-digit code from your app.',
-      noFactor: 'If two-factor is off on this account, the password can only be reset on the computer that runs the app. Run: pnpm --filter @vapt/api account:reset-password',
+      noFactor: 'If two-factor is off on this account, the password can only be reset on the computer that runs the app. Run: pnpm --filter @security-report/api account:reset-password',
       recovery: 'Recovery code',
       recoveryPlaceholder: 'XXXXX-XXXXX-XXXXX',
       useRecovery: 'Use a recovery code instead',
@@ -330,7 +330,7 @@ export const common = {
       sections: [
         {
           heading: 'What this tool does',
-          body: 'VAPT Report Manager records findings from penetration tests you are authorised to perform and generates the final report from that data. It is not a scanner or exploit tool.',
+          body: 'Security Report Manager records findings from penetration tests you are authorised to perform and generates the final report from that data. It is not a scanner or exploit tool.',
         },
         {
           heading: 'Authorised use only',

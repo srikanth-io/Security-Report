@@ -1,11 +1,11 @@
 // Sign-in (screens 01, 01a, 01c, 01d, 01e). One route, five steps:
 // password → two-factor code (when the API asks for it) → recovery code as
 // fallback, a passkey at any point, and the locked-out state after five
-// failures. All text comes from @vapt/content.
+// failures. All text comes from @security-report/content.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KeyRound, Lock } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { useSession } from '../providers/session.provider';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';

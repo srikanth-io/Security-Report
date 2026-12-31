@@ -1,8 +1,8 @@
 // Shared rules for the authentication forms (sign-in, first-run sign-up,
 // two-factor and recovery steps). Every rule is a pure function of the
 // current value so the forms can validate on each keystroke. Messages come
-// from @vapt/content; nothing here renders text.
-import { ui } from '@vapt/content';
+// from @security-report/content; nothing here renders text.
+import { ui } from '@security-report/content';
 
 const v = ui.common.auth.validation;
 

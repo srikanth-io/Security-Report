@@ -6,7 +6,7 @@ import { PageLoader } from './components/math-loader';
 import { AppShell } from './components/app-shell';
 import { NotFoundPage } from './pages/not-found.page';
 import { ErrorState } from './components/page';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { registerScreen } from './lib/page-transition';
 
 /** A screen that is downloaded the first time it is opened. */

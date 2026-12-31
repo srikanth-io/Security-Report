@@ -1,14 +1,14 @@
 {
-  "name": "vapt-suite",
+  "name": "security-report",
   "version": "0.0.0",
   "private": true,
-  "description": "VAPT Report Manager — local, single-user pentest reporting tool",
+  "description": "Security Report Manager — local, single-user pentest reporting tool",
   "packageManager": "pnpm@9.15.9",
   "scripts": {
-    "dev": "pnpm --filter @vapt/web dev",
+    "dev": "pnpm --filter @security-report/web dev",
     "build": "pnpm -r build",
     "lint:all": "eslint backend frontend packages --ext .ts,.tsx --max-warnings=0",
-    "report:spike": "pnpm --filter @vapt/api report:spike",
+    "report:spike": "pnpm --filter @security-report/api report:spike",
     "security:audit": "node scripts/security-audit.mjs",
     "security:secrets": "node scripts/precommit-secrets.mjs",
     "prepare": "node scripts/install-git-hooks.mjs"

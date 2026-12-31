@@ -8,8 +8,8 @@
 // Environment variables (Vercel: Project > Settings > Environment Variables):
 //   API_ORIGIN      the API's public origin, e.g. https://api.example.com.
 //                   Until it is set, /api answers 503 API_NOT_CONFIGURED.
-//   VAPT_PROXY_KEY  the same random key as the server's VAPT_PROXY_KEY. With it
-//                   the visitor's address is passed on (X-Vapt-Client-Ip), so
+//   SECURITY_REPORT_PROXY_KEY  the same random key as the server's SECURITY_REPORT_PROXY_KEY. With it
+//                   the visitor's address is passed on (X-Security-Report-Client-Ip), so
 //                   lockout, rate limits, sessions and the audit log see the
 //                   visitor rather than Vercel. Caddy trusts that header only
 //                   together with the key (backend deploy/Caddyfile).
@@ -17,8 +17,8 @@ export const config = { matcher: '/api/:path*' };
 
 // Headers only this middleware may set: anything a visitor sends under these
 // names is dropped first.
-const KEY_HEADER = 'x-vapt-proxy-key';
-const IP_HEADER = 'x-vapt-client-ip';
+const KEY_HEADER = 'x-security-report-proxy-key';
+const IP_HEADER = 'x-security-report-client-ip';
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 const IPV6 = /^[0-9a-f:.]{2,45}$/i;
@@ -49,7 +49,7 @@ export default function middleware(request: Request): Response {
   const upstream = new Headers(request.headers);
   upstream.delete(KEY_HEADER);
   upstream.delete(IP_HEADER);
-  const key = (process.env.VAPT_PROXY_KEY ?? '').trim();
+  const key = (process.env.SECURITY_REPORT_PROXY_KEY ?? '').trim();
   const ip = visitorIp(request);
   if (key.length >= 32 && ip) {
     upstream.set(KEY_HEADER, key);

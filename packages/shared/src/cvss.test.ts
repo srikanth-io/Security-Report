@@ -1,6 +1,6 @@
 // CVSS 3.1 test vectors — sourced from the FIRST CVSS 3.1 examples and a few
 // edge cases that have burned real reports in the past.
-// Run with `pnpm --filter @vapt/shared test`.
+// Run with `pnpm --filter @security-report/shared test`.
 
 import { describe, it, expect } from 'vitest';
 import {

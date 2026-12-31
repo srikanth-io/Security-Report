@@ -1,4 +1,4 @@
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { PALETTES, useTheme, type Palette } from '../../providers/theme.provider';
 import { SectionCard } from '../ui/card';
 import { Label } from '../ui/label';

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Filter } from '../components/icons';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from '../components/ui/dropdown-menu';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
 import type { Round, Snapshot } from '../lib/types';

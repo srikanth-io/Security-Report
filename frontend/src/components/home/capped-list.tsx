@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Sheet, SheetContent } from '../ui/sheet';

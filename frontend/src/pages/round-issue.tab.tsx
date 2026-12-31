@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Download, ExternalLink, Maximize2, MoveHorizontal, RefreshCcw, Send, ZoomIn, ZoomOut, Play } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api, ApiError } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import { isLive } from '../lib/status';

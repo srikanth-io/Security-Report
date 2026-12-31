@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../../lib/api';
 import { aiAppSetup, type AiApp } from '../../lib/ai-apps';
 import { claudeExtension, mcpAddress } from '../../lib/claude-extension';

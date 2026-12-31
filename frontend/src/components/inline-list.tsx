@@ -3,7 +3,7 @@ import type * as React from 'react';
 import { ReactNode, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Trash2 } from './icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api, ApiError } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
 import { Button } from './ui/button';

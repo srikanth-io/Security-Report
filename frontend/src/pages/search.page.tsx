@@ -5,7 +5,7 @@ import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../lib/api';
 import type { Client } from '../lib/types';
 import { SectionCard } from '../components/ui/card';

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../lib/api';
 import type { FindingListItem } from '../lib/types';
 import { InlineList, type FieldSpec } from '../components/inline-list';

@@ -5,7 +5,7 @@
 // transform, and one canvas draw on save.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react';
 import { ZoomIn, ZoomOut, Check } from '../icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 

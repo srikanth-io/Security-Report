@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Check } from '../icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
 import { newPasswordValid } from '../../lib/auth-form';

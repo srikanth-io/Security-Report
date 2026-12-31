@@ -1,4 +1,4 @@
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { zip } from '../zip';
 import bridge from './bridge.cjs?raw';
 
@@ -26,7 +26,7 @@ export function claudeExtension(): Blob {
       mcp_config: {
         command: 'node',
         args: ['${__dirname}/server/bridge.cjs'],
-        env: { VAPT_URL: '${user_config.url}', VAPT_TOKEN: '${user_config.token}' },
+        env: { SECURITY_REPORT_URL: '${user_config.url}', SECURITY_REPORT_TOKEN: '${user_config.token}' },
       },
     },
     tools_generated: true,

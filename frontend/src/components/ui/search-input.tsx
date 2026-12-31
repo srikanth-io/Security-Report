@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Search, X } from '../icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { RevealText } from './reveal-text';
 import { cn } from '../../lib/utils';
 import { controlClass } from './input';

@@ -2,7 +2,7 @@ import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, FileText, Lock, RefreshCw, ArrowLeft, ArrowRight } from './icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { cn } from '../lib/utils';
 import { Card } from './ui/card';
 import { CardSlotCtx } from './ui/action-slot';

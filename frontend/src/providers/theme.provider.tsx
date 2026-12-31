@@ -18,9 +18,9 @@ type ThemeContextShape = {
   setPalette: (p: Palette) => void;
 };
 
-const KEY = 'vapt-theme';
+const KEY = 'security-report-theme';
 /** Kept in this browser only, not on the account. */
-const PALETTE_KEY = 'vapt-palette';
+const PALETTE_KEY = 'security-report-palette';
 const ThemeContext = createContext<ThemeContextShape | null>(null);
 
 const systemTheme = (): Theme =>

@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { messages } from '@vapt/content';
+import { messages } from '@security-report/content';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -9,7 +9,7 @@ export function cn(...inputs: ClassValue[]) {
 type ErrorCodes = typeof messages.errorCodes;
 type ErrorCodeKey = keyof ErrorCodes;
 
-// Maps an API error code to display text from @vapt/content's messages map.
+// Maps an API error code to display text from @security-report/content's messages map.
 // Falls back to the given text when the code is unknown, keeping the
 // "no server-provided display strings" contract on the client side too.
 export function codeToText(

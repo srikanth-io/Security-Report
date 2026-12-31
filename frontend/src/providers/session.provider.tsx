@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { useQueryClient } from '@tanstack/react-query';
-import { messages } from '@vapt/content';
+import { messages } from '@security-report/content';
 import { api, ApiError, onSessionEnded } from '../lib/api';
 import { useToast } from './toast.provider';
 

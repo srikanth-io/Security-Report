@@ -7,7 +7,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ChartPie, ChevronRight, FolderOpen, Plus, TrendingUp, TriangleAlert } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../lib/api';
 import { codeToText } from '../lib/utils';
 import { Button } from '../components/ui/button';

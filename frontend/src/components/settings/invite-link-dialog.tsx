@@ -1,4 +1,4 @@
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { formatDateTime } from '../../pages/settings/util';
 import { CopyField } from '../copy-field';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';

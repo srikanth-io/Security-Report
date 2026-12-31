@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 import { DEFAULT_ISSUER_ID, ISSUERS, NO_ISSUER_ID, type Issuer } from '../../lib/issuers';

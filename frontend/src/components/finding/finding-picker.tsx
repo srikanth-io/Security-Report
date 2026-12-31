@@ -1,6 +1,6 @@
 import { Check } from '../icons';
 import { useState } from 'react';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import type { FindingListItem } from '../../lib/types';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';

@@ -1,4 +1,4 @@
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 
 const t = ui.home.time;
 const DAY = 86_400_000;

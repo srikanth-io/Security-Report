@@ -1,7 +1,7 @@
 import { Check, Plus, Trash2, Upload, X } from '../icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
 import type { Client, ClientContact } from '../../lib/types';

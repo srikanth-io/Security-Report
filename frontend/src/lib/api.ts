@@ -1,5 +1,5 @@
 // Typed API client. Every method returns Promise<T> or throws ApiError, whose
-// `code` the UI maps to display text via @vapt/content's messages map. Never
+// `code` the UI maps to display text via @security-report/content's messages map. Never
 // surfaces raw server text; keeps the backend's "codes, never display text"
 // contract on the client side too (CLAUDE.md §9).
 //

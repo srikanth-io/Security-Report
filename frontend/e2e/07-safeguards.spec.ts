@@ -1,5 +1,5 @@
 import type { APIResponse } from '@playwright/test';
-import shared from '@vapt/shared';
+import shared from '@security-report/shared';
 import { test, expect, settle, uid } from './fixtures';
 
 // Safeguards that once failed silently: each test here covers a fixed bug.
@@ -8,7 +8,7 @@ const PNG = Buffer.from(
   'base64',
 );
 // The package is CommonJS, so Node gives its exports as one default object.
-const { OWASP_TOP_10_2025 } = shared as unknown as typeof import('@vapt/shared');
+const { OWASP_TOP_10_2025 } = shared as unknown as typeof import('@security-report/shared');
 const data = async (r: APIResponse) => (await r.json()).rObj;
 const failure = (rCode: number, code: string) => ({ status: rCode, json: { rCode, rObj: {}, rMsg: [code], req_id: 'e2e' } });
 

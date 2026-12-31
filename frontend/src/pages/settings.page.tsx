@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { BookOpen, BookText, DatabaseBackup, FileText, History, KeyRound, Link2, ShieldCheck, UserPlus, UserRound } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { Page, PageHeader } from '../components/page';
 import { GlossarySection } from './settings/glossary';
 import { ReferencesSection } from './settings/references';

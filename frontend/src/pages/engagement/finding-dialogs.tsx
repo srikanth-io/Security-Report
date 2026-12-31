@@ -1,7 +1,7 @@
 import { Check } from '../../components/icons';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
 import type { FindingListItem } from '../../lib/types';

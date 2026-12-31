@@ -1,4 +1,4 @@
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { AI_APPS } from '../../lib/ai-apps';
 import { formatDate, formatDateTime } from '../../pages/settings/util';
 import { KeyRound, Trash2 } from '../icons';

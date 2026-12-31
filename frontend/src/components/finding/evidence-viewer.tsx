@@ -1,5 +1,5 @@
 import { ExternalLink, Trash2, X, ArrowLeft, ArrowRight } from '../icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import type { EvidenceRow } from '../../lib/types';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import { Button } from '../ui/button';

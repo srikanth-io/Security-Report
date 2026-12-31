@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { cn } from '../lib/utils';
 
 // One-time code input (LC49): six digits, auto-advance, backspace steps

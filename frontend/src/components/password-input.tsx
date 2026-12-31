@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Eye, EyeOff } from './icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { cn } from '../lib/utils';
 import { Input, type InputProps } from './ui/input';
 import { Button } from './ui/button';

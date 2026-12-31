@@ -1,5 +1,5 @@
 import { Check, Circle } from './icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { cn } from '../lib/utils';
 import { passwordChecks } from '../lib/auth-form';
 

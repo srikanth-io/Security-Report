@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Toaster, toast } from 'sonner';
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from '../components/icons';
 import { Button } from '../components/ui/button';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { Spinner } from '../components/ui/spinner';
 import { startUpload } from './upload-toast';
 

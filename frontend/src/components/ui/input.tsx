@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { X } from '../icons';
 import { cn } from '../../lib/utils';
 import { RevealText } from './reveal-text';

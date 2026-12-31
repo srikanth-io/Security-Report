@@ -98,7 +98,7 @@ test.describe('Settings', () => {
     const run = (key: string) =>
       execFileSync(process.execPath, [path.join(dir, manifest.server.entry_point)], {
         input: messages.map((m) => JSON.stringify(m) + '\n').join(''),
-        env: { ...process.env, VAPT_URL: address, VAPT_TOKEN: key },
+        env: { ...process.env, SECURITY_REPORT_URL: address, SECURITY_REPORT_TOKEN: key },
         encoding: 'utf8',
         stdio: ['pipe', 'pipe', 'ignore'],
       })

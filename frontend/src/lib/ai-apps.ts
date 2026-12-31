@@ -1,4 +1,4 @@
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { mcpAddress } from './claude-extension';
 
 export type AiApp = keyof typeof ui.settings.connect.apps;

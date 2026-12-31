@@ -1,4 +1,4 @@
-import type { EngagementStage } from '@vapt/shared';
+import type { EngagementStage } from '@security-report/shared';
 // Response shapes the web app reads from the API. These mirror what the
 // Nest controllers return via the Prisma selects, named so the components
 // don't need to know the underlying DB fields.
@@ -159,7 +159,7 @@ export const FINDING_STATUSES = [
 
 export const REMEDIATION_PRIORITIES = ['immediate', 'short-term', 'long-term'] as const;
 
-export { OWASP_TOP_10_2025, owaspTop10Label } from '@vapt/shared';
+export { OWASP_TOP_10_2025, owaspTop10Label } from '@security-report/shared';
 
 export const FRAMEWORK_OPTIONS = [
   'OWASP Top 10:2025',

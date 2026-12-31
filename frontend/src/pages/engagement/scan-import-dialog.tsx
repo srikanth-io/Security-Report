@@ -5,7 +5,7 @@ import { ListChecks, X, Plus, Check } from '../../components/icons';
 // draft round. Nothing is written until the tester presses Import.
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { ApiError, api } from '../../lib/api';
 import { cn, codeToText } from '../../lib/utils';
 import { useToast } from '../../providers/toast.provider';

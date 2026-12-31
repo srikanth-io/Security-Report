@@ -1,5 +1,5 @@
 import { EyeOff, FileText, Trash2, Eye } from './icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import type { EvidenceRow } from '../lib/types';
 import { cn } from '../lib/utils';
 import { Button } from './ui/button';

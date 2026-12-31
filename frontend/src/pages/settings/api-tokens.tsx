@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import type { AiApp } from '../../lib/ai-apps';
 import { api } from '../../lib/api';
 import { KeyRound, Plus } from '../../components/icons';

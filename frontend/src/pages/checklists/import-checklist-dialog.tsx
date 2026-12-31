@@ -2,7 +2,7 @@
 // read in the browser; nothing is saved until Import.
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { ApiError, api } from '../../lib/api';
 import { codeToText } from '../../lib/utils';
 import { CHECKLIST_MAX_ITEMS, cleanItem, readChecklistCsv, type Checklist, type ChecklistCsv } from '../../lib/recon';

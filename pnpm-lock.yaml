@@ -108,10 +108,10 @@ importers:
       '@types/qrcode':
         specifier: ^1.5.6
         version: 1.5.6
-      '@vapt/content':
+      '@security-report/content':
         specifier: workspace:*
         version: link:../packages/content
-      '@vapt/shared':
+      '@security-report/shared':
         specifier: workspace:*
         version: link:../packages/shared
       class-variance-authority:

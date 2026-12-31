@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { REPORT_TEXT_KEYS, type ReportTextKey } from '@vapt/shared';
-import { ui } from '@vapt/content';
+import { REPORT_TEXT_KEYS, type ReportTextKey } from '@security-report/shared';
+import { ui } from '@security-report/content';
 import { Check, Undo2 } from '../../components/icons';
 import { api, ApiError } from '../../lib/api';
 import { codeToText } from '../../lib/utils';

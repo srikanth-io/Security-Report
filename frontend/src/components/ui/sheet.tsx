@@ -2,7 +2,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from '../icons';
 import { cn } from '../../lib/utils';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { DialogOverlay, DialogPortal } from './dialog';
 import { Button } from './button';
 import { ActionSlotPortal, ActionSlotProvider, ActionSlotTarget } from './action-slot';

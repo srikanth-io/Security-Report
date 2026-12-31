@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FolderOpen, Plus } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { Button } from '../components/ui/button';
 import { SectionCard } from '../components/ui/card';
 import { SearchInput } from '../components/ui/search-input';

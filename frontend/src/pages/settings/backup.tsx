@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, DatabaseBackup, FolderOpen, FolderSearch } from '../../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../../lib/api';
 import { Button } from '../../components/ui/button';
 import { SectionCard } from '../../components/ui/card';

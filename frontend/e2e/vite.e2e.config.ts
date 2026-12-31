@@ -1,5 +1,5 @@
 // Vite config for the end-to-end suite: the same app on :3100, proxying to a
-// separate API on :3101 that runs against its own database (vapt_e2e), so the
+// separate API on :3101 that runs against its own database (security_report_e2e), so the
 // tests never touch the tester's real engagements.
 import { defineConfig, mergeConfig } from 'vite';
 import base from '../vite.config';

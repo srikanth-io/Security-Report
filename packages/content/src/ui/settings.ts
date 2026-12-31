@@ -105,14 +105,14 @@ export const settings = {
         kind: 'Terminal',
         steps: ['Create a token with your password.', 'Run the command once in a terminal.', 'Start a new session in any project.'],
         paste: 'Terminal command',
-        hint: 'Run it once; it works in every project. If vapt is already there, first run: claude mcp remove --scope user vapt',
+        hint: 'Run it once; it works in every project. If it is already there, remove the old entry first.',
       },
       chatGpt: {
         name: 'ChatGPT and Codex',
         kind: 'Desktop app, terminal and editor',
         steps: ['Create a token with your password.', 'Paste the block into the Codex settings file.', 'Restart the app.'],
         paste: 'Settings block',
-        hint: 'For the ChatGPT desktop app and Codex. Add it at the end of the file .codex/config.toml in your user folder, in place of an older vapt block, then restart the app. ChatGPT in the browser cannot connect.',
+        hint: 'For the ChatGPT desktop app and Codex. Add it at the end of the file .codex/config.toml in your user folder, in place of any older block for this app, then restart the app. ChatGPT in the browser cannot connect.',
       },
       openCode: {
         name: 'OpenCode',
@@ -152,11 +152,11 @@ export const settings = {
     },
     extension: {
       name: 'Security-Reports-MCP',
-      description: 'Read engagements and record findings, evidence and retest results in VAPT Report Manager.',
+      description: 'Read engagements and record findings, evidence and retest results in Security Report Manager.',
       token: 'API token',
-      tokenHint: 'Create it in VAPT Report Manager: Settings, API tokens.',
+      tokenHint: 'Create it in Security Report Manager: Settings, API tokens.',
       address: 'MCP address',
-      addressHint: 'Where VAPT Report Manager answers. Change it only if the app has moved.',
+      addressHint: 'Where Security Report Manager answers. Change it only if the app has moved.',
     },
   },
   apiTokens: {

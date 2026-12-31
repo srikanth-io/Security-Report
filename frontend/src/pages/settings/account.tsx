@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Upload, UserRound, Check, Trash2, Eye } from '../../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../../components/ui/alert-dialog';
 import { Button } from '../../components/ui/button';
@@ -16,7 +16,7 @@ import { Textarea } from '../../components/ui/textarea';
 import { ErrorState, Field, FieldGrid } from '../../components/page';
 import { AvatarCropDialog } from '../../components/settings/avatar-crop-dialog';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '../../components/ui/dialog';
-import { AVATAR_ALLOWED_MIME, AVATAR_MAX_BYTES } from '@vapt/shared';
+import { AVATAR_ALLOWED_MIME, AVATAR_MAX_BYTES } from '@security-report/shared';
 import { useSession } from '../../providers/session.provider';
 import { useToast } from '../../providers/toast.provider';
 import { errorText } from './util';

@@ -1,10 +1,10 @@
 // Legal pages for the signup checkbox: Terms of Service and Privacy
-// Notice. Copy lives in @vapt/content (common.auth.tos / .privacy). The
+// Notice. Copy lives in @security-report/content (common.auth.tos / .privacy). The
 // same chrome works for both; the component picks which block to render
 // via `kind`.
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { AuthLayout } from '../components/auth-layout';
 import { Button } from '../components/ui/button';
 

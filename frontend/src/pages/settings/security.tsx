@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, Eye, Pencil, Fingerprint, KeyRound, LogOut, Plus, ShieldCheck, TriangleAlert, Trash2 } from '../../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../../lib/api';
 import { cn } from '../../lib/utils';
 import { parseAgent } from '../../lib/device-info';

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cn } from '../../lib/utils';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { X } from '../icons';
 import { ActionSlotPortal, ActionSlotProvider, ActionSlotTarget } from './action-slot';
 import { Button } from './button';

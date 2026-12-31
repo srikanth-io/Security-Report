@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useLocation } from 'react-router-dom';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { cn } from '../lib/utils';
 import { Wordmark } from './page';
 import { Globe, hasWebGL } from './three/globe';

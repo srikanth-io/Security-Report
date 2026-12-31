@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { api } from '../../lib/api';
 import { RowMenu } from '../../components/engagement/row-menu';
 import { ShieldCheck, Trash2, UserRound } from '../../components/icons';

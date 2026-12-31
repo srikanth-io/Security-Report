@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react';
-import { isValidVector, scoreVector, severityFromScore } from '@vapt/shared';
-import { ui } from '@vapt/content';
+import { isValidVector, scoreVector, severityFromScore } from '@security-report/shared';
+import { ui } from '@security-report/content';
 import { Input } from './ui/input';
 import { Field } from './page';
 import { SeverityBadge } from './severity-badge';

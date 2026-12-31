@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { COUNT_TOKENS, fillCountTokens, unknownCountTokens, type CountToken, type NarrativeCounts } from '@vapt/shared';
-import { ui } from '@vapt/content';
+import { COUNT_TOKENS, fillCountTokens, unknownCountTokens, type CountToken, type NarrativeCounts } from '@security-report/shared';
+import { ui } from '@security-report/content';
 import { Plus } from '../icons';
 import { api } from '../../lib/api';
 import { Button } from '../ui/button';

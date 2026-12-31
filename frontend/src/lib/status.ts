@@ -1,4 +1,4 @@
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import type { Tone } from '../components/ui/badge';
 
 // One map for severity and status: label + colour tone + order. Every badge,

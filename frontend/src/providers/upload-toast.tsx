@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { CircleCheck, CircleX, Upload, X } from '../components/icons';
 import { Button } from '../components/ui/button';
 import { formatBytes } from '../components/finding/format';

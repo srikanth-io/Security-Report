@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useSyncExternalStore } from 'react';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { getPendingRequests, subscribeActivity } from '../lib/api-activity';
 import { getLocalLoaders, subscribeLocalLoaders } from '../lib/loader-presence';
 

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Copy, ListChecks, Play, Plus, Radar, RefreshCw, Square, Trash2, ArrowRight } from '../components/icons';
-import { ui } from '@vapt/content';
+import { ui } from '@security-report/content';
 import { ApiError, api } from '../lib/api';
 import { cn, codeToText } from '../lib/utils';
 import {
