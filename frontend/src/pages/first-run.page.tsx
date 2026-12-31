@@ -1,5 +1,6 @@
 // First run (screen 01b): creates the company that runs this instance and its
-// owner. The same form signs up an invited person (join.page.tsx). The
+// owner. The same form signs up an invited person (join.page.tsx) and someone
+// asking for an account (sign-up.page.tsx). The
 // terms-and-conditions check stays client-side; no server record is needed. Validation runs on every keystroke; text
 // inputs are trimmed on blur and on submit.
 import { useState, type ReactNode } from 'react';

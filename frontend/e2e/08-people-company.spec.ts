@@ -107,3 +107,41 @@ test.describe.serial('People and company profiles', () => {
     expect((await member.request.get('/api/clients/listClients')).status()).toBe(401);
   });
 });
+
+test('a person creates an account, waits for approval, and signs in once an owner approves', async ({ page, browser }) => {
+  test.slow();
+  const username = `asker-${id.replace(/[^a-z]/g, '') || 'x'}`;
+  const visitor = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
+  const signIn = async () => {
+    await visitor.goto('/login');
+    await visitor.fill('#username', username);
+    await visitor.fill('#password', USER.password);
+    await visitor.getByRole('button', { name: /^log in$/i }).click();
+  };
+
+  await visitor.goto('/login');
+  await visitor.getByRole('link', { name: 'Create account' }).click();
+  await visitor.fill('#su-username', username);
+  await visitor.fill('#su-email', `${username}@example.test`);
+  await visitor.fill('#su-password', USER.password);
+  await visitor.getByRole('checkbox').check();
+  await visitor.getByRole('button', { name: 'Create Account' }).click();
+  await expect(visitor.getByRole('heading', { name: 'Waiting for approval' })).toBeVisible();
+  await signIn();
+  await expect(visitor.getByText('Your account is waiting for approval.')).toBeVisible();
+
+  await page.goto('/settings/people');
+  const row = page.getByRole('row').filter({ hasText: `${username}@example.test` });
+  await expect(row.getByText('Waiting for approval')).toBeVisible();
+  await row.getByRole('button').click();
+  await page.getByRole('menuitem', { name: 'Approve as member' }).click();
+  await expect(row.getByText('Member', { exact: true })).toBeVisible();
+
+  await signIn();
+  await expect(visitor.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+
+  await row.getByRole('button').click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+  await expect(row).toHaveCount(0);
+});

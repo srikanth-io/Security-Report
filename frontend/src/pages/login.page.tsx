@@ -3,7 +3,7 @@
 // fallback, a passkey at any point, and the locked-out state after five
 // failures. All text comes from @security-report/content.
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound, Lock } from '../components/icons';
 import { ui } from '@security-report/content';
 import { useSession } from '../providers/session.provider';
@@ -33,6 +33,12 @@ function BackToSignIn({ onClick }: { onClick: () => void }) {
     </Button>
   );
 }
+
+/**
+ * Pressing a link must not blur the empty username first: its error message
+ * would push the link from under the pointer, and the click would be lost.
+ */
+const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
 export function LoginPage() {
   const { loginPassword, loginPasskey } = useSession();
@@ -241,6 +247,7 @@ export function LoginPage() {
           <Button
             variant="link"
             className="-mt-2 h-auto self-end p-0 text-xs"
+            onMouseDown={keepFocus}
             onClick={() => navigate('/forgot-password')}
             type="button"
           >
@@ -253,7 +260,7 @@ export function LoginPage() {
         {!locked && (
           <>
             <OrDivider />
-            <Button variant="outline" onClick={passkey}>
+            <Button variant="outline" onMouseDown={keepFocus} onClick={passkey}>
               <KeyRound aria-hidden="true" />
               {t.signIn.passkey}
             </Button>
@@ -263,6 +270,7 @@ export function LoginPage() {
       {!locked && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <span>{t.signIn.noAccount}</span>
+          <Button asChild variant="link" className="text-xs"><Link to="/signup" onMouseDown={keepFocus}>{t.signIn.createAccount}</Link></Button>
         </div>
       )}
     </AuthLayout>

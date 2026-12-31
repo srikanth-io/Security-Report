@@ -34,7 +34,8 @@ type Member = {
   totpEnabled: boolean;
 };
 type PendingInvite = { id: string; role: Role; expiresAt: string };
-type People = { members: Member[]; invites: PendingInvite[] };
+type AccountRequest = { id: string; username: string; fullName: string | null; email: string; createdAt: string };
+type People = { members: Member[]; invites: PendingInvite[]; requests?: AccountRequest[] };
 
 export function PeopleSection() {
   const { state } = useSession();
@@ -61,6 +62,15 @@ export function PeopleSection() {
     onError: after.onError,
   });
   const cancel = useMutation({ mutationFn: (id: string) => api.del(`/organization/cancelInvite/${id}`), ...after });
+  const approve = useMutation({
+    mutationFn: ({ request, role }: { request: AccountRequest; role: Role }) => api.post(`/organization/approveRequest/${request.id}`, { role }),
+    onSuccess: (_, { request }) => {
+      toast.success(t.approved(request.username));
+      after.onSuccess();
+    },
+    onError: after.onError,
+  });
+  const decline = useMutation({ mutationFn: (id: string) => api.del(`/organization/declineRequest/${id}`), ...after });
   const setRole = useMutation({
     mutationFn: ({ id, role }: { id: string; role: Role }) => api.patch(`/organization/updateMember/${id}`, { role }),
     ...after,
@@ -71,6 +81,28 @@ export function PeopleSection() {
     onError: after.onError,
     onSettled: () => setRemoving(null),
   });
+
+  const requestRow = (r: AccountRequest) => (
+    <TableRow key={r.id}>
+      <TableHead scope="row" className="font-medium">
+        {r.fullName || r.username}
+        <div className="break-all text-xs font-normal text-muted-foreground">{r.email}</div>
+      </TableHead>
+      <TableCell><Badge>{t.waiting}</Badge></TableCell>
+      <TableCell />
+      <TableCell className="whitespace-nowrap"><Muted>{t.asked(formatDate(r.createdAt))}</Muted></TableCell>
+      <TableCell className="row-actions text-right">
+        <RowMenu
+          label={t.actionsFor(r.username)}
+          items={[
+            { label: t.approveMember, icon: <UserRound aria-hidden="true" />, onSelect: () => approve.mutate({ request: r, role: 'member' }) },
+            { label: t.approveOwner, icon: <ShieldCheck aria-hidden="true" />, onSelect: () => approve.mutate({ request: r, role: 'owner' }) },
+            { label: t.decline, icon: <Trash2 aria-hidden="true" />, destructive: true, onSelect: () => decline.mutate(r.id) },
+          ]}
+        />
+      </TableCell>
+    </TableRow>
+  );
 
   const inviteRow = (i: PendingInvite) => (
     <TableRow key={i.id}>
@@ -114,9 +146,10 @@ export function PeopleSection() {
         ) : !people.data ? (
           <TableSkeleton label={t.loading} />
         ) : (
-          // Members first, then the invites still open.
+          // Requests to answer first, then members, then the invites still open.
           <PagedRows
             rows={[
+              ...(people.data.requests ?? [] /* an API not updated yet */).map((request) => ({ kind: 'request' as const, request })),
               ...people.data.members.map((member) => ({ kind: 'member' as const, member })),
               ...people.data.invites.map((invite) => ({ kind: 'invite' as const, invite })),
             ]}
@@ -134,6 +167,7 @@ export function PeopleSection() {
             </TableHeader>
             <TableBody>
               {pageRows.map((row) => {
+                if (row.kind === 'request') return requestRow(row.request);
                 if (row.kind === 'invite') return inviteRow(row.invite);
                 const m = row.member;
                 return (

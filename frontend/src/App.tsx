@@ -59,6 +59,7 @@ const SearchPage = screen(() => import('./pages/search.page'), 'SearchPage', /^\
 const FindingEditorPage = screen(() => import('./pages/finding-editor.page'), 'FindingEditorPage', /\/findings\//);
 const TermsPage = screen(() => import('./pages/legal.page'), 'TermsPage');
 const PrivacyPage = screen(() => import('./pages/legal.page'), 'PrivacyPage');
+const SignUpPage = screen(() => import('./pages/sign-up.page'), 'SignUpPage');
 const JoinPage = screen(() => import('./pages/join.page'), 'JoinPage');
 
 const fullPage = (
@@ -105,6 +106,7 @@ function Screens() {
     return (
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
         <Route path="/join" element={<JoinPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/terms" element={<TermsPage />} />
@@ -117,6 +119,7 @@ function Screens() {
   return (
     <Routes>
       <Route path="/login" element={<Navigate to="/" replace />} />
+      <Route path="/signup" element={<Navigate to="/" replace />} />
       <Route path="/join" element={<JoinPage />} />
       <Route element={<AppShell />}>
         <Route index element={<DashboardPage />} />
