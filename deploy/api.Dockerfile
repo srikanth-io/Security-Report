@@ -5,16 +5,16 @@ FROM node:22-bookworm-slim
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
 
-# pg_dump for backups. It must not be older than the database server (16), and
+# pg_dump for backups. It must not be older than the database server (17), and
 # Debian's own package is, so it comes from the PostgreSQL project's repository.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/keyrings/pgdg.asc \
  && echo "deb [signed-by=/usr/share/keyrings/pgdg.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
  && apt-get update \
- && apt-get install -y --no-install-recommends postgresql-client-16 \
+ && apt-get install -y --no-install-recommends postgresql-client-17 \
  && rm -rf /var/lib/apt/lists/*
-ENV PG_DUMP=/usr/lib/postgresql/16/bin/pg_dump
+ENV PG_DUMP=/usr/lib/postgresql/17/bin/pg_dump
 
 WORKDIR /app/backend
 COPY backend/ ./

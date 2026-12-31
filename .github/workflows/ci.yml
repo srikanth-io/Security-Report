@@ -30,7 +30,7 @@ jobs:
     services:
       # Throwaway database for migrations and the company-isolation test.
       postgres:
-        image: postgres:16-alpine
+        image: postgres:17-alpine # the same version as Supabase
         env:
           POSTGRES_DB: security_report_ci
           POSTGRES_USER: security_report
@@ -97,7 +97,9 @@ jobs:
       - name: Encrypted files and backup
         shell: bash
         run: |
-          export DATABASE_URL="${DATABASE_URL/security_report_ci/security_report_files}" PG_DUMP=pg_dump
+          export DATABASE_URL="${DATABASE_URL/security_report_ci/security_report_files}"
+          # pg_dump runs in the database container: the runner's own is older than the server.
+          export SECURITY_REPORT_DB_CONTAINER="${{ job.services.postgres.id }}"
           pnpm --filter @security-report/api exec prisma migrate deploy --schema prisma/schema.prisma
           pnpm --filter @security-report/api test:files
 

@@ -1,7 +1,7 @@
 name: Deploy
 
-# Builds and starts the whole stack (Postgres, API, web, Cloudflare Tunnel) on
-# the self-hosted runner installed on the server PC (see deploy/README.md).
+# Builds and starts the live site (API, web, Cloudflare Tunnel) next to the
+# Supabase group on the self-hosted runner installed on the server PC (see deploy/README.md).
 # Runs after every push to `backend` (the frontend branch's checks start it
 # too), only when the checks pass, and only once the repository variable
 # DEPLOY_ENABLED is `true` (set it after the runner, domain and tunnel exist).
@@ -57,38 +57,33 @@ jobs:
           git -c http.extraheader="$auth" fetch -q --depth 1 "https://github.com/${{ github.repository }}.git" "refs/heads/frontend"
           git checkout -q FETCH_HEAD
 
-      - name: Write production .env (from GitHub secrets)
+      # The live site's keys stay in a file on the server PC, never in GitHub.
+      - name: Check the settings file and the Supabase group
         shell: bash
         env:
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          DATA_DIR: ${{ secrets.DATA_DIR }}
-          SITE_HOST: ${{ secrets.SITE_HOST }}
-          CF_TUNNEL_TOKEN: ${{ secrets.CF_TUNNEL_TOKEN }}
-          SECURITY_REPORT_PROXY_KEY: ${{ secrets.SECURITY_REPORT_PROXY_KEY }}
+          LIVE_ENV_FILE: ${{ vars.LIVE_ENV_FILE }}
         run: |
-          umask 077
-          : > app/backend/.env
-          for k in POSTGRES_PASSWORD DATA_DIR SITE_HOST CF_TUNNEL_TOKEN SECURITY_REPORT_PROXY_KEY; do
-            printf '%s=%s\n' "$k" "${!k}" >> app/backend/.env
-          done
+          [ -f "$LIVE_ENV_FILE" ] || { echo "The variable LIVE_ENV_FILE must name the settings file (deploy/env.example)."; exit 1; }
+          docker network inspect supabase_default >/dev/null || { echo "Start the Supabase group first."; exit 1; }
 
       - name: Build and start the production stack
         shell: bash
         working-directory: app/backend
         env:
-          CF_TUNNEL_TOKEN: ${{ secrets.CF_TUNNEL_TOKEN }}
+          LIVE_ENV_FILE: ${{ vars.LIVE_ENV_FILE }}
         run: |
-          profiles="--profile prod"
+          profiles=""
           # The Cloudflare Tunnel runs only when a token (and so a domain) exists;
           # otherwise Tailscale Funnel on the PC serves web (see deploy/README.md).
-          [ -n "$CF_TUNNEL_TOKEN" ] && profiles="$profiles --profile cloudflare"
-          docker compose $profiles up -d --build --remove-orphans
+          if grep -qE "^CF_TUNNEL_TOKEN='?[^'[:space:]]" "$LIVE_ENV_FILE"; then profiles="--profile cloudflare"; fi
+          docker compose --env-file "$LIVE_ENV_FILE" $profiles up -d --build --remove-orphans
 
       - name: Wait for the site to answer
         shell: bash
         env:
-          SITE_HOST: ${{ secrets.SITE_HOST }}
+          LIVE_ENV_FILE: ${{ vars.LIVE_ENV_FILE }}
         run: |
+          SITE_HOST=$(sed -nE "s/^SITE_HOST='?([^'[:space:]]*).*/\1/p" "$LIVE_ENV_FILE")
           for i in $(seq 1 40); do
             if curl -fsS --max-time 10 "https://${SITE_HOST}/api/auth/getSignupStatus" >/dev/null; then
               echo "Site is up."
@@ -97,10 +92,6 @@ jobs:
             sleep 5
           done
           echo "Site did not respond in time."
-          docker compose -f app/backend/docker-compose.yml --profile prod logs --tail 80 api web || true
+          docker logs --tail 80 security-report-api || true
+          docker logs --tail 80 security-report-web || true
           exit 1
-
-      - name: Remove the .env file
-        if: always()
-        shell: bash
-        run: rm -f app/backend/.env

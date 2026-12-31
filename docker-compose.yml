@@ -1,53 +1,40 @@
-# Postgres for the Security Report Manager (local dev and production).
-#   docker compose up -d                        start the database only (dev)
-#   docker compose --profile prod up -d --build  start db + api + web (production; Tailscale Funnel)
-#   add --profile cloudflare                     also start the Cloudflare Tunnel (needs a domain)
-#   docker compose down                          stop (data is kept in the named volume)
-#   docker compose down -v                       stop AND delete all data (irreversible)
+# The live site: the API and the web server. Database, files, sign-in, email
+# queue and live updates come from the Supabase group (../Supabase), which must
+# be running. Development needs neither container, only the Supabase group.
+#
+#   docker compose --env-file <settings file> up -d --build   (settings: deploy/env.example)
+#   add --profile cloudflare   also start the Cloudflare Tunnel (needs a domain)
+#   docker compose down        stop; all data stays in the Supabase group
 name: security-report
 
 services:
-  db:
-    image: postgres:16-alpine
-    container_name: security-report-db
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: security_report
-      POSTGRES_USER: security_report
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the .env file}
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - security_report_pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U security_report -d security_report"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  # Production only. Build context is the folder that holds app/backend and app/frontend
-  # (the deploy workflow creates it). Only web is published, on 127.0.0.1.
+  # Build context is the folder that holds backend/ and frontend/ (the deploy
+  # workflow creates it). Only web is published, on 127.0.0.1.
   api:
-    profiles: ["prod"]
     build:
       context: ../
       dockerfile: backend/deploy/api.Dockerfile
     container_name: security-report-api
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
+    networks: [default, supabase]
     environment:
-      # deploy/api-start.sh builds DATABASE_URL from this.
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
-      # Passkeys are tied to this host name.
-      SITE_HOST: ${SITE_HOST:-}
+      # deploy/api-start.sh builds the database addresses from these.
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?missing, see deploy/env.example}
+      POOLER_TENANT_ID: ${POOLER_TENANT_ID:-security-report}
+      SUPABASE_URL: http://api-gw:8000
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?missing, see deploy/env.example}
+      SUPABASE_AUTH: "on"
+      FILE_ENCRYPTION_KEY: ${FILE_ENCRYPTION_KEY:?missing, see deploy/env.example}
+      # Passkeys and links in emails use this host name.
+      SITE_HOST: ${SITE_HOST:?missing, see deploy/env.example}
+      APP_URL: https://${SITE_HOST}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     volumes:
-      # Encrypted backups live here (outside the image); stored files are in Postgres.
+      # Encrypted backups live here, outside the image.
       - ${DATA_DIR:-./data}:/app/backend/data
 
   web:
-    profiles: ["prod"]
     build:
       context: ../
       dockerfile: backend/deploy/web.Dockerfile
@@ -62,6 +49,7 @@ services:
     # Published on this PC only (127.0.0.1): Tailscale Funnel serves it to the
     # internet at the machine's https://<name>.ts.net address. The Cloudflare
     # tunnel (profile "cloudflare") reaches it inside the Docker network instead.
+    # Not in the Supabase network, so the public side can only reach the API.
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:80"
 
@@ -80,7 +68,7 @@ services:
     environment:
       TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:-}
 
-volumes:
-  security_report_pgdata:
-    # A new, empty volume. The app data now lives in the Supabase group (see ../Supabase).
-    name: security_report_pgdata
+networks:
+  supabase:
+    name: supabase_default
+    external: true

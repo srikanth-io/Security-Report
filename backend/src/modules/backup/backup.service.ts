@@ -186,9 +186,12 @@ function dumpDatabase(outPath: string): Promise<void> {
   });
 }
 
-/** DATABASE_URL as the environment variables the Postgres tools read. */
+/**
+ * The database address as the environment variables the Postgres tools read.
+ * DATABASE_DIRECT_URL is set where DATABASE_URL goes through the connection pooler.
+ */
 function connectionEnv() {
-  const url = new URL(process.env.DATABASE_URL!);
+  const url = new URL(process.env.DATABASE_DIRECT_URL || process.env.DATABASE_URL!);
   return {
     PGHOST: url.hostname,
     PGPORT: url.port || '5432',

@@ -26,14 +26,14 @@ export class SystemPrisma extends PrismaClient implements OnModuleInit, OnModule
     await this.$disconnect();
   }
 
-  /** Runs at every start, because a restored backup has no roles or grants. */
+  /** Runs at every start, because a restored backup has no roles or grants. Creating a role does not by itself allow switching to it (Postgres 16+). */
   private async prepareAppRole() {
     const tables = COMPANY_TABLES.map((t) => `"${t}"`).join(', ');
     await this.$transaction([
       this.$executeRaw`SELECT pg_advisory_xact_lock(727401)`,
       this.$executeRawUnsafe(`DO $$ BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${APP_ROLE}') THEN CREATE ROLE ${APP_ROLE} NOLOGIN; END IF;
-        IF NOT pg_has_role(current_user, '${APP_ROLE}', 'MEMBER') THEN EXECUTE format('GRANT ${APP_ROLE} TO %I', current_user); END IF;
+        IF NOT pg_has_role(current_user, '${APP_ROLE}', 'SET') THEN EXECUTE format('GRANT ${APP_ROLE} TO %I', current_user); END IF;
         EXECUTE format('GRANT USAGE ON SCHEMA %I TO ${APP_ROLE}', current_schema());
       END $$`),
       this.$executeRawUnsafe(`GRANT SELECT, INSERT, UPDATE, DELETE ON ${tables} TO ${APP_ROLE}`),

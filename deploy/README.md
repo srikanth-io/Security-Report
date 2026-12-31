@@ -2,7 +2,7 @@
 
 The web app runs on Vercel at https://securityreports.vercel.app. Its `/api/*` requests are forwarded by `middleware.ts` (frontend branch) to this server's public address, set as the Vercel environment variable `API_ORIGIN`.
 
-One Docker stack on the server PC builds and hosts the rest: Postgres (`db`), the API (`api`) and Caddy (`web`, which also serves the app). `web` is published only on `127.0.0.1:8080`. Tailscale Funnel gives it a fixed public HTTPS address without a domain or an open router port: `https://srikanth-lap-1.tail3bb3e1.ts.net` (the PC's Tailscale name). With a domain on Cloudflare, the `cloudflare` profile adds a Cloudflare Tunnel (`tunnel`) instead.
+Two Docker groups on the server PC host the rest. `security-report` (`docker-compose.yml`) is the API (`api`) and Caddy (`web`, which also serves the app). The database, files, sign-in, email queue and live updates are in the `supabase` group (`D:/Security Report Manager/Supabase`), which development uses too: **the live site and development work on the same data.** The API joins Supabase's Docker network and reaches the database through its Connection-Pooler; Supabase itself is published on 127.0.0.1 only. `web` is published only on `127.0.0.1:8080`. Tailscale Funnel gives it a fixed public HTTPS address without a domain or an open router port: `https://srikanth-lap-1.tail3bb3e1.ts.net` (the PC's Tailscale name). With a domain on Cloudflare, the `cloudflare` profile adds a Cloudflare Tunnel (`tunnel`) instead.
 
 ## One-time setup
 1. On the server PC install Docker Desktop, Git and Tailscale, sign in to Tailscale, and keep the PC awake when plugged in (`powercfg /change standby-timeout-ac 0` and `hibernate-timeout-ac 0`).
@@ -10,23 +10,21 @@ One Docker stack on the server PC builds and hosts the rest: Postgres (`db`), th
 2. Funnel: run `tailscale funnel --bg 8080` once and approve the link it prints (turns on HTTPS and Funnel for the tailnet). It stays on across restarts. `tailscale funnel status` shows the address; `tailscale funnel --https=443 off` stops it.
 3. Vercel project `securityreports` > Settings > Environment Variables (Production): `API_ORIGIN` = the Funnel address, `SECURITY_REPORT_PROXY_KEY` = the same key as below. Redeploy after a change.
 4. GitHub runner: Settings > Actions > Runners > New self-hosted runner (Windows) on the server PC. Follow its steps, then run it as a service with the label `security-report-deploy`.
-5. Repository secrets (Settings > Secrets and variables > Actions > Secrets):
-   - `POSTGRES_PASSWORD`: a long random password for the database
-   - `DATA_DIR`: folder for backups on the PC, for example `D:/Security Report Manager/Server/data`
-   - `SITE_HOST`: `securityreports.vercel.app` (the address in the browser; passkeys are tied to it)
-   - `SECURITY_REPORT_PROXY_KEY`: a random hex key of 32+ characters (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), the same value as in Vercel. The web app on Vercel sends each visitor's address with it, so sign-in lockout, rate limits, sessions and the audit log record the visitor, not Vercel.
-   - `CF_TUNNEL_TOKEN`: only with a Cloudflare domain; when set, the deploy also starts the tunnel.
-6. Repository variable (same page > Variables): `DEPLOY_ENABLED` = `true`. Until it is set, pushes only run the checks.
-7. The API is public: anyone who finds the Funnel address reaches the sign-in page directly. The app's own sign-in, two-factor and lockout protect it; create the owner account straight away (first-run setup is open until then).
+5. Settings: copy `env.example` to a folder outside the checkouts, for example `D:/Security Report Manager/Server/live.env`, and fill it in there. The database password and the keys stay on this PC; the old repository secrets `POSTGRES_PASSWORD`, `DATA_DIR`, `SITE_HOST`, `CF_TUNNEL_TOKEN` and `SECURITY_REPORT_PROXY_KEY` are no longer read and can be deleted.
+   - The proxy key must be the same value as in Vercel. The web app on Vercel sends each visitor's address with it, so sign-in lockout, rate limits, sessions and the audit log record the visitor, not Vercel.
+   - Without `SMTP_URL` and `MAIL_FROM` of a real mail provider the live site sends no email.
+   - Passkeys work at one address only. For the live one, add `PASSKEY_HOST=securityreports.vercel.app` and `PASSKEY_ORIGIN=https://securityreports.vercel.app` to `Supabase/.env` and run `docker compose up -d auth` there. Passkeys made on localhost stop working; passwords work at both.
+6. Repository variables (Settings > Secrets and variables > Actions > Variables): `LIVE_ENV_FILE` = the full path of that file, then `DEPLOY_ENABLED` = `true`. Until the second is set, pushes only run the checks. The account the runner's service runs as must be able to read the file.
+7. The API is public: anyone who finds the Funnel address reaches the sign-in page directly. The app's own sign-in, two-factor and lockout protect it; Never publish port 8000 (Supabase's API-Gateway and Dashboard) or a database port.
 
 ## Checks and deploy
 - **Checks** (`.github/workflows/ci.yml` on each branch) run on every push and pull request on GitHub's machines: lint, type-check and build every package, unit tests, database migrations and the company isolation test (backend), and a dependency audit. A red check shows the failing step and its error on the commit.
-- **Deploy** (`.github/workflows/deploy.yml`) runs after a push to `backend`, or after the frontend checks pass on a push to `frontend`, or by hand (Actions > Deploy > Run workflow). It runs the backend checks first and stops if they fail, then on the server PC checks out both branches, runs `docker compose --profile prod up -d --build` and waits for `https://<SITE_HOST>/api/auth/getSignupStatus` to answer.
-- The first visit to the site opens first-run setup: create the owner account there straight after the first deploy.
+- **Deploy** (`.github/workflows/deploy.yml`) runs after a push to `backend`, or after the frontend checks pass on a push to `frontend`, or by hand (Actions > Deploy > Run workflow). It runs the backend checks first and stops if they fail, then on the server PC checks out both branches, runs `docker compose up -d --build` and waits for `https://<SITE_HOST>/api/auth/getSignupStatus` to answer.
+- The accounts are the ones already in the database. On an empty database the first visit opens first-run setup: create the owner account straight after the deploy.
 
 ## Local
-- `docker compose up -d` starts only Postgres for development.
-- `docker compose --profile prod up -d --build` runs the whole stack by hand from a folder holding both checkouts as `backend/` and `frontend/`, using a `.env` file (see `env.example`).
+- Development needs only the Supabase group: `docker compose up -d` in `D:/Security Report Manager/Supabase`.
+- `docker compose --env-file D:/path/live.env up -d --build` in `backend/` starts the live site by hand, from a folder holding both checkouts as `backend/` and `frontend/`.
 
 ## Backups
 Settings > Backup writes an encrypted archive of the whole database and every stored file, all companies included, to `DATA_DIR/backups` on the deploy PC. Copy archives to another machine: a backup on the same disk does not survive the disk. Automatic backups need Windows and do not run in the container, so take them by hand.
@@ -59,7 +57,7 @@ This replaces everything in the database.
 7. Delete the decrypted folder. It holds readable client data and the file key.
 
 ## Companies
-The first account owns the host company. Its owners invite other companies in Settings > Companies; every owner invites colleagues in Settings > People. Invitation links are shown once and are sent by you: the app sends no email.
+One organization with its people, and the client companies it writes reports for. Owners invite colleagues, and approve account requests, in Settings > People. An invitation is emailed when mail is set up; its link is also shown once to copy.
 
 ## Forgot the password
 The web reset needs an authenticator or recovery code. For an account without two-factor, set a new password on the deploy PC:
