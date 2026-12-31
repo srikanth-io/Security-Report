@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { MailQueue } from './mail-queue';
 import { MailService } from './mail.service';
 
 /**
@@ -8,7 +9,7 @@ import { MailService } from './mail.service';
  */
 @Global()
 @Module({
-  providers: [MailService],
+  providers: [MailService, MailQueue],
   exports: [MailService],
 })
 export class MailModule {}

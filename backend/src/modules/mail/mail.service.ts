@@ -1,5 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
+import { isRefused, MailQueue, type Mail } from './mail-queue';
+
+const RETRY_EVERY_MS = 30_000;
 
 /**
  * Outgoing transactional email, over SMTP.
@@ -10,14 +13,32 @@ import { createTransport, type Transporter } from 'nodemailer';
  *   - Optional: without SMTP_URL and MAIL_FROM every send is a logged no-op that
  *     returns false. Mail is never on the critical path.
  *   - A send never throws. A mail outage must not fail the request that caused
- *     it (an invite, a password change): it is logged and the caller carries on.
+ *     it (an invite, a password change): the caller carries on, and the email is
+ *     kept and tried again for a day (mail-queue.ts).
  */
 @Injectable()
-export class MailService {
+export class MailService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger(MailService.name);
 
   private readonly from = process.env.MAIL_FROM?.trim() ?? '';
   private readonly transport: Transporter | null = createMailTransport();
+  private timer?: NodeJS.Timeout;
+
+  constructor(private readonly queue: MailQueue) {}
+
+  onModuleInit() {
+    if (!this.enabled) return;
+    this.timer = setInterval(() => void this.retryFailed(), RETRY_EVERY_MS);
+    this.timer.unref();
+  }
+
+  onModuleDestroy() {
+    clearInterval(this.timer);
+  }
+
+  retryFailed() {
+    return this.queue.retry((mail) => this.deliver(mail));
+  }
 
   /** Whether mail can actually be sent. False in local dev and when unconfigured. */
   get enabled() {
@@ -79,20 +100,25 @@ export class MailService {
     return this.send(to, subject, html, text);
   }
 
-  /** The single exit point. Returns true only when the mail server accepted the message. */
+  /** Returns true only when the mail server accepted the message; false also when it will be tried again. */
   private async send(to: string, subject: string, html: string, text: string): Promise<boolean> {
     if (!this.transport || !this.enabled) {
       this.log.debug(`mail disabled; not sending "${subject}" to ${to}`);
       return false;
     }
     try {
-      await this.transport.sendMail({ from: this.from, to, subject, html, text });
+      await this.deliver({ to, subject, html, text });
       this.log.log(`sent "${subject}" to ${to}`);
       return true;
     } catch (e) {
-      this.log.error(`mail send failed for "${subject}" to ${to}: ${(e as Error).message}`);
+      const kept = !isRefused(e) && (await this.queue.add({ to, subject, html, text }));
+      this.log.error(`mail send failed for "${subject}" to ${to}${kept ? ', will try again' : ''}: ${(e as Error).message}`);
       return false;
     }
+  }
+
+  private deliver(mail: Mail) {
+    return this.transport!.sendMail({ from: this.from, ...mail });
   }
 }
 

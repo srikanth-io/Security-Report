@@ -167,6 +167,7 @@ test('only the listed services may see every company', () => {
     'modules/backup/backup.service.ts',
     'modules/files/file-blob.service.ts',
     'modules/identity/identity.service.ts',
+    'modules/mail/mail-queue.ts',
     'modules/organizations/organizations.service.ts',
     'modules/profile/profile.service.ts',
     'modules/recon/recon.service.ts',

@@ -51,8 +51,12 @@ This replaces everything in the database.
    ```
 4. Passwords work straight away: each account is linked to Supabase Auth again at its next sign-in. Passkeys are kept
    in Supabase Auth, not in the backup, so on a new machine people add them again.
-5. Start the API: it applies newer migrations and sets up the database role.
-6. Delete the decrypted folder. It holds readable client data and the file key.
+5. On a new machine, set up the background jobs (email retries and the hourly clean-up), from `Backend/deploy` in PowerShell:
+   ```powershell
+   Get-Content -Raw supabase-jobs.sql | docker exec -i Database psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -q
+   ```
+6. Start the API: it applies newer migrations and sets up the database role.
+7. Delete the decrypted folder. It holds readable client data and the file key.
 
 ## Companies
 The first account owns the host company. Its owners invite other companies in Settings > Companies; every owner invites colleagues in Settings > People. Invitation links are shown once and are sent by you: the app sends no email.
