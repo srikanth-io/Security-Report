@@ -7,11 +7,16 @@ import { MailService } from '../mail/mail.service';
 import { checkLogo } from '../clients/clients.service';
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** Requests nobody answers are dropped after this, and only so many wait at once. */
+const REQUEST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const REQUEST_LIMIT = 50;
+const requestCutoff = () => new Date(Date.now() - REQUEST_TTL_MS);
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex');
 
 /**
- * Your company, its people, and the one-time links that let someone join.
- * There is no open sign-up: an owner invites people to their company.
+ * Your company, its people, and the two ways to join: a one-time link from an
+ * owner, or a request made on the sign-in page that an owner approves (user
+ * decision 2026-12-31). A request has no access until then.
  * Inviting outside companies was removed (user decision 2026-12-28).
  * Accounts are not covered by row-level security, so every query here filters
  * by company itself.
@@ -25,7 +30,7 @@ export class OrganizationsService {
   ) {}
 
   async people(organizationId: string) {
-    const [members, invites] = await Promise.all([
+    const [members, invites, requests] = await Promise.all([
       this.system.user.findMany({
         where: { organizationId },
         orderBy: { username: 'asc' },
@@ -36,10 +41,16 @@ export class OrganizationsService {
         orderBy: { createdAt: 'desc' },
         select: { id: true, role: true, createdAt: true, expiresAt: true },
       }),
+      this.system.accountRequest.findMany({
+        where: { organizationId, createdAt: { gt: requestCutoff() } },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, username: true, fullName: true, email: true, createdAt: true },
+      }),
     ]);
     return {
       members: members.map(({ totpEnabledAt, ...m }) => ({ ...m, totpEnabled: !!totpEnabledAt })),
       invites,
+      requests,
     };
   }
 
@@ -153,6 +164,68 @@ export class OrganizationsService {
     const { count } = await tx.invite.deleteMany({ where: { tokenHash, expiresAt: { gt: new Date() } } });
     if (!invite?.organizationId || !count) throw new NotFoundException('INVITE_INVALID');
     return { organizationId: invite.organizationId, role: invite.role };
+  }
+
+  /** Whether a new account may not use this username or email. Sign-in takes either, so neither may equal the other of someone else. */
+  async accountTaken(username: string, email?: string) {
+    const same = (value: string) => ({ equals: value, mode: 'insensitive' as const });
+    const where = { OR: [username, email].filter((v) => v !== undefined).flatMap((v) => [{ username: same(v) }, { email: same(v) }]) };
+    return !!(await this.system.user.findFirst({ where, select: { id: true } }));
+  }
+
+  /** Keeps a request to join the company that runs this instance, and tells its owners. */
+  async requestAccount(input: { username: string; email: string; fullName?: string; passwordHash: string }) {
+    const host = await this.system.organization.findFirst({
+      where: { isHost: true },
+      select: { id: true, users: { where: { role: 'owner', email: { not: null } }, select: { email: true } } },
+    });
+    if (!host) throw new ConflictException('AUTH_SETUP_REQUIRED');
+    await this.system.accountRequest.deleteMany({ where: { createdAt: { lte: requestCutoff() } } });
+    if (await this.accountTaken(input.username, input.email)) throw new ConflictException('AUTH_ACCOUNT_TAKEN');
+    if ((await this.system.accountRequest.count()) >= REQUEST_LIMIT) throw new ConflictException('ACCOUNT_REQUESTS_FULL');
+    try {
+      await this.system.accountRequest.create({ data: { ...input, organizationId: host.id } });
+    } catch (e: any) {
+      if (e?.code === 'P2002') throw new ConflictException('AUTH_ACCOUNT_TAKEN');
+      throw e;
+    }
+    await Promise.all(host.users.map((o) => this.mail.sendAccountRequested(o.email!, input)));
+  }
+
+  /** The waiting request for a username or email; sign-in uses it to say that approval is pending. */
+  findRequest(identifier: string) {
+    return this.system.accountRequest.findFirst({
+      where: { OR: [{ username: identifier }, { email: identifier.toLowerCase() }], createdAt: { gt: requestCutoff() } },
+      select: { passwordHash: true },
+    });
+  }
+
+  /** Turns a request into an account with the role the owner chose. */
+  async approveRequest(organizationId: string, id: string, role: string) {
+    const request = await this.system.accountRequest.findFirst({ where: { id, organizationId, createdAt: { gt: requestCutoff() } } });
+    if (!request) throw new NotFoundException('ACCOUNT_REQUEST_NOT_FOUND');
+    const { username, email, fullName, passwordHash } = request;
+    // Someone may have joined with this name by invitation in the meantime.
+    if (await this.accountTaken(username, email)) throw new ConflictException('AUTH_ACCOUNT_TAKEN');
+    try {
+      await this.system.$transaction(async (tx) => {
+        // The delete decides: of two owners answering at once, only one removes the row.
+        const { count } = await tx.accountRequest.deleteMany({ where: { id, organizationId } });
+        if (!count) throw new NotFoundException('ACCOUNT_REQUEST_NOT_FOUND');
+        await tx.user.create({ data: { username, email, fullName, passwordHash, organizationId, role } });
+      });
+    } catch (e: any) {
+      if (e?.code === 'P2002') throw new ConflictException('AUTH_ACCOUNT_TAKEN');
+      throw e;
+    }
+    await this.mail.sendAccountApproved(email, { username, signInUrl: `${this.mail.appUrl()}/login` });
+    return { ok: true };
+  }
+
+  async declineRequest(organizationId: string, id: string) {
+    const { count } = await this.system.accountRequest.deleteMany({ where: { id, organizationId } });
+    if (!count) throw new NotFoundException('ACCOUNT_REQUEST_NOT_FOUND');
+    return { ok: true };
   }
 
   async setRole(organizationId: string, userId: string, role: string) {

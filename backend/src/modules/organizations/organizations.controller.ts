@@ -65,6 +65,20 @@ export class OrganizationsController {
     return this.svc.cancelInvite(req.session!.organizationId, id);
   }
 
+  @Post('approveRequest/:id')
+  @Access('owner')
+  @HttpCode(200)
+  approveRequest(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body(zBody(Role)) input: z.infer<typeof Role>) {
+    return this.svc.approveRequest(req.session!.organizationId, id, input.role);
+  }
+
+  @Delete('declineRequest/:id')
+  @Access('owner')
+  @HttpCode(200)
+  declineRequest(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.svc.declineRequest(req.session!.organizationId, id);
+  }
+
   @Patch('updateMember/:id')
   @Access('owner')
   setRole(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body(zBody(Role)) input: z.infer<typeof Role>) {

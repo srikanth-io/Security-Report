@@ -45,6 +45,7 @@ const FirstRunSchema = z.object({
 });
 const InviteTokenSchema = z.object({ token: z.string().min(1).max(100) });
 const AcceptInviteSchema = FirstRunSchema.omit({ companyName: true }).extend(InviteTokenSchema.shape);
+const RequestAccountSchema = FirstRunSchema.omit({ companyName: true }).required({ email: true });
 const ChangePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(256),
   password: PasswordSchema,
@@ -110,6 +111,15 @@ export class AuthController {
     const { userId } = await this.auth.acceptInvite(AcceptInviteSchema.parse(body));
     await this.openSession(userId, req, res);
     sendEnvelope(res, 201, { userId });
+  }
+
+  /** Create account on the sign-in page. Opens no session: an owner has to approve it first. */
+  @Public()
+  @Post('requestAccount')
+  @HttpCode(202)
+  async requestAccount(@Body() body: unknown) {
+    await this.auth.requestAccount(RequestAccountSchema.parse(body));
+    return { ok: true };
   }
 
   // ------------------------------------------------------------- password

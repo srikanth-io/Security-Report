@@ -147,8 +147,8 @@ test('every table with company data is protected', async () => {
     SELECT c.relname AS "table", c.relrowsecurity AS rls, (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies
     FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
     WHERE a.attname = 'organizationId' AND NOT a.attisdropped AND c.relkind = 'r' AND c.relnamespace = current_schema()::regnamespace`;
-  // These three are read through SystemPrisma only and are not granted to the company role.
-  const found = columns.filter((c) => !['User', 'Invite', 'AuditLog'].includes(c.table));
+  // These four are read through SystemPrisma only and are not granted to the company role.
+  const found = columns.filter((c) => !['User', 'Invite', 'AccountRequest', 'AuditLog'].includes(c.table));
   assert.deepEqual(found.map((c) => c.table).sort(), [...COMPANY_TABLES].sort());
   for (const c of found) assert.ok(c.rls && c.policies === 1, `${c.table} has no row-level security`);
 
@@ -279,6 +279,40 @@ test('roles: members and other companies are kept out of owner and host routes',
 
   const audit = await call('beta', 'GET', '/audit/listAuditLog?pageSize=100');
   assert.ok(audit.data.items.length > 0 && !audit.text.includes('alpha-owner'));
+});
+
+test('a requested account opens nothing until an owner of the host company approves it', async () => {
+  const ask = (username: string) => call('nobody', 'POST', '/auth/requestAccount', { username, password: PASSWORD, email: `${username}@example.com` });
+  const login = (who: string, username: string, password = PASSWORD) => call(who, 'POST', '/auth/login', { identifier: username, password });
+  const waiting = async () => (await call('host', 'GET', '/organization/listMembers')).data.requests as { id: string; username: string }[];
+
+  assert.equal((await ask('new-person')).status, 202);
+  assert.equal(cookies.nobody, undefined, 'no session is opened');
+  assert.equal((await ask('new-person')).code, 'AUTH_ACCOUNT_TAKEN');
+  assert.equal((await ask('host-owner')).code, 'AUTH_ACCOUNT_TAKEN');
+  assert.equal((await login('nobody', 'new-person')).code, 'AUTH_APPROVAL_PENDING');
+  assert.equal((await login('nobody', 'new-person', 'wrong')).code, 'AUTH_INVALID_CREDENTIALS');
+  assert.equal((await call('nobody', 'GET', '/clients/listClients')).status, 401);
+
+  const [request] = await waiting();
+  assert.deepEqual(Object.keys(request!).sort(), ['createdAt', 'email', 'fullName', 'id', 'username'], 'no password hash is sent');
+  assert.equal((await call('alpha', 'GET', '/organization/listMembers')).data.requests.length, 0);
+  assert.equal((await call('alpha', 'POST', `/organization/approveRequest/${request!.id}`, { role: 'owner' })).code, 'ACCOUNT_REQUEST_NOT_FOUND');
+  assert.equal((await call('member', 'POST', `/organization/approveRequest/${request!.id}`, { role: 'owner' })).status, 403);
+  assert.equal((await call('host', 'POST', `/organization/approveRequest/${request!.id}`, { role: 'member' })).status, 200);
+  assert.equal((await call('host', 'POST', `/organization/approveRequest/${request!.id}`, { role: 'member' })).code, 'ACCOUNT_REQUEST_NOT_FOUND');
+  assert.equal((await login('approved', 'new-person')).status, 200);
+  assert.equal((await call('approved', 'GET', '/auth/getCurrentUser')).data.role, 'member');
+
+  assert.equal((await ask('unwanted')).status, 202);
+  const [other] = await waiting();
+  assert.equal((await call('host', 'DELETE', `/organization/declineRequest/${other!.id}`)).status, 200);
+  assert.equal((await login('nobody', 'unwanted')).code, 'AUTH_INVALID_CREDENTIALS');
+  assert.equal((await ask('one-more')).status, 202);
+  assert.equal((await ask('one-too-many')).status, 429, 'the sixth request in ten minutes is refused');
+  // Leave the host company as the later tests expect it.
+  const gone = (await call('host', 'GET', '/organization/listMembers')).data.members.find((m: any) => m.username === 'new-person');
+  assert.equal((await call('host', 'DELETE', `/organization/removeMember/${gone.id}`)).status, 200);
 });
 
 test('a company without a round previews the report templates on made-up data', async () => {

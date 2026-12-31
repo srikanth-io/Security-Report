@@ -232,7 +232,7 @@ test('a read token reads only', async () => {
 
 test('a token reaches nothing outside its list', async () => {
   const open = new Set([...TOKEN_ROUTES.read, ...TOKEN_ROUTES.write]);
-  const anyone = /\/auth\/(getSignupStatus|signup|readInvite|acceptInvite|login|resetPassword|startPasskeyLogin|finishPasskeyLogin)$/;
+  const anyone = /\/auth\/(getSignupStatus|signup|requestAccount|readInvite|acceptInvite|login|resetPassword|startPasskeyLogin|finishPasskeyLogin)$/;
   const closed = allRoutes().filter(
     ({ method, path }) =>
       ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && !open.has(`${method} ${path}`) && !anyone.test(path) && path !== '/api/mcp',

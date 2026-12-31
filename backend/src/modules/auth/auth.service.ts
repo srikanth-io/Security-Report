@@ -105,12 +105,7 @@ export class AuthService {
     // Refuse a bad link before spending time on the password hash.
     await this.organizations.readInvite(input.token);
     const email = input.email?.trim().toLowerCase();
-    const taken = await this.prisma.user.findFirst({
-      // Sign-in takes either, so a username may not equal someone's email.
-      where: { OR: [{ username: { equals: input.username, mode: 'insensitive' } }, { email: input.username.toLowerCase() }, ...(email ? [{ email }, { username: { equals: email, mode: 'insensitive' as const } }] : [])] },
-      select: { id: true },
-    });
-    if (taken) err('AUTH_ACCOUNT_TAKEN', ConflictException);
+    if (await this.organizations.accountTaken(input.username, email)) err('AUTH_ACCOUNT_TAKEN', ConflictException);
     const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -127,6 +122,13 @@ export class AuthService {
     }
   }
 
+  /** Asks for an account. Nothing opens until an owner approves it (OrganizationsService.approveRequest). */
+  async requestAccount(input: { username: string; password: string; fullName?: string; email: string }) {
+    const { password, ...who } = input;
+    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    await this.organizations.requestAccount({ ...who, email: who.email.trim().toLowerCase(), passwordHash });
+  }
+
   // -------------------------------------------------------------- password
 
   /** Verify password and apply lockout rules. Returns userId on success. */
@@ -136,7 +138,10 @@ export class AuthService {
       // Constant-time-ish: still run a full argon2id verify against a real
       // pre-computed decoy hash so an attacker cannot tell "unknown username"
       // from "wrong password" by timing. The verify always fails.
-      await argon2.verify(await getDecoyHash(), password).catch(() => undefined);
+      // Someone still waiting for approval is told so, but only with the right password.
+      const waiting = await this.organizations.findRequest(identifier.trim());
+      const ok = await argon2.verify(waiting?.passwordHash ?? (await getDecoyHash()), password).catch(() => false);
+      if (waiting && ok) err('AUTH_APPROVAL_PENDING');
       err('AUTH_INVALID_CREDENTIALS');
     }
     if (user.lockedUntil && user.lockedUntil > new Date()) {

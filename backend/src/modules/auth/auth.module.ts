@@ -26,6 +26,8 @@ export class AuthModule implements NestModule {
     // still runs after; this fires BEFORE argon2 so we don't amortise CPU.
     const authLogin = createRateLimiter(10); // 10/min per IP
     const authFirstRun = createRateLimiter(5);
+    // Slower, because its answer says whether a username or email is taken.
+    const accountRequest = createRateLimiter(5, 10 * 60_000); // 5 per 10 min per IP
     const inviteRead = createRateLimiter(20);
     const passkeysLogin = createRateLimiter(20);
     const forgot = createRateLimiter(10); // 10/min per IP
@@ -41,6 +43,7 @@ export class AuthModule implements NestModule {
         { path: 'auth/signup', method: RequestMethod.POST },
         { path: 'auth/acceptInvite', method: RequestMethod.POST },
       )
+      .apply(accountRequest).forRoutes({ path: 'auth/requestAccount', method: RequestMethod.POST })
       .apply(inviteRead).forRoutes({ path: 'auth/readInvite', method: RequestMethod.POST })
       .apply(passkeysLogin).forRoutes(
         { path: 'auth/startPasskeyLogin', method: RequestMethod.POST },

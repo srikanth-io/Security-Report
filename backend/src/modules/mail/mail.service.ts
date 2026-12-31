@@ -42,6 +42,30 @@ export class MailService {
     return this.send(to, subject, html, text);
   }
 
+  /** Tells an owner that someone asked for an account. The name and email are whatever that person typed. */
+  async sendAccountRequested(to: string, params: { username: string; email: string; fullName?: string }) {
+    const who = `${params.fullName ? `${params.fullName}, ` : ''}${params.username} (${params.email})`;
+    const url = `${this.appUrl()}/settings/people`;
+    const subject = 'Someone asked for an account on Security Report Manager';
+    const html = [
+      `<p>${esc(who)} asked for an account.</p>`,
+      `<p>They see nothing until you approve it. <a href="${esc(url)}">Open Settings, People</a> to approve or decline.</p>`,
+      `<p>If you don't know this person, decline the request.</p>`,
+    ].join('\n');
+    const text = `${who} asked for an account.\n\nThey see nothing until you approve it. Approve or decline in Settings, People: ${url}\n\nIf you don't know this person, decline the request.`;
+    return this.send(to, subject, html, text);
+  }
+
+  async sendAccountApproved(to: string, params: { username: string; signInUrl: string }) {
+    const subject = 'Your Security Report Manager account is ready';
+    const html = [
+      `<p>Your account <strong>${esc(params.username)}</strong> was approved.</p>`,
+      `<p><a href="${esc(params.signInUrl)}">Sign in</a> with the password you chose.</p>`,
+    ].join('\n');
+    const text = `Your account ${params.username} was approved.\n\nSign in with the password you chose: ${params.signInUrl}`;
+    return this.send(to, subject, html, text);
+  }
+
   /** Security alert after a password is reset or changed. Not a reset link. */
   async sendPasswordChanged(to: string, params: { username: string; at: Date }) {
     const when = params.at.toUTCString();

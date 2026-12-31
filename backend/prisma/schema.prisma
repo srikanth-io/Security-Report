@@ -35,6 +35,7 @@ model Organization {
 
   users                 User[]
   invites               Invite[]
+  accountRequests       AccountRequest[]
   auditRows             AuditLog[]
   clientRows            Client[]
   engagementRows        Engagement[]
@@ -71,6 +72,21 @@ model Organization {
 }
 
 // One-time sign-up link. Only the hash of its token is stored.
+// Someone who asked for an account on the sign-in page. It opens nothing: an
+// owner approves it, which turns it into a User, or declines it.
+model AccountRequest {
+  id             String       @id @default(cuid())
+  username       String       @unique
+  email          String       @unique
+  fullName       String?
+  passwordHash   String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+}
+
 model Invite {
   id             String        @id @default(cuid())
   tokenHash      String        @unique
