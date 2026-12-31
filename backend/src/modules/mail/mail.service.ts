@@ -1,31 +1,27 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { createTransport, type Transporter } from 'nodemailer';
 
 /**
- * Outgoing transactional email, through Resend's HTTP API.
+ * Outgoing transactional email, over SMTP.
  *
- * Design choices, per the hosting decisions of 2026-12-29:
- *   - No SDK dependency: we POST to https://api.resend.com/emails with the
- *     global fetch, so nothing is added to the lockfile.
- *   - Env-driven and OPTIONAL. With no RESEND_API_KEY / MAIL_FROM set (local
- *     dev, or a misconfigured deploy) the service is disabled: every send is a
- *     logged no-op that returns false. Mail is never on the critical path.
- *   - A send never throws. A Resend outage or a network blip must not fail the
- *     request that triggered it (invite creation, a password change). Failures
- *     are logged and swallowed; the caller carries on.
- *
- * Supabase deliberately NOT used for mail: it has no general transactional-mail
- * API (only its own auth emails), and this app keeps its own auth.
+ *   - Development sends to Mailservice in the Supabase group (its inbox is
+ *     http://localhost:9000), so no email leaves the PC. Production names a real
+ *     provider in SMTP_URL.
+ *   - Optional: without SMTP_URL and MAIL_FROM every send is a logged no-op that
+ *     returns false. Mail is never on the critical path.
+ *   - A send never throws. A mail outage must not fail the request that caused
+ *     it (an invite, a password change): it is logged and the caller carries on.
  */
 @Injectable()
 export class MailService {
   private readonly log = new Logger(MailService.name);
 
-  private readonly apiKey = process.env.RESEND_API_KEY?.trim() ?? '';
   private readonly from = process.env.MAIL_FROM?.trim() ?? '';
+  private readonly transport: Transporter | null = createMailTransport();
 
   /** Whether mail can actually be sent. False in local dev and when unconfigured. */
   get enabled() {
-    return this.apiKey.length > 0 && this.from.length > 0;
+    return this.transport !== null && this.from.length > 0;
   }
 
   /** The browser-visible frontend origin, where invite links resolve (/join#<token>). */
@@ -59,26 +55,14 @@ export class MailService {
     return this.send(to, subject, html, text);
   }
 
-  /** The single exit point. Returns true only when Resend accepted the message. */
+  /** The single exit point. Returns true only when the mail server accepted the message. */
   private async send(to: string, subject: string, html: string, text: string): Promise<boolean> {
-    if (!this.enabled) {
+    if (!this.transport || !this.enabled) {
       this.log.debug(`mail disabled; not sending "${subject}" to ${to}`);
       return false;
     }
     try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${this.apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ from: this.from, to, subject, html, text }),
-      });
-      if (!res.ok) {
-        const detail = await res.text().catch(() => '');
-        this.log.error(`Resend rejected "${subject}" to ${to}: HTTP ${res.status} ${detail.slice(0, 300)}`);
-        return false;
-      }
+      await this.transport.sendMail({ from: this.from, to, subject, html, text });
       this.log.log(`sent "${subject}" to ${to}`);
       return true;
     } catch (e) {
@@ -86,6 +70,25 @@ export class MailService {
       return false;
     }
   }
+}
+
+/** Short timeouts, because the request that sends the mail waits for it. */
+function createMailTransport(): Transporter | null {
+  const url = process.env.SMTP_URL?.trim();
+  if (!url) return null;
+  const { protocol, hostname, port, username, password } = new URL(url);
+  const secure = protocol === 'smtps:';
+  return createTransport({
+    host: hostname,
+    port: Number(port) || (secure ? 465 : 587),
+    secure,
+    // A sign-in is never sent over an unencrypted connection.
+    requireTLS: !secure && username !== '',
+    auth: username ? { user: decodeURIComponent(username), pass: decodeURIComponent(password) } : undefined,
+    connectionTimeout: 5_000,
+    greetingTimeout: 5_000,
+    socketTimeout: 10_000,
+  });
 }
 
 /** Minimal HTML-escape for the few interpolated values (names, URLs, dates). */
