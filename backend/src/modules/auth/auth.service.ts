@@ -118,7 +118,7 @@ export class AuthService {
           data: { ...place, username: input.username, passwordHash, fullName: input.fullName, email },
           select: { id: true },
         });
-        return { userId: user.id };
+        return { userId: user.id, organizationId: place.organizationId };
       });
     } catch (e: any) {
       if (e?.code === 'P2002') err('AUTH_ACCOUNT_TAKEN', ConflictException);
@@ -126,11 +126,11 @@ export class AuthService {
     }
   }
 
-  /** Asks for an account. Nothing opens until an owner approves it (OrganizationsService.approveRequest). */
+  /** Asks for an account. Nothing opens until an owner approves it (OrganizationsService.approveRequest). Returns the company asked. */
   async requestAccount(input: { username: string; password: string; fullName?: string; email: string }) {
     const { password, ...who } = input;
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
-    await this.organizations.requestAccount({ ...who, email: who.email.trim().toLowerCase(), passwordHash });
+    return this.organizations.requestAccount({ ...who, email: who.email.trim().toLowerCase(), passwordHash });
   }
 
   // -------------------------------------------------------------- password
@@ -308,6 +308,11 @@ export class AuthService {
     }
     const { username, role, organizationId, organization } = s.user;
     return { userId: s.userId, username, role, organizationId, isHost: organization.isHost };
+  }
+
+  /** Whether a stream opened by this session may stay open. Unlike readSession, this is not activity of the person. */
+  async sessionAlive(sessionId: string, organizationId: string): Promise<boolean> {
+    return (await this.prisma.session.count({ where: { id: sessionId, expiresAt: { gt: new Date() }, user: { organizationId } } })) > 0;
   }
 
   /**

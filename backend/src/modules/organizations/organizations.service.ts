@@ -192,6 +192,7 @@ export class OrganizationsService {
       throw e;
     }
     await Promise.all(host.users.map((o) => this.mail.sendAccountRequested(o.email!, input)));
+    return host.id;
   }
 
   /** The waiting request for a username or email; sign-in uses it to say that approval is pending. */

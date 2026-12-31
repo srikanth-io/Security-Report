@@ -221,7 +221,7 @@ test('requests running at the same time keep their own company', async () => {
 test('no route gives or deletes another company’s data', async () => {
   const layers: any[] = (app.getHttpAdapter().getInstance() as any).router.stack;
   const routes = layers.flatMap((l) => (l.route ? Object.keys(l.route.methods).map((m) => ({ method: m.toUpperCase(), path: String(l.route.path) })) : []));
-  const swept = routes.filter((r) => ['GET', 'DELETE'].includes(r.method) && !r.path.includes('/auth/') && !r.path.includes('/organization/'));
+  const swept = routes.filter((r) => ['GET', 'DELETE'].includes(r.method) && !r.path.includes('/auth/') && !r.path.includes('/organization/') && !r.path.includes('/live/')); // live: test:live
   assert.ok(swept.length > 60, `only ${swept.length} routes found`);
 
   const state = await alphaState();

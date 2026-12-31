@@ -108,9 +108,10 @@ export class AuthController {
 
   @Public()
   @Post('acceptInvite')
-  async acceptInvite(@Body() body: unknown, @Req() req: Request, @Res() res: Response) {
-    const { userId } = await this.auth.acceptInvite(AcceptInviteSchema.parse(body));
+  async acceptInvite(@Body() body: unknown, @Req() req: Request & AuthenticatedRequest, @Res() res: Response) {
+    const { userId, organizationId } = await this.auth.acceptInvite(AcceptInviteSchema.parse(body));
     await this.openSession(userId, req, res);
+    req.changedCompany = organizationId;
     sendEnvelope(res, 201, { userId });
   }
 
@@ -118,8 +119,8 @@ export class AuthController {
   @Public()
   @Post('requestAccount')
   @HttpCode(202)
-  async requestAccount(@Body() body: unknown) {
-    await this.auth.requestAccount(RequestAccountSchema.parse(body));
+  async requestAccount(@Body() body: unknown, @Req() req: Request & AuthenticatedRequest) {
+    req.changedCompany = await this.auth.requestAccount(RequestAccountSchema.parse(body));
     return { ok: true };
   }
 

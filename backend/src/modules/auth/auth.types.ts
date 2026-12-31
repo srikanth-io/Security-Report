@@ -12,6 +12,8 @@ export interface AuthenticatedRequest extends Request {
     /** Set when an API token signed this request, not a browser session. */
     apiToken?: { name: string; scope: TokenScope };
   };
+  /** Set by a public route that changed a company's people, so its open screens are told (modules/live). */
+  changedCompany?: string;
 }
 
 export type ErrCode =

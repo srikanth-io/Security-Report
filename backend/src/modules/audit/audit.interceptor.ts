@@ -38,8 +38,9 @@ export class AuditInterceptor implements NestInterceptor {
 
     // Every API call is recorded (reads included). CORS preflight and HEAD are noise.
     // An MCP message is not recorded itself: each tool it runs calls the normal
-    // routes, and those calls are.
-    const skip = method === 'HEAD' || method === 'OPTIONS' || req.route?.path === '/api/mcp';
+    // routes, and those calls are. The change stream carries no data and every
+    // visible tab opens it again and again.
+    const skip = method === 'HEAD' || method === 'OPTIONS' || ['/api/mcp', '/api/live/listenForChanges'].includes(req.route?.path);
     if (skip) return next.handle();
 
     const finish = (statusCode: number) => {

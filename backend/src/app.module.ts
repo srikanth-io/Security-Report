@@ -23,6 +23,7 @@ import { ReconModule } from './modules/recon/recon.module';
 import { ScanImportModule } from './modules/scan-import/scan-import.module';
 import { TransferModule } from './modules/transfer/transfer.module';
 import { McpModule } from './modules/mcp/mcp.module';
+import { LiveModule } from './modules/live/live.module';
 
 @Module({
   // AuthModule installs the global SessionGuard so every route needs @Public()
@@ -54,6 +55,7 @@ import { McpModule } from './modules/mcp/mcp.module';
     TransferModule,
     ReportModule,
     McpModule,
+    LiveModule,
   ],
 })
 export class AppModule {}

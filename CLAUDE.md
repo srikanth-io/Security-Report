@@ -347,6 +347,7 @@ The database holds unpatched client vulnerabilities, so the tool is treated as a
 
 ### Sign-in methods
 - **Password** (argon2id hash, lockout after 5 fails)
+- **Live updates** (step 4 of the Supabase move, 2026-12-31): after every write that worked, `modules/live/` sends a notice ("company X changed", never what changed) over one private Supabase Realtime channel, and `GET /api/live/listenForChanges` (server-sent events, browser sessions only) passes it to that company's open tabs. `lib/live-updates.ts` then loads the open screen again through the normal routes. Browsers never connect to Supabase. A query that refills a form each time it loads must be listed in `FORMS` there, or fill its form only once. If Realtime is down, notices still reach the browsers of the same API process. Test: `test:live`.
 - **Supabase Auth** (user decision 2026-12-31, backend `modules/identity/`, `SUPABASE_AUTH=on`) checks passwords and keeps passkeys. Only the API talks to it, and it signs people in by email, so every account has one. `User.passwordHash` is always current and is the fallback for an outage, a restored backup or an account not linked yet (`User.authId` empty). Lockout, two-factor codes, recovery codes and sessions stay in this app. Its open sign-up stays off (`DISABLE_SIGNUP=true`). `test:auth` needs an empty database and a throwaway Supabase Auth, never the real one.
 - **TOTP** (authenticator app, 6-digit, 30s window, secret encrypted at rest)
 - **Recovery codes** (10 single-use, hashes only stored)

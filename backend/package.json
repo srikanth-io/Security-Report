@@ -12,6 +12,7 @@
     "test:isolation": "tsx --test test/isolation.test.ts",
     "test:files": "tsx --test test/files.test.ts",
     "test:auth": "tsx --test test/supabase-auth.test.ts",
+    "test:live": "tsx --test test/live.test.ts",
     "backup:extract": "tsx src/cli/extract-backup.ts",
     "backup:restore-files": "tsx src/cli/restore-files.ts",
     "db:migrate": "prisma migrate dev --schema prisma/schema.prisma",
