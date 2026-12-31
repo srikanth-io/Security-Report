@@ -4,7 +4,7 @@ import { COMPANY_TABLES } from './company-tables';
 import { currentCompany } from './company-context';
 
 /** The database role company queries run as. Row-level security binds it. */
-const APP_ROLE = 'vapt_app';
+const APP_ROLE = 'security_report_app';
 
 /**
  * The database as its owner: sees every company. Only for sign-in and accounts,

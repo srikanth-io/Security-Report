@@ -8,13 +8,13 @@ One Docker stack on the server PC builds and hosts the rest: Postgres (`db`), th
 1. On the server PC install Docker Desktop, Git and Tailscale, sign in to Tailscale, and keep the PC awake when plugged in (`powercfg /change standby-timeout-ac 0` and `hibernate-timeout-ac 0`).
    Start on boot: Tailscale runs as a Windows service; `tailscale set --unattended` keeps it (and Funnel) connected before anyone signs in. Docker Desktop starts when the Windows user signs in (Settings > General > Start Docker Desktop when you sign in, or the `Docker Desktop` entry under HKCU\...\Run) and the containers come back by themselves (`restart: unless-stopped`). Docker Desktop does not run before sign-in, so after a reboot someone must sign in to Windows once.
 2. Funnel: run `tailscale funnel --bg 8080` once and approve the link it prints (turns on HTTPS and Funnel for the tailnet). It stays on across restarts. `tailscale funnel status` shows the address; `tailscale funnel --https=443 off` stops it.
-3. Vercel project `securityreports` > Settings > Environment Variables (Production): `API_ORIGIN` = the Funnel address, `VAPT_PROXY_KEY` = the same key as below. Redeploy after a change.
-4. GitHub runner: Settings > Actions > Runners > New self-hosted runner (Windows) on the server PC. Follow its steps, then run it as a service with the label `vapt-deploy`.
+3. Vercel project `securityreports` > Settings > Environment Variables (Production): `API_ORIGIN` = the Funnel address, `SECURITY_REPORT_PROXY_KEY` = the same key as below. Redeploy after a change.
+4. GitHub runner: Settings > Actions > Runners > New self-hosted runner (Windows) on the server PC. Follow its steps, then run it as a service with the label `security-report-deploy`.
 5. Repository secrets (Settings > Secrets and variables > Actions > Secrets):
    - `POSTGRES_PASSWORD`: a long random password for the database
    - `DATA_DIR`: folder for backups on the PC, for example `D:/Security Report Manager/Server/data`
    - `SITE_HOST`: `securityreports.vercel.app` (the address in the browser; passkeys are tied to it)
-   - `VAPT_PROXY_KEY`: a random hex key of 32+ characters (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), the same value as in Vercel. The web app on Vercel sends each visitor's address with it, so sign-in lockout, rate limits, sessions and the audit log record the visitor, not Vercel.
+   - `SECURITY_REPORT_PROXY_KEY`: a random hex key of 32+ characters (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`), the same value as in Vercel. The web app on Vercel sends each visitor's address with it, so sign-in lockout, rate limits, sessions and the audit log record the visitor, not Vercel.
    - `CF_TUNNEL_TOKEN`: only with a Cloudflare domain; when set, the deploy also starts the tunnel.
 6. Repository variable (same page > Variables): `DEPLOY_ENABLED` = `true`. Until it is set, pushes only run the checks.
 7. The API is public: anyone who finds the Funnel address reaches the sign-in page directly. The app's own sign-in, two-factor and lockout protect it; create the owner account straight away (first-run setup is open until then).
@@ -38,14 +38,14 @@ This replaces everything in the database.
 
 1. Decrypt the archive (it asks for the passphrase) from the backend checkout:
    ```bash
-   pnpm --filter @vapt/api backup:extract "D:/path/vapt-backup-....tar.gz.enc" "D:/restore"
+   pnpm --filter @security-report/api backup:extract "D:/path/security-report-backup-....tar.gz.enc" "D:/restore"
    ```
 2. Stop the API and load the dump into an empty schema:
    ```bash
-   docker stop vapt-api
-   docker exec vapt-db psql -U vapt -d vapt -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-   docker exec -i vapt-db psql -U vapt -d vapt -v ON_ERROR_STOP=1 -1 -q < "D:/restore/db/vapt.sql"
-   docker start vapt-api
+   docker stop security-report-api
+   docker exec security-report-db psql -U security_report -d security_report -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+   docker exec -i security-report-db psql -U security_report -d security_report -v ON_ERROR_STOP=1 -1 -q < "D:/restore/db/security-report.sql"
+   docker start security-report-api
    ```
    The start applies newer migrations and sets up the database role.
 3. Delete the decrypted folder.
@@ -57,7 +57,7 @@ The first account owns the host company. Its owners invite other companies in Se
 The web reset needs an authenticator or recovery code. For an account without two-factor, set a new password on the deploy PC:
 
 ```bash
-docker exec -it vapt-api sh /app/backend/deploy/api-start.sh reset-password
+docker exec -it security-report-api sh /app/backend/deploy/api-start.sh reset-password
 ```
 
-In local development, run `pnpm --filter @vapt/api account:reset-password` from the backend checkout.
+In local development, run `pnpm --filter @security-report/api account:reset-password` from the backend checkout.

@@ -9,7 +9,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { CreateEngagement, UpdateEngagement } from '@vapt/shared';
+import { CreateEngagement, UpdateEngagement } from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { EngagementsService } from './engagements.service';
 

@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { isValidVector, unknownCountTokens } from '@vapt/shared';
+import { isValidVector, unknownCountTokens } from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';
 

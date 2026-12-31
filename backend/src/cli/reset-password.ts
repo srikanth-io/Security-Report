@@ -3,7 +3,7 @@
  * cannot use the web reset (it needs an authenticator or recovery code).
  * Being able to run this already means having the database password.
  *
- *   pnpm --filter @vapt/api account:reset-password
+ *   pnpm --filter @security-report/api account:reset-password
  *
  * Two-factor stays as it is. Every session of the account ends and its API tokens are deleted.
  */

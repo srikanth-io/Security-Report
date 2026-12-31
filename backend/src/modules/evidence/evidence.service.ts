@@ -10,7 +10,7 @@ import {
   EVIDENCE_MAX_BYTES,
   type UpdateEvidence,
   type UploadEvidence,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RoundsService } from '../rounds/rounds.service';
 import { randomBytes } from 'node:crypto';

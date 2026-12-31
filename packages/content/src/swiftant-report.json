@@ -56,7 +56,7 @@
   },
   "docControl": {
     "title": "Report Title",
-    "titleValue": "{title} VAPT Report",
+    "titleValue": "{title} Security Report",
     "version": "Report Version",
     "date": "Report Date",
     "client": "Client",

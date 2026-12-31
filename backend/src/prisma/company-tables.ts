@@ -1,6 +1,6 @@
 /**
  * Tables that hold a company's data. Each has organizationId and a row-level
- * security policy; the vapt_app role may read and write only these.
+ * security policy; the security_report_app role may read and write only these.
  */
 export const COMPANY_TABLES = [
   'Client',

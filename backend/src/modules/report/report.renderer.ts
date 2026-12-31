@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { chromium, type Browser } from 'playwright';
-import type { ReportViewModel } from '@vapt/shared';
-import { flowPrint, renderReportHtml, type ReportTemplateId } from '@vapt/report';
+import type { ReportViewModel } from '@security-report/shared';
+import { flowPrint, renderReportHtml, type ReportTemplateId } from '@security-report/report';
 import { reportFontCss } from './report-fonts';
 import { pdfAnchorPages } from './pdf-anchors';
 

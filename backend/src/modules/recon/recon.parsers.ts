@@ -1,4 +1,4 @@
-import type { EnumKind, ImportFormat } from '@vapt/shared';
+import type { EnumKind, ImportFormat } from '@security-report/shared';
 
 // Parsers turn tool output into enumeration items. They are shared by file
 // import and by runs the API starts, and never execute anything. Values are

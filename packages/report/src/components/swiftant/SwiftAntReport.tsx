@@ -1,6 +1,6 @@
 import * as React from 'react';
-import type { FindingVM, ReportViewModel, Severity, Status } from '@vapt/shared';
-import { labels, reportText, swiftantReport as T } from '@vapt/content';
+import type { FindingVM, ReportViewModel, Severity, Status } from '@security-report/shared';
+import { labels, reportText, swiftantReport as T } from '@security-report/content';
 import { Halftone } from '../looks/art';
 import {
   Bullets, ClientMark, CoverFoot, FactGrid, Grid, IssuerMark, KeyValues, LIVE, Paras, Rich, SEVERITIES, SevCell, Sheet, blocks, buckets, coverFacts, fill, findingId, fitSize, footerOf, issuerOf, lines, liveCounts, longDate, numberFigures, outline, rootCauses, say, sevClass, span, verdict,
@@ -8,7 +8,7 @@ import {
 } from '../common';
 
 /**
- * The SwiftAnt VAPT report: same sections, order and look as the report
+ * The SwiftAnt security report: same sections, order and look as the report
  * SwiftAnt issues by hand, filled from the round. Counts, figure numbers,
  * coverage tables and the evidence register are derived here. `look` prints
  * the same layout in the Halftone design.
@@ -166,7 +166,7 @@ function Cover({ vm }: { vm: ReportViewModel }) {
 function BackCover({ vm, look }: { vm: ReportViewModel; look: Look }) {
   const e = vm.engagement;
   const D = T.docControl;
-  const title = /vapt|report/i.test(e.title) ? e.title : fill(D.titleValue, { title: e.title });
+  const title = /report/i.test(e.title) ? e.title : fill(D.titleValue, { title: e.title });
   const meta: [string, string][] = [
     [D.version, vm.round.label],
     [D.date, longDate(vm.round.reportDate)],
@@ -201,7 +201,7 @@ function DocumentControl({ vm, H2 }: Ctx) {
   const D = T.docControl;
   const live = liveCounts(vm);
   const isProd = /prod/i.test(e.environment);
-  const title = /vapt|report/i.test(e.title) ? e.title : fill(D.titleValue, { title: e.title });
+  const title = /report/i.test(e.title) ? e.title : fill(D.titleValue, { title: e.title });
   const history = vm.versionHistory;
   const c = vm.correctionChanges;
   const F = labels.report.correctionFields as Record<string, string>;

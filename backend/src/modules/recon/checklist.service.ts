@@ -1,5 +1,5 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { ApplyChecklist, SaveChecklistTemplate } from '@vapt/shared';
+import type { ApplyChecklist, SaveChecklistTemplate } from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 
 const CODE_MAX = 40;

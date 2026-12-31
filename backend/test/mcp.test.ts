@@ -3,7 +3,7 @@
  * and proves what an API token can and cannot reach.
  *
  * Needs an empty throwaway database with the migrations applied:
- *   DATABASE_URL=postgresql://… pnpm --filter @vapt/api test:mcp
+ *   DATABASE_URL=postgresql://… pnpm --filter @security-report/api test:mcp
  * It refuses to run on a database that already has accounts.
  */
 import assert from 'node:assert/strict';

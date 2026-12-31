@@ -7,7 +7,7 @@ import {
   type BundleFinding,
   type ImportFindings,
   type ImportTestCases,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 
 const UNSCORED_VECTOR = 'CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:N';

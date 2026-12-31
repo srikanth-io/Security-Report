@@ -7,7 +7,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import type { CreateEnumItem, EnumTool, ImportEnum, StartEnumRun, UpdateEnumItem } from '@vapt/shared';
+import type { CreateEnumItem, EnumTool, ImportEnum, StartEnumRun, UpdateEnumItem } from '@security-report/shared';
 import { currentCompany } from '../../prisma/company-context';
 import { PrismaService, SystemPrisma } from '../../prisma/prisma.service';
 import { parseImport, type ParsedItem } from './recon.parsers';

@@ -1,5 +1,5 @@
 {
-  "name": "@vapt/api",
+  "name": "@security-report/api",
   "version": "0.0.0",
   "private": true,
   "scripts": {
@@ -23,9 +23,9 @@
     "@prisma/client": "5.22.0",
     "@simplewebauthn/server": "13.3.3",
     "@types/multer": "^2.3.0",
-    "@vapt/content": "workspace:*",
-    "@vapt/report": "workspace:*",
-    "@vapt/shared": "workspace:*",
+    "@security-report/content": "workspace:*",
+    "@security-report/report": "workspace:*",
+    "@security-report/shared": "workspace:*",
     "argon2": "0.41.1",
     "cookie-parser": "1.4.7",
     "express-rate-limit": "^7",

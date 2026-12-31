@@ -5,8 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import type { PutFindingSnapshot, Status } from '@vapt/shared';
-import { scoreAndSeverity } from '@vapt/shared';
+import type { PutFindingSnapshot, Status } from '@security-report/shared';
+import { scoreAndSeverity } from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RoundsService } from '../rounds/rounds.service';
 import {

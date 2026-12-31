@@ -9,7 +9,7 @@ import type {
   CreateReference,
   UpdateGlossaryTerm,
   UpdateReference,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /**

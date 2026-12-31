@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { ReportViewModel } from '@vapt/shared';
+import type { ReportViewModel } from '@security-report/shared';
 import { swiftantPageCss } from './components/common';
 import { FineLinesReport } from './components/looks/FineLines';
 import { SwiftAntReport } from './components/swiftant/SwiftAntReport';

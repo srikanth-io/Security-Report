@@ -11,7 +11,7 @@ import {
   type UpdateAuthorization,
   type UpdateEngagementContact,
   type UpdateIntakeItem,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { imageKind } from '../../common/file-type';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';

@@ -156,7 +156,7 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
     }
     const dir = path.resolve(raw);
     // In the container only the mounted volume outlives an update.
-    if (process.env.VAPT_DATA_DIR && !isInside(DATA_DIR, dir)) throw new BadRequestException('BACKUP_DIR_INVALID');
+    if (process.env.SECURITY_REPORT_DATA_DIR && !isInside(DATA_DIR, dir)) throw new BadRequestException('BACKUP_DIR_INVALID');
     try {
       await fs.mkdir(dir, { recursive: true });
       const st = await fs.stat(dir);
@@ -197,7 +197,7 @@ export class BackupScheduleService implements OnModuleInit, OnModuleDestroy {
   async list() {
     const dir = await this.backupsDir();
     const names = (await fs.readdir(dir).catch(() => [] as string[])).filter(
-      (n) => n.startsWith('vapt-backup-') && n.endsWith('.tar.gz.enc'),
+      (n) => n.startsWith('security-report-backup-') && n.endsWith('.tar.gz.enc'),
     );
     const rows = await Promise.all(
       names.map(async (n) => {

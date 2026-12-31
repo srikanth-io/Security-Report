@@ -3,7 +3,7 @@ import {
   CvssScoreRequest,
   formatVector,
   scoreAndSeverity,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 
 /**

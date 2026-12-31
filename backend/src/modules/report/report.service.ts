@@ -1,12 +1,12 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { renderReportHtml, type ReportTemplateId } from '@vapt/report';
+import { renderReportHtml, type ReportTemplateId } from '@security-report/report';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportRenderer } from './report.renderer';
 import { ReportTemplateService } from './report-template.service';
 import { ViewModelLoader } from './view-model.loader';
 import { reportFontCss } from './report-fonts';
 import { FileBlobService, sha256Of } from '../files/file-blob.service';
-import type { NarrativeCounts } from '@vapt/shared';
+import type { NarrativeCounts } from '@security-report/shared';
 import { narrativeCounts } from './narrative-counts';
 
 export interface RenderedPdf {

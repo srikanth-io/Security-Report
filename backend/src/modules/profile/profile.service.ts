@@ -9,7 +9,7 @@ import {
   AVATAR_ALLOWED_MIME,
   AVATAR_MAX_BYTES,
   type UpdateProfile,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { SystemPrisma } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';
 

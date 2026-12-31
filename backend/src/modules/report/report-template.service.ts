@@ -4,7 +4,7 @@ import {
   REPORT_TEMPLATE_IDS,
   isReportTemplate,
   type ReportTemplateId,
-} from '@vapt/report';
+} from '@security-report/report';
 import { currentCompany } from '../../prisma/company-context';
 import { PrismaService } from '../../prisma/prisma.service';
 

@@ -1,6 +1,6 @@
 import * as React from 'react';
-import type { FindingVM, ReportViewModel, RoadmapBucketVM, Severity, Status } from '@vapt/shared';
-import { swiftantReport as T } from '@vapt/content';
+import type { FindingVM, ReportViewModel, RoadmapBucketVM, Severity, Status } from '@security-report/shared';
+import { swiftantReport as T } from '@security-report/content';
 import { SWIFTANT_LOGO } from './swiftant/logo';
 
 /**

@@ -13,8 +13,8 @@ The API has an MCP server at `/api/mcp` (Streamable HTTP). Any AI client that sp
 An agent signs in with an API token that belongs to one account. It is shown once; only its hash is stored. Make one in the app under Settings → API tokens, or on the machine that runs the API:
 
 ```
-pnpm --filter @vapt/api account:create-token                        # development
-docker exec -it vapt-api sh /app/backend/deploy/api-start.sh create-token   # Docker stack
+pnpm --filter @security-report/api account:create-token                        # development
+docker exec -it security-report-api sh /app/backend/deploy/api-start.sh create-token   # Docker stack
 ```
 
 - `read` can look only. `write` can also add and change.
@@ -66,7 +66,7 @@ gemini mcp add --scope user --transport http Security-Reports-MCP http://127.0.0
 **Clients that only start local programs** go through the `mcp-remote` bridge:
 
 ```json
-{ "mcpServers": { "Security-Reports-MCP": { "command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:3001/api/mcp", "--header", "Authorization:${VAPT_AUTH}"], "env": { "VAPT_AUTH": "Bearer <token>" } } } }
+{ "mcpServers": { "Security-Reports-MCP": { "command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:3001/api/mcp", "--header", "Authorization:${SECURITY_REPORT_AUTH}"], "env": { "SECURITY_REPORT_AUTH": "Bearer <token>" } } } }
 ```
 
 **Your own agent**: any MCP SDK with a Streamable HTTP client; send the `Authorization` header with every request.
@@ -90,4 +90,4 @@ What an agent reads (unpatched client findings, evidence) is sent to that AI's p
 
 ## Test
 
-`pnpm --filter @vapt/api test:mcp` on an empty throwaway database.
+`pnpm --filter @security-report/api test:mcp` on an empty throwaway database.

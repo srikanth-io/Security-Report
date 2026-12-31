@@ -17,7 +17,7 @@ $owner.WindowState = 'Minimized'
 $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
 $dlg.Description = 'Choose where to save the backup'
 $dlg.ShowNewFolderButton = $true
-if ($env:VAPT_PICK_START -and (Test-Path -LiteralPath $env:VAPT_PICK_START)) { $dlg.SelectedPath = $env:VAPT_PICK_START }
+if ($env:SECURITY_REPORT_PICK_START -and (Test-Path -LiteralPath $env:SECURITY_REPORT_PICK_START)) { $dlg.SelectedPath = $env:SECURITY_REPORT_PICK_START }
 $res = $dlg.ShowDialog($owner)
 if ($res -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($dlg.SelectedPath) }`;
 
@@ -30,7 +30,7 @@ export function pickFolder(start?: string): Promise<string | null> {
     const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-Command', PICK], {
       windowsHide: true,
       shell: false,
-      env: { ...process.env, VAPT_PICK_START: start ?? '' },
+      env: { ...process.env, SECURITY_REPORT_PICK_START: start ?? '' },
     });
     let out = '';
     child.stdout.on('data', (c) => (out += c));

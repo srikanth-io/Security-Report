@@ -11,8 +11,8 @@ import type {
   Severity,
   Status,
   StatusHistoryNode,
-} from '@vapt/shared';
-import { OWASP_TOP_10_2025, owaspTop10Label, severityFromScore } from '@vapt/shared';
+} from '@security-report/shared';
+import { OWASP_TOP_10_2025, owaspTop10Label, severityFromScore } from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DEFAULT_ISSUER, ISSUERS, type IssuerId } from './issuers';
 import { CorrectionService } from '../correction/correction.service';
@@ -580,5 +580,5 @@ function historyReason(
 }
 
 // Prevent unused-import warnings while severityFromScore is reserved for later
-// validation work (CLAUDE.md §13); keep it imported from @vapt/shared.
+// validation work (CLAUDE.md §13); keep it imported from @security-report/shared.
 void severityFromScore;

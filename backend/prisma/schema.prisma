@@ -1,4 +1,4 @@
-// VAPT Report Manager — Prisma schema.
+// Security Report Manager — Prisma schema.
 // Tables mirror CLAUDE.md §8. SQLite has no native enums, so status fields are
 // strings constrained by code (packages/shared enums).
 

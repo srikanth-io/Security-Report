@@ -2,7 +2,7 @@
  * Decrypt a backup archive into a folder, on any machine that has the
  * passphrase. deploy/README.md explains how to load the result.
  *
- *   pnpm --filter @vapt/api backup:extract <archive.tar.gz.enc> <new folder>
+ *   pnpm --filter @security-report/api backup:extract <archive.tar.gz.enc> <new folder>
  */
 import * as path from 'node:path';
 import { existsSync, promises as fs } from 'node:fs';

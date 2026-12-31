@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { STANDARD_INTAKE, STANDARD_PHASES, type CreateEngagement, type UpdateEngagement } from '@vapt/shared';
+import { STANDARD_INTAKE, STANDARD_PHASES, type CreateEngagement, type UpdateEngagement } from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';
 

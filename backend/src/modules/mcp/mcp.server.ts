@@ -23,13 +23,13 @@ import {
   UpdateRound,
   isValidVector,
   patchOf,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { z } from 'zod';
 import type { TokenScope } from '../auth/api-token';
 import type { RestClient } from './rest-client';
 
 // These texts are read by the AI model, never shown in the app.
-const INSTRUCTIONS = `VAPT Report Manager: penetration-test engagements, their findings and reports.
+const INSTRUCTIONS = `Security Report Manager: penetration-test engagements, their findings and reports.
 
 Structure: a client has engagements; an engagement has rounds (v1.0, then retests R1, R2...) and findings (F-001...). Each finding has one state per round: status, CVSS vector, description, steps, remediation, evidence. Only the one draft round of an engagement can change; an issued round answers ROUND_LOCKED.
 

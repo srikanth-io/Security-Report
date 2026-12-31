@@ -13,7 +13,7 @@ import {
   CreateReference,
   UpdateGlossaryTerm,
   UpdateReference,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { ReferenceDataService } from './reference-data.service';
 

@@ -32,13 +32,13 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: vapt_ci
-          POSTGRES_USER: vapt
+          POSTGRES_DB: security_report_ci
+          POSTGRES_USER: security_report
           POSTGRES_PASSWORD: ci-only # same as CI_DB_PASSWORD above (services cannot read env)
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U vapt -d vapt_ci"
+          --health-cmd "pg_isready -U security_report -d security_report_ci"
           --health-interval 5s --health-timeout 3s --health-retries 20
     steps:
       # The repository uses SHA-256 commit ids, which actions/checkout cannot
@@ -54,7 +54,7 @@ jobs:
           git checkout -q FETCH_HEAD
 
       - name: Point the API at the CI database
-        run: printf 'DATABASE_URL=postgresql://%s:%s@%s/vapt_ci?schema=public\n' vapt "$CI_DB_PASSWORD" localhost:5432 >> "$GITHUB_ENV"
+        run: printf 'DATABASE_URL=postgresql://%s:%s@%s/security_report_ci?schema=public\n' security_report "$CI_DB_PASSWORD" localhost:5432 >> "$GITHUB_ENV"
 
       - uses: pnpm/action-setup@v4
 
@@ -70,7 +70,7 @@ jobs:
       - name: Generate the Prisma client
         run: |
           pnpm rebuild prisma @prisma/engines
-          pnpm --filter @vapt/api exec prisma generate --schema prisma/schema.prisma
+          pnpm --filter @security-report/api exec prisma generate --schema prisma/schema.prisma
 
       - name: Lint
         run: pnpm exec eslint backend/src packages --ext .ts,.tsx --max-warnings=0
@@ -79,20 +79,20 @@ jobs:
         run: pnpm -r build
 
       - name: Unit tests (CVSS, shared rules)
-        run: pnpm --filter @vapt/shared test
+        run: pnpm --filter @security-report/shared test
 
       - name: Apply database migrations
-        run: pnpm --filter @vapt/api exec prisma migrate deploy --schema prisma/schema.prisma
+        run: pnpm --filter @security-report/api exec prisma migrate deploy --schema prisma/schema.prisma
 
       - name: Company isolation test
-        run: pnpm --filter @vapt/api test:isolation
+        run: pnpm --filter @security-report/api test:isolation
 
       - name: MCP server test
         # In its own empty database: like the isolation test, it signs up the first account.
         run: |
-          export DATABASE_URL="${DATABASE_URL/vapt_ci/vapt_mcp}"
-          pnpm --filter @vapt/api exec prisma migrate deploy --schema prisma/schema.prisma
-          pnpm --filter @vapt/api test:mcp
+          export DATABASE_URL="${DATABASE_URL/security_report_ci/security_report_mcp}"
+          pnpm --filter @security-report/api exec prisma migrate deploy --schema prisma/schema.prisma
+          pnpm --filter @security-report/api test:mcp
 
       - name: Dependency audit (high and critical)
         run: pnpm audit --prod --audit-level high

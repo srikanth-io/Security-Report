@@ -11,7 +11,7 @@ import {
 import {
   CreateLibraryFinding,
   UpdateLibraryFinding,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { LibraryService } from './library.service';
 

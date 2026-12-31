@@ -6,7 +6,7 @@ import {
   type ImportScanFindings,
   type ScanCandidate,
   type ScanFormat,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { parseScanFindings } from './scan-import.parsers';
 

@@ -21,14 +21,14 @@ COPY backend/ ./
 
 # --ignore-scripts skips the root 'prepare' hook (it needs a .git folder); Prisma's
 # engine download is run explicitly below.
-RUN pnpm install --frozen-lockfile --ignore-scripts --filter @vapt/api...
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter @security-report/api...
 RUN pnpm rebuild prisma @prisma/engines
 # Google Chrome is needed because the report renderer uses Playwright's "chrome" channel.
-RUN pnpm --filter @vapt/api exec playwright install --with-deps chrome \
- && pnpm --filter @vapt/api exec prisma generate --schema prisma/schema.prisma
+RUN pnpm --filter @security-report/api exec playwright install --with-deps chrome \
+ && pnpm --filter @security-report/api exec prisma generate --schema prisma/schema.prisma
 
 WORKDIR /app/backend/backend
 # Set after install: production mode would skip the dev dependencies (prisma, tsx).
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3001 TRUST_PROXY=1 VAPT_DATA_DIR=/app/backend/data
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3001 TRUST_PROXY=1 SECURITY_REPORT_DATA_DIR=/app/backend/data
 EXPOSE 3001
 CMD ["sh", "/app/backend/deploy/api-start.sh"]

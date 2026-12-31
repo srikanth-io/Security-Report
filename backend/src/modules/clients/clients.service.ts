@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { CLIENT_LOGO_MAX_BYTES, type ClientContact, type CreateClient, type UpdateClient } from '@vapt/shared';
+import { CLIENT_LOGO_MAX_BYTES, type ClientContact, type CreateClient, type UpdateClient } from '@security-report/shared';
 import { imageKind } from '../../common/file-type';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';

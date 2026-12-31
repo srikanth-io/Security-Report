@@ -1,5 +1,5 @@
 /**
- * Print CSS of the SwiftAnt template: a clone of the SwiftAnt VAPT report
+ * Print CSS of the SwiftAnt template: a clone of the SwiftAnt security report
  * (US Letter, Aptos, navy headings, light-blue accents, pale tinted cards).
  * In print the pages flow and the header and footer are @page margin boxes
  * (swiftantPageCss); on screen each chapter is one sheet that draws its own.

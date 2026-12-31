@@ -15,7 +15,7 @@ import {
   PutNarrative,
   PutRoadmap,
   UpdateRound,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { RoundsService } from './rounds.service';
 import { ValidationService } from './validation.service';

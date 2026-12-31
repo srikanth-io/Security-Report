@@ -1,5 +1,5 @@
 {
-  "name": "@vapt/report",
+  "name": "@security-report/report",
   "version": "0.0.0",
   "private": true,
   "main": "src/index.ts",
@@ -8,8 +8,8 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@vapt/content": "workspace:*",
-    "@vapt/shared": "workspace:*",
+    "@security-report/content": "workspace:*",
+    "@security-report/shared": "workspace:*",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },

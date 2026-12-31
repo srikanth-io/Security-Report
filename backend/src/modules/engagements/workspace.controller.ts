@@ -25,7 +25,7 @@ import {
   UpdateEngagementContact,
   UpdateIntakeItem,
   UploadDocument,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { WorkspaceService } from './workspace.service';
 

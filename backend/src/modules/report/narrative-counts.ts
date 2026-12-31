@@ -1,4 +1,4 @@
-import { fillCountTokens, type NarrativeCounts, type NarrativeVM } from '@vapt/shared';
+import { fillCountTokens, type NarrativeCounts, type NarrativeVM } from '@security-report/shared';
 
 const LIVE = new Set(['Potential', 'Confirmed', 'Retest Required', 'Retest Failed']);
 

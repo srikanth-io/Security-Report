@@ -1,26 +1,26 @@
-# Postgres for the VAPT Report Manager (local dev and production).
+# Postgres for the Security Report Manager (local dev and production).
 #   docker compose up -d                        start the database only (dev)
 #   docker compose --profile prod up -d --build  start db + api + web (production; Tailscale Funnel)
 #   add --profile cloudflare                     also start the Cloudflare Tunnel (needs a domain)
 #   docker compose down                          stop (data is kept in the named volume)
 #   docker compose down -v                       stop AND delete all data (irreversible)
-name: vapt
+name: security-report
 
 services:
   db:
     image: postgres:16-alpine
-    container_name: vapt-db
+    container_name: security-report-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: vapt
-      POSTGRES_USER: vapt
+      POSTGRES_DB: security_report
+      POSTGRES_USER: security_report
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the .env file}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - vapt_pgdata:/var/lib/postgresql/data
+      - security_report_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vapt -d vapt"]
+      test: ["CMD-SHELL", "pg_isready -U security_report -d security_report"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -32,7 +32,7 @@ services:
     build:
       context: ../
       dockerfile: backend/deploy/api.Dockerfile
-    container_name: vapt-api
+    container_name: security-report-api
     restart: unless-stopped
     depends_on:
       db:
@@ -51,14 +51,14 @@ services:
     build:
       context: ../
       dockerfile: backend/deploy/web.Dockerfile
-    container_name: vapt-web
+    container_name: security-report-web
     restart: unless-stopped
     depends_on:
       - api
     environment:
       # Shared with the Vercel middleware: lets the web app on Vercel pass the
       # visitor's address to the API (see deploy/Caddyfile). Hex, 32+ characters.
-      VAPT_PROXY_KEY: ${VAPT_PROXY_KEY:-}
+      SECURITY_REPORT_PROXY_KEY: ${SECURITY_REPORT_PROXY_KEY:-}
     # Published on this PC only (127.0.0.1): Tailscale Funnel serves it to the
     # internet at the machine's https://<name>.ts.net address. The Cloudflare
     # tunnel (profile "cloudflare") reaches it inside the Docker network instead.
@@ -72,7 +72,7 @@ services:
   tunnel:
     profiles: ["cloudflare"]
     image: cloudflare/cloudflared:latest
-    container_name: vapt-tunnel
+    container_name: security-report-tunnel
     restart: unless-stopped
     depends_on:
       - web
@@ -81,6 +81,6 @@ services:
       TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN:-}
 
 volumes:
-  vapt_pgdata:
-    # Same volume as before the rename, so the existing data is kept.
-    name: vapt_vapt_pgdata
+  security_report_pgdata:
+    # A new, empty volume. The app data now lives in the Supabase group (see ../Supabase).
+    name: security_report_pgdata

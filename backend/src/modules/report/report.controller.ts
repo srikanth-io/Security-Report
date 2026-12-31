@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Param, Put, Res, NotFoundException, BadRequestException } from '@nestjs/common';
-import { isReportTemplate } from '@vapt/report';
-import { SetReportText } from '@vapt/shared';
+import { isReportTemplate } from '@security-report/report';
+import { SetReportText } from '@security-report/shared';
 import type { Response } from 'express';
 import { zBody } from '../../common/zod-validation.pipe';
 import { ReportService } from './report.service';

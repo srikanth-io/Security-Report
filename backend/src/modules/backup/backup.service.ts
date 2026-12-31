@@ -10,7 +10,7 @@ import { DATA_DIR } from '../../common/paths';
 import { deriveKey, MAGIC, VERSION } from './backup-archive';
 
 // Name of the Postgres container started by Backend/docker-compose.yml.
-const DB_CONTAINER = process.env.VAPT_DB_CONTAINER ?? 'vapt-db';
+const DB_CONTAINER = process.env.SECURITY_REPORT_DB_CONTAINER ?? 'security-report-db';
 
 /**
  * Backup: produce a gzipped tar of a PostgreSQL dump + evidence + issued PDFs, encrypt
@@ -28,7 +28,7 @@ export class BackupService {
   /** Default folder for archives: the user's Downloads folder on a PC, the data volume in the container. */
   defaultDir(): string {
     const downloads = path.join(os.homedir(), 'Downloads');
-    return !process.env.VAPT_DATA_DIR && existsSync(downloads) ? downloads : path.join(DATA_DIR, 'backups');
+    return !process.env.SECURITY_REPORT_DATA_DIR && existsSync(downloads) ? downloads : path.join(DATA_DIR, 'backups');
   }
 
   async create(passphrase: string, outDir?: string) {
@@ -41,7 +41,7 @@ export class BackupService {
     await fs.mkdir(backupsDir, { recursive: true, mode: 0o700 });
 
     const now = new Date().toISOString().replace(/[:.]/g, '-');
-    const basename = `vapt-backup-${now}`;
+    const basename = `security-report-backup-${now}`;
     const tarPath = path.join(backupsDir, `${basename}.tar`);
     const outPath = path.join(backupsDir, `${basename}.tar.gz.enc`);
 
@@ -54,7 +54,7 @@ export class BackupService {
     const dumpPath = path.join(backupsDir, `${basename}.sql`);
     try {
       await dumpDatabase(dumpPath);
-      files.push({ abs: dumpPath, rel: 'db/vapt.sql' });
+      files.push({ abs: dumpPath, rel: 'db/security-report.sql' });
       await collectDir(path.join(dataDir, 'evidence'), 'evidence', files);
       await collectDir(path.join(dataDir, 'pdfs'), 'pdfs', files);
       await collectDir(path.join(dataDir, 'avatars'), 'avatars', files);

@@ -1,13 +1,13 @@
-# CLAUDE.md — VAPT Report Manager
+# CLAUDE.md — Security Report Manager
 
-This file gives Claude Code the working knowledge it needs to help build and maintain the **VAPT Report Manager**. Read it before suggesting code, schema, UI or report changes.
+This file gives Claude Code the working knowledge it needs to help build and maintain the **Security Report Manager**. Read it before suggesting code, schema, UI or report changes.
 
 The product is spec'd in full across four source files in this folder:
 
-- `VAPT Report Manager product guide and business logic.docx` — product spec, workflow, screens, lifecycle, release plan
-- `VAPT Report Tool technical spec.docx` — architecture, data model, API list, report engine, phases
-- `VAPT-report-template.html` — final A4 report design (118 pages, version B, self-contained CSS)
-- `VAPT Report Manager app UI - Light.html` — bundled mockup board, 50 light-theme screen frames (1440 px)
+- `Security Report Manager product guide and business logic.docx` — product spec, workflow, screens, lifecycle, release plan
+- `Security Report Tool technical spec.docx` — architecture, data model, API list, report engine, phases
+- `Security-report-template.html` — final A4 report design (118 pages, version B, self-contained CSS)
+- `Security Report Manager app UI - Light.html` — bundled mockup board, 50 light-theme screen frames (1440 px)
 
 Treat the two `.docx` specs as the source of truth for behaviour, the report `.html` as the source of truth for the PDF layout, and the UI `.html` board as the source of truth for screen design.
 
@@ -15,14 +15,14 @@ Treat the two `.docx` specs as the source of truth for behaviour, the report `.h
 
 ## 1. What the product is
 
-A **private, self-hosted** tool for penetration testers, on one PC or on a private server for several companies. It turns a VAPT engagement into structured data and generates the initial report and every retest report from that data.
+A **private, self-hosted** tool for penetration testers, on one PC or on a private server for several companies. It turns a security engagement into structured data and generates the initial report and every retest report from that data.
 
 - Not a scanner, not an exploit tool — it records and reports what the tester found.
-- Local use binds to `127.0.0.1`. The server is one Docker stack (backend `deploy/`, `docker-compose.yml --profile prod`: db, api, web/Caddy) reached online through Tailscale Funnel (no domain; user decision 2026-12-23): `web` is published only on 127.0.0.1:8080 and `tailscale funnel --bg 8080` makes it https://srikanth-lap-1.tail3bb3e1.ts.net (`/` app, `/api` API); with a Cloudflare domain the `cloudflare` profile adds a tunnel instead. The running copy is built from `D:\Security Report Manager\Server\app\{backend,frontend}` (git archives) with its own `.env`. GitHub Actions: `ci.yml` checks on every push/PR of both branches; `deploy.yml` (backend branch, self-hosted runner `vapt-deploy`) runs once `DEPLOY_ENABLED` is true.
+- Local use binds to `127.0.0.1`. The server is one Docker stack (backend `deploy/`, `docker-compose.yml --profile prod`: db, api, web/Caddy) reached online through Tailscale Funnel (no domain; user decision 2026-12-23): `web` is published only on 127.0.0.1:8080 and `tailscale funnel --bg 8080` makes it https://srikanth-lap-1.tail3bb3e1.ts.net (`/` app, `/api` API); with a Cloudflare domain the `cloudflare` profile adds a tunnel instead. The running copy is built from `D:\Security Report Manager\Server\app\{backend,frontend}` (git archives) with its own `.env`. GitHub Actions: `ci.yml` checks on every push/PR of both branches; `deploy.yml` (backend branch, self-hosted runner `security-report-deploy`) runs once `DEPLOY_ENABLED` is true.
 - Several companies can share one instance, each with its own people and data (user decision 2026-12-22). Two roles, owner and member. No review workflow, no billing, no open sign-up.
 
 ### Why it exists
-Hand-written VAPT reports duplicate the same facts across TOC, counts, tables and appendices. Every retest re-edits all of them. After several retests nobody can say when a finding was fixed, when it came back, or which screenshot belongs to which round. The tool fixes this by generating everything derivable (counts, tables, TOC, severity tiles, OWASP coverage, evidence register, retest matrix) from the finding data.
+Hand-written security reports duplicate the same facts across TOC, counts, tables and appendices. Every retest re-edits all of them. After several retests nobody can say when a finding was fixed, when it came back, or which screenshot belongs to which round. The tool fixes this by generating everything derivable (counts, tables, TOC, severity tiles, OWASP coverage, evidence register, retest matrix) from the finding data.
 
 ---
 
@@ -63,7 +63,7 @@ Hand-written VAPT reports duplicate the same facts across TOC, counts, tables an
 ### Monorepo layout (target)
 
 ```
-vapt-suite/
+security-report/
   apps/
     api/        NestJS — modules per resource, Prisma, Playwright renderer
     web/        React + Vite — pages built only from packages/ui
@@ -71,7 +71,7 @@ vapt-suite/
     content/    labels, messages, validation text, report boilerplate, enums
     shared/     zod schemas, types, CVSS 3.1 scoring, status rules
     ui/         reusable components (shadcn re-exports + SeverityBadge, StatusBadge, CvssCalculator, HistoryStrip, EvidenceTile)
-    report/     report sections as React components + the print CSS from VAPT-report-template.html
+    report/     report sections as React components + the print CSS from Security-report-template.html
   data/         backups only — git-ignored. Every stored file (evidence images, profile photos, issued PDFs) is base64 in the `FileBlob` table, never a plain file on disk (user decision 2026-12-22, `modules/files/file-blob.service.ts`); files older versions left in data/ are moved in at startup and wiped.
 ```
 
@@ -81,7 +81,7 @@ vapt-suite/
 
 **Not in v1:** scanner imports (Burp/Nuclei/Nmap), ticketing integration, Word output, cloud sync.
 
-**Companies** (user decision 2026-12-22): every company-owned table has `organizationId`, filled in and enforced by Postgres row-level security (migration `companies`). `PrismaService` runs each query as the role `vapt_app` for the signed-in company and throws without one; `SystemPrisma` sees everything and is only for accounts, startup jobs, backups and the audit log. A new company-owned table needs the column, a policy and an entry in `src/prisma/company-tables.ts`; `pnpm --filter @vapt/api test:isolation` (empty throwaway database) fails if one is missing. Routes are limited with `@Access('owner' | 'host' | 'hostOwner')`. The host company runs the instance: it alone has backups, running enumeration tools on the server, and inviting companies. People join by one-time links (`/join#token`, 7 days, only a hash stored): Settings → People (owners) and Settings → Companies (host owners). API: backend `modules/organizations/`. **Overview data**: the dashboard, clients, engagements and search screens load `GET dashboard/getPortfolio`, `getDraftAlerts` and `searchFindings`; never add a request per engagement.
+**Companies** (user decision 2026-12-22): every company-owned table has `organizationId`, filled in and enforced by Postgres row-level security (migration `companies`). `PrismaService` runs each query as the role `security_report_app` for the signed-in company and throws without one; `SystemPrisma` sees everything and is only for accounts, startup jobs, backups and the audit log. A new company-owned table needs the column, a policy and an entry in `src/prisma/company-tables.ts`; `pnpm --filter @security-report/api test:isolation` (empty throwaway database) fails if one is missing. Routes are limited with `@Access('owner' | 'host' | 'hostOwner')`. The host company runs the instance: it alone has backups, running enumeration tools on the server, and inviting companies. People join by one-time links (`/join#token`, 7 days, only a hash stored): Settings → People (owners) and Settings → Companies (host owners). API: backend `modules/organizations/`. **Overview data**: the dashboard, clients, engagements and search screens load `GET dashboard/getPortfolio`, `getDraftAlerts` and `searchFindings`; never add a request per engagement.
 
 **AI agents (MCP)** (user decision 2026-12-29): `/api/mcp` (`modules/mcp/`) lets an AI agent work as a user with an API token (`ApiToken`, hash only, scope read or write). Tools call the normal routes over loopback, so validation, locking, company isolation and the audit log apply. A token reaches only the routes in `TOKEN_ROUTES` (`modules/auth/api-token.ts`): never accounts, settings, backups, the audit log, issuing or any delete. A new tool needs its route there and a call in `test/mcp.test.ts`. Setup: `docs/mcp.md`.
 
@@ -210,7 +210,7 @@ Status history strip on each finding **plus** an auto-filled retest results tabl
 
 ## 10. Screens (17 top-level + 27 sub-views = 50 UI frames)
 
-All frames exist in `VAPT Report Manager app UI - Light.html` at 1440 px width, light theme. Group them by sidebar section:
+All frames exist in `Security Report Manager app UI - Light.html` at 1440 px width, light theme. Group them by sidebar section:
 
 **Global (sidebar):**
 1. Login (+ Locked out, First-run setup, 2FA code, Recovery code, Passkey)
@@ -373,7 +373,7 @@ Pages import only from `packages/ui`: `DataTable`, `FormField`, `TextInput`, `Ma
 
 ---
 
-## 16. Design system (from `VAPT-report-template.html`)
+## 16. Design system (from `Security-report-template.html`)
 
 **Brand accent:** `#2F5BFF` (change `--accent`)
 
@@ -452,7 +452,7 @@ When the user's request bumps into any of these, **ask** rather than picking sil
 
 | File | Use when |
 |---|---|
-| `VAPT Report Manager product guide and business logic.docx` | You need the business rule, workflow stage, screen list, release plan |
-| `VAPT Report Tool technical spec.docx` | You need the exact table/field, API route, phase scope, security control |
-| `VAPT-report-template.html` | You need the report structure, class names, CSS tokens, or the exact 118-page layout |
-| `VAPT Report Manager app UI - Light.html` | You need to see a specific screen frame — open in a browser; 1440 px light-theme mockups for all 50 views |
+| `Security Report Manager product guide and business logic.docx` | You need the business rule, workflow stage, screen list, release plan |
+| `Security Report Tool technical spec.docx` | You need the exact table/field, API route, phase scope, security control |
+| `Security-report-template.html` | You need the report structure, class names, CSS tokens, or the exact 118-page layout |
+| `Security Report Manager app UI - Light.html` | You need to see a specific screen frame — open in a browser; 1440 px light-theme mockups for all 50 views |

@@ -36,20 +36,20 @@ export class MailService {
   /** Invitation to join a company. `acceptUrl` already carries the token in its hash. */
   async sendInvite(to: string, params: { company: string; role: string; acceptUrl: string }) {
     const roleWord = params.role === 'owner' ? 'an owner' : 'a member';
-    const subject = `You're invited to ${params.company} on VAPT Report Manager`;
+    const subject = `You're invited to ${params.company} on Security Report Manager`;
     const html = [
-      `<p>You've been invited to join <strong>${esc(params.company)}</strong> as ${esc(roleWord)} on VAPT Report Manager.</p>`,
+      `<p>You've been invited to join <strong>${esc(params.company)}</strong> as ${esc(roleWord)} on Security Report Manager.</p>`,
       `<p><a href="${esc(params.acceptUrl)}">Accept the invitation</a> to set up your account.</p>`,
       `<p>This link can be used once and expires in 7 days. If you weren't expecting this, you can ignore this email.</p>`,
     ].join('\n');
-    const text = `You've been invited to join ${params.company} as ${roleWord} on VAPT Report Manager.\n\nAccept the invitation: ${params.acceptUrl}\n\nThis link can be used once and expires in 7 days. If you weren't expecting this, ignore this email.`;
+    const text = `You've been invited to join ${params.company} as ${roleWord} on Security Report Manager.\n\nAccept the invitation: ${params.acceptUrl}\n\nThis link can be used once and expires in 7 days. If you weren't expecting this, ignore this email.`;
     return this.send(to, subject, html, text);
   }
 
   /** Security alert after a password is reset or changed. Not a reset link. */
   async sendPasswordChanged(to: string, params: { username: string; at: Date }) {
     const when = params.at.toUTCString();
-    const subject = 'Your VAPT Report Manager password was changed';
+    const subject = 'Your Security Report Manager password was changed';
     const html = [
       `<p>The password for <strong>${esc(params.username)}</strong> was changed on ${esc(when)}.</p>`,
       `<p>All active sessions and API tokens for this account were signed out.</p>`,

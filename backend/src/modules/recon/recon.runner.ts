@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'child_process';
 import { promises as dns } from 'dns';
 import * as tls from 'tls';
-import type { EnumTool } from '@vapt/shared';
+import type { EnumTool } from '@security-report/shared';
 import {
   parseHttpxJsonl,
   parseNmapXml,
@@ -18,7 +18,7 @@ import {
 export const RUN_TIMEOUT_MS = 10 * 60_000;
 const OUTPUT_CAP = 400_000;
 const HTTP_TIMEOUT_MS = 10_000;
-const UA = 'VAPT-Report-Manager/enumeration';
+const UA = 'Security-Report-Manager/enumeration';
 
 export type RunResult = { items: ParsedItem[]; output: string; exitCode: number | null };
 

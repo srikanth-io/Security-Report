@@ -10,7 +10,7 @@ import type {
   PutNarrative,
   PutRoadmap,
   UpdateRound,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';
 

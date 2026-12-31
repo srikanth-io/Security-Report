@@ -15,7 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { CLIENT_LOGO_MAX_BYTES, CreateClient, UpdateClient } from '@vapt/shared';
+import { CLIENT_LOGO_MAX_BYTES, CreateClient, UpdateClient } from '@security-report/shared';
 import type { Response } from 'express';
 import { zBody } from '../../common/zod-validation.pipe';
 import { ClientsService } from './clients.service';

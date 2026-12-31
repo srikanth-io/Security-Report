@@ -1,4 +1,4 @@
-import type { Status } from '@vapt/shared';
+import type { Status } from '@security-report/shared';
 
 /**
  * The finding lifecycle state machine from CLAUDE.md §5.

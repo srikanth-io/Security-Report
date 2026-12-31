@@ -7,8 +7,8 @@ import {
 import type {
   CreateLibraryFinding,
   UpdateLibraryFinding,
-} from '@vapt/shared';
-import { scoreVector, severityFromScore } from '@vapt/shared';
+} from '@security-report/shared';
+import { scoreVector, severityFromScore } from '@security-report/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 
 // Baseline when a library template has no defaultVector. AV:N/AC:L/PR:L/UI:N/

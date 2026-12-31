@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { severityFromScore, type CreateFinding, type UpdateFinding } from '@vapt/shared';
+import { severityFromScore, type CreateFinding, type UpdateFinding } from '@security-report/shared';
 
 const UNSCORED_VECTOR = 'CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:N';
 import { PrismaService } from '../../prisma/prisma.service';

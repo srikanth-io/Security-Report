@@ -3,7 +3,7 @@
  * server (/api/mcp) as one of its accounts. Run on the machine that runs the
  * API; being able to run this already means having the database password.
  *
- *   pnpm --filter @vapt/api account:create-token
+ *   pnpm --filter @security-report/api account:create-token
  */
 import { PrismaClient } from '@prisma/client';
 import { NewApiTokenSchema, newApiToken } from '../modules/auth/api-token';

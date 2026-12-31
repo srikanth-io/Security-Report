@@ -3,7 +3,7 @@ import { z } from 'zod';
 // Finding and coverage import/export (v2). A findings bundle carries the text
 // of each finding's latest snapshot; evidence files never travel (they hold
 // client data and belong to their engagement).
-export const FINDINGS_BUNDLE_FORMAT = 'vapt-findings';
+export const FINDINGS_BUNDLE_FORMAT = 'security-report-findings';
 
 const Step = z.object({ text: z.string().min(1).max(2000), command: z.string().max(4000).optional() });
 const Remediation = z.object({

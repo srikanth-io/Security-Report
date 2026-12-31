@@ -24,7 +24,7 @@ jobs:
 
   deploy:
     needs: checks
-    runs-on: [self-hosted, windows, vapt-deploy]
+    runs-on: [self-hosted, windows, security-report-deploy]
     timeout-minutes: 60
     steps:
       - name: Start from a clean app folder
@@ -64,11 +64,11 @@ jobs:
           DATA_DIR: ${{ secrets.DATA_DIR }}
           SITE_HOST: ${{ secrets.SITE_HOST }}
           CF_TUNNEL_TOKEN: ${{ secrets.CF_TUNNEL_TOKEN }}
-          VAPT_PROXY_KEY: ${{ secrets.VAPT_PROXY_KEY }}
+          SECURITY_REPORT_PROXY_KEY: ${{ secrets.SECURITY_REPORT_PROXY_KEY }}
         run: |
           umask 077
           : > app/backend/.env
-          for k in POSTGRES_PASSWORD DATA_DIR SITE_HOST CF_TUNNEL_TOKEN VAPT_PROXY_KEY; do
+          for k in POSTGRES_PASSWORD DATA_DIR SITE_HOST CF_TUNNEL_TOKEN SECURITY_REPORT_PROXY_KEY; do
             printf '%s=%s\n' "$k" "${!k}" >> app/backend/.env
           done
 

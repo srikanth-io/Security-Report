@@ -24,7 +24,7 @@ import {
   SaveChecklistTemplate,
   StartEnumRun,
   UpdateEnumItem,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { ReconService } from './recon.service';
 import { ChecklistService } from './checklist.service';

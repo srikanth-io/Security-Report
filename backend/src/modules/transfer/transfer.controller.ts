@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Param, Post } from '@nestjs/common';
-import { ImportFindings, ImportTestCases } from '@vapt/shared';
+import { ImportFindings, ImportTestCases } from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { TransferService } from './transfer.service';
 

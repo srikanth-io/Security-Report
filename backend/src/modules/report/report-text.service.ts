@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { swiftantReport } from '@vapt/content';
-import { REPORT_TEXT_KEYS, REPORT_TEXT_LIMITS, SetReportText, type ReportTextKey } from '@vapt/shared';
+import { swiftantReport } from '@security-report/content';
+import { REPORT_TEXT_KEYS, REPORT_TEXT_LIMITS, SetReportText, type ReportTextKey } from '@security-report/shared';
 import { currentCompany } from '../../prisma/company-context';
 import { PrismaService } from '../../prisma/prisma.service';
 

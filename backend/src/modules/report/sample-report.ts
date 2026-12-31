@@ -1,5 +1,5 @@
-import type { FindingVM, ReportViewModel, Severity } from '@vapt/shared';
-import { OWASP_TOP_10_2025 } from '@vapt/shared';
+import type { FindingVM, ReportViewModel, Severity } from '@security-report/shared';
+import { OWASP_TOP_10_2025 } from '@security-report/shared';
 
 /**
  * A made-up report for Settings → Report templates while the company has no

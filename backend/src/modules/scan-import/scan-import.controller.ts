@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Inject, Param, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
-import { ImportScanFindings, SCAN_FORMATS } from '@vapt/shared';
+import { ImportScanFindings, SCAN_FORMATS } from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { ScanImportService } from './scan-import.service';
 

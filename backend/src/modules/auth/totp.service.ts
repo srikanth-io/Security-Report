@@ -23,7 +23,7 @@ export class TotpService {
     });
     if (user.totpEnabledAt) err('AUTH_TOTP_ALREADY_SET', ConflictException);
     const secret = authenticator.generateSecret();
-    const otpauthUri = authenticator.keyuri(user.username, 'VAPT Report Manager', secret);
+    const otpauthUri = authenticator.keyuri(user.username, 'Security Report Manager', secret);
     return { secret, otpauthUri };
   }
 

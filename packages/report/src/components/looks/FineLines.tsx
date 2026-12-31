@@ -1,7 +1,7 @@
 import * as React from 'react';
-import type { FindingVM, ReportViewModel, Severity, Status } from '@vapt/shared';
-import { parseVector } from '@vapt/shared';
-import { labels, reportText, swiftantReport as T } from '@vapt/content';
+import type { FindingVM, ReportViewModel, Severity, Status } from '@security-report/shared';
+import { parseVector } from '@security-report/shared';
+import { labels, reportText, swiftantReport as T } from '@security-report/content';
 import {
   Bullets, ClientMark, CoverFoot, FactGrid, IssuerMark, LIVE, Paras, Rich, SEVERITIES, Sheet, blocks, buckets, coverFacts, fill, findingId, fitSize, footerOf, issuerOf, lines, liveCounts, longDate, numberFigures, outline, rootCauses, say, sevClass, span, verdict,
   type Figure,
@@ -168,7 +168,7 @@ function BackCover({ vm }: { vm: ReportViewModel }) {
 
 function reportTitle(vm: ReportViewModel): string {
   const { title } = vm.engagement;
-  return /vapt|report/i.test(title) ? title : fill(T.docControl.titleValue, { title });
+  return /report/i.test(title) ? title : fill(T.docControl.titleValue, { title });
 }
 
 function DocumentControl(ctx: Ctx) {

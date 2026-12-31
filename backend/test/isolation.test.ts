@@ -2,7 +2,7 @@
  * Proves that one company cannot see or change another company's data.
  *
  * Needs an empty throwaway database with the migrations applied:
- *   DATABASE_URL=postgresql://… pnpm --filter @vapt/api test:isolation
+ *   DATABASE_URL=postgresql://… pnpm --filter @security-report/api test:isolation
  * It refuses to run on a database that already has accounts.
  */
 import assert from 'node:assert/strict';
@@ -152,7 +152,7 @@ test('every table with company data is protected', async () => {
   for (const c of found) assert.ok(c.rls && c.policies === 1, `${c.table} has no row-level security`);
 
   const granted = await system.$queryRaw<{ table_name: string }[]>`
-    SELECT DISTINCT table_name FROM information_schema.role_table_grants WHERE grantee = 'vapt_app'`;
+    SELECT DISTINCT table_name FROM information_schema.role_table_grants WHERE grantee = 'security_report_app'`;
   assert.deepEqual(granted.map((g) => g.table_name).sort(), [...COMPANY_TABLES].sort());
 });
 

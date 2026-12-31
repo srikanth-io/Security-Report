@@ -15,7 +15,7 @@ import {
   PutFindingSnapshot,
   SetRelatedFindings,
   UpdateFinding,
-} from '@vapt/shared';
+} from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { FindingsService } from './findings.service';
 import { SnapshotsService } from './snapshots.service';

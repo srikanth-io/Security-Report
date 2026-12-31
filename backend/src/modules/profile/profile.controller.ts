@@ -14,7 +14,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { AVATAR_MAX_BYTES, UpdateProfile } from '@vapt/shared';
+import { AVATAR_MAX_BYTES, UpdateProfile } from '@security-report/shared';
 import type { Response } from 'express';
 import type { AuthenticatedRequest } from '../auth/auth.types';
 import { zBody } from '../../common/zod-validation.pipe';

@@ -1,4 +1,4 @@
-import { isValidVector, type ScanCandidate, type ScanFormat } from '@vapt/shared';
+import { isValidVector, type ScanCandidate, type ScanFormat } from '@security-report/shared';
 
 // Parse scanner output into finding candidates. Plain regex / JSON parsing,
 // no XML library and no entity expansion, so a hostile file cannot reach out

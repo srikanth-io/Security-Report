@@ -1,8 +1,8 @@
 {
   "info": {
-    "_postman_id": "e4e5a9c0-5c29-4f32-9d6c-vapt-collection-001",
-    "name": "VAPT Report Manager API",
-    "description": "Full API surface for the VAPT Report Manager. Collection expects a running backend at {{baseUrl}} (default http://127.0.0.1:3000). Session cookie is managed automatically by Postman after /auth/login. For full bootstrap on a fresh DB: run First-run status, First-run setup, then every other request can proceed. For an already-seeded DB: run Login with password, then anything.",
+    "_postman_id": "e4e5a9c0-5c29-4f32-9d6c-security-report-collection-001",
+    "name": "Security Report Manager API",
+    "description": "Full API surface for the Security Report Manager. Collection expects a running backend at {{baseUrl}} (default http://127.0.0.1:3000). Session cookie is managed automatically by Postman after /auth/login. For full bootstrap on a fresh DB: run First-run status, First-run setup, then every other request can proceed. For an already-seeded DB: run Login with password, then anything.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -595,7 +595,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"title\": \"Acme Web App VAPT\",\n  \"clientReference\": \"ACME-2026-001\",\n  \"platformOperator\": \"Acme\",\n  \"preparedBy\": \"srikanth\",\n  \"targetName\": \"portal.acme.example.com\",\n  \"environment\": \"staging\",\n  \"approach\": \"grey-box\",\n  \"frameworks\": [\"OWASP Top 10:2025\", \"PTES\"],\n  \"classification\": \"Confidential\",\n  \"windowStart\": \"2026-12-01\",\n  \"windowEnd\": \"2026-12-15\"\n}"
+              "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"title\": \"Acme Web App Security Report\",\n  \"clientReference\": \"ACME-2026-001\",\n  \"platformOperator\": \"Acme\",\n  \"preparedBy\": \"srikanth\",\n  \"targetName\": \"portal.acme.example.com\",\n  \"environment\": \"staging\",\n  \"approach\": \"grey-box\",\n  \"frameworks\": [\"OWASP Top 10:2025\", \"PTES\"],\n  \"classification\": \"Confidential\",\n  \"windowStart\": \"2026-12-01\",\n  \"windowEnd\": \"2026-12-15\"\n}"
             }
           }
         },
@@ -612,7 +612,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Acme Web App VAPT (updated)\"\n}"
+              "raw": "{\n  \"title\": \"Acme Web App Security Report (updated)\"\n}"
             }
           }
         },
@@ -888,7 +888,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"broker-admin\",\n  \"tenant\": \"ACME\",\n  \"maskedIdentifier\": \"broker01@acme.test\",\n  \"notes\": \"issued for VAPT window only\"\n}"
+              "raw": "{\n  \"role\": \"broker-admin\",\n  \"tenant\": \"ACME\",\n  \"maskedIdentifier\": \"broker01@acme.test\",\n  \"notes\": \"issued for the security testing window only\"\n}"
             }
           }
         },

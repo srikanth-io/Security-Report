@@ -15,7 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { UpdateEvidence, UploadEvidence, EVIDENCE_MAX_BYTES } from '@vapt/shared';
+import { UpdateEvidence, UploadEvidence, EVIDENCE_MAX_BYTES } from '@security-report/shared';
 import { zBody } from '../../common/zod-validation.pipe';
 import { EvidenceService } from './evidence.service';
 

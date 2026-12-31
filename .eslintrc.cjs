@@ -26,7 +26,7 @@ module.exports = {
           {
             // Allow punctuation that is visible but not translatable. A real
             // word in JSXText — "Summary", "Finding" — must come from
-            // @vapt/content/labels.json.
+            // @security-report/content/labels.json.
             allowedStrings: [
               '·',
               '—',
