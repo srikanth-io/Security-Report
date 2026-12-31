@@ -3,6 +3,7 @@ import { startAuthentication } from '@simplewebauthn/browser';
 import { useQueryClient } from '@tanstack/react-query';
 import { messages } from '@security-report/content';
 import { api, ApiError, onSessionEnded } from '../lib/api';
+import { useLiveUpdates } from '../lib/live-updates';
 import { useToast } from './toast.provider';
 
 export type Me = {
@@ -96,6 +97,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [qc]);
 
   const signedIn = state.status === 'authed';
+  useLiveUpdates(signedIn);
   useEffect(() => {
     if (!signedIn) return;
     onSessionEnded(() => {

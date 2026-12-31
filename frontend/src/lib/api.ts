@@ -45,6 +45,9 @@ export function onSessionEnded(handler: (() => void) | null) {
   sessionEnded = handler;
 }
 
+/** Names this tab, so the notice about its own change is not sent back to it (lib/live-updates). */
+export const TAB_ID = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+
 type Envelope = { rCode: number; rObj: unknown; rMsg: unknown[]; req_id?: string };
 
 type FetchOpts = {
@@ -73,7 +76,7 @@ async function doRequest<T>(path: string, opts: FetchOpts = {}): Promise<T> {
 }
 
 async function send<T>(path: string, opts: FetchOpts): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { 'X-Tab-Id': TAB_ID };
   let body: BodyInit | undefined;
   if (opts.body !== undefined) {
     body = JSON.stringify(opts.body);
@@ -109,6 +112,7 @@ function sendForm<T>(path: string, form: FormData, onProgress?: OnProgress): Pro
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api' + path); // same origin: the session cookie goes along
+    xhr.setRequestHeader('X-Tab-Id', TAB_ID);
     if (onProgress) xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     xhr.onerror = () => reject(new TypeError('Failed to fetch')); // what fetch() throws
     xhr.onload = () => {
