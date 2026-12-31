@@ -12,6 +12,11 @@ const APP_ROLE = 'security_report_app';
  */
 @Injectable()
 export class SystemPrisma extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+  constructor() {
+    // Prisma gives up after 2 seconds, too soon when many screens load again at once (modules/live).
+    super({ transactionOptions: { maxWait: 10_000 } });
+  }
+
   async onModuleInit() {
     await this.$connect();
     await this.prepareAppRole();
