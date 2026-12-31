@@ -72,7 +72,7 @@ before(async () => {
   base = `http://127.0.0.1:${(app.getHttpServer().address() as { port: number }).port}/api`;
   system = app.get(SystemPrisma);
   assert.equal(await system.user.count(), 0, 'Run this on an empty throwaway database only.');
-  const signup = await rest('POST', '/auth/signup', {}, { username: 'mcp-owner', password: PASSWORD, companyName: 'Host' });
+  const signup = await rest('POST', '/auth/signup', {}, { username: 'mcp-owner', email: 'mcp-owner@example.com', password: PASSWORD, companyName: 'Host' });
   assert.equal(signup.status, 201);
   cookie = signup.cookie;
   writeToken = (await newToken('write')).token;
@@ -265,7 +265,7 @@ test('no token, a wrong, expired or revoked one, or a browser session gets no MC
 test('another company’s token sees none of this', async () => {
   const { id: organizationId } = await system.organization.create({ data: { name: 'Beta' }, select: { id: true } });
   const invite = await app.get(OrganizationsService).invite({ organizationId, role: 'owner' });
-  const beta = await rest('POST', '/auth/acceptInvite', {}, { username: 'beta-owner', password: PASSWORD, token: invite.token });
+  const beta = await rest('POST', '/auth/acceptInvite', {}, { username: 'beta-owner', email: 'beta-owner@example.com', password: PASSWORD, token: invite.token });
   const agent = await connect((await newToken('write', beta.cookie)).token);
   assert.deepEqual((await run(agent, 'list_clients')).data, []);
   assert.match((await run(agent, 'get_finding', { findingId })).error!, /FINDING_NOT_FOUND/);

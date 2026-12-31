@@ -10,6 +10,8 @@ import {
 } from '@simplewebauthn/server';
 
 import { SystemPrisma } from '../../prisma/prisma.service';
+import { IdentityService } from '../identity/identity.service';
+import { SupabaseAuthError } from '../identity/supabase-auth';
 import {
   WEBAUTHN_CHALLENGE_TTL_MS,
   WEBAUTHN_ORIGIN,
@@ -31,7 +33,8 @@ function err(code: ErrCode): never {
 }
 
 /**
- * Passkey (WebAuthn) service.
+ * Passkey (WebAuthn) service. With SUPABASE_AUTH on, Supabase Auth runs both
+ * ceremonies and keeps the passkeys; otherwise this app does, in "Passkey".
  *
  * Challenges live in-memory with a 60-second TTL. For a single-user local app
  * this is the cheapest safe choice — no DB round trip, no cleanup job, and a
@@ -39,7 +42,42 @@ function err(code: ErrCode): never {
  */
 @Injectable()
 export class PasskeyService {
-  constructor(@Inject(SystemPrisma) private readonly prisma: SystemPrisma) {}
+  constructor(
+    @Inject(SystemPrisma) private readonly prisma: SystemPrisma,
+    @Inject(IdentityService) private readonly identity: IdentityService,
+  ) {}
+
+  /** Runs a Supabase Auth passkey call and turns its errors into this app's codes. */
+  private async supabase<T>(run: () => Promise<T>): Promise<T> {
+    try {
+      return await run();
+    } catch (e) {
+      if (!(e instanceof SupabaseAuthError)) throw e;
+      if (/challenge/.test(e.code)) err('AUTH_CHALLENGE_EXPIRED');
+      if (/not_found/.test(e.code)) err('AUTH_PASSKEY_UNKNOWN');
+      if (/webauthn|passkey|validation/.test(e.code)) err('AUTH_PASSKEY_VERIFY_FAILED');
+      throw this.identity.unavailable(e);
+    }
+  }
+
+  /** The person's email and id in Supabase Auth, linking them first if needed. */
+  private person(userId: string) {
+    return this.supabase(async () => {
+      const authId = await this.identity.link(userId);
+      const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
+      if (!authId || !user.email) throw new BadRequestException('AUTH_EMAIL_REQUIRED');
+      return { authId, email: user.email };
+    });
+  }
+
+  /** For the profile menu, which must load during an outage too. */
+  async count(userId: string): Promise<number> {
+    const { auth } = this.identity;
+    if (!auth) return this.prisma.passkey.count({ where: { userId } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { authId: true } });
+    if (!user?.authId) return 0;
+    return auth.listPasskeys(user.authId).then((l) => l.length, () => 0);
+  }
 
   private challenges = new Map<string, PendingChallenge>();
 
@@ -64,6 +102,14 @@ export class PasskeyService {
   // ------------------------------------------------- registration ceremony
 
   async registerStart(userId: string, name: string) {
+    const { auth } = this.identity;
+    if (auth) {
+      const { authId, email } = await this.person(userId);
+      return this.supabase(async () => {
+        if ((await auth.listPasskeys(authId)).some((p) => p.name === name)) err('AUTH_PASSKEY_NAME_TAKEN');
+        return { ...(await auth.startPasskeyRegistration(email)), passkeyName: name };
+      });
+    }
     const existing = await this.prisma.passkey.findFirst({
       where: { userId, name },
     });
@@ -105,6 +151,11 @@ export class PasskeyService {
     name: string,
     response: RegistrationResponseJSON,
   ) {
+    const { auth } = this.identity;
+    if (auth) {
+      const { email } = await this.person(userId);
+      return this.supabase(() => auth.finishPasskeyRegistration(email, challengeId, response, name));
+    }
     const pending = this.readChallenge(challengeId);
     if (!pending || pending.kind !== 'register' || pending.userId !== userId) {
       err('AUTH_CHALLENGE_EXPIRED');
@@ -137,6 +188,8 @@ export class PasskeyService {
   // ----------------------------------------------- authentication ceremony
 
   async loginStart() {
+    const { auth } = this.identity;
+    if (auth) return this.supabase(() => auth.startPasskeyLogin());
     // Resident-key / discoverable credential flow: the browser picks the
     // credential, so we do not pass allowCredentials. The user never types a
     // username.
@@ -156,6 +209,13 @@ export class PasskeyService {
     challengeId: string,
     response: AuthenticationResponseJSON,
   ): Promise<{ userId: string }> {
+    const { auth } = this.identity;
+    if (auth) {
+      const authId = await this.supabase(() => auth.finishPasskeyLogin(challengeId, response));
+      const user = await this.prisma.user.findUnique({ where: { authId }, select: { id: true } });
+      if (!user) err('AUTH_PASSKEY_UNKNOWN');
+      return { userId: user.id };
+    }
     const pending = this.readChallenge(challengeId);
     if (!pending || pending.kind !== 'login') {
       err('AUTH_CHALLENGE_EXPIRED');
@@ -195,6 +255,11 @@ export class PasskeyService {
   // -------------------------------------------------------------- management
 
   async list(userId: string) {
+    const { auth } = this.identity;
+    if (auth) {
+      const { authId } = await this.person(userId);
+      return this.supabase(() => auth.listPasskeys(authId));
+    }
     const rows = await this.prisma.passkey.findMany({
       where: { userId },
       select: {
@@ -209,6 +274,11 @@ export class PasskeyService {
   }
 
   async delete(userId: string, id: string) {
+    const { auth } = this.identity;
+    if (auth) {
+      const { authId } = await this.person(userId);
+      return this.supabase(() => auth.deletePasskey(authId, id));
+    }
     const match = await this.prisma.passkey.findFirst({ where: { id, userId } });
     if (!match) throw new UnauthorizedException('AUTH_PASSKEY_UNKNOWN');
     await this.prisma.passkey.delete({ where: { id } });

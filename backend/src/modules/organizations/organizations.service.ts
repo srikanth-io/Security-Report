@@ -3,6 +3,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import type { Prisma } from '@prisma/client';
 import { SystemPrisma } from '../../prisma/prisma.service';
 import { FileBlobService } from '../files/file-blob.service';
+import { IdentityService } from '../identity/identity.service';
 import { MailService } from '../mail/mail.service';
 import { checkLogo } from '../clients/clients.service';
 
@@ -27,6 +28,7 @@ export class OrganizationsService {
     @Inject(SystemPrisma) private readonly system: SystemPrisma,
     @Inject(FileBlobService) private readonly blobs: FileBlobService,
     @Inject(MailService) private readonly mail: MailService,
+    @Inject(IdentityService) private readonly identity: IdentityService,
   ) {}
 
   async people(organizationId: string) {
@@ -238,14 +240,18 @@ export class OrganizationsService {
   /** Removes one account. What the person wrote stays with the company. */
   async removeMember(organizationId: string, userId: string) {
     let photo: string | null = null;
+    let authId: string | null = null;
     await this.changingOwners(organizationId, userId, async (tx) => {
-      const { avatarBlobId } = await tx.user.delete({ where: { id: userId }, select: { avatarBlobId: true } });
+      const gone = await tx.user.delete({ where: { id: userId }, select: { avatarBlobId: true, authId: true } });
+      const { avatarBlobId } = gone;
+      authId = gone.authId;
       if (!avatarBlobId) return;
       const where = { id: avatarBlobId, organizationId };
       photo = (await tx.fileBlob.findFirst({ where, select: { storagePath: true } }))?.storagePath ?? null;
       await tx.fileBlob.deleteMany({ where });
     }, true);
     if (photo) await this.blobs.removeObjects([photo]);
+    await this.identity.remove([authId]);
     return { ok: true };
   }
 
@@ -286,6 +292,7 @@ export class OrganizationsService {
       if ((await this.system.organization.count()) > 1) throw new ConflictException('COMPANY_HOST_IN_USE');
       return this.wipeInstance();
     }
+    const people = await this.system.user.findMany({ where: { organizationId }, select: { authId: true } });
     await this.system.$transaction(
       async (tx) => {
         // These four refuse to go while something points at them, so they go in order.
@@ -297,6 +304,7 @@ export class OrganizationsService {
       },
       { timeout: 120_000 },
     );
+    await this.identity.remove(people.map((p) => p.authId));
     return { ok: true };
   }
 
@@ -306,11 +314,13 @@ export class OrganizationsService {
    * disk are not touched.
    */
   private async wipeInstance() {
+    const people = await this.system.user.findMany({ select: { authId: true } });
     const rows = await this.system.$queryRaw<{ tablename: string }[]>`
       SELECT tablename FROM pg_tables
       WHERE schemaname = current_schema() AND tablename <> '_prisma_migrations'`;
     const list = rows.map((r) => '"' + r.tablename.replace(/"/g, '""') + '"').join(', ');
     await this.system.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
+    await this.identity.remove(people.map((p) => p.authId));
     return { ok: true };
   }
 }

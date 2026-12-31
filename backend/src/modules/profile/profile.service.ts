@@ -11,6 +11,7 @@ import {
   type UpdateProfile,
 } from '@security-report/shared';
 import { SystemPrisma } from '../../prisma/prisma.service';
+import { IdentityService } from '../identity/identity.service';
 import { FileBlobService } from '../files/file-blob.service';
 
 /** Real type from the file's first bytes; the client's mimetype is not trusted. */
@@ -50,6 +51,7 @@ export class ProfileService {
   constructor(
     @Inject(SystemPrisma) private readonly prisma: SystemPrisma,
     @Inject(FileBlobService) private readonly blobs: FileBlobService,
+    @Inject(IdentityService) private readonly identity: IdentityService,
   ) {}
 
   async get(userId: string) {
@@ -78,6 +80,8 @@ export class ProfileService {
       });
       if (taken) throw new ConflictException('PROFILE_EMAIL_TAKEN');
       input = { ...input, email };
+      const now = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+      if (now && now.email !== email) await this.identity.change(userId, { email });
     }
     try {
       const u = await this.prisma.user.update({

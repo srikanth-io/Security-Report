@@ -166,6 +166,7 @@ test('only the listed services may see every company', () => {
     'modules/backup/backup-schedule.service.ts',
     'modules/backup/backup.service.ts',
     'modules/files/file-blob.service.ts',
+    'modules/identity/identity.service.ts',
     'modules/organizations/organizations.service.ts',
     'modules/profile/profile.service.ts',
     'modules/recon/recon.service.ts',
@@ -260,7 +261,7 @@ test('writes to another company’s records are refused', async () => {
 
 test('roles: members and other companies are kept out of owner and host routes', async () => {
   const invite = await call('alpha', 'POST', '/organization/inviteMember', { role: 'member' });
-  const account = { username: 'alpha-member', password: PASSWORD, token: invite.data.token };
+  const account = { username: 'alpha-member', email: 'alpha-member@example.com', password: PASSWORD, token: invite.data.token };
   assert.equal((await call('member', 'POST', '/auth/acceptInvite', account)).status, 201);
   assert.equal((await call('x', 'POST', '/auth/acceptInvite', { ...account, username: 'again' })).code, 'INVITE_INVALID');
   assert.equal((await call('member', 'GET', '/clients/listClients')).data.length, 1);

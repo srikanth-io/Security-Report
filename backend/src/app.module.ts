@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from './prisma/prisma.module';
 import { MailModule } from './modules/mail/mail.module';
 import { FileBlobModule } from './modules/files/file-blob.module';
+import { IdentityModule } from './modules/identity/identity.module';
 import { ReportModule } from './modules/report/report.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
@@ -32,6 +33,7 @@ import { McpModule } from './modules/mcp/mcp.module';
     PrismaModule,
     MailModule,
     FileBlobModule,
+    IdentityModule,
     AuthModule,
     OrganizationsModule,
     AuditModule,

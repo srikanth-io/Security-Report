@@ -40,12 +40,13 @@ const FirstRunSchema = z.object({
   username: z.string().min(3).max(64).regex(/^[a-z.-]+$/),
   password: PasswordSchema,
   fullName: z.string().max(200).optional(),
-  email: z.string().email().max(254).optional(),
+  // Supabase Auth signs people in by email, so every account needs one.
+  email: z.string().email().max(254),
   companyName: z.string().trim().min(1).max(120).optional(),
 });
 const InviteTokenSchema = z.object({ token: z.string().min(1).max(100) });
 const AcceptInviteSchema = FirstRunSchema.omit({ companyName: true }).extend(InviteTokenSchema.shape);
-const RequestAccountSchema = FirstRunSchema.omit({ companyName: true }).required({ email: true });
+const RequestAccountSchema = FirstRunSchema.omit({ companyName: true });
 const ChangePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(256),
   password: PasswordSchema,

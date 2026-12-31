@@ -8,7 +8,8 @@ import { z } from 'zod';
 export const UpdateProfile = z.object({
   fullName: z.string().min(1).max(120).nullable().optional(),
   displayName: z.string().min(1).max(60).nullable().optional(),
-  email: z.string().email().max(254).nullable().optional(),
+  // Needed to sign in, so it can be changed but not cleared.
+  email: z.string().email().max(254).optional(),
   jobTitle: z.string().min(1).max(120).nullable().optional(),
   organisation: z.string().min(1).max(120).nullable().optional(),
   phone: z.string().min(1).max(40).nullable().optional(),

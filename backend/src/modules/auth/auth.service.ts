@@ -23,7 +23,9 @@ function lanAddresses(): string[] {
   }
   return out;
 }
+import { PasskeyService } from './passkey.service';
 import { SystemPrisma } from '../../prisma/prisma.service';
+import { IdentityService } from '../identity/identity.service';
 import { OrganizationsService } from '../organizations/organizations.service';
 import {
   LOCKOUT_MS,
@@ -61,6 +63,8 @@ export class AuthService {
   constructor(
     @Inject(SystemPrisma) private readonly prisma: SystemPrisma,
     @Inject(OrganizationsService) private readonly organizations: OrganizationsService,
+    @Inject(IdentityService) private readonly identity: IdentityService,
+    @Inject(PasskeyService) private readonly passkeys: PasskeyService,
   ) {}
 
   // ------------------------------------------------------------- first run
@@ -147,7 +151,7 @@ export class AuthService {
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       err('AUTH_LOCKED_OUT');
     }
-    const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
+    const ok = await this.identity.checkPassword(user, password);
     if (!ok) {
       await this.onFailedLogin(user.id);
       err('AUTH_INVALID_CREDENTIALS');
@@ -184,12 +188,13 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException('AUTH_SESSION_EXPIRED');
     if (user.lockedUntil && user.lockedUntil > new Date()) throw new UnauthorizedException('AUTH_LOCKED_OUT');
-    const ok = await argon2.verify(user.passwordHash, current).catch(() => false);
+    const ok = await this.identity.checkPassword(user, current);
     if (!ok) {
       await this.onFailedLogin(user.id);
       throw new UnauthorizedException('AUTH_INVALID_CREDENTIALS');
     }
     const passwordHash = await argon2.hash(next, { type: argon2.argon2id });
+    await this.identity.change(userId, { password: next });
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: userId },
@@ -204,7 +209,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException('AUTH_SESSION_EXPIRED');
     if (user.lockedUntil && user.lockedUntil > new Date()) throw new UnauthorizedException('AUTH_LOCKED_OUT');
-    const ok = await argon2.verify(user.passwordHash, password).catch(() => false);
+    const ok = await this.identity.checkPassword(user, password);
     if (!ok) {
       await this.onFailedLogin(user.id);
       throw new UnauthorizedException('AUTH_INVALID_CREDENTIALS');
@@ -214,6 +219,7 @@ export class AuthService {
 
   async setPassword(userId: string, password: string) {
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    await this.identity.change(userId, { password });
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: userId },
@@ -246,6 +252,7 @@ export class AuthService {
   // -------------------------------------------------------------- sessions
 
   async createSession(userId: string, meta: { userAgent?: string; ipAddress?: string }) {
+    await this.identity.tryLink(userId);
     // Shift the last sign-in into "previous" before recording this one.
     const prev = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -412,7 +419,7 @@ export class AuthService {
         : null,
       this.prisma.session.count({ where: { userId, expiresAt: { gt: now } } }),
     ]);
-    const passkeyCount = await this.prisma.passkey.count({ where: { userId } });
+    const passkeyCount = await this.passkeys.count(userId);
     const recoveryCount = await this.prisma.recoveryCode.count({
       where: { userId, usedAt: null },
     });

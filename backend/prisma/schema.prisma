@@ -667,6 +667,8 @@ model User {
   id                 String    @id @default(cuid())
   username           String    @unique
   passwordHash       String
+  // The person's id in Supabase Auth (modules/identity). Empty until their first sign-in there.
+  authId             String?   @unique
   fullName           String?
   displayName        String?
   email              String?   @unique

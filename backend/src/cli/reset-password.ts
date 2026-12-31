@@ -5,7 +5,8 @@
  *
  *   pnpm --filter @security-report/api account:reset-password
  *
- * Two-factor stays as it is. Every session of the account ends and its API tokens are deleted.
+ * Two-factor stays as it is. The next sign-in links the account to Supabase Auth again,
+ * with this password; passkeys kept there have to be added again. Every session of the account ends and its API tokens are deleted.
  */
 import * as argon2 from 'argon2';
 import { PrismaClient } from '@prisma/client';
@@ -30,7 +31,7 @@ async function main() {
 
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
     await prisma.$transaction([
-      prisma.user.update({ where: { id: user.id }, data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null } }),
+      prisma.user.update({ where: { id: user.id }, data: { passwordHash, authId: null, failedLoginAttempts: 0, lockedUntil: null } }),
       prisma.session.deleteMany({ where: { userId: user.id } }),
       prisma.apiToken.deleteMany({ where: { userId: user.id } }),
     ]);
